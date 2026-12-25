@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f4f7f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10160f" media="(prefers-color-scheme: dark)">
+  <title>Garden &amp; Home</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <button type="button" id="back" data-i18n-label="common.back" hidden></button>
+    <h1 id="title"></h1>
+  </header>
+  <main></main>
+  <footer id="version"></footer>
+  <nav>
+    <button type="button" data-view="tasks"><span data-i18n="tab.tasks"></span></button>
+    <button type="button" data-view="settings"><span data-i18n="tab.settings"></span></button>
+  </nav>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[
+  "index.html",
+  "style.css",
+  "manifest.webmanifest",
+  "icon.svg",
+  "icon-180.png",
+  "icon-512.png",
+  "js/components.js",
+  "js/context.js",
+  "js/dom.js",
+  "js/errors.js",
+  "js/i18n.js",
+  "js/main.js",
+  "js/storage.js",
+  "js/version.js",
+  "js/views.js"
+]
