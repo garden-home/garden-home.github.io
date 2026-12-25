@@ -1,5 +1,6 @@
 // Translations: every language must cover every text used by the app.
 import { LANGUAGES, MESSAGES, preferredLanguage, setLanguage, t } from '../app/js/i18n.js';
+import { ICONS } from '../app/js/records.js';
 import { equal, read, test } from './harness.js';
 import { modules } from './modules.js';
 
@@ -13,6 +14,7 @@ await test('every message used exists, and every message is used', async () => {
   const sources = (await Promise.all(['index.html', ...files].map((f) => read(`../app/${f}`)))).join('\n');
   const used = new Set([...sources.matchAll(/\bt\('([^']+)'|data-i18n(?:-label)?="([^"]+)"/g)].map((m) => m[1] ?? m[2]));
   for (const [, code] of sources.matchAll(/new AppError\('(\w+)'/g)) used.add(`error.${code}`);
+  for (const icon of ICONS) used.add(`icon.${icon}`);
   equal([...used].sort(), Object.keys(MESSAGES.en).sort());
 });
 await test('language chosen from the preferences, English by default', () => {

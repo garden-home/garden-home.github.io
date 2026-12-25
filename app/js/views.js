@@ -1,14 +1,16 @@
 // What each screen displays.
+import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { ui } from './context.js';
-import { el } from './dom.js';
+import { areaName, store, ui } from './context.js';
+import { button, el } from './dom.js';
 import { LANGUAGES, language, t } from './i18n.js';
+import { areas } from './records.js';
 import { VERSION } from './version.js';
 
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
 
 /** @type {Record<string, () => Node[]>} */
-export const views = { tasks: renderTasks, settings: renderSettings, about: renderAbout };
+export const views = { tasks: renderTasks, settings: renderSettings, areas: renderAreas, about: renderAbout };
 
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
@@ -22,7 +24,17 @@ function renderSettings() {
     ...Object.entries(LANGUAGES).map(([code, name]) => el('option', { value: code, textContent: name, selected: code === language() })));
   const about = row('about', t('tab.about'), () => ui.go('about'));
   about.dataset.view = 'about';
-  return [group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages), about)];
+  const areaList = row('house', t('area.title'), () => ui.go('areas'), areas(store.state).map(areaName).join(', '));
+  areaList.dataset.view = 'areas';
+  return [group(areaList), group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages), about)];
+}
+
+function renderAreas() {
+  return [
+    el('p', { className: 'help', textContent: t('area.help') }),
+    group(...areas(store.state).map((area) => row(area.icon, areaName(area), () => openArea(area)))),
+    button(t('area.add'), () => openArea(null), 'tonal wide'),
+  ];
 }
 
 function renderAbout() {

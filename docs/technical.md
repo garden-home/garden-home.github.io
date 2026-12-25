@@ -1,6 +1,7 @@
 # Technical documentation
 
-This page tells how the app is made and why. Tests, workflows and repository settings are in [maintenance.md](maintenance.md).
+This page tells how the app is made and why. What the app saves is in [data-format.md](data-format.md). Tests, workflows
+and repository settings are in [maintenance.md](maintenance.md).
 
 ## Scope
 
@@ -11,7 +12,7 @@ This page tells how the app is made and why. Tests, workflows and repository set
 - Security and privacy come first: the code is public, the data never is.
 - Documentation lives in `docs/`, not in a wiki.
 
-This first state is the base only: navigation, language, use offline, tests and publication. The features are planned in the
+What is planned is in the
 [issues](https://github.com/garden-home/garden-home.github.io/issues).
 
 ## Files
@@ -26,6 +27,7 @@ as is. All its addresses are relative: it works at the root of a site as well as
 | `app/js/` | JavaScript modules, described below |
 | `tests/`, `tests/e2e/` | Unit tests and end-to-end tests |
 | `scripts/version.py` | Checks the version numbers, or changes them for a release |
+| `scripts/mutate.py` | Measures which errors the unit tests detect |
 | `types/app.d.ts` | Types of the data and services, used for checking only |
 | `eslint.config.js`, `tsconfig.json`, `tsconfig.sw.json` | Configuration of the development tools. The service worker has other types than a page |
 
@@ -44,7 +46,12 @@ classDiagram
   }
   class screens["Screens"] {
     <<layer>>
+    areadialogs.js
     views.js
+  }
+  class parts["Parts of the screens"] {
+    <<layer>>
+    sheets.js
   }
   class shared["Shared by the screens"] {
     <<layer>>
@@ -59,35 +66,54 @@ classDiagram
   class services["Services"] {
     <<layer>>
     storage.js
+    store.js
+  }
+  class logic["Logic"] {
+    <<layer>>
+    records.js
+    format.js
+    model.js
   }
   class base["Base"] {
     <<layer>>
     errors.js
     version.js
+    text.js
   }
   startup ..> screens
+  startup ..> parts
   startup ..> shared
   startup ..> tools
+  startup ..> services
   startup ..> base
+  screens ..> parts
   screens ..> shared
   screens ..> tools
+  screens ..> logic
   screens ..> base
+  parts ..> shared
+  parts ..> tools
   shared ..> tools
   shared ..> services
+  shared ..> logic
   shared ..> base
+  services ..> logic
   services ..> base
+  logic ..> base
 ```
 
 | Layer | Module | Responsibility |
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| Shared by the screens | `context.js` | The storage, the state of the interface, common texts |
+| | `areadialogs.js` | The dialogs about the areas |
+| Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
+| Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
-| Services | `storage.js` | Saving on the device |
-| Base | `errors.js`, `version.js` | Expected errors, generated version number |
-
-A "Logic" layer, between the base and the services, comes with the first feature: areas, items, tasks and their due dates.
+| Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
+| Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `format.js` | Format of the saved data, migrations |
+| Base | `errors.js`, `text.js`, `version.js` | Expected errors, comparing texts, generated version number |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 
@@ -96,6 +122,7 @@ Rules, checked by `tests/architecture.test.js`, which knows the layer of every m
 - The app does not use the network, apart from its own files.
 - An expected error is an `AppError` with a code, such as `storageFull`. Only the interface turns it into a message, from the
   `error.storageFull` text.
+- Every change to the data goes through the store: it either succeeds and is saved, or changes nothing.
 - Questions and errors are shown inside the app, never with `alert`, `confirm` or `prompt`.
 - No circular import, no import made while the app runs, no text interpreted as HTML, and every module available offline.
 
@@ -116,8 +143,10 @@ A page never mixes the files of two versions, which could fail to start.
 
 ## Interface
 
-- "About" is a screen inside the settings: it has an entry of its own in the browser's history, so that the back gesture of the
-  phone leaves it. Tabs never add an entry.
+- "Areas" and "About" are screens inside the settings: they have an entry of their own in the browser's history, so that the back gesture of the
+  phone leaves them. Tabs never add an entry.
+- Forms, choices and questions open in the single `<dialog>` of the page, a sheet at the bottom of a phone and a window on a wide
+  screen. A tap outside closes it, except a form: what has been typed would be lost.
 - Icons are drawn in `components.js`. System font and colors declared once for each theme at the top of `style.css`.
 
 ## Languages

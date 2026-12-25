@@ -40,8 +40,18 @@ The `idea` label is added when nothing is decided yet. Work only starts once the
    End each entry with a full link to its issue: `([#N](https://github.com/garden-home/garden-home.github.io/issues/N))`.
    GitHub does not turn a bare `#N` into a link in a file.
 5. Open a pull request with `Closes #N` in its description, so that merging it closes the issue. `main` only accepts
-   changes that way, once the automatic checks pass on an up-to-date branch. Merge with a merge commit.
+   changes that way, or from a [release branch](#preparing-a-version-on-a-branch-of-its-own), once the automatic checks pass on an up-to-date branch. Merge with a merge commit.
    GitHub then deletes the branch. Delete the local copy with `git branch -d`, which refuses if something is not merged.
+
+### Preparing a version on a branch of its own
+
+When the maintainer wants to review a version as a whole, its issues are gathered on a branch `release/X.Y`, created from `main`:
+
+1. Each issue has its own branch, created from `release/X.Y`, and its own pull request towards it. It is merged once the checks pass,
+   with a merge commit. Its description says `Issue #N`: GitHub only closes an issue from `main`.
+2. One last pull request goes from `release/X.Y` to `main`. It lists `Closes #N` for every issue. The maintainer reviews and merges it.
+
+Nothing is released nor deployed from `release/X.Y`.
 
 ## Principles
 

@@ -2,9 +2,12 @@
 import { toast } from './dom.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
+import { FIRST_AREA } from './records.js';
 import { deviceStorage } from './storage.js';
+import { createStore } from './store.js';
 
 export const storage = deviceStorage(localStorage);
+export const store = createStore(storage);
 
 /** @type {Interface} */
 export const ui = {
@@ -15,7 +18,7 @@ export const ui = {
 };
 
 /** @param {unknown} error */
-const errorText = (error) => (error instanceof AppError
+export const errorText = (error) => (error instanceof AppError
   ? t(`error.${error.code}`, ...error.details)
   : t('error.unexpected', error instanceof Error ? error.message : String(error)));
 
@@ -30,3 +33,11 @@ export function tried(work) {
     return false;
   }
 }
+
+// Changes the data, or explains why it is not possible. Returns true on success.
+/** @param {(home: Home) => void} action */
+export const attempt = (action) => tried(() => store.change(action));
+
+// The first area has no name until it is renamed: its name follows the language.
+/** @param {Area} area */
+export const areaName = (area) => area.name || (area.id === FIRST_AREA ? t('area.garden') : '');

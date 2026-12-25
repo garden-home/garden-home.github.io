@@ -1,8 +1,10 @@
 // Starts the app: language, navigation and redrawing.
 import { icon } from './components.js';
-import { storage, tried, ui } from './context.js';
-import { $, $$ } from './dom.js';
+import { errorText, storage, store, tried, ui } from './context.js';
+import { $, $$, closeDialog } from './dom.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
+import { openMessage } from './sheets.js';
+import { KEY } from './store.js';
 import { VERSION } from './version.js';
 import { views } from './views.js';
 
@@ -11,9 +13,10 @@ const LANGUAGE_KEY = 'garden-home-language'; // on this device only: each person
 const TITLES = {
   tasks: () => t('tab.tasks'),
   settings: () => t('tab.settings'),
+  areas: () => t('area.title'),
   about: () => t('tab.about'),
 };
-const INSIDE_SETTINGS = ['about']; // screens opened from the settings, with a "back" button
+const INSIDE_SETTINGS = ['areas', 'about']; // screens opened from the settings, with a "back" button
 
 function render() {
   const inside = INSIDE_SETTINGS.includes(ui.view);
@@ -79,6 +82,7 @@ addEventListener('popstate', (e) => {
     record();
     return;
   }
+  closeDialog();
   show(e.state?.view ?? 'tasks');
 });
 
@@ -88,6 +92,36 @@ $('#version').textContent = `Version ${VERSION}`;
 history.replaceState({ view: ui.view }, '');
 translatePage();
 render();
+
+store.subscribe(render);
+// Another tab has changed the data. What is open here could be about something deleted there.
+addEventListener('storage', (e) => {
+  if (e.key !== KEY && e.key !== null) return;
+  if (!$('dialog form')) closeDialog();
+  store.reload();
+});
+if (store.problem) openMessage(errorText(store.problem));
+
+// A tap beside a dialog closes it, except a form: what has been typed would be lost.
+$('dialog').onclick = (/** @type {MouseEvent} */ e) => {
+  if (e.target === $('dialog') && !$('dialog form')) closeDialog();
+};
+// A closed dialog leaves nothing behind.
+$('dialog').addEventListener('close', () => { if (!$('dialog').open) $('dialog').replaceChildren(); });
+// The keyboard of an iPhone covers the page instead of resizing it: the open dialog is told what remains visible.
+function followKeyboard() {
+  const view = window.visualViewport;
+  if (!view || view.scale > 1.01) return; // zoomed in: what is hidden is not the keyboard
+  const { style } = document.documentElement;
+  style.setProperty('--visible', `${view.height}px`);
+  style.setProperty('--keyboard', `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px`);
+}
+window.visualViewport?.addEventListener('resize', () => {
+  followKeyboard();
+  const field = document.activeElement;
+  if (field?.closest('dialog form')) field.scrollIntoView({ block: 'nearest' });
+});
+window.visualViewport?.addEventListener('scroll', followKeyboard);
 
 navigator.serviceWorker?.register('sw.js');
 navigator.storage?.persist?.();
