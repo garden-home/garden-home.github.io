@@ -12,7 +12,7 @@ This page tells how the app is made and why. Tests, workflows and repository set
 - Documentation lives in `docs/`, not in a wiki.
 
 This first state is the base only: navigation, language, use offline, tests and publication. The features are planned in the
-[issues](https://github.com/garden-home/garden-home/issues).
+[issues](https://github.com/garden-home/garden-home.github.io/issues).
 
 ## Files
 

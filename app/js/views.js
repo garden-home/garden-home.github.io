@@ -5,7 +5,7 @@ import { el } from './dom.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { VERSION } from './version.js';
 
-const SOURCE = 'https://github.com/garden-home/garden-home';
+const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
 
 /** @type {Record<string, () => Node[]>} */
 export const views = { tasks: renderTasks, settings: renderSettings, about: renderAbout };

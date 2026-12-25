@@ -60,7 +60,7 @@ the maintainer's approval.
 | Ruleset on `v*` tags | No deletion, no move, no bypass |
 | Security | Secret scanning with push protection, Dependabot alerts and fixes, CodeQL, private vulnerability reporting |
 | Workflows | Read-only by default. Each job asks for the extra rights it needs |
-| Pages | Deployed by the `pages.yml` workflow to <https://garden-home.github.io/garden-home/> |
+| Pages | Deployed by the `pages.yml` workflow to <https://garden-home.github.io/> |
 | Owner | The `garden-home` organization, reserved for this app: no other repository publishes a site there, see the [security policy](../.github/SECURITY.md) |
 | Merged pull requests | Their branch is deleted automatically |
 | Wiki | Disabled |

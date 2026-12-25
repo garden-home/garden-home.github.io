@@ -12,4 +12,4 @@ Starting point of the project, never published.
 ### Added
 
 - Base of the app: navigation, French and English, light and dark themes, use offline.
-  ([#1](https://github.com/garden-home/garden-home/issues/1))
+  ([#1](https://github.com/garden-home/garden-home.github.io/issues/1))

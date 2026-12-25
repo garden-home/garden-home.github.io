@@ -1,13 +1,13 @@
 # Garden & Home
 
-[![Chrome](https://github.com/garden-home/garden-home/actions/workflows/chrome.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home/actions/workflows/chrome.yml?query=branch%3Amain)
-[![Firefox](https://github.com/garden-home/garden-home/actions/workflows/firefox.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home/actions/workflows/firefox.yml?query=branch%3Amain)
-[![Safari](https://github.com/garden-home/garden-home/actions/workflows/safari.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home/actions/workflows/safari.yml?query=branch%3Amain)
+[![Chrome](https://github.com/garden-home/garden-home.github.io/actions/workflows/chrome.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/chrome.yml?query=branch%3Amain)
+[![Firefox](https://github.com/garden-home/garden-home.github.io/actions/workflows/firefox.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/firefox.yml?query=branch%3Amain)
+[![Safari](https://github.com/garden-home/garden-home.github.io/actions/workflows/safari.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/safari.yml?query=branch%3Amain)
 
 An installable web app (PWA) to look after a garden, then a house, a pool, a garage… It works offline, with no account.
 
 **The app is being built.** Only its base exists: navigation, language and use offline. The features to come are in the
-[issues](https://github.com/garden-home/garden-home/issues).
+[issues](https://github.com/garden-home/garden-home.github.io/issues).
 
 ## Documentation
 
