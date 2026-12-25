@@ -8,6 +8,9 @@ const PATHS = {
   items: 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v5H4zM14 15h6v5h-6z',
   edit: 'M4 20l1-4L16.500 4.500l3 3L8 19z',
   remove: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  later: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.500l3 2',
+  check: 'm6 12.500 4 4L18 8',
+  down: 'm7 10 5 5 5-5',
   add: 'M12 5v14M5 12h14',
   garden: 'M12 21v-9M12 14C6 14 4 10.500 4 6c5 0 8 3 8 8zM12 17c5 0 8-2.500 8-7-5 0-8 2.500-8 7z',
   house: 'M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6',
@@ -39,7 +42,7 @@ export const rowText = (title, detail = '') => el('span', { className: 'text' },
  * @param {() => void} onclick
  * @param {string} detail
  */
-export const row = (glyph, title, onclick, detail = '') => el('button', { type: 'button', onclick, className: 'row' }, icon(glyph), rowText(title, detail), icon('next'));
+export const row = (glyph, title, onclick, detail = '') => el('button', { type: 'button', onclick, className: 'row' }, glyph && icon(glyph), rowText(title, detail), icon('next'));
 
 // A button with an icon above its text.
 /**

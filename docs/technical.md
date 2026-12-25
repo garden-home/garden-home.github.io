@@ -48,6 +48,7 @@ classDiagram
     <<layer>>
     areadialogs.js
     itemdialogs.js
+    taskdialogs.js
     views.js
   }
   class parts["Parts of the screens"] {
@@ -72,6 +73,7 @@ classDiagram
   class logic["Logic"] {
     <<layer>>
     records.js
+    planning.js
     format.js
     model.js
   }
@@ -80,6 +82,7 @@ classDiagram
     errors.js
     version.js
     text.js
+    days.js
   }
   startup ..> screens
   startup ..> parts
@@ -107,14 +110,15 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js`, `itemdialogs.js` | The dialogs about the areas; about the items |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js` | The dialogs about the areas; the items; the tasks |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `planning.js` | When each task has to be done |
 | | `format.js` | Format of the saved data, migrations |
-| Base | `errors.js`, `text.js`, `version.js` | Expected errors, comparing texts, generated version number |
+| Base | `errors.js`, `text.js`, `days.js`, `version.js` | Expected errors, comparing texts, days, generated version number |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 
@@ -141,6 +145,22 @@ A page never mixes the files of two versions, which could fail to start.
   old version is not kept for ever, but the app does not open offline meanwhile.
 - After a deployment, the servers of GitHub can answer with old and new files for some minutes. A version downloaded then could mix
   them. It is replaced at the next opening, as it differs from what is published.
+
+## When a task has to be done
+
+The date is never saved as such: `planning.js` finds it from the task and from the last time it was done. Undoing or correcting what
+was done, now or from another device later, therefore always gives the right date.
+
+- A repeated task is counted from the day it was really done, not from the day it was planned.
+- A date chosen by the person, in the form or by putting the task off, counts until the task is done once more.
+- Without any date, a task is to do now.
+
+| Group | When |
+|---|---|
+| Late | The date is past |
+| To do now | The date is today, or there is none |
+| Coming | The date is within one month |
+| Later | The date is further. Folded, so that every task can still be found |
 
 ## Interface
 

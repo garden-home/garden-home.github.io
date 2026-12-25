@@ -1,11 +1,14 @@
 // What each screen displays.
 import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { areaName, shownArea, store, ui } from './context.js';
+import { areaName, formatDay, shownArea, store, ui, whereabouts } from './context.js';
+import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { openItem } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
-import { areas, searchItems } from './records.js';
+import { plan } from './planning.js';
+import { areas, present, searchItems } from './records.js';
+import { markDone, openTask } from './taskdialogs.js';
 import { VERSION } from './version.js';
 
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
@@ -16,8 +19,29 @@ export const views = { tasks: renderTasks, items: renderItems, settings: renderS
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
 
+// A task is marked as done from the list. The rest of the line opens it.
+/** @param {PlannedTask} planned */
+function taskRow({ task, day }) {
+  const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task) }, icon('check'));
+  const open = row('', task.name, () => openTask(task), [whereabouts(task), day && formatDay(day)].filter(Boolean).join(' · '));
+  return el('div', { className: 'task' }, done, open);
+}
+
 function renderTasks() {
-  return [el('p', { className: 'empty', textContent: t('tasks.empty') })];
+  const groups = plan(store.state, localDay(), { areaId: shownArea() });
+  const { late, now, coming, later } = groups;
+  if (!present(store.state.tasks).length) return [el('p', { className: 'empty', textContent: t('tasks.empty') })];
+  const parts = [];
+  if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskRow)));
+  if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskRow)));
+  if (!late.length && !now.length) parts.push(el('p', { className: 'empty', textContent: t('plan.free') }));
+  if (coming.length) parts.push(section(t('plan.coming')), group(...coming.map(taskRow)));
+  if (later.length) {
+    const more = el('details', { open: ui.later, ontoggle: () => { ui.later = more.open; } },
+      el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskRow)));
+    parts.push(more);
+  }
+  return [...areaChips(), ...parts];
 }
 
 // The choice of an area. Useless with a single one.

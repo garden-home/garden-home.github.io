@@ -17,13 +17,13 @@ await test('no import escapes these checks', () => {
 
 // From the lowest layer to the highest, as in the table of docs/technical.md. A module only uses its own layer and those below.
 const LAYERS = {
-  base: ['errors', 'version', 'text'],
-  logic: ['records', 'format', 'model'],
+  base: ['errors', 'version', 'text', 'days'],
+  logic: ['records', 'planning', 'format', 'model'],
   services: ['storage', 'store'],
   tools: ['dom', 'i18n', 'components'],
   shared: ['context'],
   parts: ['sheets'],
-  screens: ['areadialogs', 'itemdialogs', 'views'],
+  screens: ['areadialogs', 'itemdialogs', 'taskdialogs', 'views'],
   startup: ['main'],
 };
 // The layers that know nothing about the page.
@@ -46,7 +46,7 @@ await test('the diagram of the layers in docs/technical.md is the one of the cod
 });
 await test('the logic knows nothing about the interface or the language', () => {
   const allowed = { errors: [], version: [], dom: [], i18n: [], storage: ['errors'],
-    text: [], records: ['text'], format: ['errors'], model: ['errors', 'records', 'text'], store: ['errors', 'format', 'records'] };
+    text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'] };
   for (const [module, imports] of Object.entries(allowed)) equal([module, graph.get(`js/${module}.js`).map(name).sort()], [module, imports]);
   // None is forgotten above.
   equal(HIDDEN.filter((module) => !(module in allowed)), []);

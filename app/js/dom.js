@@ -60,11 +60,14 @@ export const closeDialog = () => $('dialog').close();
 // A short message at the bottom of the screen, above the open dialog if there is one.
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let hiding;
-/** @param {string} text */
-export function toast(text) {
+/**
+ * @param {string} text
+ * @param {{ text: string, run: () => void } | null} action a button at its end
+ */
+export function toast(text, action = null) {
   $('#toast')?.remove();
   clearTimeout(hiding);
-  const node = el('button', { type: 'button', id: 'toast', textContent: text, onclick: () => node.remove() });
+  const node = el('div', { id: 'toast', onclick: () => node.remove() }, el('span', { textContent: text }), action && button(action.text, action.run));
   node.setAttribute('role', 'alert');
   const dialog = $('dialog');
   (dialog.open ? dialog : document.body).append(node);

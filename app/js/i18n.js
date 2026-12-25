@@ -3,6 +3,8 @@
 
 /** @type {Record<string, string>} */
 export const LANGUAGES = { fr: 'Français', en: 'English' };
+/** @type {Record<string, string>} */
+const LOCALES = { fr: 'fr-FR', en: 'en-GB' };
 
 /** @type {Record<string, Record<string, string | ((...values: any[]) => string)>>} */
 export const MESSAGES = {
@@ -13,7 +15,7 @@ export const MESSAGES = {
     'tab.about': 'À propos',
     'common.back': 'Retour',
 
-    'tasks.empty': "Aucune tâche pour l'instant.",
+    'tasks.empty': "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.",
     'settings.language': 'Langue',
 
     'about.intro': (version) => `Version ${version}. Application libre et gratuite pour suivre l'entretien du jardin et de la maison.`,
@@ -41,7 +43,7 @@ export const MESSAGES = {
     'area.edit': 'Modifier le domaine',
     'area.icon': 'Icône',
     'area.delete': 'Supprimer le domaine',
-    'area.confirmDelete': (name, items) => `Supprimer le domaine « ${name} »${items ? ` et ce qu'il contient : ${items} élément${items > 1 ? 's' : ''}` : ''} ?`,
+    'area.confirmDelete': (name, items, tasks) => `Supprimer le domaine « ${name} » ?${items || tasks ? ` Ce qu'il contient sera aussi supprimé (éléments : ${items}, tâches : ${tasks}).` : ''}`,
     'icon.garden': 'Jardin',
     'icon.house': 'Maison',
     'icon.pool': 'Piscine',
@@ -71,8 +73,41 @@ export const MESSAGES = {
     'item.search': 'Rechercher un élément',
     'item.empty': "Aucun élément. Ajoutez ce que vous entretenez : une plante, un outil, un équipement…",
     'item.none': 'Aucun élément trouvé.',
-    'item.confirmDelete': (name) => `Supprimer « ${name} » ?`,
+    'item.confirmDelete': (name, tasks) => `Supprimer « ${name} » ?${tasks ? ` Ses tâches seront aussi supprimées (${tasks}).` : ''}`,
     'error.areaRequired': "Choisissez un domaine.",
+
+    'common.undo': 'Annuler',
+    'task.add': 'Ajouter une tâche',
+    'task.edit': 'Modifier la tâche',
+    'task.example': 'Tondre, tailler, nettoyer…',
+    'task.about': 'Concerne',
+    'task.repeat': 'Répétition',
+    'task.once': 'Une seule fois',
+    'task.interval': 'Tous les',
+    'task.due': 'À faire le',
+    'task.dueOptional': 'À faire le (facultatif)',
+    'task.done': "C'est fait",
+    'task.markDone': (name) => `Marquer comme fait : ${name}`,
+    'task.marked': (name) => `« ${name} » : c'est fait.`,
+    'task.postpone': 'Reporter',
+    'task.newDate': 'Nouvelle date',
+    'task.confirmDelete': (name) => `Supprimer la tâche « ${name} » ?`,
+    'task.every.day': (n) => (n > 1 ? `Tous les ${n} jours` : 'Tous les jours'),
+    'task.every.week': (n) => (n > 1 ? `Toutes les ${n} semaines` : 'Toutes les semaines'),
+    'task.every.month': (n) => (n > 1 ? `Tous les ${n} mois` : 'Tous les mois'),
+    'task.every.year': (n) => (n > 1 ? `Tous les ${n} ans` : 'Tous les ans'),
+    'unit.day': 'En jours',
+    'unit.week': 'En semaines',
+    'unit.month': 'En mois',
+    'unit.year': 'En années',
+    'plan.late': 'En retard',
+    'plan.now': 'À faire maintenant',
+    'plan.coming': 'À venir',
+    'plan.later': (n) => `Plus tard (${n})`,
+    'plan.free': 'Rien à faire pour le moment.',
+    'item.tasks': 'Tâches',
+    'error.dateInvalid': "Cette date n'est pas valide.",
+    'error.repeatInvalid': 'La répétition doit être un nombre entier, de 1 à 999.',
 
     'error.unexpected': (detail) => `Erreur inattendue : ${detail}`,
     'error.storageFull': "L'espace réservé à l'application sur cet appareil est plein : rien n'a été enregistré. Libérez de la place, puis rouvrez l'application.",
@@ -84,7 +119,7 @@ export const MESSAGES = {
     'tab.about': 'About',
     'common.back': 'Back',
 
-    'tasks.empty': 'No tasks yet.',
+    'tasks.empty': 'No tasks yet. Add what you have to do, once or regularly.',
     'settings.language': 'Language',
 
     'about.intro': (version) => `Version ${version}. A free and open-source app to look after a garden and a home.`,
@@ -112,7 +147,7 @@ export const MESSAGES = {
     'area.edit': 'Edit the area',
     'area.icon': 'Icon',
     'area.delete': 'Delete the area',
-    'area.confirmDelete': (name, items) => `Delete the area “${name}”${items ? ` and what it holds: ${items} item${items > 1 ? 's' : ''}` : ''}?`,
+    'area.confirmDelete': (name, items, tasks) => `Delete the area “${name}”?${items || tasks ? ` What it holds will also be deleted (items: ${items}, tasks: ${tasks}).` : ''}`,
     'icon.garden': 'Garden',
     'icon.house': 'House',
     'icon.pool': 'Pool',
@@ -142,8 +177,41 @@ export const MESSAGES = {
     'item.search': 'Search for an item',
     'item.empty': 'No items yet. Add what you look after: a plant, a tool, a piece of equipment…',
     'item.none': 'No item found.',
-    'item.confirmDelete': (name) => `Delete “${name}”?`,
+    'item.confirmDelete': (name, tasks) => `Delete “${name}”?${tasks ? ` Its tasks will also be deleted (${tasks}).` : ''}`,
     'error.areaRequired': 'Choose an area.',
+
+    'common.undo': 'Undo',
+    'task.add': 'Add a task',
+    'task.edit': 'Edit the task',
+    'task.example': 'Mow, prune, clean…',
+    'task.about': 'About',
+    'task.repeat': 'Repetition',
+    'task.once': 'Only once',
+    'task.interval': 'Every',
+    'task.due': 'To do on',
+    'task.dueOptional': 'To do on (optional)',
+    'task.done': 'Done',
+    'task.markDone': (name) => `Mark as done: ${name}`,
+    'task.marked': (name) => `“${name}” is done.`,
+    'task.postpone': 'Put off',
+    'task.newDate': 'New date',
+    'task.confirmDelete': (name) => `Delete the task “${name}”?`,
+    'task.every.day': (n) => (n > 1 ? `Every ${n} days` : 'Every day'),
+    'task.every.week': (n) => (n > 1 ? `Every ${n} weeks` : 'Every week'),
+    'task.every.month': (n) => (n > 1 ? `Every ${n} months` : 'Every month'),
+    'task.every.year': (n) => (n > 1 ? `Every ${n} years` : 'Every year'),
+    'unit.day': 'In days',
+    'unit.week': 'In weeks',
+    'unit.month': 'In months',
+    'unit.year': 'In years',
+    'plan.late': 'Late',
+    'plan.now': 'To do now',
+    'plan.coming': 'Coming',
+    'plan.later': (n) => `Later (${n})`,
+    'plan.free': 'Nothing to do for now.',
+    'item.tasks': 'Tasks',
+    'error.dateInvalid': 'This date is not valid.',
+    'error.repeatInvalid': 'The repetition must be a whole number, from 1 to 999.',
 
     'error.unexpected': (detail) => `Unexpected error: ${detail}`,
     'error.storageFull': 'The space reserved for the app on this device is full: nothing was saved. Free some space, then open the app again.',
@@ -153,6 +221,7 @@ export const MESSAGES = {
 let current = 'fr';
 
 export const language = () => current;
+export const locale = () => LOCALES[current];
 /** @param {string | null} code */
 export const isLanguage = (code) => Object.hasOwn(LANGUAGES, code ?? '');
 

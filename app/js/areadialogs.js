@@ -4,7 +4,7 @@ import { areaName, attempt, store } from './context.js';
 import { button, el } from './dom.js';
 import { t } from './i18n.js';
 import { deleteArea, saveArea } from './model.js';
-import { areas, ICONS, searchItems } from './records.js';
+import { areas, ICONS, searchItems, tasksIn } from './records.js';
 import { ask, field, openForm } from './sheets.js';
 
 /** @param {Area | null} area null to add one */
@@ -20,4 +20,4 @@ export function openArea(area) {
 }
 
 /** @param {Area} area */
-const confirmDelete = (area) => ask(t('area.confirmDelete', areaName(area), searchItems(store.state, area.id).length), t('common.delete'), () => attempt((home) => deleteArea(home, area.id)));
+const confirmDelete = (area) => ask(t('area.confirmDelete', areaName(area), searchItems(store.state, area.id).length, tasksIn(store.state, area.id).length), t('common.delete'), () => attempt((home) => deleteArea(home, area.id)));
