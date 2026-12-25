@@ -1,5 +1,6 @@
 // What the app holds, and how to read it. Every record carries "updatedAt", and deletions are marked ("deletedAt"), so that two
 // phones can be merged later. Records are only changed in model.js.
+import { compare, fold } from './text.js';
 
 export const ICONS = ['garden', 'house', 'pool', 'garage', 'tools', 'vehicle', 'animal', 'other']; // stored values
 
@@ -10,6 +11,7 @@ export const FIRST_AREA = 'garden';
 export const createHome = () => ({
   version: 1,
   areas: [{ id: FIRST_AREA, name: '', icon: 'garden', updatedAt: '1970-01-01T00:00:00.000Z' }],
+  items: [],
 });
 
 export const now = () => new Date().toISOString();
@@ -31,3 +33,24 @@ export const present = (records) => records.filter((record) => !record.deletedAt
 
 /** @param {Home} home */
 export const areas = (home) => present(home.areas);
+
+// The area of a record. A deleted one is still known, for what is only remembered.
+/**
+ * @param {Home} home
+ * @param {{ areaId: string }} record
+ * @returns {Area}
+ */
+export const areaOf = (home, { areaId }) => home.areas.find((area) => area.id === areaId) ?? home.areas[0];
+
+// The items of an area, or of all of them, sorted by name. Every word of the search must be somewhere in the item.
+/**
+ * @param {Home} home
+ * @param {string | null} areaId
+ */
+export function searchItems(home, areaId, query = '') {
+  const words = fold(query).split(/\s+/);
+  return present(home.items)
+    .filter((item) => !areaId || item.areaId === areaId)
+    .filter((item) => { const text = fold(`${item.name} ${item.place} ${item.notes}`); return words.every((word) => text.includes(word)); })
+    .sort((x, y) => compare(fold(x.name), fold(y.name)) || compare(x.id, y.id));
+}

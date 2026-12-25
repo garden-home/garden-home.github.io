@@ -12,6 +12,7 @@
   "js/errors.js",
   "js/format.js",
   "js/i18n.js",
+  "js/itemdialogs.js",
   "js/main.js",
   "js/model.js",
   "js/records.js",

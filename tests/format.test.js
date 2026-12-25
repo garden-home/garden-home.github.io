@@ -5,6 +5,7 @@ import { equal, read, test, throws } from './harness.js';
 
 const changed = (change) => {
   const home = createHome();
+  home.items.push({ id: 'i', areaId: 'garden', name: 'Haie', place: '', notes: '', updatedAt: '2026-12-01T10:00:00.000Z' });
   change(home);
   return JSON.stringify(home);
 };
@@ -12,7 +13,7 @@ const changed = (change) => {
 await test('every format ever published is still read', async () => {
   for (let n = 1; n <= FORMAT; n++) {
     const home = parseHome(await read(`formats/v${n}.json`));
-    equal([home.version, areas(home).map((a) => a.name)], [FORMAT, ['', 'Piscine fictive']]);
+    equal([home.version, areas(home).map((a) => a.name), home.items.length], [FORMAT, ['', 'Piscine fictive'], 1]);
   }
 });
 await test('what this version does not know is kept', () => {
@@ -23,6 +24,8 @@ await test('damaged data is refused', () => {
   for (const text of ['', 'null', '[]', '{}', '{"version":0}', '{"version":1}', '{"version":1,"areas":[]}',
     changed((home) => { home.version = '1'; }),
     changed((home) => { home.areas = {}; }),
+    changed((home) => { delete home.items; }),
+    ...['id', 'areaId', 'name', 'place', 'notes', 'updatedAt'].map((key) => changed((home) => { delete home.items[0][key]; })),
     changed((home) => { home.areas[0] = null; }),
     changed((home) => { home.areas[0].id = ''; }),
     changed((home) => { home.areas[0].name = null; }),

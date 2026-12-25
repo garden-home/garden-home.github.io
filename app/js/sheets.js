@@ -50,3 +50,7 @@ export function ask(question, confirm, action) {
 export function openMessage(text) {
   showDialog(el('p', { className: 'message', textContent: text }), el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
+
+/** @param {[string, string][]} rows those without a value are left out */
+export const terms = (rows) => el('dl', {}, ...rows.filter(([, value]) => value)
+  .map(([term, value]) => el('div', {}, el('dt', { textContent: term }), el('dd', { textContent: value }))));

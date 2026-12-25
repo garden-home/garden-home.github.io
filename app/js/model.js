@@ -1,6 +1,6 @@
 // The changes a person can make. Each one changes the state in place, or throws an AppError: the store then puts it back.
 import { AppError } from './errors.js';
-import { areas, ICONS, newId, now, stamp } from './records.js';
+import { areas, ICONS, newId, now, present, stamp } from './records.js';
 import { fold, spaced } from './text.js';
 
 /**
@@ -46,4 +46,30 @@ export function deleteArea(home, id) {
   const area = find(home.areas, id);
   if (areas(home).length === 1) throw new AppError('lastArea');
   erase(area);
+  present(home.items).filter((item) => item.areaId === id).forEach(erase);
+}
+
+// Without an id, adds the item. Returns its id.
+/**
+ * @param {Home} home
+ * @param {string | null} id
+ * @param {{ areaId: string, name: string, place: string, notes: string }} fields
+ */
+export function saveItem(home, id, fields) {
+  const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
+  const name = spaced(fields.name);
+  if (!name) throw new AppError('nameRequired');
+  if (!areas(home).some((area) => area.id === fields.areaId)) throw new AppError('areaRequired');
+  Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
+  if (id) stamp(item);
+  else home.items.push(item);
+  return item.id;
+}
+
+/**
+ * @param {Home} home
+ * @param {string} id
+ */
+export function deleteItem(home, id) {
+  erase(find(home.items, id));
 }

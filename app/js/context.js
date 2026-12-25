@@ -2,7 +2,7 @@
 import { toast } from './dom.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
-import { FIRST_AREA } from './records.js';
+import { areas, FIRST_AREA } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
 
@@ -12,8 +12,11 @@ export const store = createStore(storage);
 /** @type {Interface} */
 export const ui = {
   view: 'tasks',
-  // Both are set by main.js.
+  area: null, // id of the only area shown, or null for all of them
+  query: '', // what is searched among the items
+  // All are set by main.js.
   go: () => {},
+  refresh: () => {},
   changeLanguage: () => {},
 };
 
@@ -41,3 +44,9 @@ export const attempt = (action) => tried(() => store.change(action));
 // The first area has no name until it is renamed: its name follows the language.
 /** @param {Area} area */
 export const areaName = (area) => area.name || (area.id === FIRST_AREA ? t('area.garden') : '');
+
+// The area shown. It can have been deleted since it was chosen.
+export const shownArea = () => {
+  if (!areas(store.state).some((area) => area.id === ui.area)) ui.area = null;
+  return ui.area;
+};
