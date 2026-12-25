@@ -1,12 +1,14 @@
 // The dialogs about the files the app gives.
 import { calendarFile, dated } from './calendar.js';
-import { store, tried, whereabouts } from './context.js';
+import { errorText, store, tried, whereabouts } from './context.js';
 import { localDay } from './days.js';
-import { button, closeDialog, el, showDialog } from './dom.js';
+import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { download } from './download.js';
 import { AppError } from './errors.js';
+import { parseHome } from './format.js';
 import { t } from './i18n.js';
-import { heading } from './sheets.js';
+import { present } from './records.js';
+import { ask, heading } from './sheets.js';
 
 // The person is told what the file does before it is made: it does not follow the changes made later.
 export function openCalendar() {
@@ -22,4 +24,22 @@ export function openCalendar() {
     el('p', { textContent: t('calendar.again') }),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet'), button(t('calendar.export'), give, 'primary')),
   );
+}
+
+export const exportBackup = () => download(`garden-home-${localDay()}.json`, 'application/json', JSON.stringify(store.state, null, 2));
+
+// The file is read and checked before the question: a wrong one changes nothing.
+/** @param {any} event the choice of a file */
+export async function importBackup({ target }) {
+  const [file] = target.files;
+  if (!file) return;
+  try {
+    const home = parseHome(await file.text());
+    target.value = ''; // so that the same file can be chosen again
+    ask(t('backup.confirm', present(home.tasks).length, present(home.entries).length), t('backup.replace'),
+      () => { if (tried(() => store.replace(home))) toast(t('backup.done')); });
+  } catch (error) {
+    target.value = '';
+    toast(errorText(error));
+  }
 }

@@ -157,6 +157,13 @@ export const MESSAGES = {
     'calendar.export': 'Exporter',
     'error.nothingDated': "Aucune tâche n'a de date.",
 
+    'backup.export': 'Exporter une sauvegarde',
+    'backup.exportHelp': 'Vos données ne sont que sur cet appareil.',
+    'backup.import': 'Importer une sauvegarde',
+    'backup.confirm': (tasks, entries) => `Remplacer tout ce qui est sur cet appareil par la sauvegarde ? Elle contient ${tasks} tâche(s) et ${entries} ligne(s) de journal.`,
+    'backup.replace': 'Remplacer',
+    'backup.done': 'Sauvegarde importée.',
+
     'error.unexpected': (detail) => `Erreur inattendue : ${detail}`,
     'error.storageFull': "L'espace réservé à l'application sur cet appareil est plein : rien n'a été enregistré. Libérez de la place, puis rouvrez l'application.",
   },
@@ -308,6 +315,13 @@ export const MESSAGES = {
     'calendar.again': 'The calendar does not follow what you change here afterwards: export the file again from time to time.',
     'calendar.export': 'Export',
     'error.nothingDated': 'No task has a date.',
+
+    'backup.export': 'Export a backup',
+    'backup.exportHelp': 'Your data is only on this device.',
+    'backup.import': 'Import a backup',
+    'backup.confirm': (tasks, entries) => `Replace everything on this device with the backup? It holds ${tasks} task(s) and ${entries} journal line(s).`,
+    'backup.replace': 'Replace',
+    'backup.done': 'Backup imported.',
 
     'error.unexpected': (detail) => `Unexpected error: ${detail}`,
     'error.storageFull': 'The space reserved for the app on this device is full: nothing was saved. Free some space, then open the app again.',

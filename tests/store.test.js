@@ -56,3 +56,24 @@ await test('data from a newer version is never replaced', () => {
   throws(() => store.change(addPool), 'newerData');
   equal([...items], [[KEY, '{"version":99}']]);
 });
+await test('a backup replaces everything, or nothing if it cannot be saved', () => {
+  const { browser, storage, items } = memory();
+  const store = createStore(storage);
+  let told = 0;
+  store.subscribe(() => { told++; });
+  store.change(addPool);
+  const backup = JSON.parse(JSON.stringify(store.state));
+  const addHouse = (home) => { saveArea(home, null, { name: 'Maison', icon: 'house' }); };
+  store.change(addHouse);
+  store.replace(backup);
+  equal([told, count(store), count(createStore(storage))], [3, 2, 2]);
+  store.change(addHouse);
+  browser.full = true;
+  throws(() => store.replace(backup), 'storageFull');
+  equal([told, count(store)], [4, 3]);
+  browser.full = false;
+  const newer = JSON.stringify({ version: 99 });
+  items.set(KEY, newer);
+  throws(() => createStore(storage).replace(backup), 'newerData');
+  equal(items.get(KEY), newer);
+});

@@ -12,6 +12,8 @@ const PATHS = {
   check: 'm6 12.500 4 4L18 8',
   down: 'm7 10 5 5 5-5',
   calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
+  export: 'M12 4v11M8 11l4 4 4-4M5 20h14',
+  import: 'M12 15V4M8 8l4-4 4 4M5 20h14',
   journal: 'M6 4h12v16H6zM9 8.500h6M9 12h6M9 15.500h3',
   add: 'M12 5v14M5 12h14',
   garden: 'M12 21v-9M12 14C6 14 4 10.500 4 6c5 0 8 3 8 8zM12 17c5 0 8-2.500 8-7-5 0-8 2.500-8 7z',

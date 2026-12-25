@@ -22,6 +22,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   ([#8](https://github.com/garden-home/garden-home.github.io/issues/8))
 - Calendar file with the next date of each task and a reminder, to open in the calendar of the phone.
   ([#9](https://github.com/garden-home/garden-home.github.io/issues/9))
+- Backup of everything in a file, and import of a backup.
+  ([#10](https://github.com/garden-home/garden-home.github.io/issues/10))
 
 ## 0.0.0 - 2026-12-25
 
