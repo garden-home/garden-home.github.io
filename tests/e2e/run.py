@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""End-to-end tests in real browsers. Needs Python 3 and the browsers, nothing else.
+
+  run.py                 runs in every installed browser, and says which ones are missing
+  run.py chrome safari   runs in these browsers: a missing one is a failure
+
+No external network access.
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from browsers import BROWSERS
+from servers import static
+
+ROOT = Path(__file__).resolve().parents[2]
+VERSION = json.loads((ROOT / 'package.json').read_text())['version']
+HELPERS = """
+const $ = (s) => document.querySelector(s);
+const tab = (view) => $(`nav [data-view=${view}]`).click();
+"""
+
+
+def equal(actual, expected):
+    if actual != expected:
+        raise AssertionError(f'{actual!r} != {expected!r}')
+
+
+class Page:
+    """The app in a browser, with the helpers above available to scripts."""
+
+    def __init__(self, browser):
+        self.browser = browser
+
+    def open(self, url):
+        self.browser.open(url)
+        # Safari can answer before the scripts of the page have run.
+        self.browser.wait("document.readyState === 'complete' && document.querySelector('#title')?.textContent", 'the app to start')
+
+    def js(self, script):
+        return self.browser.js(HELPERS + script)
+
+
+def unit_tests(browser):
+    site = static(ROOT)
+    try:
+        browser.open(f'http://localhost:{site.port}/tests/')
+        browser.wait("document.querySelector('#results').textContent.includes('failed')", 'the unit tests', 120)
+        report = browser.js("return document.querySelector('#results').textContent")
+        print(report)
+        if not report.endswith(', 0 failed'):
+            raise AssertionError('unit tests failed')
+    finally:
+        site.close()
+
+
+def everyday_use(browser):
+    # In a folder, as GitHub Pages can publish it: no address of the app may start from the root of the site.
+    with tempfile.TemporaryDirectory(prefix='garden-home-e2e-app-') as folder:
+        shutil.copytree(ROOT / 'app', Path(folder) / 'garden-home')
+        site = static(folder)
+        page, url = Page(browser), f'http://localhost:{site.port}/garden-home/'
+        title = "$('#title').textContent"
+        try:
+            page.open(url)
+            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant.", 'Garden & Home'])
+
+            # The "back" gesture leaves a screen inside the settings, not the app.
+            page.js("tab('settings'); $('main [data-view=about]').click()")
+            equal(page.js(f"return [{title}, $('#back').hidden, $('nav [aria-current]').dataset.view]"), ['À propos', False, 'settings'])
+            page.js('history.back()')
+            browser.wait("document.querySelector('#title').textContent === 'Réglages'", 'the settings')
+            page.js("$('main [data-view=about]').click(); tab('tasks')")
+            browser.wait("history.state.view === 'tasks'", 'the entry of the history to be removed')
+            equal(page.js(f'return {title}'), 'À faire')
+
+            # The language is kept on the device.
+            page.js("tab('settings'); const s = $('main select'); s.value = 'en'; s.dispatchEvent(new Event('change'))")
+            equal(page.js(f"return [{title}, document.documentElement.lang, document.activeElement.value]"), ['Settings', 'en', 'en'])
+            page.open(url)
+            equal(page.js(f'return {title}'), 'To do')
+
+            browser.wait('navigator.serviceWorker.controller', 'the service worker')
+            site.close()
+            site = None
+            page.open(url)
+            equal(page.js(f'return {title}'), 'To do')
+        finally:
+            if site:
+                site.close()
+
+
+def updates(browser):
+    """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
+    folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
+    shutil.copytree(ROOT / 'app', folder / 'app')
+    lost, held, released = set(), set(), threading.Event()
+    late, given_up = set(), threading.Event()
+
+    def before(path):
+        if path in late:
+            given_up.wait(30)
+            raise ConnectionError
+        if path in lost:
+            raise ConnectionError
+        if path in held:
+            released.wait(30)
+
+    def publish(n):
+        # The first file and the last one of a page: both have to be of the same version.
+        for name, old, new in (('index.html', '<html ', f'<html data-n="{n}" '), ('js/version.js', f"'{VERSION}'", f"'{VERSION}+{n}'")):
+            path = folder / 'app' / name
+            path.write_text((ROOT / 'app' / name).read_text().replace(old, new))
+            os.utime(path, (time.time() + 60 * n,) * 2)  # the server compares dates to the second
+
+    page, site = Page(browser), static(folder / 'app', before)
+    url = f'http://localhost:{site.port}/'
+    shown = "return [document.documentElement.dataset.n ?? null, document.querySelector('#version').textContent]"
+
+    try:
+        page.open(url)
+        browser.wait('navigator.serviceWorker.controller', 'the service worker')
+        old = [None, f'Version {VERSION}']
+        equal(page.js(shown), old)
+
+        # One file is lost: the kept version is given, not a mix.
+        publish(1)
+        lost.add('/js/version.js')
+        page.open(url)
+        equal(page.js(shown), old)
+
+        # The loss is only noticed after a while, once the app was opened again: that opening must not count on the same download.
+        lost.clear()
+        late.add('/js/version.js')
+        page.open(url)
+        equal(page.js(shown), old)
+        late.clear()
+
+        # One file is very slow: the kept version is given after a short wait. The new one is for the next opening.
+        held.add('/js/version.js')
+        started = time.time()
+        page.open(url)
+        equal([page.js(shown), time.time() - started < 12], [old, True])
+        given_up.set()
+        released.set()
+        held.clear()
+        browser.wait("(caches.keys().then((names) => { window.names = names.filter((n) => n.startsWith('garden-home-app-')); }), window.names?.length === 2)", 'the new version to arrive')
+        page.open(url)
+        equal(page.js(shown), ['1', f'Version {VERSION}+1'])
+
+        # With a good connection, a new version is given at once, and the former one is erased.
+        publish(2)
+        page.open(url)
+        equal(page.js(shown), ['2', f'Version {VERSION}+2'])
+        browser.wait("(caches.keys().then((names) => { window.names = names.filter((n) => n.startsWith('garden-home-app-')); }), window.names?.length === 1)", 'a single version to be kept')
+
+        # A file changed on the device, whatever the reason, is replaced as well.
+        page.js("caches.keys().then((names) => caches.open(names.find((n) => n.startsWith('garden-home-app-')))).then((c) => c.put('js/version.js', new Response(\"export const VERSION = 'x';\", { headers: { 'Content-Type': 'text/javascript' } }))).then(() => { window.changed = true; })")
+        browser.wait('window.changed', 'the file to be changed')
+        page.open(url)
+        equal(page.js(shown), ['2', f'Version {VERSION}+2'])
+
+        # Offline, the whole version is there.
+        site.close()
+        site = None
+        page.open(url)
+        equal(page.js(shown), ['2', f'Version {VERSION}+2'])
+    finally:
+        released.set()
+        given_up.set()
+        if site:
+            site.close()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def run(browser_class, scenario, again=''):
+    browser, started, lost = None, time.time(), False
+    try:
+        browser = browser_class()
+        scenario(browser)
+        result, ok = 'OK    ', True
+    except Exception as error:
+        result, ok = 'FAIL  ', False
+        reason = traceback.format_exc()
+        if browser and isinstance(error, TimeoutError):
+            try:
+                lost = browser.lost_command()
+                reason += f'When it stopped answering:\n{browser.silence()}\n'
+            except Exception:  # it must not hide the reason of the failure
+                reason += f'Nothing more is known:\n{traceback.format_exc()}'
+    finally:
+        if browser:
+            browser.close()
+    # Only once, and only with the proof that the app is not concerned: any other failure stays one.
+    if lost and not again:
+        return run(browser_class, scenario, ', second try: the driver had damaged a command')
+    text = f'{result} {browser_class.__name__}: {scenario.__name__} ({time.time() - started:.0f} s){again}'
+    return text if ok else f'{text}\n{reason}', ok
+
+
+SCENARIOS = (unit_tests, everyday_use, updates)
+
+
+def main(names):
+    if unknown := set(names) - set(BROWSERS):
+        sys.exit(f"Unknown browser: {', '.join(sorted(unknown))}. Choose from: {', '.join(BROWSERS)}.")
+    missing = {name: reason for name in names or BROWSERS if (reason := BROWSERS[name].missing())}
+    # Browsers leave files behind: a single folder holds everything, and goes away at the end.
+    with tempfile.TemporaryDirectory(prefix='garden-home-tests-', ignore_cleanup_errors=True) as folder:
+        tempfile.tempdir = os.environ['TMPDIR'] = folder
+        outcomes = []
+        for name in names or BROWSERS:
+            if name in missing:
+                continue
+            browser = BROWSERS[name]
+            with ThreadPoolExecutor(max_workers=browser.parallel) as pool:
+                outcomes += pool.map(lambda scenario, browser=browser: run(browser, scenario), SCENARIOS)
+    tempfile.tempdir = None
+    for text, _ in outcomes:
+        print(text)
+    for name, reason in missing.items():
+        print(f'NOT TESTED in {name}: {reason}')
+    sys.exit(not outcomes or not all(ok for _, ok in outcomes) or bool(names and missing))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

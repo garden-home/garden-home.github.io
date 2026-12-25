@@ -1,0 +1,53 @@
+// Small helpers to build the page.
+/**
+ * An element that is always present, such as those of index.html.
+ * @param {string} selector
+ * @returns {any}
+ */
+export const $ = (selector) => document.querySelector(selector);
+
+/**
+ * @param {string} selector
+ * @returns {NodeListOf<HTMLElement>}
+ */
+export const $$ = (selector) => document.querySelectorAll(selector);
+
+// Creates an element. User input always goes through textContent, never innerHTML.
+/**
+ * @template {keyof HTMLElementTagNameMap} T
+ * @param {T} tag
+ * @param {ElementProperties} props
+ * @param {...(Node | string | false | null | undefined | "")} children the empty ones are left out
+ * @returns {HTMLElementTagNameMap[T]}
+ */
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(.../** @type {(Node | string)[]} */ (children.filter(Boolean)));
+  return node;
+}
+
+// A drawing on a 24 x 24 grid. It is decorative: the text next to it says the same.
+/** @param {string} path */
+export function svg(path) {
+  const space = 'http://www.w3.org/2000/svg';
+  const node = document.createElementNS(space, 'svg');
+  node.setAttribute('viewBox', '0 0 24 24');
+  node.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(space, 'path');
+  line.setAttribute('d', path);
+  node.append(line);
+  return node;
+}
+
+// A short message at the bottom of the screen.
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let hiding;
+/** @param {string} text */
+export function toast(text) {
+  $('#toast')?.remove();
+  clearTimeout(hiding);
+  const node = el('button', { type: 'button', id: 'toast', textContent: text, onclick: () => node.remove() });
+  node.setAttribute('role', 'alert');
+  document.body.append(node);
+  hiding = setTimeout(() => node.remove(), 8000);
+}
