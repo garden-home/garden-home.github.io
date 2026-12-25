@@ -284,6 +284,38 @@ def calendar(browser):
         site.close()
 
 
+def backup(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    choose = "tab('settings'); const input = $('input[type=file]'), d = new DataTransfer(); d.items.add(new File([%s], 'x.json')); input.files = d.files; input.dispatchEvent(new Event('change'))"
+    saved = "return localStorage.getItem('garden-home')"
+    try:
+        page.open(url)
+        page.js("$('#add').click(); fill('name', 'Tondre 🌿'); press('Enregistrer'); tab('settings'); press('Exporter une sauvegarde', 'main')")
+        text, before = browser.downloaded('garden-home-*.json'), page.js(saved)
+        equal(json.loads(text), json.loads(before))
+        page.js("tab('tasks'); $('#add').click(); fill('name', 'Autre'); press('Enregistrer')")
+        changed = page.js(saved)
+
+        # A wrong file changes nothing.
+        for wrong, message in ((text[:-20], 'invalidData'), ('{"version": 99}', 'newerData')):
+            page.js("$('#toast')?.remove();" + choose % json.dumps(wrong))
+            browser.wait("document.querySelector('#toast')", f'the message {message}')
+            equal([page.js(saved), page.js("return $('dialog').open")], [changed, False])
+
+        # A right one asks first.
+        page.js(choose % json.dumps(text))
+        browser.wait("document.querySelector('dialog').open", 'the question')
+        equal(page.js("const text = $('dialog .message').textContent; press('Annuler'); return text.includes('1 tâche(s) et 0 ligne(s)')"), True)
+        equal(page.js(saved), changed)
+        page.js(choose % json.dumps(text))
+        browser.wait("document.querySelector('dialog').open", 'the question')
+        page.js("press('Remplacer'); tab('tasks')")
+        equal([page.js('return names()'), json.loads(page.js(saved))], [['Tondre 🌿'], json.loads(before)])
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -392,7 +424,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, updates)
 
 
 def main(names):

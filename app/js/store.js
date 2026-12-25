@@ -34,6 +34,14 @@ export function createStore(storage) {
       notify();
     },
 
+    // Puts other data, already checked, in place of everything.
+    replace(next) {
+      checkWritable();
+      storage.setItem(KEY, JSON.stringify(next));
+      store.state = next;
+      notify();
+    },
+
     // Reads the data again, when another tab has changed it.
     reload() {
       read();

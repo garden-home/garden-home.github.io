@@ -4,7 +4,7 @@ import { group, icon, row, rowText } from './components.js';
 import { areaName, formatDay, formatMonth, formatPlanned, shownArea, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
-import { openCalendar } from './filedialogs.js';
+import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
 import { openItem } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { openEntry } from './journaldialogs.js';
@@ -102,9 +102,15 @@ function renderSettings() {
     ...Object.entries(LANGUAGES).map(([code, name]) => el('option', { value: code, textContent: name, selected: code === language() })));
   const about = row('about', t('tab.about'), () => ui.go('about'));
   about.dataset.view = 'about';
+  const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: importBackup });
   const areaList = row('house', t('area.title'), () => ui.go('areas'), areas(store.state).map(areaName).join(', '));
   areaList.dataset.view = 'areas';
-  return [group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar)), group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages), about)];
+  return [
+    group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar)),
+    group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages)),
+    group(row('export', t('backup.export'), exportBackup, t('backup.exportHelp')), row('import', t('backup.import'), () => file.click()), file),
+    group(about),
+  ];
 }
 
 function renderAreas() {

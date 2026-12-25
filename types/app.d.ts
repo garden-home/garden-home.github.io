@@ -47,6 +47,7 @@ interface Store {
   problem: import('../app/js/errors.js').AppError | null;
   subscribe(listener: () => void): void;
   change(action: (home: Home) => void): void;
+  replace(next: Home): void;
   reload(): void;
 }
 

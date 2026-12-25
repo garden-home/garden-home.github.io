@@ -190,6 +190,11 @@ until the next season starts. Once done, it comes back the next year:
 - Its identifier is the one of the task, and its number grows with each export: a calendar that supports it replaces the event.
   Others may add a second one, and an event whose task is done or deleted stays in the calendar. **To check on real phones.**
 
+## Backup
+
+A backup is the saved data as it is, including the marks of what was deleted: see the [data format](data-format.md). An imported file is
+checked and converted like the saved data, before anything is asked. It then replaces everything: nothing is merged.
+
 ## Interface
 
 - "Areas" and "About" are screens inside the settings: they have an entry of their own in the browser's history, so that the back gesture of the
@@ -208,7 +213,7 @@ with the same parameters. The data must never depend on the language.
 | Choice | Reason | Drawback |
 |---|---|---|
 | A single repository and app for every area | The areas share the same items, tasks and journal: one version, one list of what to do | An area with needs of its own must stay in a module of its own |
-| PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared |
+| PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared: see the backup |
 | Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
 | No framework and no dependency | Small, readable, nothing to compile, less exposed to compromised packages | More code to write by hand |
