@@ -73,7 +73,7 @@ def everyday_use(browser):
         title = "$('#title').textContent"
         try:
             page.open(url)
-            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant.", 'Garden & Home'])
+            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.", 'Garden & Home'])
 
             # The "back" gesture leaves a screen inside the settings, not the app.
             page.js("tab('settings'); $('main [data-view=about]').click()")
@@ -149,10 +149,53 @@ def items(browser):
 
         # Deleting an area says what goes with it. The area shown is then forgotten.
         page.js("tab('settings'); $('main [data-view=areas]').click(); press('Piscine', 'main'); press('Supprimer le domaine')")
-        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), "Supprimer le domaine « Piscine » et ce qu'il contient : 1 élément ?")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), "Supprimer le domaine « Piscine » ? Ce qu'il contient sera aussi supprimé (éléments : 1, tâches : 0).")
         page.open(url)
         page.js("tab('items'); press('Haie', 'main'); press('Supprimer'); press('Supprimer')")
         equal(page.js("return $('main .empty').textContent.startsWith('Aucun élément.')"), True)
+    finally:
+        site.close()
+
+
+def tasks(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    # The groups on screen, with their tasks.
+    plan = "return [...document.querySelectorAll('main .section')].map((s) => [s.textContent, [...s.nextElementSibling.querySelectorAll('.name')].map((n) => n.textContent)])"
+    day = "((n) => { const d = new Date(); d.setDate(d.getDate() + n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })"
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Pelouse'); press('Enregistrer')")
+        # From the page of an item, the task is about this item.
+        page.js(f"press('Pelouse', 'main'); press('Ajouter une tâche'); fill('name', 'Tondre'); fill('unit', 'day'); fill('every', '10'); fill('due', {day}(-5)); press('Enregistrer')")
+        page.js(f"tab('tasks'); $('#add').click(); fill('name', 'Ranger'); window.onceHidden = $('dialog .pair').lastChild.hidden; press('Enregistrer')")
+        page.js(f"$('#add').click(); fill('name', 'Semer'); fill('due', {day}(60)); press('Enregistrer')")
+        equal(page.js(plan), [['En retard', ['Tondre']], ['À faire maintenant', ['Ranger']], ['Plus tard (1)', ['Semer']]])
+        equal(page.js("return [window.onceHidden, $('main .task small').textContent.startsWith('Pelouse · Jardin · ')]"), [True, True])
+
+        # Done with one tap, then undone. The next date is counted from today.
+        page.js("$('main .done').click()")
+        equal(page.js(plan), [['À faire maintenant', ['Ranger']], ['À venir', ['Tondre']], ['Plus tard (1)', ['Semer']]])
+        page.js("press('Annuler', '#toast')")
+        equal(page.js(plan)[0], ['En retard', ['Tondre']])
+        page.js("$('main .done').click(); press('Tondre', 'main'); press('Modifier')")
+        equal(page.js(f"return [$('dialog [name=due]').value === {day}(10), $('dialog select').selectedOptions[0].textContent]"), [True, 'Pelouse'])
+        page.js("press('Annuler')")
+
+        # Put off, from the page of the task.
+        page.js(f"press('Ranger', 'main'); press('Reporter'); fill('due', {day}(1)); press('Enregistrer')")
+        page.open(url)
+        equal(page.js(plan), [['À venir', ['Ranger', 'Tondre']], ['Plus tard (1)', ['Semer']]])
+        equal(page.js("return $('main .empty').textContent"), 'Rien à faire pour le moment.')
+
+        # A task to do once is over.
+        page.js("press('Ranger', 'main'); press(\"C'est fait\")")
+        equal(page.js(plan)[0], ['À venir', ['Tondre']])
+
+        # Deleting an item says what goes with it.
+        page.js("tab('items'); press('Pelouse', 'main'); press('Supprimer')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); tab('tasks'); return text"), 'Supprimer « Pelouse » ? Ses tâches seront aussi supprimées (1).')
+        equal(page.js(plan), [['Plus tard (1)', ['Semer']]])
     finally:
         site.close()
 
@@ -265,7 +308,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, updates)
 
 
 def main(names):

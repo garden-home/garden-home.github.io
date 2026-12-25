@@ -9,8 +9,25 @@ interface Area extends Dated { name: string; icon: string }
 /** Something to look after, in an area. */
 interface Item extends Dated { areaId: string; name: string; place: string; notes: string }
 
+interface Repeat { every: number; unit: string }
+
+/** Something to do, about an area or one of its items. */
+interface Task extends Dated {
+  areaId: string; itemId: string | null; name: string; notes: string; createdAt: string;
+  /** null: only once. */
+  repeat: Repeat | null;
+  /** The date chosen by the person. It counts as long as the last time the task was done is still "dueFrom". */
+  due: string | null; dueFrom: string | null;
+}
+
+/** Something that was done, for a task or not. */
+interface Entry extends Dated { taskId: string | null; areaId: string; itemId: string | null; name: string; date: string; comment: string; createdAt: string }
+
+type PlanGroup = 'late' | 'now' | 'coming' | 'later' | 'done';
+interface PlannedTask { task: Task; day: string | null }
+
 /** Everything the app saves, except what is only about this device. */
-interface Home { version: number; areas: Area[]; items: Item[] }
+interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[] }
 
 interface Store {
   state: Home;
@@ -29,6 +46,7 @@ type ElementProperties = Record<string, any> & { onclick?: (event: any) => void;
 interface Interface {
   view: string;
   area: string | null;
+  later: boolean;
   query: string;
   refresh(): void;
   go(view: string): void;

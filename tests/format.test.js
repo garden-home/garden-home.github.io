@@ -6,6 +6,9 @@ import { equal, read, test, throws } from './harness.js';
 const changed = (change) => {
   const home = createHome();
   home.items.push({ id: 'i', areaId: 'garden', name: 'Haie', place: '', notes: '', updatedAt: '2026-12-01T10:00:00.000Z' });
+  const dates = { createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' };
+  home.tasks.push({ id: 't', areaId: 'garden', itemId: 'i', name: 'Tailler', notes: '', repeat: { every: 1, unit: 'week' }, due: '2026-12-01', dueFrom: null, ...dates });
+  home.entries.push({ id: 'e', taskId: 't', areaId: 'garden', itemId: null, name: 'Tailler', date: '2026-12-01', comment: '', ...dates });
   change(home);
   return JSON.stringify(home);
 };
@@ -13,7 +16,7 @@ const changed = (change) => {
 await test('every format ever published is still read', async () => {
   for (let n = 1; n <= FORMAT; n++) {
     const home = parseHome(await read(`formats/v${n}.json`));
-    equal([home.version, areas(home).map((a) => a.name), home.items.length], [FORMAT, ['', 'Piscine fictive'], 1]);
+    equal([home.version, areas(home).map((a) => a.name), home.items.length, home.tasks.length, home.entries.length], [FORMAT, ['', 'Piscine fictive'], 1, 2, 2]);
   }
 });
 await test('what this version does not know is kept', () => {
@@ -24,7 +27,11 @@ await test('damaged data is refused', () => {
   for (const text of ['', 'null', '[]', '{}', '{"version":0}', '{"version":1}', '{"version":1,"areas":[]}',
     changed((home) => { home.version = '1'; }),
     changed((home) => { home.areas = {}; }),
-    changed((home) => { delete home.items; }),
+    ...['items', 'tasks', 'entries'].map((key) => changed((home) => { delete home[key]; })),
+    ...['id', 'areaId', 'itemId', 'name', 'notes', 'repeat', 'due', 'dueFrom', 'createdAt', 'updatedAt'].map((key) => changed((home) => { delete home.tasks[0][key]; })),
+    ...['id', 'taskId', 'areaId', 'itemId', 'name', 'date', 'comment', 'createdAt', 'updatedAt'].map((key) => changed((home) => { delete home.entries[0][key]; })),
+    ...[{ every: 0, unit: 'day' }, { every: 1.5, unit: 'day' }, { every: 1, unit: 'hour' }].map((repeat) => changed((home) => { home.tasks[0].repeat = repeat; })),
+    changed((home) => { home.tasks[0].due = '2026-02-30'; }),
     ...['id', 'areaId', 'name', 'place', 'notes', 'updatedAt'].map((key) => changed((home) => { delete home.items[0][key]; })),
     changed((home) => { home.areas[0] = null; }),
     changed((home) => { home.areas[0].id = ''; }),

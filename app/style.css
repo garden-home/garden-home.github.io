@@ -52,6 +52,18 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .row > svg { color: var(--soft); }
 .row > .text { flex: 1; overflow-wrap: anywhere; }
 .row .name { display: block; }
+.task { display: flex; align-items: center; }
+.task:not(:first-child) { border-top: 1px solid var(--line); }
+.task .row { flex: 1; padding-left: .25rem; border: 0; }
+.done { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.75rem; }
+.done svg { width: 1.75rem; height: 1.75rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
+.done:is(:hover, :focus-visible, :active) svg { border-color: var(--accent); color: var(--accent); }
+.done:focus-visible { outline-offset: -4px; border-radius: 1rem; }
+.section.late { color: var(--bad); }
+summary { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary svg { width: 1.2rem; height: 1.2rem; }
+details[open] summary svg { transform: rotate(180deg); }
 .row small { display: block; font-size: .9rem; color: var(--soft); }
 .row select { max-width: 50%; padding: .5rem; border: 0; border-radius: .6rem; background: var(--bg); }
 
@@ -84,6 +96,7 @@ dialog {
   width: 100%; max-width: 32rem; max-height: min(92dvh, var(--visible, 92dvh)); margin: auto auto 0; padding: 0; overflow-y: auto; scroll-padding: 1rem 0 5.5rem; overscroll-behavior: contain;
   bottom: var(--keyboard, 0px); border: 0; border-radius: 1.75rem 1.75rem 0 0; background: var(--card); color: inherit;
 }
+dialog .group { background: var(--bg); }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
 dialog[open] { animation: rise .22s ease-out; }
 @keyframes rise { from { transform: translateY(40%); opacity: 0; } }
@@ -111,6 +124,8 @@ dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .field option, .field optgroup { background: var(--card); color: var(--ink); }
 .field textarea { resize: vertical; }
 fieldset { min-width: 0; margin: 0 0 .75rem; padding: 0; border: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.pair > :only-child, .pair > :first-child:has(+ [hidden]) { grid-column: 1 / -1; }
 legend { padding: 0 0 .4rem .25rem; font-size: .85rem; color: var(--soft); }
 .choices { display: flex; flex-wrap: wrap; gap: .5rem; }
 .chip {
@@ -122,9 +137,11 @@ legend { padding: 0 0 .4rem .25rem; font-size: .85rem; color: var(--soft); }
 .chip:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 1px; }
 
 #toast {
+  display: flex; align-items: center; gap: 1rem;
   position: fixed; z-index: 4; left: 50%; bottom: calc(6rem + env(safe-area-inset-bottom)); width: max-content; max-width: min(30rem, calc(100% - 2rem)); padding: .9rem 1.2rem;
   border-radius: 1rem; background: var(--ink); color: var(--bg); box-shadow: 0 4px 16px rgb(0 0 0 / .35); transform: translateX(-50%);
 }
+#toast button { flex: none; min-height: 2.75rem; margin: -.6rem 0; font-weight: 700; text-decoration: underline; }
 dialog #toast { bottom: calc(1rem + env(safe-area-inset-bottom) + var(--keyboard, 0px)); }
 @media (min-width: 48rem) { dialog { margin: auto; border-radius: 1.75rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } }

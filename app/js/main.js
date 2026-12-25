@@ -6,6 +6,7 @@ import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.
 import { openItemForm } from './itemdialogs.js';
 import { openMessage } from './sheets.js';
 import { KEY } from './store.js';
+import { openTaskForm } from './taskdialogs.js';
 import { VERSION } from './version.js';
 import { views } from './views.js';
 
@@ -22,7 +23,7 @@ const INSIDE_SETTINGS = ['areas', 'about']; // screens opened from the settings,
 
 // What the button of a screen adds.
 /** @type {Record<string, [string, () => void]>} */
-const ADD = { items: ['item.add', () => openItemForm(null)] };
+const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)] };
 
 function render() {
   const focused = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.key;
@@ -33,6 +34,7 @@ function render() {
     if (tab.dataset.view === (inside ? 'settings' : ui.view)) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
+  $('#version').hidden = !(inside || ui.view === 'settings');
   const add = ADD[ui.view];
   $('#add').hidden = !add;
   if (add) $('#add').setAttribute('aria-label', t(add[0]));
@@ -108,6 +110,8 @@ translatePage();
 render();
 
 store.subscribe(render);
+// The day can have changed since the app was last looked at.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('dialog').open) render(); });
 // Another tab has changed the data. What is open here could be about something deleted there.
 addEventListener('storage', (e) => {
   if (e.key !== KEY && e.key !== null) return;

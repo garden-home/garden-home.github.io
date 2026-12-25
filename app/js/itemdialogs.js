@@ -1,17 +1,26 @@
 // The dialogs about the items.
-import { iconButton } from './components.js';
-import { areaName, attempt, store, ui } from './context.js';
+import { group, icon, iconButton, row, rowText } from './components.js';
+import { areaName, attempt, formatDay, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { deleteItem, saveItem } from './model.js';
-import { areas, areaOf } from './records.js';
+import { localDay } from './days.js';
+import { plan } from './planning.js';
+import { areas, areaOf, tasksAbout } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
+import { openTask, openTaskForm } from './taskdialogs.js';
 
 /** @param {Item} item */
 export function openItem(item) {
+  const groups = plan(store.state, localDay(), { itemId: item.id });
+  const tasks = [...groups.late, ...groups.now, ...groups.coming, ...groups.later];
   showDialog(
     heading(item.name, areaName(areaOf(store.state, item))),
     terms([[t('item.place'), item.place], [t('common.notes'), item.notes]]),
+    el('h3', { className: 'section', textContent: t('item.tasks') }),
+    group(
+      ...tasks.map(({ task, day }) => row('tasks', task.name, () => openTask(task), day ? formatDay(day) : '')),
+      el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add')))),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openItemForm(item)),
       iconButton('remove', t('common.delete'), () => confirmDelete(item), 'danger-text')),
@@ -32,4 +41,4 @@ export function openItemForm(item) {
 }
 
 /** @param {Item} item */
-const confirmDelete = (item) => ask(t('item.confirmDelete', item.name), t('common.delete'), () => attempt((home) => deleteItem(home, item.id)));
+const confirmDelete = (item) => ask(t('item.confirmDelete', item.name, tasksAbout(store.state, item.id).length), t('common.delete'), () => attempt((home) => deleteItem(home, item.id)));

@@ -1,5 +1,6 @@
 // The changes a person can make.
-import { deleteArea, deleteItem, saveArea, saveItem } from '../app/js/model.js';
+import { completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveItem, saveTask } from '../app/js/model.js';
+import { plan } from '../app/js/planning.js';
 import { areaOf, areas, createHome, searchItems } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
 
@@ -61,4 +62,78 @@ await test('deleting an area deletes its items only', () => {
   saveItem(home, null, { ...HEDGE, name: 'Pompe', areaId: pool });
   deleteArea(home, pool);
   equal([found(home), home.items[1].deletedAt === home.items[1].updatedAt], [['Haie'], true]);
+});
+
+const TASK = { areaId: 'garden', itemId: null, name: 'Tondre', notes: '', repeat: { every: 10, unit: 'day' }, due: '2026-05-01' };
+// The group and the date of the first task, on a day.
+const when = (home, today) => {
+  for (const [group, [first]] of Object.entries(plan(home, today))) if (first) return `${group} ${first.day}`;
+  return null;
+};
+
+await test('a repeated task is counted from the day it was done', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...TASK, name: ' Tondre  la pelouse ', notes: ' Haut \n' });
+  equal([home.tasks[0].name, home.tasks[0].notes, when(home, '2026-05-06')], ['Tondre la pelouse', 'Haut', 'late 2026-05-01']);
+  const entry = completeTask(home, id, '2026-05-06');
+  equal([home.entries[0].id, home.entries[0].name, home.entries[0].date, when(home, '2026-05-06')], [entry, 'Tondre la pelouse', '2026-05-06', 'coming 2026-05-16']);
+  deleteEntry(home, entry);
+  equal(when(home, '2026-05-06'), 'late 2026-05-01');
+});
+await test('a task put off comes back to its repetition once done', () => {
+  const home = createHome();
+  const id = saveTask(home, null, TASK);
+  completeTask(home, id, '2026-05-01');
+  const { updatedAt } = home.tasks[0];
+  postponeTask(home, id, '2026-05-20');
+  equal([when(home, '2026-05-11'), home.tasks[0].updatedAt > updatedAt], ['coming 2026-05-20', true]);
+  completeTask(home, id, '2026-05-21');
+  equal(when(home, '2026-05-21'), 'coming 2026-05-31');
+  throws(() => postponeTask(home, id, '2026-02-30'), 'dateInvalid');
+});
+await test('changing the repetition moves the next date, unless one was chosen', () => {
+  const home = createHome();
+  const id = saveTask(home, null, TASK);
+  completeTask(home, id, '2026-05-01');
+  const { updatedAt } = home.tasks[0];
+  saveTask(home, id, { ...TASK, due: '2026-05-11', repeat: { every: 1, unit: 'week' } });
+  equal([when(home, '2026-05-02'), home.tasks[0].updatedAt > updatedAt, home.tasks.length], ['coming 2026-05-08', true, 1]);
+  saveTask(home, id, { ...TASK, due: '2026-05-12', repeat: { every: 2, unit: 'week' } });
+  equal(when(home, '2026-05-02'), 'coming 2026-05-12');
+  saveTask(home, id, { ...TASK, due: null });
+  equal(when(home, '2026-05-02'), 'now null');
+});
+await test('a task to do once is over when it is done', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...TASK, repeat: null, due: null });
+  equal(when(home, '2026-05-01'), 'now null');
+  const entry = completeTask(home, id, '2026-05-01');
+  equal(when(home, '2026-05-01'), 'done null');
+  throws(() => completeTask(home, id, '2026-05-01'), 'notFound');
+  deleteEntry(home, entry);
+  equal(when(home, '2026-05-01'), 'now null');
+});
+await test('a task needs a name, an area, an item that exists, a valid date and repetition', () => {
+  const home = createHome();
+  throws(() => saveTask(home, null, { ...TASK, name: '' }), 'nameRequired');
+  throws(() => saveTask(home, null, { ...TASK, areaId: 'gone' }), 'areaRequired');
+  throws(() => saveTask(home, null, { ...TASK, itemId: 'gone' }), 'notFound');
+  throws(() => saveTask(home, null, { ...TASK, due: 'soon' }), 'dateInvalid');
+  for (const repeat of [{ every: 0, unit: 'day' }, { every: 1000, unit: 'day' }, { every: 1.5, unit: 'day' }, { every: 1, unit: 'hour' }]) throws(() => saveTask(home, null, { ...TASK, repeat }), 'repeatInvalid');
+  for (const every of [1, 999]) saveTask(home, null, { ...TASK, repeat: { every, unit: 'day' } });
+  equal(home.tasks.length, 2);
+});
+await test('a task goes with its item or its area, what was done stays', () => {
+  const home = createHome();
+  const pool = saveArea(home, null, { name: 'Piscine', icon: 'pool' });
+  const [hedge, pump] = ['garden', pool].map((areaId) => saveItem(home, null, { ...HEDGE, areaId }));
+  const left = () => home.tasks.filter((task) => !task.deletedAt).map((task) => task.name);
+  for (const [name, areaId, itemId] of [['a', 'garden', hedge], ['b', 'garden', null], ['c', pool, null], ['d', 'garden', pump], ['e', 'garden', null]]) saveTask(home, null, { ...TASK, name, areaId, itemId });
+  completeTask(home, home.tasks[0].id, '2026-05-01');
+  deleteItem(home, hedge);
+  equal(left(), ['b', 'c', 'd', 'e']);
+  deleteArea(home, pool); // "d" is about an item that is now in this area
+  equal(left(), ['b', 'e']);
+  deleteTask(home, home.tasks[1].id);
+  equal([left(), home.entries.filter((entry) => !entry.deletedAt).length], [['e'], 1]);
 });

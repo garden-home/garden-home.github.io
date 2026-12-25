@@ -12,6 +12,18 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   ],
   "items": [
     { "id": "i1", "areaId": "garden", "name": "Hedge", "place": "North side", "notes": "", "updatedAt": "2026-12-01T10:00:00.000Z" }
+  ],
+  "tasks": [
+    {
+      "id": "t1", "areaId": "garden", "itemId": "i1", "name": "Trim", "notes": "", "repeat": { "every": 6, "unit": "month" },
+      "due": "2027-03-01", "dueFrom": null, "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-01T10:00:00.000Z"
+    }
+  ],
+  "entries": [
+    {
+      "id": "e1", "taskId": "t1", "areaId": "garden", "itemId": "i1", "name": "Trim", "date": "2026-12-05", "comment": "",
+      "createdAt": "2026-12-05T10:00:00.000Z", "updatedAt": "2026-12-05T10:00:00.000Z"
+    }
   ]
 }
 ```
@@ -29,11 +41,23 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   "other".
 - Every device starts with the same area, `garden`. Its `name` is empty until it is renamed: the app then shows "Garden" in its language.
 - At least one area remains.
-- Deleting an area also deletes its items.
+- Deleting an area also deletes its items and its tasks.
 
 ## Items
 
-- An item is what is looked after: a plant, a tool, a piece of equipment. It is in one area, `areaId`, that can change.
+- An item is what is looked after: a plant, a tool, a piece of equipment. It is in one area, `areaId`, that can change. Deleting it also deletes its
+  tasks.
+
+## Tasks and what was done
+
+- A task is about an area, or about an item if `itemId` is not `null`. The area is then the one of the item: `areaId` is only a
+  reminder.
+- `repeat` is `null` for a task to do once. `unit` is `day`, `week`, `month` or `year`.
+- `due` is the date chosen by the person, or `null`. It only counts while the last entry of the task is `dueFrom`, `null` for none.
+  See [how the date is found](technical.md#when-a-task-has-to-be-done).
+- An entry is something that was done. Its `name` is the one the task had. A task to do once is over when it has an entry.
+- Entries remain when their task, item or area is deleted: these keep their name for that.
+- `due` and `date` are days, without a time: they are the same in every time zone.
 
 ## Reading
 

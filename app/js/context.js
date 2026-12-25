@@ -1,8 +1,8 @@
 // What the screens share: the storage, the state of the interface and common texts.
 import { toast } from './dom.js';
 import { AppError } from './errors.js';
-import { t } from './i18n.js';
-import { areas, FIRST_AREA } from './records.js';
+import { locale, t } from './i18n.js';
+import { areaOf, areas, FIRST_AREA, itemOf } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
 
@@ -13,6 +13,7 @@ export const store = createStore(storage);
 export const ui = {
   view: 'tasks',
   area: null, // id of the only area shown, or null for all of them
+  later: false, // whether the tasks of a distant date are shown
   query: '', // what is searched among the items
   // All are set by main.js.
   go: () => {},
@@ -50,3 +51,11 @@ export const shownArea = () => {
   if (!areas(store.state).some((area) => area.id === ui.area)) ui.area = null;
   return ui.area;
 };
+
+// What a record is about: "Hedge · Garden".
+/** @param {{ areaId: string, itemId: string | null }} record */
+export const whereabouts = (record) => [itemOf(store.state, record)?.name, areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+
+// The year is only useful when it is another one.
+/** @param {string} day */
+export const formatDay = (day) => new Date(day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric', timeZone: 'UTC' });
