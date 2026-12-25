@@ -48,12 +48,14 @@ classDiagram
     <<layer>>
     areadialogs.js
     itemdialogs.js
+    journaldialogs.js
     taskdialogs.js
     views.js
   }
   class parts["Parts of the screens"] {
     <<layer>>
     sheets.js
+    subject.js
   }
   class shared["Shared by the screens"] {
     <<layer>>
@@ -97,6 +99,7 @@ classDiagram
   screens ..> base
   parts ..> shared
   parts ..> tools
+  parts ..> logic
   shared ..> tools
   shared ..> services
   shared ..> logic
@@ -110,8 +113,9 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js` | The dialogs about the areas; the items; the tasks |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js` | The dialogs about the areas; the items; the tasks; what was done |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
+| | `subject.js` | The choice of what a task or something done is about |
 | Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |

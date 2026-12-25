@@ -14,6 +14,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - Tasks to do once or repeatedly, shown as late, to do now, coming or later. A task is marked as done with one tap, which can be
   undone, or put off.
   ([#5](https://github.com/garden-home/garden-home.github.io/issues/5))
+- Journal of what was done, by month, with its date and a comment that can be corrected. Something done without a task can be added.
+  ([#6](https://github.com/garden-home/garden-home.github.io/issues/6))
 
 ## 0.0.0 - 2026-12-25
 

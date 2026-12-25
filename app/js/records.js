@@ -80,3 +80,12 @@ export function searchItems(home, areaId, query = '') {
     .filter((item) => { const text = fold(`${item.name} ${item.place} ${item.notes}`); return words.every((word) => text.includes(word)); })
     .sort((x, y) => compare(fold(x.name), fold(y.name)) || compare(x.id, y.id));
 }
+
+// What was done, the latest first.
+/**
+ * @param {Home} home
+ * @param {{ areaId?: string | null, itemId?: string | null }} only
+ */
+export const journal = (home, { areaId = null, itemId = null } = {}) => present(home.entries)
+  .filter((entry) => (!areaId || areaOf(home, entry).id === areaId) && (!itemId || entry.itemId === itemId))
+  .sort((x, y) => compare(y.date, x.date) || compare(y.createdAt, x.createdAt) || compare(x.id, y.id));

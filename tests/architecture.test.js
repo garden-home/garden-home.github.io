@@ -22,8 +22,8 @@ const LAYERS = {
   services: ['storage', 'store'],
   tools: ['dom', 'i18n', 'components'],
   shared: ['context'],
-  parts: ['sheets'],
-  screens: ['areadialogs', 'itemdialogs', 'taskdialogs', 'views'],
+  parts: ['sheets', 'subject'],
+  screens: ['areadialogs', 'itemdialogs', 'journaldialogs', 'taskdialogs', 'views'],
   startup: ['main'],
 };
 // The layers that know nothing about the page.

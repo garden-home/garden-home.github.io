@@ -4,6 +4,7 @@ import { errorText, storage, store, tried, ui } from './context.js';
 import { $, $$, closeDialog } from './dom.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
 import { openItemForm } from './itemdialogs.js';
+import { openEntryForm } from './journaldialogs.js';
 import { openMessage } from './sheets.js';
 import { KEY } from './store.js';
 import { openTaskForm } from './taskdialogs.js';
@@ -15,6 +16,7 @@ const LANGUAGE_KEY = 'garden-home-language'; // on this device only: each person
 const TITLES = {
   tasks: () => t('tab.tasks'),
   items: () => t('tab.items'),
+  journal: () => t('tab.journal'),
   settings: () => t('tab.settings'),
   areas: () => t('area.title'),
   about: () => t('tab.about'),
@@ -23,7 +25,7 @@ const INSIDE_SETTINGS = ['areas', 'about']; // screens opened from the settings,
 
 // What the button of a screen adds.
 /** @type {Record<string, [string, () => void]>} */
-const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)] };
+const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)], journal: ['journal.add', () => openEntryForm(null)] };
 
 function render() {
   const focused = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.key;

@@ -200,6 +200,36 @@ def tasks(browser):
         site.close()
 
 
+def journal(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    rows = "return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent])"
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer'); press('Haie', 'main'); press('Ajouter une tâche'); fill('name', 'Tailler'); fill('unit', 'year'); press('Enregistrer')")
+        page.js("tab('tasks'); $('main .done').click(); tab('journal'); press('Tailler', 'main'); press('Modifier')")
+        # What comes from a task keeps its name. The date and the comment are corrected.
+        equal(page.js("return $('dialog [name=name]')"), None)
+        page.js("fill('date', '2024-02-29'); fill('comment', 'Très <i>haute</i>'); press('Enregistrer')")
+        equal([page.js(rows), page.js("return $('main .section').textContent")], [[['Tailler', 'Haie · Jardin · jeu. 29 février 2024 · Très <i>haute</i>']], 'février 2024'])
+        page.js("tab('tasks')")
+        equal(page.js("return $('main small').textContent"), 'Haie · Jardin · ven. 28 février 2025')
+
+        # Something done without a task.
+        page.js("tab('journal'); $('#add').click(); fill('name', 'Désherber'); fill('date', '2024-03-01'); press('Enregistrer')")
+        equal(page.js(rows)[0], ['Désherber', 'Jardin · ven. 1 mars 2024'])
+
+        # The past of an item is on its page, and stays in the journal without it.
+        page.js("tab('items'); press('Haie', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('29 février 2024')"), True)
+        page.js("press('Supprimer'); press('Supprimer'); tab('journal')")
+        equal(page.js(rows)[1][1].split(' · ')[0], 'Haie')
+        page.js("press('Tailler', 'main'); press('Supprimer'); press('Supprimer')")
+        equal(page.js('return names()'), ['Désherber'])
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -308,7 +338,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, updates)
 
 
 def main(names):

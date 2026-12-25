@@ -1,20 +1,21 @@
 // What each screen displays.
 import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatDay, shownArea, store, ui, whereabouts } from './context.js';
+import { areaName, formatDay, formatMonth, shownArea, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { openItem } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
+import { openEntry } from './journaldialogs.js';
 import { plan } from './planning.js';
-import { areas, present, searchItems } from './records.js';
+import { areas, journal, present, searchItems } from './records.js';
 import { markDone, openTask } from './taskdialogs.js';
 import { VERSION } from './version.js';
 
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
 
 /** @type {Record<string, () => Node[]>} */
-export const views = { tasks: renderTasks, items: renderItems, settings: renderSettings, areas: renderAreas, about: renderAbout };
+export const views = { tasks: renderTasks, items: renderItems, journal: renderJournal, settings: renderSettings, areas: renderAreas, about: renderAbout };
 
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
@@ -80,6 +81,17 @@ function renderItems() {
   };
   fill();
   return [search, ...areaChips(), list];
+}
+
+function renderJournal() {
+  const shown = shownArea();
+  const entries = journal(store.state, { areaId: shown });
+  if (!entries.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
+  const months = [...new Set(entries.map((entry) => entry.date.slice(0, 7)))];
+  return [...areaChips(), ...months.flatMap((month) => [
+    section(formatMonth(`${month}-01`)),
+    group(...entries.filter((entry) => entry.date.startsWith(month)).map((entry) => row('check', entry.name, () => openEntry(entry), [whereabouts(entry), formatDay(entry.date), entry.comment].filter(Boolean).join(' · ')))),
+  ])];
 }
 
 function renderSettings() {

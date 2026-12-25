@@ -22,6 +22,7 @@ button { border: 0; padding: 0; background: none; text-align: inherit; cursor: p
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .section { margin: 1.4rem .25rem .5rem; font-size: .95rem; font-weight: 600; color: var(--soft); }
+.section::first-letter { text-transform: uppercase; }
 .empty { padding: 3rem 1rem; text-align: center; color: var(--soft); }
 .help { margin: .5rem .25rem 1rem; font-size: .9rem; color: var(--soft); }
 main > p:not(.empty, .help) { max-width: 40rem; margin: 0 .25rem .75rem; }

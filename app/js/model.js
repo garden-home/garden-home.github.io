@@ -78,6 +78,15 @@ export function deleteItem(home, id) {
   tasksAbout(home, id).forEach(erase);
 }
 
+/**
+ * @param {Home} home
+ * @param {Subject} subject
+ */
+function checkSubject(home, { areaId, itemId }) {
+  if (!areas(home).some((area) => area.id === areaId)) throw new AppError('areaRequired');
+  if (itemId) find(home.items, itemId);
+}
+
 /** @param {Repeat | null} repeat */
 function checkRepeat(repeat) {
   if (repeat && !(UNITS.includes(repeat.unit) && Number.isInteger(repeat.every) && repeat.every >= 1 && repeat.every <= 999)) throw new AppError('repeatInvalid');
@@ -99,15 +108,14 @@ function setDue(home, task, due) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, itemId: string | null, name: string, notes: string, repeat: Repeat | null, due: string | null }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, due: string | null }} fields
  */
 export function saveTask(home, id, fields) {
   /** @type {Task} */
   const task = id ? find(home.tasks, id) : { id: newId(), areaId: '', itemId: null, name: '', notes: '', repeat: null, due: null, dueFrom: null, createdAt: now(), updatedAt: now() };
   const name = spaced(fields.name);
   if (!name) throw new AppError('nameRequired');
-  if (!areas(home).some((area) => area.id === fields.areaId)) throw new AppError('areaRequired');
-  if (fields.itemId) find(home.items, fields.itemId);
+  checkSubject(home, fields);
   checkRepeat(fields.repeat);
   if (fields.due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, fields.due);
   Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: fields.repeat });
@@ -147,6 +155,29 @@ export function completeTask(home, id, date) {
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
   home.entries.push(entry);
   return entry.id;
+}
+
+// Without an id, adds something done without a task. "about" is its name and subject: null leaves them as they are.
+/**
+ * @param {Home} home
+ * @param {string | null} id
+ * @param {{ date: string, comment: string, about: (Subject & { name: string }) | null }} fields
+ * @param {string} today
+ */
+export function saveEntry(home, id, { date, comment, about }, today) {
+  /** @type {Entry} */
+  const entry = id ? find(home.entries, id) : { id: newId(), taskId: null, areaId: '', itemId: null, name: '', date, comment: '', createdAt: now(), updatedAt: now() };
+  if (!isDay(date)) throw new AppError('dateInvalid');
+  if (date > today) throw new AppError('dateFuture');
+  if (about) {
+    const name = spaced(about.name);
+    if (!name) throw new AppError('nameRequired');
+    checkSubject(home, about);
+    Object.assign(entry, { areaId: about.areaId, itemId: about.itemId, name });
+  }
+  Object.assign(entry, { date, comment: comment.trim() });
+  if (id) stamp(entry);
+  else home.entries.push(entry);
 }
 
 // The task comes back as it was before.
