@@ -15,6 +15,7 @@ await test('every message used exists, and every message is used', async () => {
   const used = new Set([...sources.matchAll(/\bt\('([^']+)'|data-i18n(?:-label)?="([^"]+)"/g)].map((m) => m[1] ?? m[2]));
   for (const [, code] of sources.matchAll(/new AppError\('(\w+)'/g)) used.add(`error.${code}`);
   for (const icon of ICONS) used.add(`icon.${icon}`);
+  used.add('unit.season');
   for (const unit of UNITS) used.add(`unit.${unit}`).add(`task.every.${unit}`);
   equal([...used].sort(), Object.keys(MESSAGES.en).sort());
 });

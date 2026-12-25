@@ -230,6 +230,27 @@ def journal(browser):
         site.close()
 
 
+def seasons(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    month, year = time.localtime().tm_mon, time.localtime().tm_year
+    groups = "return [...document.querySelectorAll('main .section')].map((s) => s.textContent)"
+    try:
+        page.open(url)
+        page.js(f"$('#add').click(); fill('name', 'Tailler les rosiers'); fill('unit', 'season'); fill('from', '{month}'); fill('to', '{month}')")
+        equal(page.js("return [$('dialog [name=due]').closest('label').hidden, $('dialog [name=every]').closest('label').hidden, $('dialog [name=from]').closest('.pair').hidden]"), [True, True, False])
+        page.js("press('Enregistrer')")
+        equal([page.js(groups), page.js("return $('main small').textContent.startsWith(\"Jardin · jusqu'au \")")], [['À faire maintenant'], True])
+        page.js("$('main .done').click()")
+        equal([page.js(groups), page.js("return $('main .task small').textContent.includes('à partir du')")], [['Plus tard (1)'], True])
+        page.js("press('Tailler les rosiers', 'main')")
+        equal(page.js(f"return $('dialog').textContent.includes('Chaque année, en ') && $('dialog').textContent.includes('{year + 1}')"), True)
+        page.js("press('Modifier'); fill('unit', ''); press('Enregistrer'); tab('tasks')")
+        equal(page.js('return names()'), [])  # to do once: it is over
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -338,7 +359,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, updates)
 
 
 def main(names):

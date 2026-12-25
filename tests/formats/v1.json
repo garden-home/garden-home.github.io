@@ -9,8 +9,8 @@
     { "id": "i1", "areaId": "garden", "name": "Haie fictive", "place": "Nord", "notes": "", "updatedAt": "2026-12-01T10:00:00.000Z" }
   ],
   "tasks": [
-    { "id": "t1", "areaId": "garden", "itemId": "i1", "name": "Tailler", "notes": "", "repeat": { "every": 6, "unit": "month" }, "due": "2027-03-01", "dueFrom": "e1", "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-01T10:00:00.000Z" },
-    { "id": "t2", "areaId": "a1", "itemId": null, "name": "Couvrir", "notes": "Bâche", "repeat": null, "due": null, "dueFrom": null, "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-01T10:00:00.000Z" }
+    { "id": "t1", "areaId": "garden", "itemId": "i1", "name": "Tailler", "notes": "", "repeat": { "every": 6, "unit": "month" }, "season": null, "due": "2027-03-01", "dueFrom": "e1", "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-01T10:00:00.000Z" },
+    { "id": "t2", "areaId": "a1", "itemId": null, "name": "Couvrir", "notes": "Bâche", "repeat": null, "season": { "from": 11, "to": 2, "since": "2026-12-01" }, "due": null, "dueFrom": null, "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-01T10:00:00.000Z" }
   ],
   "entries": [
     { "id": "e1", "taskId": "t1", "areaId": "garden", "itemId": "i1", "name": "Tailler", "date": "2026-12-05", "comment": "", "createdAt": "2026-12-05T10:00:00.000Z", "updatedAt": "2026-12-05T10:00:00.000Z" },

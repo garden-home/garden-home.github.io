@@ -7,7 +7,7 @@ const changed = (change) => {
   const home = createHome();
   home.items.push({ id: 'i', areaId: 'garden', name: 'Haie', place: '', notes: '', updatedAt: '2026-12-01T10:00:00.000Z' });
   const dates = { createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' };
-  home.tasks.push({ id: 't', areaId: 'garden', itemId: 'i', name: 'Tailler', notes: '', repeat: { every: 1, unit: 'week' }, due: '2026-12-01', dueFrom: null, ...dates });
+  home.tasks.push({ id: 't', areaId: 'garden', itemId: 'i', name: 'Tailler', notes: '', repeat: { every: 1, unit: 'week' }, season: null, due: '2026-12-01', dueFrom: null, ...dates });
   home.entries.push({ id: 'e', taskId: 't', areaId: 'garden', itemId: null, name: 'Tailler', date: '2026-12-01', comment: '', ...dates });
   change(home);
   return JSON.stringify(home);
@@ -28,9 +28,10 @@ await test('damaged data is refused', () => {
     changed((home) => { home.version = '1'; }),
     changed((home) => { home.areas = {}; }),
     ...['items', 'tasks', 'entries'].map((key) => changed((home) => { delete home[key]; })),
-    ...['id', 'areaId', 'itemId', 'name', 'notes', 'repeat', 'due', 'dueFrom', 'createdAt', 'updatedAt'].map((key) => changed((home) => { delete home.tasks[0][key]; })),
+    ...['id', 'areaId', 'itemId', 'name', 'notes', 'repeat', 'season', 'due', 'dueFrom', 'createdAt', 'updatedAt'].map((key) => changed((home) => { delete home.tasks[0][key]; })),
     ...['id', 'taskId', 'areaId', 'itemId', 'name', 'date', 'comment', 'createdAt', 'updatedAt'].map((key) => changed((home) => { delete home.entries[0][key]; })),
     ...[{ every: 0, unit: 'day' }, { every: 1.5, unit: 'day' }, { every: 1, unit: 'hour' }].map((repeat) => changed((home) => { home.tasks[0].repeat = repeat; })),
+    ...[{ from: 0, to: 3 }, { from: 2, to: 13 }, { from: 2.5, to: 3 }, { from: 2 }, { from: 2, to: 3, since: '' }].map((season) => changed((home) => { home.tasks[0].season = { since: '2026-01-01', ...season }; })),
     changed((home) => { home.tasks[0].due = '2026-02-30'; }),
     ...['id', 'areaId', 'name', 'place', 'notes', 'updatedAt'].map((key) => changed((home) => { delete home.items[0][key]; })),
     changed((home) => { home.areas[0] = null; }),
@@ -43,6 +44,10 @@ await test('damaged data is refused', () => {
     changed((home) => { home.areas[0].deletedAt = '2026-12-01T10:00:00.000Z'; })]) throws(() => parseHome(text), 'invalidData');
 });
 await test('data from a newer version is refused, and said so', () => throws(() => parseHome(changed((home) => { home.version = FORMAT + 1; })), 'newerData'));
+await test('the first and last months are accepted', () => {
+  const text = changed((home) => { home.tasks[0].season = { from: 12, to: 1, since: '2026-01-01' }; });
+  equal(JSON.stringify(parseHome(text)), text);
+});
 await test('migrations follow each other, without changing the original', () => {
   const data = { version: 1, list: [] };
   const step = (n) => (d) => { d.list.push(n); return d; };

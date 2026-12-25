@@ -16,6 +16,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   ([#5](https://github.com/garden-home/garden-home.github.io/issues/5))
 - Journal of what was done, by month, with its date and a comment that can be corrected. Something done without a task can be added.
   ([#6](https://github.com/garden-home/garden-home.github.io/issues/6))
+- Seasonal tasks: to do every year between two months, also over the new year.
+  ([#7](https://github.com/garden-home/garden-home.github.io/issues/7))
 
 ## 0.0.0 - 2026-12-25
 

@@ -15,7 +15,7 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   ],
   "tasks": [
     {
-      "id": "t1", "areaId": "garden", "itemId": "i1", "name": "Trim", "notes": "", "repeat": { "every": 6, "unit": "month" },
+      "id": "t1", "areaId": "garden", "itemId": "i1", "name": "Trim", "notes": "", "repeat": { "every": 6, "unit": "month" }, "season": null,
       "due": "2027-03-01", "dueFrom": null, "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-01T10:00:00.000Z"
     }
   ],
@@ -53,6 +53,8 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - A task is about an area, or about an item if `itemId` is not `null`. The area is then the one of the item: `areaId` is only a
   reminder.
 - `repeat` is `null` for a task to do once. `unit` is `day`, `week`, `month` or `year`.
+- `season` is `null`, or `{ "from", "to", "since" }`: months from 1 to 12, and the day this season was chosen. `to` can be before `from`:
+  the season then goes over the new year. A task never has both `repeat` and `season`.
 - `due` is the date chosen by the person, or `null`. It only counts while the last entry of the task is `dueFrom`, `null` for none.
   See [how the date is found](technical.md#when-a-task-has-to-be-done).
 - An entry is something that was done. Its `name` is the one the task had. `taskId` is `null` if it was done without a task. A task to do once is over when it has an entry.

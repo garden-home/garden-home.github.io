@@ -1,7 +1,7 @@
 // What each screen displays.
 import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatDay, formatMonth, shownArea, store, ui, whereabouts } from './context.js';
+import { areaName, formatDay, formatMonth, formatPlanned, shownArea, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { openItem } from './itemdialogs.js';
@@ -22,9 +22,10 @@ const section = (title) => el('h2', { className: 'section', textContent: title }
 
 // A task is marked as done from the list. The rest of the line opens it.
 /** @param {PlannedTask} planned */
-function taskRow({ task, day }) {
+function taskRow(planned) {
+  const { task } = planned;
   const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task) }, icon('check'));
-  const open = row('', task.name, () => openTask(task), [whereabouts(task), day && formatDay(day)].filter(Boolean).join(' · '));
+  const open = row('', task.name, () => openTask(task), [whereabouts(task), formatPlanned(planned)].filter(Boolean).join(' · '));
   return el('div', { className: 'task' }, done, open);
 }
 
