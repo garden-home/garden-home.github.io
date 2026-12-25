@@ -7,7 +7,8 @@ These rules come on top of [CONTRIBUTING.md](.github/CONTRIBUTING.md), which mus
 The repository is meant to be enough to pick up the work. Read, in this order:
 
 1. this file and [CONTRIBUTING.md](.github/CONTRIBUTING.md): rules, issues, pull requests and releases;
-2. [docs/technical.md](docs/technical.md): scope, architecture and design choices. Tests and repository settings are in
+2. [docs/technical.md](docs/technical.md): scope, architecture and design choices. The data format is in
+   [docs/data-format.md](docs/data-format.md), tests and repository settings in
    [docs/maintenance.md](docs/maintenance.md);
 3. the current state: `git status`, `gh issue list`, `gh pr list` and the "Unreleased" section of `CHANGELOG.md`.
 
@@ -64,9 +65,7 @@ a change pass: change the design, or ask first.
 
 ## Changing the data format
 
-Nothing but the language is saved yet. These rules apply from the first version that saves tasks.
-
-The format (`FORMAT` in `app/js/format.js`) will be separate from the app version. Two phones may run two different versions: no
+The format (`FORMAT` in `app/js/format.js`) is separate from the app version. Two phones may run two different versions: no
 data may be lost in that case.
 
 - Prefer adding an optional field or section, which does not change `FORMAT`. The code must accept its absence.
@@ -74,7 +73,8 @@ data may be lost in that case.
 - Renaming, removing or changing the meaning of a field is a breaking change. So is allowing a new value that existing
   versions reject, such as a new kind of repetition. It requires increasing `FORMAT`, adding the conversion to `MIGRATIONS` and creating
   `tests/formats/vN.json` with fictional data.
-- Never edit or delete an existing file in `tests/formats/`, or a migration that has been published.
+- Never edit or delete an existing file in `tests/formats/`, or a migration, once a version using it has been released. Until version
+  0.1.0 is released, format 1 can still be completed.
 
 ## Expected work
 

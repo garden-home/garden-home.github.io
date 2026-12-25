@@ -8,9 +8,16 @@ version in [CONTRIBUTING.md](../.github/CONTRIBUTING.md#versions).
 | Tests | What they check |
 |---|---|
 | `tests/*.test.js` | The logic and the services, with a fake storage, and the structure of the code. In the browser or with Node.js |
+| `tests/formats/` | Data of every format ever published must still be read |
 | `tests/e2e/` | Whole journeys in the real browsers: `servers.py` serves the app, `browsers.py` drives the browsers |
 
 The screens are only checked by the end-to-end tests: a rule must not be written there, but in the logic, where a unit test can check it.
+
+## Measuring the tests
+
+`python3 scripts/mutate.py` introduces one error at a time in temporary copies of the project, in the logic and the services, and
+lists the errors that no unit test detects. It is not a required check: run it after a significant change to these modules. Some errors
+have no real effect, so the goal is not 100%.
 
 ## Continuous integration
 

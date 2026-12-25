@@ -5,6 +5,15 @@ import { el, svg } from './dom.js';
 const PATHS = {
   tasks: 'M9 6h11M9 12h11M9 18h11M3.500 6l1 1 2-2M3.500 12l1 1 2-2M3.500 18l1 1 2-2',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  add: 'M12 5v14M5 12h14',
+  garden: 'M12 21v-9M12 14C6 14 4 10.500 4 6c5 0 8 3 8 8zM12 17c5 0 8-2.500 8-7-5 0-8 2.500-8 7z',
+  house: 'M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6',
+  pool: 'M3 17c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M3 21c1.500 1.200 3 1.200 4.500 0s3-1.200 4.500 0 3 1.200 4.500 0 3-1.200 4.500 0M8 14V5.500a2 2 0 0 1 4 0M16 14V5.500a2 2 0 0 1 4 0M8 10h8',
+  garage: 'M3 10l9-6 9 6v10H3zM7 20v-7h10v7M7 16.500h10',
+  tools: 'M14.500 6a4 4 0 0 1 5-2.500L17 6l1 1 2.500-2.500a4 4 0 0 1-5.500 5L7 17.500 4.500 20 4 19.500 6.500 17z',
+  vehicle: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2.500M17 16v2.500M7 14h.01M17 14h.01',
+  animal: 'M12 12c-3 0-5 3-5 5a2.500 2.500 0 0 0 3 2.500c1.500-.4 2.500-.4 4 0a2.500 2.500 0 0 0 3-2.500c0-2-2-5-5-5zM5 9.500v1M9 5v1.500M15 5v1.500M19 9.500v1',
+  other: 'M5 12h.01M12 12h.01M19 12h.01',
   next: 'm9 6 6 6-6 6',
   back: 'M20 12H5M11 6l-6 6 6 6',
   about: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 11v5M12 8v.01',
@@ -14,16 +23,20 @@ const PATHS = {
 /** @param {string} name */
 export const icon = (name) => svg(PATHS[name]);
 
-/** @param {string} title */
-export const rowText = (title) => el('span', { className: 'text' }, el('span', { className: 'name', textContent: title }));
+/**
+ * @param {string} title
+ * @param {string} detail
+ */
+export const rowText = (title, detail = '') => el('span', { className: 'text' }, el('span', { className: 'name', textContent: title }), detail && el('small', { textContent: detail }));
 
 // A line of a list that opens something.
 /**
  * @param {string} glyph
  * @param {string} title
  * @param {() => void} onclick
+ * @param {string} detail
  */
-export const row = (glyph, title, onclick) => el('button', { type: 'button', onclick, className: 'row' }, icon(glyph), rowText(title), icon('next'));
+export const row = (glyph, title, onclick, detail = '') => el('button', { type: 'button', onclick, className: 'row' }, icon(glyph), rowText(title, detail), icon('next'));
 
 /** @param {...Node} rows */
 export const group = (...rows) => el('div', { className: 'group' }, ...rows);

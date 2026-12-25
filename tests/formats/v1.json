@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "areas": [
+    { "id": "garden", "name": "", "icon": "garden", "updatedAt": "1970-01-01T00:00:00.000Z" },
+    { "id": "a1", "name": "Piscine fictive", "icon": "pool", "updatedAt": "2026-12-01T10:00:00.000Z" },
+    { "id": "a2", "name": "Garage fictif", "icon": "garage", "updatedAt": "2026-12-02T10:00:00.000Z", "deletedAt": "2026-12-02T10:00:00.000Z" }
+  ]
+}

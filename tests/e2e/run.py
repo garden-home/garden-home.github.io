@@ -24,6 +24,9 @@ ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / 'package.json').read_text())['version']
 HELPERS = """
 const $ = (s) => document.querySelector(s);
+const press = (text, root = 'dialog') => [...document.querySelectorAll(root + ' button')].find((b) => (b.querySelector('.name') ?? b).textContent === text).click();
+const fill = (name, value) => { const f = $('dialog form').elements[name]; f.value = value; f.dispatchEvent?.(new Event('change', { bubbles: true })); };
+const names = () => [...document.querySelectorAll('main .name')].map((n) => n.textContent);
 const tab = (view) => $(`nav [data-view=${view}]`).click();
 """
 
@@ -95,6 +98,30 @@ def everyday_use(browser):
         finally:
             if site:
                 site.close()
+
+
+def areas(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("tab('settings'); $('main [data-view=areas]').click()")
+        equal(page.js('return names()'), ['Jardin'])
+        page.js("press('Ajouter un domaine', 'main'); fill('name', 'Piscine <b>'); fill('icon', 'pool'); press('Enregistrer')")
+        equal(page.js("return [names(), $('dialog').open, document.querySelectorAll('main b').length]"), [['Jardin', 'Piscine <b>'], False, 0])
+
+        # What is refused is explained, and what was typed stays.
+        page.js("press('Ajouter un domaine', 'main'); fill('name', 'piscine <B>'); press('Enregistrer')")
+        equal(page.js("return [$('dialog').open, $('dialog #toast').textContent, $('dialog [name=name]').value]"), [True, 'Un domaine porte déjà ce nom.', 'piscine <B>'])
+        page.js("press('Annuler')")
+
+        page.open(url)
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Jardin', 'main'); press('Supprimer le domaine')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return [text, names()]"), ['Supprimer le domaine « Jardin » ?', ['Piscine <b>']])
+        page.js("press('Piscine <b>', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('Supprimer')"), False)  # the last one stays
+    finally:
+        site.close()
 
 
 def updates(browser):
@@ -205,7 +232,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, updates)
 
 
 def main(names):
