@@ -4,6 +4,7 @@ import { group, icon, row, rowText } from './components.js';
 import { areaName, formatDay, formatMonth, formatPlanned, shownArea, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
+import { openCalendar } from './filedialogs.js';
 import { openItem } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { openEntry } from './journaldialogs.js';
@@ -103,7 +104,7 @@ function renderSettings() {
   about.dataset.view = 'about';
   const areaList = row('house', t('area.title'), () => ui.go('areas'), areas(store.state).map(areaName).join(', '));
   areaList.dataset.view = 'areas';
-  return [group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : [])), group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages), about)];
+  return [group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar)), group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages), about)];
 }
 
 function renderAreas() {

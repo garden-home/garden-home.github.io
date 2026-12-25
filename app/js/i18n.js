@@ -151,6 +151,12 @@ export const MESSAGES = {
     'template.tools': 'Nettoyer et affûter les outils',
     'error.nothingChosen': 'Choisissez au moins une tâche.',
 
+    'calendar.title': "Mettre dans l'agenda",
+    'calendar.what': "Un fichier contient la prochaine date de chaque tâche, avec un rappel le matin. Ouvrez-le avec l'agenda du téléphone.",
+    'calendar.again': "L'agenda ne suit pas ce que vous changez ensuite ici : exportez à nouveau le fichier de temps en temps.",
+    'calendar.export': 'Exporter',
+    'error.nothingDated': "Aucune tâche n'a de date.",
+
     'error.unexpected': (detail) => `Erreur inattendue : ${detail}`,
     'error.storageFull': "L'espace réservé à l'application sur cet appareil est plein : rien n'a été enregistré. Libérez de la place, puis rouvrez l'application.",
   },
@@ -296,6 +302,12 @@ export const MESSAGES = {
     'template.mower': 'Service the mower',
     'template.tools': 'Clean and sharpen the tools',
     'error.nothingChosen': 'Choose at least one task.',
+
+    'calendar.title': 'Add to the calendar',
+    'calendar.what': 'A file holds the next date of each task, with a reminder in the morning. Open it with the calendar of the phone.',
+    'calendar.again': 'The calendar does not follow what you change here afterwards: export the file again from time to time.',
+    'calendar.export': 'Export',
+    'error.nothingDated': 'No task has a date.',
 
     'error.unexpected': (detail) => `Unexpected error: ${detail}`,
     'error.storageFull': 'The space reserved for the app on this device is full: nothing was saved. Free some space, then open the app again.',

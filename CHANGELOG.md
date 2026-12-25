@@ -20,6 +20,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   ([#7](https://github.com/garden-home/garden-home.github.io/issues/7))
 - Usual garden tasks, with their period, to choose in a list and add in one go.
   ([#8](https://github.com/garden-home/garden-home.github.io/issues/8))
+- Calendar file with the next date of each task and a reminder, to open in the calendar of the phone.
+  ([#9](https://github.com/garden-home/garden-home.github.io/issues/9))
 
 ## 0.0.0 - 2026-12-25
 
