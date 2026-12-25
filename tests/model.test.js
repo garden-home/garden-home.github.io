@@ -1,7 +1,7 @@
 // The changes a person can make.
-import { completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveItem, saveTask } from '../app/js/model.js';
+import { completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveEntry, saveItem, saveTask } from '../app/js/model.js';
 import { plan } from '../app/js/planning.js';
-import { areaOf, areas, createHome, searchItems } from '../app/js/records.js';
+import { areaOf, areas, createHome, journal, searchItems } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
 
 const names = (home) => areas(home).map((area) => area.name);
@@ -136,4 +136,34 @@ await test('a task goes with its item or its area, what was done stays', () => {
   equal(left(), ['b', 'e']);
   deleteTask(home, home.tasks[1].id);
   equal([left(), home.entries.filter((entry) => !entry.deletedAt).length], [['e'], 1]);
+});
+
+await test('correcting the date of what was done moves the next one', () => {
+  const home = createHome();
+  const id = saveTask(home, null, TASK);
+  const entry = completeTask(home, id, '2026-05-06');
+  const { updatedAt } = home.entries[0];
+  saveEntry(home, entry, { date: '2026-05-02', comment: ' Sec \n', about: null }, '2026-05-06');
+  equal([when(home, '2026-05-06'), home.entries[0].comment, home.entries[0].name, home.entries[0].updatedAt > updatedAt, home.entries.length], ['coming 2026-05-12', 'Sec', 'Tondre', true, 1]);
+  throws(() => saveEntry(home, entry, { date: '2026-05-07', comment: '', about: null }, '2026-05-06'), 'dateFuture');
+  throws(() => saveEntry(home, entry, { date: '', comment: '', about: null }, '2026-05-06'), 'dateInvalid');
+});
+await test('something is done without a task', () => {
+  const home = createHome();
+  const about = { areaId: 'garden', itemId: null, name: ' Ramasser  les feuilles ' };
+  const fields = { date: '2026-05-06', comment: '', about };
+  saveEntry(home, null, fields, '2026-05-06');
+  equal([home.entries[0].name, home.entries[0].taskId, home.entries[0].areaId], ['Ramasser les feuilles', null, 'garden']);
+  throws(() => saveEntry(home, null, { ...fields, about: { ...about, name: ' ' } }, '2026-05-06'), 'nameRequired');
+  throws(() => saveEntry(home, null, { ...fields, about: { ...about, areaId: 'gone' } }, '2026-05-06'), 'areaRequired');
+  throws(() => saveEntry(home, null, { ...fields, about: { ...about, itemId: 'gone' } }, '2026-05-06'), 'notFound');
+});
+await test('the journal shows the latest first, for everything, an area or an item', () => {
+  const home = createHome();
+  const pool = saveArea(home, null, { name: 'Piscine', icon: 'pool' });
+  const pump = saveItem(home, null, { ...HEDGE, areaId: pool });
+  for (const [name, date, areaId, itemId] of [['a', '2026-05-01', 'garden', null], ['b', '2026-05-03', pool, null], ['c', '2026-05-02', 'garden', pump], ['d', '2026-05-04', 'garden', null]]) saveEntry(home, null, { date, comment: '', about: { name, areaId, itemId } }, '2026-05-06');
+  deleteEntry(home, home.entries[3].id);
+  const shown = (only) => journal(home, only).map((entry) => entry.name).join('');
+  equal([shown(), shown({ areaId: pool }), shown({ itemId: pump })], ['bca', 'bc', 'c']);
 });

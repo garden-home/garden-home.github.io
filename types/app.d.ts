@@ -9,11 +9,14 @@ interface Area extends Dated { name: string; icon: string }
 /** Something to look after, in an area. */
 interface Item extends Dated { areaId: string; name: string; place: string; notes: string }
 
+/** What a task, or something done, is about. */
+interface Subject { areaId: string; itemId: string | null }
+
 interface Repeat { every: number; unit: string }
 
 /** Something to do, about an area or one of its items. */
-interface Task extends Dated {
-  areaId: string; itemId: string | null; name: string; notes: string; createdAt: string;
+interface Task extends Dated, Subject {
+  name: string; notes: string; createdAt: string;
   /** null: only once. */
   repeat: Repeat | null;
   /** The date chosen by the person. It counts as long as the last time the task was done is still "dueFrom". */
@@ -21,7 +24,7 @@ interface Task extends Dated {
 }
 
 /** Something that was done, for a task or not. */
-interface Entry extends Dated { taskId: string | null; areaId: string; itemId: string | null; name: string; date: string; comment: string; createdAt: string }
+interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string }
 
 type PlanGroup = 'late' | 'now' | 'coming' | 'later' | 'done';
 interface PlannedTask { task: Task; day: string | null }

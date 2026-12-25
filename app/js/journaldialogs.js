@@ -1,0 +1,40 @@
+// The dialogs about what was done.
+import { iconButton } from './components.js';
+import { attempt, formatDay, store, whereabouts } from './context.js';
+import { localDay } from './days.js';
+import { button, closeDialog, el, showDialog } from './dom.js';
+import { t } from './i18n.js';
+import { deleteEntry, saveEntry } from './model.js';
+import { ask, field, heading, openForm, terms } from './sheets.js';
+import { proposed, subject, subjectOf } from './subject.js';
+
+/** @param {Entry} entry */
+export function openEntry(entry) {
+  showDialog(
+    heading(entry.name, whereabouts(entry)),
+    terms([[t('journal.date'), formatDay(entry.date)], [t('journal.comment'), entry.comment]]),
+    el('div', { className: 'tools' },
+      iconButton('edit', t('common.edit'), () => openEntryForm(entry)),
+      iconButton('remove', t('common.delete'), () => confirmDelete(entry), 'danger-text')),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')),
+  );
+}
+
+// What comes from a task keeps its name and what it is about: only the date and the comment are changed.
+/** @param {Entry | null} entry null to add something done without a task */
+export function openEntryForm(entry) {
+  const free = !entry?.taskId;
+  const today = localDay();
+  openForm(entry ? t('journal.edit') : t('journal.add'), [
+    free && field(t('common.name'), el('input', { name: 'name', value: entry?.name ?? '', placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
+    free && field(t('task.about'), subject(entry ?? proposed())),
+    field(t('journal.date'), el('input', { type: 'date', name: 'date', value: entry?.date ?? today, max: today, required: true })),
+    field(t('journal.comment'), el('textarea', { name: 'comment', value: entry?.comment ?? '', rows: 3, maxLength: 2000 })),
+  ], (values) => store.change((home) => {
+    const about = free ? { name: values.name, ...subjectOf(values.subject) } : null;
+    saveEntry(home, entry?.id ?? null, { date: values.date, comment: values.comment, about }, today);
+  }));
+}
+
+/** @param {Entry} entry */
+const confirmDelete = (entry) => ask(entry.taskId ? t('journal.confirmUndo', entry.name) : t('journal.confirmDelete', entry.name), t('common.delete'), () => attempt((home) => deleteEntry(home, entry.id)));

@@ -3,10 +3,11 @@ import { group, icon, iconButton, row, rowText } from './components.js';
 import { areaName, attempt, formatDay, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
+import { openEntry } from './journaldialogs.js';
 import { deleteItem, saveItem } from './model.js';
 import { localDay } from './days.js';
 import { plan } from './planning.js';
-import { areas, areaOf, tasksAbout } from './records.js';
+import { areas, areaOf, journal, tasksAbout } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { openTask, openTaskForm } from './taskdialogs.js';
 
@@ -14,6 +15,7 @@ import { openTask, openTaskForm } from './taskdialogs.js';
 export function openItem(item) {
   const groups = plan(store.state, localDay(), { itemId: item.id });
   const tasks = [...groups.late, ...groups.now, ...groups.coming, ...groups.later];
+  const past = journal(store.state, { itemId: item.id });
   showDialog(
     heading(item.name, areaName(areaOf(store.state, item))),
     terms([[t('item.place'), item.place], [t('common.notes'), item.notes]]),
@@ -21,6 +23,7 @@ export function openItem(item) {
     group(
       ...tasks.map(({ task, day }) => row('tasks', task.name, () => openTask(task), day ? formatDay(day) : '')),
       el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add')))),
+    ...(past.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...past.map((entry) => row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))))] : []),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openItemForm(item)),
       iconButton('remove', t('common.delete'), () => confirmDelete(item), 'danger-text')),

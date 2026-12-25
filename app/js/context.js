@@ -53,9 +53,11 @@ export const shownArea = () => {
 };
 
 // What a record is about: "Hedge · Garden".
-/** @param {{ areaId: string, itemId: string | null }} record */
+/** @param {Subject} record */
 export const whereabouts = (record) => [itemOf(store.state, record)?.name, areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 
 // The year is only useful when it is another one.
 /** @param {string} day */
 export const formatDay = (day) => new Date(day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric', timeZone: 'UTC' });
+/** @param {string} day */
+export const formatMonth = (day) => new Date(day).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
