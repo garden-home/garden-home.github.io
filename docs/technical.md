@@ -47,6 +47,7 @@ classDiagram
   class screens["Screens"] {
     <<layer>>
     areadialogs.js
+    filedialogs.js
     itemdialogs.js
     journaldialogs.js
     taskdialogs.js
@@ -67,6 +68,7 @@ classDiagram
     dom.js
     i18n.js
     components.js
+    download.js
   }
   class services["Services"] {
     <<layer>>
@@ -79,6 +81,7 @@ classDiagram
     planning.js
     format.js
     model.js
+    calendar.js
   }
   class base["Base"] {
     <<layer>>
@@ -115,13 +118,15 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `templatedialog.js` | The dialogs about the areas; the items; the tasks; what was done; the usual tasks |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `templatedialog.js`, `filedialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the usual tasks; the files |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task or something done is about |
 | Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
+| | `download.js` | Giving a file |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `calendar.js` | The [calendar file](#calendar-file) |
 | | `planning.js` | When each task has to be done |
 | | `format.js` | Format of the saved data, migrations |
 | Base | `errors.js`, `text.js`, `days.js`, `version.js` | Expected errors, comparing texts, days, generated version number |
@@ -176,6 +181,15 @@ until the next season starts. Once done, it comes back the next year:
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
 - When it is put off, the date chosen replaces the season until the task is done.
 
+## Calendar file
+
+`calendar.js` writes the next day of each task, and only that one: the following ones depend on when it is done.
+
+- What is late or in its season is put on the day of the export. A task to do now without any date is left out.
+- An event lasts the whole day, with a reminder at 9 in the morning, and does not make the person look busy.
+- Its identifier is the one of the task, and its number grows with each export: a calendar that supports it replaces the event.
+  Others may add a second one, and an event whose task is done or deleted stays in the calendar. **To check on real phones.**
+
 ## Interface
 
 - "Areas" and "About" are screens inside the settings: they have an entry of their own in the browser's history, so that the back gesture of the
@@ -195,7 +209,7 @@ with the same parameters. The data must never depend on the language.
 |---|---|---|
 | A single repository and app for every area | The areas share the same items, tasks and journal: one version, one list of what to do | An area with needs of its own must stay in a module of its own |
 | PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared |
-| Calendar export rather than notifications (planned) | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
+| Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
 | No framework and no dependency | Small, readable, nothing to compile, less exposed to compromised packages | More code to write by hand |
 | One version of the app at a time, given as a whole | No mix of files from two versions, opens quickly on a weak connection | A new version can wait for the next opening |

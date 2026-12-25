@@ -269,6 +269,21 @@ def templates(browser):
         site.close()
 
 
+def calendar(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("tab('settings'); press(\"Mettre dans l'agenda\", 'main'); press('Exporter')")
+        equal(page.js("return $('dialog #toast').textContent"), "Aucune tâche n'a de date.")
+        page.js("press('Annuler'); tab('tasks'); $('#add').click(); fill('name', 'Tailler, éclaircir'); fill('due', '2099-03-04'); press('Enregistrer')")
+        page.js("tab('settings'); press(\"Mettre dans l'agenda\", 'main'); press('Exporter')")
+        lines = browser.downloaded('garden-home-*.ics').splitlines()
+        equal([line for line in lines if line.startswith(('SUMMARY', 'DTSTART'))], ['DTSTART;VALUE=DATE:20990304', 'SUMMARY:Tailler\\, éclaircir (Jardin)'])
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -377,7 +392,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, updates)
 
 
 def main(names):
