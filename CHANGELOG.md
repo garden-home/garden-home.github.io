@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-25
+
 ### Added
 
 - Areas: the garden to start with, then the house, the pool, the garage or any other, added in the settings.
