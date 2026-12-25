@@ -47,6 +47,7 @@ classDiagram
   class screens["Screens"] {
     <<layer>>
     areadialogs.js
+    itemdialogs.js
     views.js
   }
   class parts["Parts of the screens"] {
@@ -106,7 +107,7 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js` | The dialogs about the areas |
+| | `areadialogs.js`, `itemdialogs.js` | The dialogs about the areas; about the items |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |

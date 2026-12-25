@@ -124,6 +124,39 @@ def areas(browser):
         site.close()
 
 
+def items(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); fill('place', 'Côté nord'); press('Enregistrer')")
+        equal(page.js("return [names(), $('main .chip')]"), [['Haie'], None])
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Piscine'); press('Enregistrer')")
+        page.js("tab('items'); press('Piscine', 'main'); $('#add').click()")
+        # The area shown is proposed.
+        equal(page.js("return $('dialog').querySelector('select').selectedOptions[0].textContent"), 'Piscine')
+        page.js("fill('name', 'Pompe'); press('Enregistrer')")
+        equal(page.js("const one = names(); press('Tout', 'main'); return [one, names()]"), [['Pompe'], ['Haie', 'Pompe']])
+
+        # Typing in the search keeps the focus.
+        page.js("$('main .search').focus()")
+        browser.type('main .search', 'nord')
+        equal(page.js("return [names(), document.activeElement.value]"), [['Haie'], 'nord'])
+        page.js("press('Haie', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('Côté nord')"), True)
+        page.js("press('Modifier'); fill('place', 'Sud'); press('Enregistrer')")
+        equal(page.js("return $('main .empty').textContent"), 'Aucun élément trouvé.')
+
+        # Deleting an area says what goes with it. The area shown is then forgotten.
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Piscine', 'main'); press('Supprimer le domaine')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), "Supprimer le domaine « Piscine » et ce qu'il contient : 1 élément ?")
+        page.open(url)
+        page.js("tab('items'); press('Haie', 'main'); press('Supprimer'); press('Supprimer')")
+        equal(page.js("return $('main .empty').textContent.startsWith('Aucun élément.')"), True)
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -232,7 +265,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, updates)
 
 
 def main(names):

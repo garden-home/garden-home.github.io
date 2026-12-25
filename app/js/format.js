@@ -12,9 +12,11 @@ const MIGRATIONS = {};
 /** @param {unknown} v */
 const isId = (v) => typeof v === 'string' && v.length > 0;
 /** @param {unknown} v */
+const isText = (v) => typeof v === 'string';
+/** @param {unknown} v */
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) && !Number.isNaN(Date.parse(v));
 /** @param {any} r */
-const isRecord = (r) => isId(r?.id) && isDate(r.updatedAt) && (r.deletedAt === undefined || isDate(r.deletedAt)) && typeof r.name === 'string';
+const isRecord = (r) => isId(r?.id) && isDate(r.updatedAt) && (r.deletedAt === undefined || isDate(r.deletedAt)) && isText(r.name);
 
 // Validates saved or imported data before it is used. What this version does not know is kept.
 // An older format is migrated; a newer one is rejected with the "newerData" error.
@@ -31,7 +33,8 @@ export function parseHome(text) {
   if (!Number.isInteger(data?.version) || data.version < 1) fail();
   if (data.version > FORMAT) throw new AppError('newerData');
   try { data = migrate(data); } catch { fail(); }
-  if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && typeof a.icon === 'string')) fail();
+  if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && isText(a.icon))) fail();
+  if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText))) fail();
   if (data.areas.every((/** @type {any} */ a) => a.deletedAt)) fail();
   return data;
 }

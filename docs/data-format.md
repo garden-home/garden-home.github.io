@@ -9,6 +9,9 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   "areas": [
     { "id": "garden", "name": "", "icon": "garden", "updatedAt": "1970-01-01T00:00:00.000Z" },
     { "id": "a1", "name": "Pool", "icon": "pool", "updatedAt": "2026-12-01T10:00:00.000Z" }
+  ],
+  "items": [
+    { "id": "i1", "areaId": "garden", "name": "Hedge", "place": "North side", "notes": "", "updatedAt": "2026-12-01T10:00:00.000Z" }
   ]
 }
 ```
@@ -26,6 +29,11 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   "other".
 - Every device starts with the same area, `garden`. Its `name` is empty until it is renamed: the app then shows "Garden" in its language.
 - At least one area remains.
+- Deleting an area also deletes its items.
+
+## Items
+
+- An item is what is looked after: a plant, a tool, a piece of equipment. It is in one area, `areaId`, that can change.
 
 ## Reading
 

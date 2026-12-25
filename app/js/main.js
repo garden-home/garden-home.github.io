@@ -3,6 +3,7 @@ import { icon } from './components.js';
 import { errorText, storage, store, tried, ui } from './context.js';
 import { $, $$, closeDialog } from './dom.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
+import { openItemForm } from './itemdialogs.js';
 import { openMessage } from './sheets.js';
 import { KEY } from './store.js';
 import { VERSION } from './version.js';
@@ -12,13 +13,19 @@ const LANGUAGE_KEY = 'garden-home-language'; // on this device only: each person
 /** @type {Record<string, () => string>} */
 const TITLES = {
   tasks: () => t('tab.tasks'),
+  items: () => t('tab.items'),
   settings: () => t('tab.settings'),
   areas: () => t('area.title'),
   about: () => t('tab.about'),
 };
 const INSIDE_SETTINGS = ['areas', 'about']; // screens opened from the settings, with a "back" button
 
+// What the button of a screen adds.
+/** @type {Record<string, [string, () => void]>} */
+const ADD = { items: ['item.add', () => openItemForm(null)] };
+
 function render() {
+  const focused = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.key;
   const inside = INSIDE_SETTINGS.includes(ui.view);
   $('#back').hidden = !inside;
   $('#title').textContent = TITLES[ui.view]();
@@ -26,7 +33,11 @@ function render() {
     if (tab.dataset.view === (inside ? 'settings' : ui.view)) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
+  const add = ADD[ui.view];
+  $('#add').hidden = !add;
+  if (add) $('#add').setAttribute('aria-label', t(add[0]));
   $('main').replaceChildren(...views[ui.view]());
+  if (focused) $(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }
 
 // Translates the fixed parts of index.html, marked with data-i18n attributes.
@@ -37,6 +48,7 @@ function translatePage() {
   for (const node of $$('[data-i18n-label]')) node.setAttribute('aria-label', t(node.dataset.i18nLabel ?? ''));
 }
 
+ui.refresh = render;
 ui.changeLanguage = (code) => {
   setLanguage(code);
   tried(() => storage.setItem(LANGUAGE_KEY, code));
@@ -74,6 +86,8 @@ for (const tab of $$('nav button')) {
   tab.prepend(icon(view));
   tab.onclick = () => ui.go(view);
 }
+$('#add').append(icon('add'));
+$('#add').onclick = () => ADD[ui.view][1]();
 $('#back').append(icon('back'));
 $('#back').onclick = () => history.back();
 addEventListener('popstate', (e) => {
