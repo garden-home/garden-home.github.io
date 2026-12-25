@@ -73,7 +73,7 @@ def everyday_use(browser):
         title = "$('#title').textContent"
         try:
             page.open(url)
-            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.", 'Garden & Home'])
+            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.Choisir parmi les tâches courantes", 'Garden & Home'])
 
             # The "back" gesture leaves a screen inside the settings, not the app.
             page.js("tab('settings'); $('main [data-view=about]').click()")
@@ -117,7 +117,7 @@ def areas(browser):
 
         page.open(url)
         page.js("tab('settings'); $('main [data-view=areas]').click(); press('Jardin', 'main'); press('Supprimer le domaine')")
-        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return [text, names()]"), ['Supprimer le domaine « Jardin » ?', ['Piscine <b>']])
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return [text, names()]"), ['Supprimer le domaine «\u00a0Jardin\u00a0» ?', ['Piscine <b>']])
         page.js("press('Piscine <b>', 'main')")
         equal(page.js("return $('dialog').textContent.includes('Supprimer')"), False)  # the last one stays
     finally:
@@ -149,7 +149,7 @@ def items(browser):
 
         # Deleting an area says what goes with it. The area shown is then forgotten.
         page.js("tab('settings'); $('main [data-view=areas]').click(); press('Piscine', 'main'); press('Supprimer le domaine')")
-        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), "Supprimer le domaine « Piscine » ? Ce qu'il contient sera aussi supprimé (éléments : 1, tâches : 0).")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), "Supprimer le domaine «\u00a0Piscine\u00a0» ? Ce qu'il contient sera aussi supprimé (éléments : 1, tâches : 0).")
         page.open(url)
         page.js("tab('items'); press('Haie', 'main'); press('Supprimer'); press('Supprimer')")
         equal(page.js("return $('main .empty').textContent.startsWith('Aucun élément.')"), True)
@@ -194,7 +194,7 @@ def tasks(browser):
 
         # Deleting an item says what goes with it.
         page.js("tab('items'); press('Pelouse', 'main'); press('Supprimer')")
-        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); tab('tasks'); return text"), 'Supprimer « Pelouse » ? Ses tâches seront aussi supprimées (1).')
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); tab('tasks'); return text"), 'Supprimer «\u00a0Pelouse\u00a0» ? Ses tâches seront aussi supprimées (1).')
         equal(page.js(plan), [['Plus tard (1)', ['Semer']]])
     finally:
         site.close()
@@ -247,6 +247,24 @@ def seasons(browser):
         equal(page.js(f"return $('dialog').textContent.includes('Chaque année, en ') && $('dialog').textContent.includes('{year + 1}')"), True)
         page.js("press('Modifier'); fill('unit', ''); press('Enregistrer'); tab('tasks')")
         equal(page.js('return names()'), [])  # to do once: it is over
+    finally:
+        site.close()
+
+
+def templates(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("press('Choisir parmi les tâches courantes', 'main'); press('Enregistrer')")
+        equal(page.js("return [$('dialog').open, $('dialog #toast').textContent]"), [True, 'Choisissez au moins une tâche.'])
+        page.js("$('dialog [name=mow]').click(); $('dialog [name=roses]').click(); press('Enregistrer'); tab('items'); tab('tasks')")
+        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.map((x) => [x.name, x.repeat?.unit ?? null, x.season?.from ?? null])"), [['Tondre la pelouse', 'week', None], ['Tailler les rosiers', None, 2]])
+        # What the area already has is not proposed twice.
+        page.js("tab('settings'); press('Tâches courantes', 'main')")
+        equal(page.js("return [$('dialog [name=mow]').disabled, $('dialog [name=hedge]').disabled]"), [True, False])
+        page.js("$('dialog [name=hedge]').click(); press('Enregistrer')")
+        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.length"), 3)
     finally:
         site.close()
 
@@ -359,7 +377,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, updates)
 
 
 def main(names):

@@ -1,7 +1,9 @@
 // The changes a person can make.
-import { completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveEntry, saveItem, saveTask } from '../app/js/model.js';
+import { parseHome } from '../app/js/format.js';
+import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveEntry, saveItem, saveTask } from '../app/js/model.js';
 import { plan } from '../app/js/planning.js';
-import { areaOf, areas, createHome, journal, searchItems } from '../app/js/records.js';
+import { areaOf, areas, createHome, ICONS, journal, searchItems } from '../app/js/records.js';
+import { TEMPLATES } from '../app/js/templates.js';
 import { equal, test, throws } from './harness.js';
 
 const names = (home) => areas(home).map((area) => area.name);
@@ -180,4 +182,15 @@ await test('a season is counted from the day it was chosen, and replaces the rep
   }
   saveTask(home, id, TASK, '2026-05-01');
   equal([home.tasks[0].season, home.tasks[0].repeat], [null, TASK.repeat]);
+});
+
+await test('every usual task can be added, all or none', () => {
+  const home = createHome();
+  throws(() => addTasks(home, 'garden', [], '2026-05-01'), 'nothingChosen');
+  for (const [icon, templates] of Object.entries(TEMPLATES)) {
+    equal([ICONS.includes(icon), new Set(templates.map(({ id }) => id)).size], [true, templates.length]);
+    addTasks(home, 'garden', templates.map(({ id, repeat = null, season = null }) => ({ name: id, repeat, season })), '2026-05-01');
+    for (const task of home.tasks) equal([task.name, Boolean(task.repeat) !== Boolean(task.season)], [task.name, true]);
+  }
+  equal([parseHome(JSON.stringify(home)).tasks.length, when(home, '2026-05-01')], [home.tasks.length, 'now 2026-05-31']);
 });

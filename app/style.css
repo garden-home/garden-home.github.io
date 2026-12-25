@@ -90,7 +90,7 @@ nav [aria-current] svg { background: var(--tint); color: var(--accent); }
 .quiet { color: var(--accent); }
 .danger { background: var(--bad); color: var(--on-bad); }
 .danger-text { padding: 0 .25rem; color: var(--bad); }
-.wide { display: block; width: 100%; max-width: 36rem; margin-top: .9rem; }
+.wide { display: block; width: 100%; max-width: 36rem; margin: .9rem auto 0; }
 
 /* Dialogs: a sheet from the bottom on a phone, a window on a wide screen */
 dialog {
@@ -114,6 +114,8 @@ form > .actions {
   position: sticky; bottom: 0; z-index: 1; margin: 1rem -1.25rem 0; background: var(--card);
   padding: .6rem 1.25rem max(.75rem, calc(.75rem + env(safe-area-inset-bottom) - var(--keyboard, 0px)));
 }
+.row input { flex: none; width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--accent); }
+label.row { cursor: pointer; }
 .tools { display: flex; margin-top: .75rem; }
 .tools button { flex: 1; display: grid; justify-items: center; align-content: start; gap: .25rem; min-height: 4rem; padding: .5rem .1rem 0; border-radius: 1rem; font-size: .85rem; font-weight: 400; text-align: center; }
 dl { display: grid; gap: .9rem; margin: 0 0 1.1rem; }

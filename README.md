@@ -15,6 +15,7 @@ An installable web app (PWA) to look after a garden, then a house, a pool, a gar
 |---|---|
 | [Technical documentation](docs/technical.md) | Scope, architecture, offline use, design choices |
 | [Data format](docs/data-format.md) | Records, format history, local storage |
+| [Usual tasks](docs/templates.md) | The tasks the app proposes, with the sources of their periods |
 | [Maintenance](docs/maintenance.md) | Tests, workflows, repository settings |
 | [Security](.github/SECURITY.md) | Security model, accepted risks, reporting a vulnerability |
 | [Contributing](.github/CONTRIBUTING.md) | Submitting a change, publishing a release |

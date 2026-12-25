@@ -128,6 +128,18 @@ export function saveTask(home, id, fields, today) {
   return task.id;
 }
 
+// Adds several tasks to an area: all of them or none.
+/**
+ * @param {Home} home
+ * @param {string} areaId
+ * @param {{ name: string, repeat: Repeat | null, season: Season | null }[]} tasks
+ * @param {string} today
+ */
+export function addTasks(home, areaId, tasks, today) {
+  if (!tasks.length) throw new AppError('nothingChosen');
+  for (const task of tasks) saveTask(home, null, { areaId, itemId: null, notes: '', due: null, ...task }, today);
+}
+
 /**
  * @param {Home} home
  * @param {string} id

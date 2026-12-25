@@ -24,6 +24,8 @@
   "js/store.js",
   "js/subject.js",
   "js/taskdialogs.js",
+  "js/templatedialog.js",
+  "js/templates.js",
   "js/text.js",
   "js/version.js",
   "js/views.js"
