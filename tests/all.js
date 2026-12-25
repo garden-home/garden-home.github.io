@@ -2,6 +2,6 @@
 import { report } from './harness.js';
 
 const chosen = globalThis.process?.argv.slice(2) ?? [];
-const all = ['storage', 'i18n', 'architecture'];
+const all = ['days', 'records', 'planning', 'model', 'calendar', 'format', 'store', 'storage', 'i18n', 'architecture'];
 for (const name of chosen.length ? chosen : all) await import(`./${name}.test.js`);
 report();

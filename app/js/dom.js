@@ -39,15 +39,37 @@ export function svg(path) {
   return node;
 }
 
-// A short message at the bottom of the screen.
+/**
+ * @param {string} text
+ * @param {() => void} onclick
+ * @param {string} className
+ */
+export const button = (text, onclick, className = '') => el('button', { type: 'button', textContent: text, onclick, className });
+
+/** @param {...Node} content */
+export function showDialog(...content) {
+  const dialog = $('dialog');
+  dialog.replaceChildren(el('div', { className: 'sheet' }, ...content));
+  // What a screen reader announces: the title, or the question.
+  dialog.setAttribute('aria-label', dialog.querySelector('h2, .message')?.textContent ?? '');
+  if (!dialog.open) dialog.showModal();
+}
+
+export const closeDialog = () => $('dialog').close();
+
+// A short message at the bottom of the screen, above the open dialog if there is one.
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let hiding;
-/** @param {string} text */
-export function toast(text) {
+/**
+ * @param {string} text
+ * @param {{ text: string, run: () => void } | null} action a button at its end
+ */
+export function toast(text, action = null) {
   $('#toast')?.remove();
   clearTimeout(hiding);
-  const node = el('button', { type: 'button', id: 'toast', textContent: text, onclick: () => node.remove() });
+  const node = el('div', { id: 'toast', onclick: () => node.remove() }, el('span', { textContent: text }), action && button(action.text, action.run));
   node.setAttribute('role', 'alert');
-  document.body.append(node);
+  const dialog = $('dialog');
+  (dialog.open ? dialog : document.body).append(node);
   hiding = setTimeout(() => node.remove(), 8000);
 }
