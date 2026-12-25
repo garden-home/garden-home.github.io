@@ -18,6 +18,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   ([#6](https://github.com/garden-home/garden-home.github.io/issues/6))
 - Seasonal tasks: to do every year between two months, also over the new year.
   ([#7](https://github.com/garden-home/garden-home.github.io/issues/7))
+- Usual garden tasks, with their period, to choose in a list and add in one go.
+  ([#8](https://github.com/garden-home/garden-home.github.io/issues/8))
 
 ## 0.0.0 - 2026-12-25
 

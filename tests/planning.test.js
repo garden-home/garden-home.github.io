@@ -64,3 +64,6 @@ await test('a season of the whole year, or of all months but one, is done once a
 await test('a seasonal task that was put off follows the date chosen', () => {
   equal(season(2, 3, '2025-06-01', null, ['2026-02-10', '2026-05-01', '2026-05-02'], { due: '2026-05-01' }), ['later 2026-05-01', 'now 2026-05-01', 'late 2026-05-01']);
 });
+await test('a season can last a single month', () => {
+  equal(season(6, 6, '2025-01-01', null, ['2026-06-01', '2026-06-30', '2026-07-01']), ['now until 2026-06-30', 'now until 2026-06-30', 'late until 2026-06-30']);
+});

@@ -17,6 +17,9 @@ interface Repeat { every: number; unit: string }
 /** Months from 1 to 12. */
 interface Season { from: number; to: number }
 
+/** A usual task that the app proposes, with a repetition or a season. */
+interface Template { id: string; repeat?: Repeat; season?: Season }
+
 /** Something to do, about an area or one of its items. */
 interface Task extends Dated, Subject {
   name: string; notes: string; createdAt: string;

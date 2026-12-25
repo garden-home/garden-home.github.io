@@ -50,6 +50,7 @@ classDiagram
     itemdialogs.js
     journaldialogs.js
     taskdialogs.js
+    templatedialog.js
     views.js
   }
   class parts["Parts of the screens"] {
@@ -85,6 +86,7 @@ classDiagram
     version.js
     text.js
     days.js
+    templates.js
   }
   startup ..> screens
   startup ..> parts
@@ -113,7 +115,7 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js` | The dialogs about the areas; the items; the tasks; what was done |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `templatedialog.js` | The dialogs about the areas; the items; the tasks; what was done; the usual tasks |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task or something done is about |
 | Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
@@ -123,6 +125,7 @@ classDiagram
 | | `planning.js` | When each task has to be done |
 | | `format.js` | Format of the saved data, migrations |
 | Base | `errors.js`, `text.js`, `days.js`, `version.js` | Expected errors, comparing texts, days, generated version number |
+| | `templates.js` | The [usual tasks](templates.md) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 

@@ -73,7 +73,7 @@ export function formatPlanned({ day, bound }) {
   return bound === 'until' ? t('plan.until', text) : text;
 }
 
-/** @param {Task} task */
+/** @param {{ repeat: Repeat | null, season: Season | null }} task */
 export function formatRepeat({ repeat, season }) {
   if (season) return t('task.season', monthName(season.from), monthName(season.to));
   return repeat ? t(`task.every.${repeat.unit}`, repeat.every) : '';

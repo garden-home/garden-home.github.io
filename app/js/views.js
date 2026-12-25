@@ -10,6 +10,7 @@ import { openEntry } from './journaldialogs.js';
 import { plan } from './planning.js';
 import { areas, journal, present, searchItems } from './records.js';
 import { markDone, openTask } from './taskdialogs.js';
+import { areasWithTemplates, openTemplates } from './templatedialog.js';
 import { VERSION } from './version.js';
 
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
@@ -32,7 +33,7 @@ function taskRow(planned) {
 function renderTasks() {
   const groups = plan(store.state, localDay(), { areaId: shownArea() });
   const { late, now, coming, later } = groups;
-  if (!present(store.state.tasks).length) return [el('p', { className: 'empty', textContent: t('tasks.empty') })];
+  if (!present(store.state.tasks).length) return [el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : [])];
   const parts = [];
   if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskRow)));
   if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskRow)));
@@ -102,7 +103,7 @@ function renderSettings() {
   about.dataset.view = 'about';
   const areaList = row('house', t('area.title'), () => ui.go('areas'), areas(store.state).map(areaName).join(', '));
   areaList.dataset.view = 'areas';
-  return [group(areaList), group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages), about)];
+  return [group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : [])), group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages), about)];
 }
 
 function renderAreas() {
