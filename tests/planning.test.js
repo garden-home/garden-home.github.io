@@ -4,7 +4,7 @@ import { createHome } from '../app/js/records.js';
 import { equal, test } from './harness.js';
 
 const TODAY = '2026-05-15';
-const task = (id, fields) => ({ id, areaId: 'garden', itemId: null, name: id, notes: '', repeat: null, due: null, dueFrom: null, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...fields });
+const task = (id, fields) => ({ id, areaId: 'garden', itemId: null, name: id, notes: '', repeat: null, season: null, due: null, dueFrom: null, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...fields });
 const entry = (id, taskId, date, createdAt = '2026-01-01T00:00:00.000Z') => ({ id, taskId, areaId: 'garden', itemId: null, name: '', date, comment: '', createdAt, updatedAt: createdAt });
 const shown = (home, only) => Object.fromEntries(Object.entries(plan(home, TODAY, only)).filter(([, tasks]) => tasks.length).map(([group, tasks]) => [group, tasks.map((p) => p.task.id)]));
 
@@ -27,4 +27,40 @@ await test('the last time is the latest day, then the latest record', () => {
   home.entries = [entry('a', 't', '2026-05-02'), entry('b', 't', '2026-05-01', '2026-06-01T00:00:00.000Z'), entry('c', 't', '2026-05-02', '2026-02-01T00:00:00.000Z'), entry('d', null, '2026-05-09'),
     { ...entry('e', 't', '2026-05-09'), deletedAt: '2026-05-10T00:00:00.000Z' }, entry('g', 'u', '2026-05-01'), entry('f', 'u', '2026-05-01')];
   equal([...lastEntries(home)].map(([id, last]) => [id, last.id]), [['t', 'c'], ['u', 'g']]);
+});
+
+// The group and the bounds of a seasonal task, on several days. "done" is the last day it was done.
+const season = (from, to, since, done, days, fields = {}) => {
+  const home = createHome();
+  home.tasks = [task('t', { season: { from, to, since }, ...fields })];
+  if (done) home.entries = [entry('e', 't', done)];
+  return days.map((today) => {
+    const [[group, [{ day, bound }]]] = Object.entries(plan(home, today)).filter(([, tasks]) => tasks.length);
+    return [group, bound, day].filter(Boolean).join(' ');
+  });
+};
+
+await test('a seasonal task is to do during its season, late after it, until the next one', () => {
+  equal(season(2, 3, '2025-06-01', null, ['2025-12-31', '2026-01-01', '2026-02-01', '2026-03-31', '2026-04-01', '2027-01-31', '2027-02-01']), [
+    'later from 2026-02-01', 'coming from 2026-02-01', 'now until 2026-03-31', 'now until 2026-03-31', 'late until 2026-03-31', 'late until 2026-03-31', 'now until 2027-03-31']);
+});
+await test('a seasonal task comes back the next year once done, even late or a little early', () => {
+  equal(season(2, 3, '2025-06-01', '2026-02-10', ['2026-02-10', '2026-12-31', '2027-01-01', '2027-02-01']), ['later from 2027-02-01', 'later from 2027-02-01', 'coming from 2027-02-01', 'now until 2027-03-31']);
+  equal(season(2, 3, '2025-06-01', '2026-08-01', ['2026-08-01', '2027-02-01']), ['later from 2027-02-01', 'now until 2027-03-31']);
+  equal(season(2, 3, '2025-06-01', '2026-01-01', ['2026-01-05', '2026-02-05', '2027-02-01']), ['later from 2027-02-01', 'later from 2027-02-01', 'now until 2027-03-31']);
+  equal(season(2, 3, '2025-06-01', '2025-12-31', ['2026-01-05', '2026-02-01']), ['coming from 2026-02-01', 'now until 2026-03-31']);
+});
+await test('a season can go over the new year', () => {
+  equal(season(11, 2, '2025-06-01', null, ['2025-10-31', '2025-11-01', '2026-01-15', '2026-02-28', '2026-03-01']), ['coming from 2025-11-01', 'now until 2026-02-28', 'now until 2026-02-28', 'now until 2026-02-28', 'late until 2026-02-28']);
+  equal(season(11, 2, '2025-06-01', '2025-12-24', ['2026-01-15', '2026-11-01']), ['later from 2026-11-01', 'now until 2027-02-28']);
+});
+await test('a season already over when the task is added is not late, a current one is to do', () => {
+  equal([season(2, 3, '2026-04-01', null, ['2026-04-01']), season(2, 3, '2026-03-31', null, ['2026-03-31', '2026-04-01'])], [['later from 2027-02-01'], ['now until 2026-03-31', 'late until 2026-03-31']]);
+});
+await test('a season of the whole year, or of all months but one, is done once a year', () => {
+  equal(season(1, 12, '2025-06-01', '2026-12-20', ['2026-12-20', '2027-01-01']), ['coming from 2027-01-01', 'now until 2027-12-31']);
+  equal(season(3, 1, '2025-06-01', '2026-02-10', ['2026-02-10', '2026-03-01', '2027-03-01']), ['later from 2027-03-01', 'later from 2027-03-01', 'now until 2028-01-31']);
+});
+await test('a seasonal task that was put off follows the date chosen', () => {
+  equal(season(2, 3, '2025-06-01', null, ['2026-02-10', '2026-05-01', '2026-05-02'], { due: '2026-05-01' }), ['later 2026-05-01', 'now 2026-05-01', 'late 2026-05-01']);
 });

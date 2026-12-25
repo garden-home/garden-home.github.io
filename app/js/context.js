@@ -61,3 +61,20 @@ export const whereabouts = (record) => [itemOf(store.state, record)?.name, areaN
 export const formatDay = (day) => new Date(day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric', timeZone: 'UTC' });
 /** @param {string} day */
 export const formatMonth = (day) => new Date(day).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** @param {number} month from 1 to 12 */
+export const monthName = (month) => new Date(Date.UTC(2000, month - 1)).toLocaleDateString(locale(), { month: 'long', timeZone: 'UTC' });
+
+// When a task has to be done: a day, or the first or last one of its season.
+/** @param {Planned} planned */
+export function formatPlanned({ day, bound }) {
+  if (!day) return '';
+  const text = formatDay(day);
+  if (bound === 'from') return t('plan.from', text);
+  return bound === 'until' ? t('plan.until', text) : text;
+}
+
+/** @param {Task} task */
+export function formatRepeat({ repeat, season }) {
+  if (season) return t('task.season', monthName(season.from), monthName(season.to));
+  return repeat ? t(`task.every.${repeat.unit}`, repeat.every) : '';
+}

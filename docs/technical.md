@@ -166,6 +166,13 @@ was done, now or from another device later, therefore always gives the right dat
 | Coming | The date is within one month |
 | Later | The date is further. Folded, so that every task can still be found |
 
+A seasonal task has two months of the year instead of a date. It is to do now during its season, coming during the month before, then late
+until the next season starts. Once done, it comes back the next year:
+
+- Doing it during the month before a season counts for that season.
+- A season that was already over on the day it was chosen is not late: the task waits for the next one.
+- When it is put off, the date chosen replaces the season until the task is done.
+
 ## Interface
 
 - "Areas" and "About" are screens inside the settings: they have an entry of their own in the browser's history, so that the back gesture of the

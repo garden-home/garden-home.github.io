@@ -1,6 +1,6 @@
 // The dialogs about the items.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { areaName, attempt, formatDay, store, ui } from './context.js';
+import { areaName, attempt, formatDay, formatPlanned, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { openEntry } from './journaldialogs.js';
@@ -21,7 +21,7 @@ export function openItem(item) {
     terms([[t('item.place'), item.place], [t('common.notes'), item.notes]]),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(
-      ...tasks.map(({ task, day }) => row('tasks', task.name, () => openTask(task), day ? formatDay(day) : '')),
+      ...tasks.map((planned) => row('tasks', planned.task.name, () => openTask(planned.task), formatPlanned(planned))),
       el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add')))),
     ...(past.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...past.map((entry) => row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))))] : []),
     el('div', { className: 'tools' },

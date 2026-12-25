@@ -121,6 +121,13 @@ export const MESSAGES = {
     'item.past': 'Déjà fait',
     'error.dateFuture': 'Cette date est dans le futur.',
 
+    'unit.season': 'À une saison',
+    'task.from': 'De',
+    'task.to': 'À',
+    'task.season': (from, to) => (from === to ? `Chaque année, en ${from}` : `Chaque année, ${/^[ao]/.test(from) ? "d'" : 'de '}${from} à ${to}`),
+    'plan.from': (day) => `à partir du ${day}`,
+    'plan.until': (day) => `jusqu'au ${day}`,
+
     'error.unexpected': (detail) => `Erreur inattendue : ${detail}`,
     'error.storageFull': "L'espace réservé à l'application sur cet appareil est plein : rien n'a été enregistré. Libérez de la place, puis rouvrez l'application.",
   },
@@ -236,6 +243,13 @@ export const MESSAGES = {
     'journal.confirmDelete': (name) => `Remove “${name}” from the journal?`,
     'item.past': 'Already done',
     'error.dateFuture': 'This date is in the future.',
+
+    'unit.season': 'In a season',
+    'task.from': 'From',
+    'task.to': 'To',
+    'task.season': (from, to) => (from === to ? `Every year, in ${from}` : `Every year, from ${from} to ${to}`),
+    'plan.from': (day) => `from ${day}`,
+    'plan.until': (day) => `until ${day}`,
 
     'error.unexpected': (detail) => `Unexpected error: ${detail}`,
     'error.storageFull': 'The space reserved for the app on this device is full: nothing was saved. Free some space, then open the app again.',

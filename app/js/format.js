@@ -18,6 +18,8 @@ const isText = (v) => typeof v === 'string';
 /** @param {unknown} v */
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) && !Number.isNaN(Date.parse(v));
 /** @param {unknown} v */
+const isMonth = (v) => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 12;
+/** @param {unknown} v */
 const isIdOrNull = (v) => v === null || isId(v);
 /** @param {any} r */
 const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId);
@@ -43,6 +45,7 @@ export function parseHome(text) {
   if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText))) fail();
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
     && (x.repeat === null || (Number.isInteger(x.repeat?.every) && x.repeat.every >= 1 && UNITS.includes(x.repeat.unit)))
+    && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))
     && (x.due === null || isDay(x.due)) && isIdOrNull(x.dueFrom))) fail();
   if (!Array.isArray(data.entries) || !data.entries.every((/** @type {any} */ e) => isRecord(e) && isPlaced(e) && isIdOrNull(e.taskId)
     && isDay(e.date) && isText(e.comment) && isDate(e.createdAt))) fail();

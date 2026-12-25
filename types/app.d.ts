@@ -14,11 +14,16 @@ interface Subject { areaId: string; itemId: string | null }
 
 interface Repeat { every: number; unit: string }
 
+/** Months from 1 to 12. */
+interface Season { from: number; to: number }
+
 /** Something to do, about an area or one of its items. */
 interface Task extends Dated, Subject {
   name: string; notes: string; createdAt: string;
-  /** null: only once. */
+  /** Without any of the two, the task is only done once. A task never has both. */
   repeat: Repeat | null;
+  /** "since" is the day it was chosen: the seasons already over do not count. */
+  season: (Season & { since: string }) | null;
   /** The date chosen by the person. It counts as long as the last time the task was done is still "dueFrom". */
   due: string | null; dueFrom: string | null;
 }
@@ -27,7 +32,9 @@ interface Task extends Dated, Subject {
 interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string }
 
 type PlanGroup = 'late' | 'now' | 'coming' | 'later' | 'done';
-interface PlannedTask { task: Task; day: string | null }
+/** "bound" tells that "day" is the first or the last day of a season. */
+interface Planned { group: PlanGroup; day: string | null; bound?: 'from' | 'until' }
+interface PlannedTask extends Planned { task: Task }
 
 /** Everything the app saves, except what is only about this device. */
 interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[] }

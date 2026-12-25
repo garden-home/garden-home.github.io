@@ -108,17 +108,21 @@ function setDue(home, task, due) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {Subject & { name: string, notes: string, repeat: Repeat | null, due: string | null }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null }} fields
+ * @param {string} today
  */
-export function saveTask(home, id, fields) {
+export function saveTask(home, id, fields, today) {
   /** @type {Task} */
-  const task = id ? find(home.tasks, id) : { id: newId(), areaId: '', itemId: null, name: '', notes: '', repeat: null, due: null, dueFrom: null, createdAt: now(), updatedAt: now() };
+  const task = id ? find(home.tasks, id) : { id: newId(), areaId: '', itemId: null, name: '', notes: '', repeat: null, season: null, due: null, dueFrom: null, createdAt: now(), updatedAt: now() };
   const name = spaced(fields.name);
   if (!name) throw new AppError('nameRequired');
   checkSubject(home, fields);
   checkRepeat(fields.repeat);
+  const { season } = fields;
+  if (!season) task.season = null;
+  else if (season.from !== task.season?.from || season.to !== task.season.to) task.season = { from: season.from, to: season.to, since: today };
   if (fields.due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, fields.due);
-  Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: fields.repeat });
+  Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: season ? null : fields.repeat });
   if (id) stamp(task);
   else home.tasks.push(task);
   return task.id;
