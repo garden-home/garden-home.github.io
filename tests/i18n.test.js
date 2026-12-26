@@ -1,5 +1,6 @@
 // Translations: every language must cover every text used by the app.
 import { LANGUAGES, MESSAGES, preferredLanguage, setLanguage, t } from '../app/js/i18n.js';
+import { KINDS } from '../app/js/drawing.js';
 import { ICONS, UNITS } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, read, test } from './harness.js';
@@ -17,6 +18,7 @@ await test('every message used exists, and every message is used', async () => {
   for (const [, code] of sources.matchAll(/new AppError\('(\w+)'/g)) used.add(`error.${code}`);
   for (const icon of ICONS) used.add(`icon.${icon}`);
   for (const { id } of Object.values(TEMPLATES).flat()) used.add(`template.${id}`);
+  for (const kind of KINDS) used.add(`drawing.kind.${kind}`);
   used.add('unit.season');
   for (const unit of UNITS) used.add(`unit.${unit}`).add(`task.every.${unit}`);
   equal([...used].sort(), Object.keys(MESSAGES.en).sort());

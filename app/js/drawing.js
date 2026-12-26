@@ -1,0 +1,206 @@
+// The plan of the home: its levels, what is drawn on them, and where the items are. Changes work as in model.js.
+import { AppError } from './errors.js';
+import { along, angle, bounds, edges, project, rounded } from './geometry.js';
+import { erase, find } from './model.js';
+import { newId, now, present, stamp } from './records.js';
+import { compare, spaced } from './text.js';
+
+export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
+
+// The levels a plan starts with. They have the same id and date everywhere, like the first area.
+export const OUTSIDE = 'outside';
+export const GROUND = 'ground';
+
+const ON_WALL = 0.05; // meters: a door closer than that to an edge is on it
+
+/** @param {Home} home */
+export function startPlan(home) {
+  const updatedAt = '1970-01-01T00:00:00.000Z';
+  home.plan ??= { levels: [{ id: OUTSIDE, name: '', floor: null, updatedAt }, { id: GROUND, name: '', floor: 0, updatedAt }], shapes: [], openings: [] };
+}
+
+/** @param {Home} home */
+function planOf(home) {
+  if (!home.plan) throw new AppError('notFound');
+  return home.plan;
+}
+
+// The outside first, then from the lowest floor to the highest.
+/** @param {Home} home */
+export const levels = (home) => present(home.plan?.levels ?? []).sort((x, y) => (x.floor ?? -Infinity) - (y.floor ?? -Infinity) || compare(x.id, y.id));
+
+/** @type {(home: Home, levelId: string) => Shape[]} */
+export const shapesOn = (home, levelId) => present(home.plan?.shapes ?? []).filter((shape) => shape.levelId === levelId);
+/** @type {(home: Home, levelId: string) => Opening[]} */
+export const openingsOn = (home, levelId) => present(home.plan?.openings ?? []).filter((opening) => opening.levelId === levelId);
+
+// Where an item is on the plan, unless its level was deleted.
+/** @type {(home: Home, item: Item) => Spot | null} */
+export const spotOf = (home, { spot }) => (spot && levels(home).some(({ id }) => id === spot.levelId) ? spot : null);
+/** @type {(home: Home, levelId: string) => (Item & { spot: Spot })[]} */
+export const itemsOn = (home, levelId) => /** @type {any[]} */ (present(home.items).filter((item) => spotOf(home, item)?.levelId === levelId));
+
+// Without an id, adds a level, above the others or below. Returns its id.
+/** @type {(home: Home, id: string | null, fields: { name: string, below?: boolean }) => string} */
+export function saveLevel(home, id, { name, below = false }) {
+  const plan = planOf(home);
+  const text = spaced(name);
+  if (!text) throw new AppError('nameRequired');
+  if (id) {
+    const level = find(plan.levels, id);
+    level.name = text;
+    stamp(level);
+    return id;
+  }
+  const floors = levels(home).map(({ floor }) => floor).filter((floor) => floor !== null);
+  const floor = below ? Math.min(1, ...floors) - 1 : Math.max(-1, ...floors) + 1;
+  const level = { id: newId(), name: text, floor, updatedAt: now() };
+  plan.levels.push(level);
+  return level.id;
+}
+
+// The items stay: they are only no longer on the plan.
+/** @type {(home: Home, id: string) => void} */
+export function deleteLevel(home, id) {
+  const level = find(planOf(home).levels, id);
+  if (levels(home).length === 1) throw new AppError('lastLevel');
+  [...shapesOn(home, id), ...openingsOn(home, id)].forEach(erase);
+  itemsOn(home, id).forEach((item) => placeItem(home, item.id, null));
+  erase(level);
+}
+
+/** @type {(points: Point[]) => Point[]} */
+function outline(points) {
+  if (points.length < 3 || !points.flat().every(Number.isFinite)) throw new AppError('shapeInvalid');
+  return points.map(([x, y]) => [rounded(x), rounded(y)]);
+}
+
+/** @type {(home: Home, fields: { levelId: string, kind: string, points: Point[], name?: string }) => string} */
+export function addShape(home, { levelId, kind, points, name = '' }) {
+  const plan = planOf(home);
+  find(plan.levels, levelId);
+  const shape = { id: newId(), levelId, kind, name, points: outline(points), updatedAt: now() };
+  plan.shapes.push(shape);
+  return shape.id;
+}
+
+// The name can be empty: the kind is shown instead. The size is the one of the whole outline, which is stretched to it.
+/** @type {(home: Home, id: string, fields: { name: string, kind: string, width: number, height: number }) => void} */
+export function saveShape(home, id, { name, kind, width, height }) {
+  const shape = find(planOf(home).shapes, id);
+  if (!(width >= 0.1 && height >= 0.1 && width <= 1000 && height <= 1000)) throw new AppError('sizeInvalid');
+  const { left, top, right, bottom } = bounds(shape.points);
+  shape.name = spaced(name);
+  shape.kind = kind;
+  reshape(home, id, shape.points.map(([x, y]) => [left + ((x - left) * width) / (right - left), top + ((y - top) * height) / (bottom - top)]));
+}
+
+/** @type {(shape: Shape, opening: Opening) => { i: number, at: number } | null} */
+function edgeUnder({ points }, { x, y }) {
+  const found = edges(points).map((edge, i) => ({ i, ...project([x, y], edge) })).sort((a, b) => a.away - b.away)[0];
+  return found.away <= ON_WALL ? found : null;
+}
+
+// Gives another outline to a shape. The doors and windows of a wall that moves follow it.
+/** @type {(home: Home, id: string, points: Point[]) => void} */
+export function reshape(home, id, points) {
+  const shape = find(planOf(home).shapes, id);
+  const next = outline(points);
+  if (next.length === shape.points.length) {
+    const [before, after] = [edges(shape.points), edges(next)];
+    for (const opening of openingsOn(home, shape.levelId)) {
+      const wall = edgeUnder(shape, opening);
+      if (!wall || JSON.stringify(before[wall.i]) === JSON.stringify(after[wall.i])) continue;
+      const [x, y] = along(after[wall.i], wall.at);
+      Object.assign(opening, { x: rounded(x), y: rounded(y), angle: rounded(opening.angle + angle(after[wall.i]) - angle(before[wall.i])) });
+      stamp(opening);
+    }
+  }
+  shape.points = next;
+  stamp(shape);
+}
+
+// Its doors and windows go with it, except on a wall shared with another shape.
+/** @type {(home: Home, id: string) => void} */
+export function deleteShape(home, id) {
+  const shape = find(planOf(home).shapes, id);
+  erase(shape);
+  const others = shapesOn(home, shape.levelId);
+  openingsOn(home, shape.levelId).filter((opening) => edgeUnder(shape, opening) && !others.some((other) => edgeUnder(other, opening))).forEach(erase);
+}
+
+// The wall of a room near a point, where a door or a window can be put: it does not go beyond the corners.
+/** @type {(home: Home, levelId: string, point: Point, reach: number, width: number) => { x: number, y: number, angle: number, width: number } | null} */
+export function wallAt(home, levelId, point, reach, width) {
+  const walls = shapesOn(home, levelId).filter(({ kind }) => kind === 'room').flatMap(({ points }) => edges(points));
+  const [nearest] = walls.map((edge) => ({ edge, ...project(point, edge) })).sort((a, b) => a.away - b.away);
+  if (!nearest || nearest.away > reach) return null;
+  const length = Math.hypot(nearest.edge[1][0] - nearest.edge[0][0], nearest.edge[1][1] - nearest.edge[0][1]);
+  const fitting = Math.min(width, length);
+  const margin = length ? fitting / 2 / length : 0;
+  const [x, y] = along(nearest.edge, Math.max(margin, Math.min(1 - margin, nearest.at)));
+  return { x: rounded(x), y: rounded(y), angle: rounded(angle(nearest.edge)), width: rounded(fitting) };
+}
+
+/** @type {(home: Home, fields: { levelId: string, kind: string, x: number, y: number, angle: number, width: number }) => string} */
+export function addOpening(home, fields) {
+  const plan = planOf(home);
+  find(plan.levels, fields.levelId);
+  const opening = { id: newId(), ...fields, updatedAt: now() };
+  plan.openings.push(opening);
+  return opening.id;
+}
+
+/** @type {(home: Home, id: string, changes: { width?: number, x?: number, y?: number, angle?: number }) => void} */
+export function changeOpening(home, id, changes) {
+  const opening = find(planOf(home).openings, id);
+  if (changes.width !== undefined && !(changes.width >= 0.1 && changes.width <= 20)) throw new AppError('sizeInvalid');
+  Object.assign(opening, changes);
+  stamp(opening);
+}
+
+/** @type {(home: Home, id: string) => void} */
+export const deleteOpening = (home, id) => erase(find(planOf(home).openings, id));
+
+// Puts an item on the plan, moves it there, or takes it off with null.
+/** @type {(home: Home, id: string, spot: Spot | null) => void} */
+export function placeItem(home, id, spot) {
+  const item = find(home.items, id);
+  if (spot) {
+    find(planOf(home).levels, spot.levelId);
+    item.spot = { levelId: spot.levelId, x: rounded(spot.x), y: rounded(spot.y) };
+  } else delete item.spot;
+  stamp(item);
+}
+
+/** @type {(home: Home) => Record<'levels' | 'shapes' | 'openings', any[]>} */
+const lists = ({ plan }) => ({ levels: plan?.levels ?? [], shapes: plan?.shapes ?? [], openings: plan?.openings ?? [] });
+/** @param {Dated} record */
+const content = (record) => ({ ...record, updatedAt: undefined, deletedAt: undefined }); // left out of the JSON
+
+// The plan as it is now, to come back to it later with "restore".
+/** @param {Home} home */
+export const snapshot = (home) => JSON.stringify({
+  lists: Object.fromEntries(Object.entries(lists(home)).map(([name, records]) => [name, present(records).map(content)])),
+  spots: present(home.items).map(({ id, spot }) => [id, spot ?? null]),
+});
+
+// Only what differs is changed, as a new change: another device must see it as the most recent one.
+/** @type {(home: Home, text: string) => void} */
+export function restore(home, text) {
+  const wanted = JSON.parse(text);
+  for (const [name, records] of Object.entries(lists(home))) {
+    for (const record of records) {
+      const before = wanted.lists[name].find((/** @type {Dated} */ { id }) => id === record.id);
+      if (!before && !record.deletedAt) erase(record);
+      if (!before || (!record.deletedAt && JSON.stringify(content(record)) === JSON.stringify(before))) continue;
+      Object.assign(record, before); // without its dates
+      delete record.deletedAt;
+      stamp(record);
+    }
+  }
+  for (const [id, spot] of wanted.spots) {
+    const item = present(home.items).find((other) => other.id === id);
+    if (item && JSON.stringify(item.spot ?? null) !== JSON.stringify(spot)) placeItem(home, id, spot);
+  }
+}

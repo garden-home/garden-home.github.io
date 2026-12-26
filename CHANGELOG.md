@@ -5,6 +5,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- A plan of the home, seen from above, with a level for each floor and one for the outside. Rooms, zones, doors and windows are drawn in the
+  app, with their real size. Items are put on it: what is late or to do is seen at a glance, and done from there.
+  ([#27](https://github.com/garden-home/garden-home.github.io/issues/27))
+
+### Changed
+
+- A task is marked as done directly from the page of its item.
+  ([#27](https://github.com/garden-home/garden-home.github.io/issues/27))
+
 ## 0.1.1 - 2026-12-26
 
 ### Fixed

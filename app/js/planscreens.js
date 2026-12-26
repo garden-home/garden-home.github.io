@@ -1,0 +1,440 @@
+// The plan of the home: a screen to look at it, and one to draw it. Both share the canvas, moved and zoomed with the fingers.
+import { group, icon, iconButton } from './components.js';
+import { attempt, formatNumber, levelName, shapeName, store, tried, ui } from './context.js';
+import { localDay } from './days.js';
+import { button, draw, el, toast } from './dom.js';
+import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, itemsOn, levels, openingsOn, OUTSIDE, placeItem, reshape, shapesOn, startPlan, wallAt } from './drawing.js';
+import { canRedo, canUndo, change, redo, undo } from './edits.js';
+import { bounds, inside, rectangle, surface } from './geometry.js';
+import { t } from './i18n.js';
+import { openItem } from './itemdialogs.js';
+import { contentOf, houseOf, paint } from './plancanvas.js';
+import { openLevels, openOpeningForm, openShape, openShapeForm, openUnplaced } from './plandialogs.js';
+import { plan } from './planning.js';
+import { itemOf } from './records.js';
+
+/** @type {Map<string, Camera>} What is seen of each level, as long as the app is open. */
+const cameras = new Map();
+let size = { width: 0, height: 0 };
+/** @type {Selected | null} */
+let selected = null;
+let tool = 'select';
+/** @type {'late' | 'now' | null} */
+let only = null;
+
+// The level shown. It can have been deleted since it was chosen.
+function shownLevel() {
+  const all = levels(store.state);
+  if (!all.some(({ id }) => id === ui.level)) ui.level = all[0]?.id ?? null;
+  return ui.level ?? '';
+}
+
+// The items that have something to do, with the most urgent.
+function statesOf() {
+  const { late, now } = plan(store.state, localDay());
+  /** @type {Map<string, 'late' | 'now'>} */
+  const states = new Map();
+  for (const { task: { itemId } } of now) if (itemId) states.set(itemId, 'now');
+  for (const { task: { itemId } } of late) if (itemId) states.set(itemId, 'late');
+  return states;
+}
+
+/** @type {(home: Home, level: string) => void} */
+function fit(home, level) {
+  const points = contentOf(home, level);
+  const box = points.length ? bounds(points) : { left: 0, top: 0, right: 12, bottom: 9 };
+  const scale = Math.min(120, Math.max(4, Math.min((size.width - 48) / Math.max(1, box.right - box.left), (size.height - 72) / Math.max(1, box.bottom - box.top))));
+  cameras.set(level, { scale, x: (box.left + box.right - size.width / scale) / 2, y: (box.top + box.bottom - size.height / scale) / 2 });
+}
+
+/** @param {string} text */
+const chipsNamed = (text, /** @type {Node[]} */ ...chips) => {
+  const node = el('div', { className: 'choices bar', ariaLabel: text }, ...chips);
+  node.setAttribute('role', 'group');
+  return node;
+};
+/** @type {(key: string, pressed: boolean, onclick: () => void, ...content: (Node | string | false)[]) => HTMLButtonElement} */
+const chip = (key, pressed, onclick, ...content) => {
+  const node = el('button', { type: 'button', className: 'chip', onclick }, ...content);
+  node.setAttribute('aria-pressed', String(pressed));
+  node.dataset.key = key;
+  return node;
+};
+
+/** @param {Map<string, string> | null} states to count what has something to do */
+const levelChips = (states) => levels(store.state).map((level) => {
+  const count = states ? itemsOn(store.state, level.id).filter(({ id }) => states.has(id)).length : 0;
+  return chip(`level-${level.id}`, level.id === shownLevel(), () => { ui.level = level.id; selected = null; ui.refresh(); }, levelName(level), count > 0 && el('span', { className: 'count', textContent: String(count) }));
+});
+
+export function renderPlan() {
+  if (!levels(store.state).length) {
+    return [el('p', { className: 'empty', textContent: t('drawing.empty') }), button(t('drawing.start'), () => { if (attempt(startPlan)) { ui.level = GROUND; ui.go('draw'); } }, 'primary wide')];
+  }
+  tool = 'select';
+  ui.placing = null;
+  if (selected?.hit !== 'item') selected = null;
+  const states = statesOf();
+  const level = shownLevel();
+  const here = itemsOn(store.state, level).map(({ id }) => states.get(id));
+  const filter = (/** @type {'late' | 'now'} */ state, /** @type {string} */ text) => chip(`only-${state}`, only === state, () => { only = only === state ? null : state; ui.refresh(); },
+    el('span', { className: `dot ${state}`, textContent: state === 'late' ? '!' : '•', ariaHidden: 'true' }), t('drawing.count', text, here.filter((other) => other === state).length));
+  return [
+    chipsNamed(t('drawing.shown'), ...levelChips(states)),
+    chipsNamed(t('drawing.only'), filter('late', t('plan.late')), filter('now', t('drawing.toDo'))),
+    stage(false, states, el('button', { type: 'button', className: 'tonal edit', onclick: () => { selected = null; ui.go('draw'); } }, icon('edit'), t('common.edit'))),
+  ];
+}
+
+// Selecting something, or choosing a tool, draws the screen again.
+/** @param {Selected | null} next */
+function select(next) {
+  selected = next;
+  ui.refresh();
+}
+
+export function renderDraw() {
+  if (!levels(store.state).length) return renderPlan();
+  const placing = ui.placing ? itemOf(store.state, { itemId: ui.placing }) : undefined;
+  const choose = (/** @type {string} */ name) => { tool = name; ui.placing = null; select(null); };
+  const toolButton = (/** @type {string} */ name, /** @type {string} */ glyph, /** @type {string} */ text, onclick = () => choose(name)) => {
+    const node = iconButton(glyph, text, onclick);
+    node.setAttribute('aria-pressed', String(!placing && tool === name));
+    node.dataset.key = `tool-${name}`;
+    return node;
+  };
+  const step = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ work, /** @type {boolean} */ possible) => {
+    const node = el('button', { type: 'button', ariaLabel: text, disabled: !possible, onclick: () => tried(work) }, icon(glyph));
+    node.dataset.key = `tool-${glyph}`;
+    return node;
+  };
+  const tools = el('div', { className: 'toolbar', ariaLabel: t('drawing.tools') },
+    toolButton('select', 'select', t('drawing.select')), toolButton('room', 'room', t('drawing.kind.room')), toolButton('zone', 'zone', t('drawing.zone')),
+    toolButton('door', 'door', t('drawing.door')), toolButton('window', 'window', t('drawing.window')),
+    toolButton('item', 'pin', t('drawing.item'), () => { choose('select'); openUnplaced((item) => { ui.placing = item.id; ui.refresh(); }); }));
+  tools.setAttribute('role', 'toolbar');
+  const steps = group(step('undo', t('common.undo'), undo, canUndo()), step('redo', t('drawing.redo'), redo, canRedo()));
+  steps.classList.add('steps');
+  return [chipsNamed(t('drawing.shown'), ...levelChips(null), chip('levels', false, openLevels, icon('edit'), t('drawing.levels'))), stage(true, statesOf(), steps), statusBar(placing), tools];
+}
+
+// Under the canvas: what is selected and what can be done with it, or what the chosen tool does.
+/** @param {Item | undefined} placing */
+function statusBar(placing) {
+  /** @type {(text: string, detail: string, ...actions: Node[]) => HTMLElement} */
+  const bar = (text, detail, ...actions) => {
+    const node = el('div', { className: 'status' }, el('p', {}, el('strong', { textContent: text }), detail && ` ${detail}`), ...actions);
+    node.setAttribute('role', 'status');
+    return node;
+  };
+  const hint = (/** @type {string} */ text) => bar('', text);
+  if (placing) return hint(t('drawing.hint.place', placing.name));
+  const chosen = chosenOne();
+  const remove = button(t('common.delete'), removeSelected, 'danger-text');
+  if (chosen?.shape) {
+    const { shape } = chosen;
+    if (selected?.corner !== undefined && shape.points.length > 3) return bar(t('drawing.corner', selected.corner + 1), '', button(t('drawing.removeCorner'), removeSelected, 'danger-text'));
+    return bar(shapeName(shape), t('drawing.surface', formatNumber(surface(shape.points), 1)),
+      button(t('common.edit'), () => openShapeForm(shape), 'quiet'), button(t('drawing.copy'), () => copy(shape), 'quiet'), remove);
+  }
+  if (chosen?.opening) {
+    const { opening } = chosen;
+    return bar(t(opening.kind === 'window' ? 'drawing.window' : 'drawing.door'), t('drawing.length', formatNumber(opening.width, 2)), button(t('common.edit'), () => openOpeningForm(opening), 'quiet'), remove);
+  }
+  if (chosen?.item) return bar(chosen.item.name, '', button(t('drawing.takeOff'), removeSelected, 'danger-text'));
+  const hints = { select: () => t('drawing.hint.select'), room: () => t('drawing.hint.room'), zone: () => t('drawing.hint.zone'), door: () => t('drawing.hint.door'), window: () => t('drawing.hint.window') };
+  return hint(hints[/** @type {keyof typeof hints} */ (tool)]());
+}
+
+// What is selected, if it is still there.
+function chosenOne() {
+  if (!selected) return null;
+  const { hit, id } = selected;
+  const level = shownLevel();
+  if (hit === 'shape') { const shape = shapesOn(store.state, level).find((other) => other.id === id); return shape ? { shape } : null; }
+  if (hit === 'opening') { const opening = openingsOn(store.state, level).find((other) => other.id === id); return opening ? { opening } : null; }
+  const item = itemsOn(store.state, level).find((other) => other.id === id);
+  return item ? { item } : null;
+}
+
+/** @param {Shape} shape */
+const copy = ({ levelId, kind, name, points }) => tried(() => change((home) => {
+  selected = { hit: 'shape', id: addShape(home, { levelId, kind, name, points: points.map(([x, y]) => [x + 1, y + 1]) }) };
+}));
+
+function removeSelected() {
+  const chosen = chosenOne();
+  if (!chosen) return;
+  const corner = selected?.corner;
+  tried(() => change((home) => {
+    if (chosen.item) placeItem(home, chosen.item.id, null);
+    else if (chosen.opening) deleteOpening(home, chosen.opening.id);
+    else if (corner === undefined) deleteShape(home, chosen.shape.id);
+    else if (chosen.shape.points.length > 3) reshape(home, chosen.shape.id, chosen.shape.points.filter((_, i) => i !== corner));
+    selected = chosen.shape && corner !== undefined ? { hit: 'shape', id: chosen.shape.id } : null;
+  }));
+}
+
+/** @type {(editing: boolean, states: Map<string, 'late' | 'now'>, ...over: Node[]) => HTMLElement} */
+function stage(editing, states, ...over) {
+  const level = shownLevel();
+  const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas', tabindex: 0, role: 'group', 'aria-label': t('drawing.canvas'), 'data-key': 'canvas' }));
+  const scaleBar = el('div', { className: 'scale', ariaHidden: 'true' }, el('i'), el('span'));
+  /** @type {[number, number][]} */
+  let guides = [];
+  /** @type {Point[] | null} */
+  let sketch = null;
+  /** @type {Home | null} The data as it would be if the finger was lifted now. */
+  let trial = null;
+
+  const camera = () => /** @type {Camera} */ (cameras.get(level));
+  function show() {
+    if (!size.width || !size.height) return; // not on screen yet: see the observer below
+    if (!cameras.has(level)) fit(store.state, level);
+    const found = ui.found ? itemsOn(store.state, level).find(({ id }) => id === ui.found) : undefined;
+    if (found) {
+      const scale = Math.max(35, camera().scale);
+      cameras.set(level, { scale, x: found.spot.x - size.width / 2 / scale, y: found.spot.y - size.height / 2 / scale });
+      selected = { hit: 'item', id: found.id };
+    }
+    ui.found = null;
+    const { activeElement } = document;
+    const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
+    paint(canvas, { home: trial ?? store.state, level, camera: camera(), ...size, editing, selected, states, only: editing ? null : only, guides, sketch });
+    if (focused) /** @type {SVGElement | null} */ (canvas.parentElement?.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
+    const { scale } = camera();
+    const unit = [0.5, 1, 2, 5, 10, 20, 50].find((meters) => meters * scale >= 50) ?? 100;
+    /** @type {HTMLElement} */ (scaleBar.firstChild).style.width = `${unit * scale}px`;
+    /** @type {HTMLElement} */ (scaleBar.lastChild).textContent = t('drawing.length', formatNumber(unit, 1));
+  }
+
+  /** @type {(factor: number, x?: number, y?: number) => void} the point of the canvas that stays in place */
+  const zoom = (factor, x = size.width / 2, y = size.height / 2) => {
+    const before = camera();
+    const scale = Math.min(400, Math.max(3, before.scale * factor));
+    cameras.set(level, { scale, x: before.x + x / before.scale - x / scale, y: before.y + y / before.scale - y / scale });
+    show();
+  };
+  /** @type {(right: number, down: number) => void} in pixels */
+  const pan = (right, down) => {
+    const { scale, x, y } = camera();
+    cameras.set(level, { scale, x: x - right / scale, y: y - down / scale });
+  };
+  /** @type {(event: { clientX: number, clientY: number }) => Point} */
+  const pointOf = ({ clientX, clientY }) => {
+    const { left, top } = canvas.getBoundingClientRect();
+    const { scale, x, y } = camera();
+    return [(clientX - left) / scale + x, (clientY - top) / scale + y];
+  };
+
+  // A coordinate, put in line with a corner that is close, or else to the nearest 10 cm.
+  /** @type {(value: number, axis: 0 | 1, except?: string) => number} */
+  const snap = (value, axis, except) => {
+    const others = [...shapesOn(store.state, level).filter(({ id }) => id !== except), ...(level === OUTSIDE ? houseOf(store.state) : [])];
+    const near = others.flatMap(({ points }) => points.map((point) => point[axis])).sort((a, b) => Math.abs(a - value) - Math.abs(b - value))[0];
+    if (near === undefined || Math.abs(near - value) * camera().scale > 9) return Math.round(value * 10) / 10;
+    guides.push([axis, near]);
+    return near;
+  };
+  /** @type {(point: Point, except?: string) => Point} */
+  const snapped = ([x, y], except) => [snap(x, 0, except), snap(y, 1, except)];
+
+  /** @param {Point[]} points */
+  const addDrawn = (points) => {
+    const kind = tool === 'room' ? 'room' : level === OUTSIDE ? 'lawn' : 'other';
+    const added = tried(() => change((home) => {
+      selected = { hit: 'shape', id: addShape(home, { levelId: level, kind, points }) };
+      tool = 'select';
+    }));
+    const shape = added && chosenOne()?.shape;
+    if (shape) openShapeForm(shape); // its name, its kind and its exact size
+  };
+
+  // A tap, or the Enter key.
+  /** @type {(hit: string | undefined, id: string, point: Point) => void} */
+  function touch(hit, id, point) {
+    const { state } = store;
+    if (!editing) {
+      const item = hit === 'item' && itemOf(state, { itemId: id });
+      const shape = hit === 'shape' && shapesOn(state, level).find((other) => other.id === id);
+      if (item) openItem(item);
+      else if (shape) openShape(shape, itemsOn(state, level).filter(({ spot }) => inside([spot.x, spot.y], shape.points)), states);
+      else if (hit === 'house') { ui.level = GROUND; ui.refresh(); }
+      else if (selected) select(null);
+      return;
+    }
+    if (ui.placing) {
+      const placing = ui.placing;
+      tried(() => change((home) => {
+        placeItem(home, placing, { levelId: level, x: point[0], y: point[1] });
+        ui.placing = null;
+        tool = 'select';
+        selected = { hit: 'item', id: placing };
+      }));
+    } else if (tool === 'room' || tool === 'zone') {
+      const [x, y] = snapped([point[0] - 2, point[1] - 1.5]);
+      guides = [];
+      addDrawn(rectangle(x, y, 4, 3));
+    } else if (tool === 'door' || tool === 'window') {
+      const wall = wallAt(state, level, point, 40 / camera().scale, tool === 'door' ? 0.9 : 1.4);
+      if (wall) tried(() => change((home) => { addOpening(home, { levelId: level, kind: tool, ...wall }); }));
+      else toast(t('drawing.noWall'));
+    } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
+    else if (hit === 'middle') addCorner(Number(id), point);
+    else select(hit === 'shape' || hit === 'opening' || hit === 'item' ? { hit, id } : null);
+  }
+  /** @type {(after: number, point: Point) => void} */
+  const addCorner = (after, point) => {
+    const shape = chosenOne()?.shape;
+    if (shape) tried(() => change((home) => { reshape(home, shape.id, [...shape.points.slice(0, after + 1), point, ...shape.points.slice(after + 1)]); selected = { hit: 'shape', id: shape.id, corner: after + 1 }; }));
+  };
+
+  // What moving a finger over something would change. Without an answer, it moves the view.
+  /** @type {(hit: string | undefined, id: string, from: Point, to: Point) => ((home: Home) => void) | null} */
+  function drag(hit, id, from, to) {
+    if (!editing || tool !== 'select' || ui.placing) return null;
+    if (hit === 'item') return (home) => placeItem(home, id, { levelId: level, x: to[0], y: to[1] });
+    if (hit === 'opening') {
+      const opening = openingsOn(store.state, level).find((other) => other.id === id);
+      const wall = opening && wallAt(store.state, level, to, 1, opening.width);
+      return (home) => { if (wall) changeOpening(home, id, { ...wall, width: opening.width }); };
+    }
+    const shape = chosenOne()?.shape;
+    if (!shape) return null;
+    const { points } = shape;
+    if (hit === 'corner' || hit === 'middle') {
+      const point = snapped(to, shape.id);
+      const i = Number(id);
+      const next = hit === 'corner' ? points.map((other, j) => (j === i ? point : other)) : [...points.slice(0, i + 1), point, ...points.slice(i + 1)];
+      return (home) => { reshape(home, shape.id, next); };
+    }
+    if (hit !== 'shape' || id !== shape.id) return null;
+    const [[x, y]] = points;
+    const [nextX, nextY] = snapped([x + to[0] - from[0], y + to[1] - from[1]], shape.id);
+    return (home) => reshape(home, shape.id, points.map(([a, b]) => [a + nextX - x, b + nextY - y]));
+  }
+
+  /** @type {Map<number, PointerEvent>} */
+  const fingers = new Map();
+  /** @type {{ hit?: string, id: string, start: PointerEvent, last: PointerEvent, from: Point, moved: boolean, action: ((home: Home) => void) | null } | null} */
+  let gesture = null;
+  const forget = () => { gesture = null; trial = null; sketch = null; guides = []; };
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    canvas.setPointerCapture(event.pointerId);
+    fingers.set(event.pointerId, event);
+    if (fingers.size > 1) { // the second finger zooms: what the first one had begun is dropped
+      forget();
+      show();
+      return;
+    }
+    const target = /** @type {SVGElement | null} */ (/** @type {Element} */ (event.target).closest('[data-hit]'));
+    gesture = { hit: target?.dataset.hit, id: target?.dataset.id ?? '', start: event, last: event, from: pointOf(event), moved: false, action: null };
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    const before = fingers.get(event.pointerId);
+    if (!before) return;
+    if (fingers.size === 2) {
+      const [other] = [...fingers.values()].filter(({ pointerId }) => pointerId !== event.pointerId);
+      const apart = (/** @type {PointerEvent} */ finger) => Math.hypot(finger.clientX - other.clientX, finger.clientY - other.clientY);
+      const { left, top } = canvas.getBoundingClientRect();
+      pan((event.clientX - before.clientX) / 2, (event.clientY - before.clientY) / 2);
+      zoom(apart(event) / Math.max(1, apart(before)), (event.clientX + other.clientX) / 2 - left, (event.clientY + other.clientY) / 2 - top);
+    }
+    fingers.set(event.pointerId, event);
+    if (!gesture || fingers.size > 1) return;
+    if (!gesture.moved && Math.hypot(event.clientX - gesture.start.clientX, event.clientY - gesture.start.clientY) < 7) return;
+    gesture.moved = true;
+    guides = [];
+    if (editing && !ui.placing && (tool === 'room' || tool === 'zone')) {
+      const [[x, y], [u, v]] = [snapped(gesture.from), snapped(pointOf(event))];
+      sketch = rectangle(Math.min(x, u), Math.min(y, v), Math.abs(u - x), Math.abs(v - y));
+    } else {
+      gesture.action = drag(gesture.hit, gesture.id, gesture.from, pointOf(event));
+      if (gesture.action) {
+        trial = { ...store.state, items: structuredClone(store.state.items), plan: structuredClone(store.state.plan) };
+        gesture.action(trial);
+      } else pan(event.clientX - gesture.last.clientX, event.clientY - gesture.last.clientY);
+    }
+    gesture.last = event;
+    show();
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!fingers.delete(event.pointerId) || !gesture) return;
+    const { hit, id, from, moved, action } = gesture;
+    const drawn = sketch;
+    forget();
+    if (!moved) touch(hit, id, from);
+    else if (drawn) {
+      if (surface(drawn) > 0.2) addDrawn(drawn);
+      else show();
+    } else if (action) {
+      tried(() => change((home) => {
+        action(home);
+        if (hit === 'corner' || hit === 'middle') selected = { hit: 'shape', id: selected?.id ?? '' };
+        else if (hit) selected = { hit, id };
+      }));
+    }
+  });
+  canvas.addEventListener('pointercancel', (event) => {
+    fingers.delete(event.pointerId);
+    forget();
+    show();
+  });
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const { left, top } = canvas.getBoundingClientRect();
+    zoom(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : 0.0015)), event.clientX - left, event.clientY - top);
+  }, { passive: false });
+
+  /** @type {Record<string, Point>} */
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  canvas.addEventListener('keydown', (event) => {
+    const { hit, id = '' } = /** @type {SVGElement} */ (event.target).dataset;
+    const arrow = ARROWS[event.key];
+    const middle = /** @type {Point} */ ([camera().x + size.width / 2 / camera().scale, camera().y + size.height / 2 / camera().scale]);
+    if (event.key === 'Enter' || event.key === ' ') {
+      const edge = hit === 'middle' && chosenOne()?.shape?.points;
+      const next = edge && edge[(Number(id) + 1) % edge.length];
+      touch(hit, id, edge && next ? [(edge[Number(id)][0] + next[0]) / 2, (edge[Number(id)][1] + next[1]) / 2] : middle);
+    } else if (arrow && editing && tool === 'select' && hit && hit !== 'middle' && hit !== 'house') nudge(hit, id, arrow);
+    else if (arrow) { pan(-arrow[0] * 40, -arrow[1] * 40); show(); }
+    else if (event.key === 'Escape' && editing) { tool = 'select'; ui.placing = null; select(null); }
+    else if (editing && (event.key === 'Delete' || event.key === 'Backspace')) removeSelected();
+    else if (editing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { if (event.shiftKey ? canRedo() : canUndo()) tried(event.shiftKey ? redo : undo); }
+    else return;
+    event.preventDefault();
+  });
+  // By 10 cm, with the arrow keys.
+  /** @type {(hit: string, id: string, arrow: Point) => void} */
+  function nudge(hit, id, arrow) {
+    const { state } = store;
+    /** @type {(point: Point) => Point} */
+    const next = ([x, y]) => [x + arrow[0] / 10, y + arrow[1] / 10];
+    const shape = hit === 'corner' ? chosenOne()?.shape : shapesOn(state, level).find((other) => other.id === id);
+    const item = itemsOn(state, level).find((other) => other.id === id);
+    const opening = openingsOn(state, level).find((other) => other.id === id);
+    tried(() => change((home) => {
+      if (hit === 'corner' && shape) reshape(home, shape.id, shape.points.map((point, i) => (i === Number(id) ? next(point) : point)));
+      else if (shape) reshape(home, id, shape.points.map(next));
+      else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); placeItem(home, id, { levelId: level, x, y }); }
+      else if (opening) { const [x, y] = next([opening.x, opening.y]); changeOpening(home, id, { ...(wallAt(home, level, [x, y], 1, opening.width) ?? {}), width: opening.width }); }
+      if (hit !== 'corner') selected = { hit, id };
+    }));
+  }
+
+  // The middle of the view stays in the middle when the size of the screen changes.
+  new ResizeObserver(([{ contentRect: { width, height } }]) => {
+    if (!width || !height || (width === size.width && height === size.height && canvas.firstChild)) return;
+    for (const [id, { x, y, scale }] of cameras) cameras.set(id, { scale, x: x - (width - size.width) / 2 / scale, y: y - (height - size.height) / 2 / scale });
+    size = { width, height };
+    show();
+  }).observe(canvas);
+  show();
+
+  const control = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ onclick) => el('button', { type: 'button', ariaLabel: text, onclick }, icon(glyph));
+  return el('div', { className: 'stage' }, canvas,
+    group(control('add', t('drawing.zoomIn'), () => zoom(1.35)), control('minus', t('drawing.zoomOut'), () => zoom(1 / 1.35)), control('fit', t('drawing.fit'), () => { fit(store.state, level); show(); })),
+    scaleBar, ...over);
+}

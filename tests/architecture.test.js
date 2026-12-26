@@ -17,13 +17,13 @@ await test('no import escapes these checks', () => {
 
 // From the lowest layer to the highest, as in the table of docs/technical.md. A module only uses its own layer and those below.
 const LAYERS = {
-  base: ['errors', 'version', 'text', 'days', 'templates'],
-  logic: ['records', 'planning', 'format', 'model', 'calendar'],
+  base: ['errors', 'version', 'text', 'days', 'geometry', 'templates'],
+  logic: ['records', 'planning', 'format', 'model', 'drawing', 'calendar'],
   services: ['storage', 'store'],
   tools: ['dom', 'i18n', 'components', 'download'],
   shared: ['context'],
-  parts: ['sheets', 'subject'],
-  screens: ['areadialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'taskdialogs', 'templatedialog', 'views'],
+  parts: ['sheets', 'subject', 'edits', 'plancanvas'],
+  screens: ['areadialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'plandialogs', 'planscreens', 'taskdialogs', 'templatedialog', 'views'],
   startup: ['main'],
 };
 // The layers that know nothing about the page.
@@ -46,6 +46,7 @@ await test('the diagram of the layers in docs/technical.md is the one of the cod
 });
 await test('the logic knows nothing about the interface or the language', () => {
   const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'],
+    geometry: [], drawing: ['errors', 'geometry', 'model', 'records', 'text'],
     templates: [], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'] };
   for (const [module, imports] of Object.entries(allowed)) equal([module, graph.get(`js/${module}.js`).map(name).sort()], [module, imports]);
   // None is forgotten above.

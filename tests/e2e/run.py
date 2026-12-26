@@ -318,6 +318,98 @@ def backup(browser):
         site.close()
 
 
+def drawing(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    # Fingers on the plan, in pixels from its top left corner. A script cannot capture a real pointer.
+    fingers = """
+      Element.prototype.setPointerCapture = () => {};
+      const canvas = () => $('.canvas');
+      const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); (document.elementFromPoint(left + x, top + y) ?? canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
+      const drag = (from, to) => { finger('pointerdown', from); const on = canvas(); finger('pointermove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]); finger('pointermove', to); finger('pointerup', to); return on; };
+      const tap = (at) => { finger('pointerdown', at); finger('pointerup', at); };
+      const middle = (selector) => { const { left, top, width, height } = $(selector).getBoundingClientRect(); const box = canvas().getBoundingClientRect(); return [left + width / 2 - box.left, top + height / 2 - box.top]; };
+      const plan = () => JSON.parse(localStorage['garden-home']).plan;
+      const shapes = () => plan().shapes.filter((s) => !s.deletedAt);
+      const wide = (points) => Math.round((Math.max(...points.map((p) => p[0])) - Math.min(...points.map((p) => p[0]))) * 10) / 10;
+      const tool = (name) => $(`[data-key=tool-${name}]`);
+    """
+    act = lambda script: page.js(fingers + script)  # noqa: E731
+    ready = lambda: browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Chaudière'); press('Enregistrer'); press('Chaudière', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('plan')"), False)  # no plan yet
+        page.js("press('Ajouter une tâche'); fill('name', 'Entretenir'); press('Enregistrer'); tab('plan'); press('Commencer le plan', 'main')")
+        ready()
+        equal(act("return [$('#title').textContent, $('#back').hidden, $('main .chip[aria-pressed=true]').textContent]"), ['Modifier le plan', False, 'Rez-de-chaussée'])
+
+        # A room is drawn, then named and measured. Undone and done again.
+        act("tool('room').click(); drag([200, 50], [320, 130])")
+        equal(act("return $('dialog h2').textContent"), 'Pièce ou zone')
+        act("fill('name', 'Salon <b>'); fill('width', '5'); fill('height', '4'); press('Enregistrer')")
+        equal(act("return [shapes().map((s) => [s.name, s.kind, wide(s.points)]), $('.status').textContent.startsWith('Salon <b> 20\u00a0m²'), $('main b')]"), [[['Salon <b>', 'room', 5]], True, None])
+        act("tool('undo').click(); tool('undo').click()")
+        equal(act("return [shapes(), tool('undo').disabled]"), [[], True])
+        act("tool('redo').click(); tool('redo').click()")
+        equal(act("return [shapes().length, tool('redo').disabled]"), [1, True])
+
+        # A corner and a door: the door follows its wall.
+        act("$('[data-key=canvas]').focus(); press('Rez-de-chaussée', 'main')")
+        act("const at = middle('[data-hit=shape]'); tap(at)")
+        act("tool('door').click(); const { left, top, width } = $('[data-hit=shape]').getBoundingClientRect(); const box = canvas().getBoundingClientRect(); tap([left + width / 2 - box.left, top + 2 - box.top])")
+        equal(act("return plan().openings.map((o) => [o.kind, o.width, o.angle])"), [['door', 0.9, 0]])
+        act("tool('select').click(); tap(middle('[data-hit=shape]'))")
+        act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
+        equal(act("return [wide(shapes()[0].points) > 5, plan().openings[0].x > window.before.x, document.querySelectorAll('[data-hit=corner]').length]"), [True, True, 4])
+        act("tap(middle('[data-key=middle-0]'))")
+        equal(act("return [shapes()[0].points.length, $('.status').textContent]"), [5, 'Coin 2Retirer ce coin'])
+        act("press('Retirer ce coin', 'main')")
+        equal(act("return shapes()[0].points.length"), 4)
+        # With the keyboard: 10 cm to the right.
+        act("window.before = shapes()[0].points[0][0]; $('[data-hit=shape]').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
+        equal(act("return [Math.round((shapes()[0].points[0][0] - window.before) * 10), document.activeElement.dataset.hit]"), [1, 'shape'])
+
+        # Two fingers zoom, and draw nothing.
+        act("window.before = $('.scale i').style.width + $('.scale').textContent; finger('pointerdown', [150, 100], 1); finger('pointerdown', [250, 100], 2); finger('pointermove', [310, 100], 2); finger('pointerup', [310, 100], 2); finger('pointerup', [150, 100], 1)")
+        equal(act("return [$('.scale i').style.width + $('.scale').textContent !== window.before, shapes().length]"), [True, 1])
+        act("press('Rez-de-chaussée', 'main'); $('.stage .group:not(.steps)').lastChild.click()")
+
+        # An item is put on the plan, where its state is seen. Its task is done from there.
+        act("tool('item').click(); press('Chaudière')")
+        equal(act("return $('.status').textContent"), ' Touchez l\'endroit où se trouve «\u00a0Chaudière\u00a0».')
+        act("tap([middle('[data-hit=shape]')[0], middle('[data-hit=shape]')[1] + 12])")
+        page.js('history.back()')
+        browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
+        ready()
+        equal(act("return [$('.pin').getAttribute('class'), $('.pin').getAttribute('aria-label'), $('main .chip .count').textContent]"), ['pin now selected', 'Chaudière, À faire maintenant', '1'])
+        act("tap(middle('.pin .disc')); $('dialog .done').click()")
+        equal(act("return [$('dialog h2').textContent, $('dialog .done'), $('.pin').getAttribute('aria-label')]"), ['Chaudière', None, 'Chaudière'])
+        act("press('Annuler', '#toast')")
+        equal(act("return [Boolean($('dialog .done')), $('.pin').getAttribute('aria-label')]"), [True, 'Chaudière, À faire maintenant'])
+
+        # From outside, the house is seen. The plan is still there the next time.
+        page.open(url)
+        page.js("tab('plan')")
+        ready()
+        equal(act("return [$('main .chip[aria-pressed=true]').textContent, $('[data-hit=house]').textContent]"), ['Extérieur', 'Maison'])
+        act("tap(middle('.house .floor'))")
+        equal(act("return [$('main .chip[aria-pressed=true]').textContent, document.querySelectorAll('.pin').length]"), ['Rez-de-chaussée1', 1])
+
+        # From the page of an item, to its place on the plan. Then a level is added and deleted.
+        page.js("tab('items'); press('Chaudière', 'main'); press('Voir sur le plan')")
+        ready()
+        equal(act("return [$('#title').textContent, $('.pin.selected .name').textContent]"), ['Plan', 'Chaudière'])
+        act("$('.edit').click(); press('Niveaux', 'main'); press('Ajouter un niveau'); fill('name', 'Étage'); press('Enregistrer')")
+        equal(act("return [...document.querySelectorAll('main .bar .chip')].map((c) => c.textContent)"), ['Extérieur', 'Rez-de-chaussée', 'Étage', 'Niveaux'])
+        act("press('Niveaux', 'main'); press('Rez-de-chaussée'); press('Supprimer le niveau'); press('Supprimer')")
+        equal(act("return [shapes().length, JSON.parse(localStorage['garden-home']).items[0].spot ?? null]"), [0, None])
+        act("tool('undo').click()")
+        equal(act("return [shapes().length, Boolean(JSON.parse(localStorage['garden-home']).items[0].spot)]"), [1, True])
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -426,7 +518,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, updates)
 
 
 def main(names):

@@ -10,14 +10,14 @@ import { fold, spaced } from './text.js';
  * @param {T[]} records
  * @param {string} id
  */
-function find(records, id) {
+export function find(records, id) {
   const record = records.find((r) => r.id === id && !r.deletedAt);
   if (!record) throw new AppError('notFound'); // deleted in another tab meanwhile
   return record;
 }
 
 /** @param {Dated} record */
-function erase(record) {
+export function erase(record) {
   stamp(record);
   record.deletedAt = record.updatedAt;
 }

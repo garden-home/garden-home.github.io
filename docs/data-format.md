@@ -61,6 +61,36 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - Entries remain when their task, item or area is deleted: these keep their name for that.
 - `due` and `date` are days, without a time: they are the same in every time zone.
 
+## Plan
+
+`plan` is optional: it is missing until the plan is started. An item on the plan has a `spot`, which is missing otherwise. A version of the
+app that does not know them keeps them.
+
+```json
+{
+  "items": [{ "id": "i1", "...": "...", "spot": { "levelId": "outside", "x": 6, "y": 0.6 } }],
+  "plan": {
+    "levels": [{ "id": "ground", "name": "", "floor": 0, "updatedAt": "1970-01-01T00:00:00.000Z" }],
+    "shapes": [
+      { "id": "s1", "levelId": "ground", "kind": "room", "name": "Kitchen", "points": [[0, 0], [4, 0], [4, 3], [0, 3]], "updatedAt": "2026-12-01T10:00:00.000Z" }
+    ],
+    "openings": [
+      { "id": "o1", "levelId": "ground", "kind": "door", "x": 2, "y": 0, "angle": 0, "width": 0.9, "updatedAt": "2026-12-01T10:00:00.000Z" }
+    ]
+  }
+}
+```
+
+- Lengths are in meters, to the millimeter, and angles in degrees. `x` goes to the right and `y` down. All the levels share the same origin: what
+  is above something has the same coordinates.
+- A level has a `floor`: 0 for the ground, negative below, `null` outside. A plan starts with `outside` and `ground`, the same on every
+  device. Their `name` is empty until they are renamed.
+- A shape is a room or a zone: its corners, in order. `kind` is one of `KINDS` in `app/js/drawing.js`. An unknown one is accepted and shown as
+  "other", so that a newer version can add some. An empty `name` shows the kind.
+- An opening is a door or a window: its middle, its direction and its width. It has a place of its own rather than an edge of a shape: a wall
+  can be shared by two rooms, or come from an imported plan where rooms are not known.
+- Deleting a level deletes what is drawn on it, and takes its items off the plan.
+
 ## Reading
 
 | Situation | Behavior |
