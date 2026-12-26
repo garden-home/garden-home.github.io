@@ -17,11 +17,14 @@ const TITLES = {
   tasks: () => t('tab.tasks'),
   items: () => t('tab.items'),
   journal: () => t('tab.journal'),
+  plan: () => t('tab.plan'),
+  draw: () => t('drawing.edit'),
   settings: () => t('tab.settings'),
   areas: () => t('area.title'),
   about: () => t('tab.about'),
 };
-const INSIDE_SETTINGS = ['areas', 'about']; // screens opened from the settings, with a "back" button
+/** @type {Record<string, string>} Screens opened from another one, with a "back" button, and the tab they belong to. */
+const INSIDE = { areas: 'settings', about: 'settings', draw: 'plan' };
 
 // What the button of a screen adds.
 /** @type {Record<string, [string, () => void]>} */
@@ -29,14 +32,15 @@ const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add',
 
 function render() {
   const focused = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.key;
-  const inside = INSIDE_SETTINGS.includes(ui.view);
-  $('#back').hidden = !inside;
+  const tabShown = INSIDE[ui.view] ?? ui.view;
+  document.body.dataset.view = ui.view;
+  $('#back').hidden = !INSIDE[ui.view];
   $('#title').textContent = TITLES[ui.view]();
   for (const tab of $$('nav button')) {
-    if (tab.dataset.view === (inside ? 'settings' : ui.view)) tab.setAttribute('aria-current', 'page');
+    if (tab.dataset.view === tabShown) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
-  $('#version').hidden = !(inside || ui.view === 'settings');
+  $('#version').hidden = tabShown !== 'settings';
   const add = ADD[ui.view];
   $('#add').hidden = !add;
   if (add) $('#add').setAttribute('aria-label', t(add[0]));
@@ -61,7 +65,7 @@ ui.changeLanguage = (code) => {
   $('main select')?.focus(); // drawn again: the one that had the focus is gone
 };
 ui.go = (view) => {
-  const leaves = INSIDE_SETTINGS.includes(ui.view) && !INSIDE_SETTINGS.includes(view);
+  const leaves = Boolean(INSIDE[ui.view] && !INSIDE[view]);
   show(view);
   if (leaving) return; // recorded once the browser has gone back
   if (leaves) {
@@ -70,11 +74,11 @@ ui.go = (view) => {
   } else record();
 };
 
-// The "back" gesture of the phone leaves the screens inside the settings, not the app. They have an entry of their own in the
+// The "back" gesture of the phone leaves the screens inside another one, not the app. They have an entry of their own in the
 // browser's history, which is removed when they are left through a tab.
 let leaving = false;
 function record() {
-  if (INSIDE_SETTINGS.includes(ui.view)) history.pushState({ view: ui.view }, '');
+  if (INSIDE[ui.view]) history.pushState({ view: ui.view }, '');
   else history.replaceState({ view: ui.view }, '');
 }
 

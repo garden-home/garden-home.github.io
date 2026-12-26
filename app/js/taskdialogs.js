@@ -1,5 +1,5 @@
 // The dialogs about the tasks.
-import { iconButton } from './components.js';
+import { icon, iconButton, row } from './components.js';
 import { attempt, formatPlanned, formatRepeat, monthName, store, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
@@ -10,11 +10,21 @@ import { UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { proposed, subject, subjectOf } from './subject.js';
 
-/** @param {Task} task */
-export function markDone(task) {
+// "after" shows again what is on screen, if it is a dialog.
+/** @type {(task: Task, after?: () => void) => void} */
+function markDone(task, after = () => {}) {
   let entry = '';
   if (!attempt((home) => { entry = completeTask(home, task.id, localDay()); })) return;
-  toast(t('task.marked', task.name), { text: t('common.undo'), run: () => attempt((home) => deleteEntry(home, entry)) });
+  after();
+  toast(t('task.marked', task.name), { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
+}
+
+// A task is marked as done from a list. The rest of the line opens it.
+/** @type {(line: PlannedTask, about?: string, after?: () => void) => HTMLElement} */
+export function taskRow(line, about = '', after = undefined) {
+  const { task } = line;
+  const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task, after) }, icon('check'));
+  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, formatPlanned(line)].filter(Boolean).join(' · ')));
 }
 
 /** @param {Task} task */

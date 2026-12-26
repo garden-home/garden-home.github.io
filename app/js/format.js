@@ -26,6 +26,18 @@ const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId);
 /** @param {any} r */
 const isRecord = (r) => isId(r?.id) && isDate(r.updatedAt) && (r.deletedAt === undefined || isDate(r.deletedAt)) && isText(r.name);
 
+/** @param {unknown} v */
+const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+/** @param {any} r */
+const isSpot = (r) => isId(r?.levelId) && isNumber(r.x) && isNumber(r.y);
+// The plan of the home. An unknown kind of shape or opening is accepted: a newer version may have added it.
+/** @param {any} p */
+const isPlan = (p) => ['levels', 'shapes', 'openings'].every((key) => Array.isArray(p?.[key]))
+  && p.levels.every((/** @type {any} */ l) => isRecord(l) && (l.floor === null || Number.isInteger(l.floor)))
+  && p.shapes.every((/** @type {any} */ s) => isRecord(s) && isId(s.levelId) && isId(s.kind) && Array.isArray(s.points) && s.points.length >= 3
+    && s.points.every((/** @type {any} */ point) => Array.isArray(point) && point.length === 2 && point.every(isNumber)))
+  && p.openings.every((/** @type {any} */ o) => isRecord({ name: '', ...o }) && isSpot(o) && isId(o.kind) && isNumber(o.angle) && isNumber(o.width) && o.width > 0);
+
 // Validates saved or imported data before it is used. What this version does not know is kept.
 // An older format is migrated; a newer one is rejected with the "newerData" error.
 /**
@@ -42,13 +54,15 @@ export function parseHome(text) {
   if (data.version > FORMAT) throw new AppError('newerData');
   try { data = migrate(data); } catch { fail(); }
   if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && isText(a.icon))) fail();
-  if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText))) fail();
+  if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText)
+    && (i.spot === undefined || isSpot(i.spot)))) fail();
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
     && (x.repeat === null || (Number.isInteger(x.repeat?.every) && x.repeat.every >= 1 && UNITS.includes(x.repeat.unit)))
     && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))
     && (x.due === null || isDay(x.due)) && isIdOrNull(x.dueFrom))) fail();
   if (!Array.isArray(data.entries) || !data.entries.every((/** @type {any} */ e) => isRecord(e) && isPlaced(e) && isIdOrNull(e.taskId)
     && isDay(e.date) && isText(e.comment) && isDate(e.createdAt))) fail();
+  if (data.plan !== undefined && !isPlan(data.plan)) fail();
   if (data.areas.every((/** @type {any} */ a) => a.deletedAt)) fail();
   return data;
 }

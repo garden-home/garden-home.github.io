@@ -1,15 +1,16 @@
 // The dialogs about the items.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { areaName, attempt, formatDay, formatPlanned, store, ui } from './context.js';
+import { areaName, attempt, formatDay, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { openEntry } from './journaldialogs.js';
+import { spotOf } from './drawing.js';
 import { deleteItem, saveItem } from './model.js';
 import { localDay } from './days.js';
 import { plan } from './planning.js';
 import { areas, areaOf, journal, tasksAbout } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
-import { openTask, openTaskForm } from './taskdialogs.js';
+import { openTaskForm, taskRow } from './taskdialogs.js';
 
 /** @param {Item} item */
 export function openItem(item) {
@@ -21,14 +22,27 @@ export function openItem(item) {
     terms([[t('item.place'), item.place], [t('common.notes'), item.notes]]),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(
-      ...tasks.map((planned) => row('tasks', planned.task.name, () => openTask(planned.task), formatPlanned(planned))),
+      ...tasks.map((planned) => taskRow(planned, '', () => openItem(item))),
       el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add')))),
     ...(past.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...past.map((entry) => row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))))] : []),
     el('div', { className: 'tools' },
+      store.state.plan && iconButton('pin', spotOf(store.state, item) ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item)),
       iconButton('edit', t('common.edit'), () => openItemForm(item)),
       iconButton('remove', t('common.delete'), () => confirmDelete(item), 'danger-text')),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')),
   );
+}
+
+// Where the item is on the plan, or the choice of its place.
+/** @param {Item} item */
+function showOnPlan(item) {
+  const spot = spotOf(store.state, item);
+  closeDialog();
+  if (spot) {
+    ui.level = spot.levelId;
+    ui.found = item.id;
+  } else ui.placing = item.id;
+  ui.go(spot ? 'plan' : 'draw');
 }
 
 /** @param {Item | null} item null to add one */
