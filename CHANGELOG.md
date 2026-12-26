@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-26
+
 ### Fixed
 
 - The list of what a task is about shows the name of each area only once, and says which area each item is in.
