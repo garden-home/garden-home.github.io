@@ -30,7 +30,7 @@ The `idea` label is added when nothing is decided yet. Work only starts once the
 
 ## Submitting a change
 
-1. Choose or open the issue, then create a branch from `main`, named after the kind of change and the subject, such as
+1. Choose or open the issue, then create a branch from the [release branch](#preparing-a-version-on-a-branch-of-its-own) of its version, named after the kind of change and the subject, such as
    `feature/seasonal-tasks` or `fix/late-tasks`.
 2. Change the code, and add a unit test for any new rule. Add an end-to-end test for a new user journey.
 3. Check that the tests pass (see the [README](../README.md#tests)). The pull request then runs the end-to-end tests in
@@ -39,17 +39,19 @@ The `idea` label is added when nothing is decided yet. Work only starts once the
 4. Update `docs/` if needed, and the "Unreleased" section of the [changelog](../CHANGELOG.md).
    End each entry with a full link to its issue: `([#N](https://github.com/garden-home/garden-home.github.io/issues/N))`.
    GitHub does not turn a bare `#N` into a link in a file.
-5. Open a pull request with `Closes #N` in its description, so that merging it closes the issue. `main` only accepts
-   changes that way, or from a [release branch](#preparing-a-version-on-a-branch-of-its-own), once the automatic checks pass on an up-to-date branch. Merge with a merge commit.
+5. Open a pull request towards the release branch, with `Issue #N` in its description. It is only accepted once the automatic checks pass on an
+   up-to-date branch. Merge with a merge commit.
    GitHub then deletes the branch. Delete the local copy with `git branch -d`, which refuses if something is not merged.
 
 ### Preparing a version on a branch of its own
 
-When the maintainer wants to review a version as a whole, its issues are gathered on a branch `release/X.Y`, created from `main`:
+The issues of a minor version are gathered on a branch `release/X.Y`, created from `main`, so that the maintainer reviews the version as a whole:
 
 1. Each issue has its own branch, created from `release/X.Y`, and its own pull request towards it. It is merged once the checks pass,
    with a merge commit. Its description says `Issue #N`: GitHub only closes an issue from `main`.
 2. One last pull request goes from `release/X.Y` to `main`. It lists `Closes #N` for every issue. The maintainer reviews and merges it.
+
+Only an urgent fix of the published version goes straight to `main`: its branch is created from `main`, and its pull request says `Closes #N`.
 
 Nothing is released nor deployed from `release/X.Y`. It is protected like `main`, and stays after the merge.
 
