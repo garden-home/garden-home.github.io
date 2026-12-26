@@ -2,7 +2,7 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { lastEntries, nextDue, planned } from './planning.js';
-import { areas, ICONS, newId, now, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
+import { areas, ICONS, newId, now, openProblems, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
 import { fold, spaced } from './text.js';
 
 /**
@@ -47,7 +47,8 @@ export function saveArea(home, id, fields) {
 export function deleteArea(home, id) {
   const area = find(home.areas, id);
   if (areas(home).length === 1) throw new AppError('lastArea');
-  tasksIn(home, id).forEach(erase); // first: they are found through their items
+  // First, as they are found through their items. What is over stays, like the journal.
+  [...tasksIn(home, id), ...openProblems(home, { areaId: id })].forEach(erase);
   erase(area);
   present(home.items).filter((item) => item.areaId === id).forEach(erase);
 }
@@ -75,14 +76,14 @@ export function saveItem(home, id, fields) {
  */
 export function deleteItem(home, id) {
   erase(find(home.items, id));
-  tasksAbout(home, id).forEach(erase);
+  [...tasksAbout(home, id), ...openProblems(home, { itemId: id })].forEach(erase);
 }
 
 /**
  * @param {Home} home
  * @param {Subject} subject
  */
-function checkSubject(home, { areaId, itemId }) {
+export function checkSubject(home, { areaId, itemId }) {
   if (!areas(home).some((area) => area.id === areaId)) throw new AppError('areaRequired');
   if (itemId) find(home.items, itemId);
 }

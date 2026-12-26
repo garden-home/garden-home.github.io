@@ -8,7 +8,8 @@ import { spotOf } from './drawing.js';
 import { deleteItem, saveItem } from './model.js';
 import { localDay } from './days.js';
 import { plan } from './planning.js';
-import { areas, areaOf, journal, tasksAbout } from './records.js';
+import { problemRow, reportRow, showOnPlan, solvedRow } from './problemdialogs.js';
+import { areas, areaOf, openProblems, past, tasksAbout } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { openTaskForm, taskRow } from './taskdialogs.js';
 
@@ -16,33 +17,26 @@ import { openTaskForm, taskRow } from './taskdialogs.js';
 export function openItem(item) {
   const groups = plan(store.state, localDay(), { itemId: item.id });
   const tasks = [...groups.late, ...groups.now, ...groups.coming, ...groups.later];
-  const past = journal(store.state, { itemId: item.id });
+  const again = () => openItem(item);
+  const problems = openProblems(store.state, { itemId: item.id });
+  const over = past(store.state, { itemId: item.id });
+  const spot = spotOf(store.state, item);
   showDialog(
     heading(item.name, areaName(areaOf(store.state, item))),
     terms([[t('item.place'), item.place], [t('common.notes'), item.notes]]),
+    ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, '', again)))] : []),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(
-      ...tasks.map((planned) => taskRow(planned, '', () => openItem(item))),
-      el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add')))),
-    ...(past.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...past.map((entry) => row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))))] : []),
+      ...tasks.map((planned) => taskRow(planned, '', again)),
+      el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add'))),
+      reportRow({ areaId: item.areaId, itemId: item.id })),
+    ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [])))] : []),
     el('div', { className: 'tools' },
-      store.state.plan && iconButton('pin', spotOf(store.state, item) ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item)),
+      store.state.plan && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot })),
       iconButton('edit', t('common.edit'), () => openItemForm(item)),
       iconButton('remove', t('common.delete'), () => confirmDelete(item), 'danger-text')),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')),
   );
-}
-
-// Where the item is on the plan, or the choice of its place.
-/** @param {Item} item */
-function showOnPlan(item) {
-  const spot = spotOf(store.state, item);
-  closeDialog();
-  if (spot) {
-    ui.level = spot.levelId;
-    ui.found = item.id;
-  } else ui.placing = item.id;
-  ui.go(spot ? 'plan' : 'draw');
 }
 
 /** @param {Item | null} item null to add one */
@@ -58,4 +52,4 @@ export function openItemForm(item) {
 }
 
 /** @param {Item} item */
-const confirmDelete = (item) => ask(t('item.confirmDelete', item.name, tasksAbout(store.state, item.id).length), t('common.delete'), () => attempt((home) => deleteItem(home, item.id)));
+const confirmDelete = (item) => ask(t('item.confirmDelete', item.name, tasksAbout(store.state, item.id).length, openProblems(store.state, { itemId: item.id }).length), t('common.delete'), () => attempt((home) => deleteItem(home, item.id)));

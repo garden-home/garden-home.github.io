@@ -1,10 +1,10 @@
 /* Colors, for both themes */
 :root {
   color-scheme: light dark;
-  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --on-accent: #fff; --on-bad: #fff;
+  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --warn: #8a5300; --on-accent: #fff; --on-bad: #fff; --on-warn: #fff;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --on-accent: #0c2912; --on-bad: #5c0b07; }
+  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --warn: #ffc46b; --on-accent: #0c2912; --on-bad: #5c0b07; --on-warn: #3d2500; }
 }
 
 /* Base */
@@ -61,6 +61,10 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .done:is(:hover, :focus-visible, :active) svg { border-color: var(--accent); color: var(--accent); }
 .done:focus-visible { outline-offset: -4px; border-radius: 1rem; }
 .section.late { color: var(--bad); }
+.section.problems { color: var(--warn); }
+.problem > svg { flex: none; margin-right: 1rem; color: var(--warn); }
+.problem .row > svg { display: none; }
+.urgent > svg { color: var(--bad); }
 summary { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary svg { width: 1.2rem; height: 1.2rem; }
@@ -223,3 +227,7 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
   body[data-view="draw"]:has(.stage) nav { display: none; }
 }
 @media (min-width: 48rem) { body:is([data-view="plan"], [data-view="draw"]):has(.stage) { max-width: none; padding-bottom: 0; } }
+.pin.alone :is(.disc, svg) { stroke: var(--warn); }
+.pin .warning { fill: var(--warn); stroke: var(--card); stroke-width: 1.5; stroke-linejoin: round; }
+.pin .warning-sign { stroke: var(--on-warn); stroke-width: 2.2; }
+.chip[data-key="only-problem"] svg { color: var(--warn); }

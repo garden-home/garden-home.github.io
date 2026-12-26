@@ -73,7 +73,7 @@ def everyday_use(browser):
         title = "$('#title').textContent"
         try:
             page.open(url)
-            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.Choisir parmi les tâches courantes", 'Garden & Home'])
+            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.Choisir parmi les tâches courantesSignaler un problème", 'Garden & Home'])
 
             # The "back" gesture leaves a screen inside the settings, not the app.
             page.js("tab('settings'); $('main [data-view=about]').click()")
@@ -420,6 +420,71 @@ def drawing(browser):
         site.close()
 
 
+def problems(browser):
+    """What is wrong is reported, seen on the first screen and on the plan, then solved."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        saved = lambda: page.js("return JSON.parse(localStorage['garden-home']).problems.filter((p) => !p.deletedAt).map((p) => [p.name, p.importance, p.solved !== null])")  # noqa: E731
+        # Without any task or item.
+        page.js("press('Signaler un problème', 'main'); fill('name', 'Clôture <b>'); fill('importance', 'watch'); press('Enregistrer')")
+        equal(page.js("return [$('main .section').textContent, $('main .problem .name').textContent, $('main b')]"), ['Problèmes à surveiller', 'Clôture <b>', None])
+
+        # About an item, from its page: the most important one comes first.
+        page.js("tab('items'); $('#add').click(); fill('name', 'Pompe'); press('Enregistrer'); press('Pompe', 'main'); press('Signaler un problème')")
+        page.js("fill('name', 'Fuite'); fill('importance', 'urgent'); fill('since', '2026-01-05'); fill('notes', 'Au raccord'); press('Enregistrer')")
+        page.js("tab('tasks')")
+        equal(page.js("return [...document.querySelectorAll('main .problem .name')].map((n) => n.textContent)"), ['Fuite', 'Clôture <b>'])
+        equal(page.js("return $('main .problem small').textContent.startsWith('Urgent · Pompe · Jardin · depuis le ')"), True)
+
+        # A task is made from it, with its name and its subject.
+        page.js("press('Fuite', 'main'); press('Créer une tâche')")
+        equal(page.js("return [$('dialog [name=name]').value, $('dialog [name=subject]').selectedOptions[0].textContent]"), ['Fuite', 'Jardin › Pompe'])
+        page.js("fill('name', 'Changer le joint'); press('Enregistrer')")
+
+        # Solved from the page of the item, then undone, then solved again: it is in the journal, and can come back.
+        page.js("tab('items'); press('Pompe', 'main'); $('dialog .problem .done').click()")
+        equal(page.js("return [$('dialog .problem'), $('dialog').textContent.includes('Problème résolu')]"), [None, True])
+        page.js("press('Annuler', '#toast')")
+        equal(page.js("return [Boolean($('dialog .problem')), $('dialog').textContent.includes('Problème résolu')]"), [True, False])
+        page.js("$('dialog .problem .done').click(); press('Fermer'); tab('journal'); press('Fuite', 'main')")
+        equal(page.js("return $('dialog dl').textContent.includes('Au raccord')"), True)
+        equal(saved(), [['Clôture <b>', 'watch', False], ['Fuite', 'urgent', True]])
+        page.js("press('Le problème est revenu'); tab('tasks')")
+        equal(page.js("return document.querySelectorAll('main .problem').length"), 2)
+
+        # On the plan: put there from its page, then another one reported in a room.
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        ready = lambda: browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')  # noqa: E731
+        ready()
+        enter = "dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"
+        page.js(f"$('[data-key=tool-room]').click(); $('.canvas').{enter}; press('Enregistrer')")
+        page.js('history.back()')
+        browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
+        page.js("tab('tasks'); press('Clôture <b>', 'main'); press('Placer sur le plan')")
+        ready()
+        page.js(f"$('.canvas').{enter}")
+        page.js('history.back()')  # where the problem was opened from
+        browser.wait("document.querySelector('#title').textContent === 'À faire'", 'the tasks')
+        page.js("tab('plan')")
+        ready()
+        equal(page.js("return [$('.pin').getAttribute('aria-label'), $('[data-key=only-problem]').textContent]"), ['Clôture <b>, Problème', 'Problèmes (1)'])
+        page.js(f"$('[data-hit=shape]').{enter}; press('Signaler un problème'); fill('name', 'Fissure'); press('Enregistrer')")
+        equal(page.js("return [document.querySelectorAll('.pin.alone').length, $('main .chip .count').textContent]"), [2, '2'])
+        page.js(f"[...document.querySelectorAll('.pin')].find((p) => p.ariaLabel.startsWith('Fissure')).{enter}; press('C\\'est résolu')")
+        equal(page.js("return document.querySelectorAll('.pin').length"), 1)
+
+        # Deleting the item says that its problem goes with it. What is left is still there the next time.
+        page.js("tab('items'); press('Pompe', 'main'); press('Supprimer')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), 'Supprimer «\u00a0Pompe\u00a0» ? Ses tâches seront aussi supprimées (1). Ses problèmes non résolus seront aussi supprimés (1).')
+        page.open(url)
+        equal(saved(), [['Clôture <b>', 'watch', False], ['Fissure', 'fix', True]])
+        equal(page.js("return document.querySelectorAll('main .problem').length"), 1)
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -528,7 +593,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, problems, updates)
 
 
 def main(names):

@@ -10,7 +10,8 @@ import { LANGUAGES, language, t } from './i18n.js';
 import { openEntry } from './journaldialogs.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
-import { areas, journal, present, searchItems } from './records.js';
+import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
+import { areas, openProblems, past, present, searchItems } from './records.js';
 import { taskRow } from './taskdialogs.js';
 import { areasWithTemplates, openTemplates } from './templatedialog.js';
 import { VERSION } from './version.js';
@@ -29,18 +30,21 @@ const taskLine = (planned) => taskRow(planned, whereabouts(planned.task));
 function renderTasks() {
   const groups = plan(store.state, localDay(), { areaId: shownArea() });
   const { late, now, coming, later } = groups;
-  if (!present(store.state.tasks).length) return [el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : [])];
+  const problems = openProblems(store.state, { areaId: shownArea() });
+  const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : [];
+  const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
+  if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? areaChips() : []), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   const parts = [];
   if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskLine)));
   if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskLine)));
-  if (!late.length && !now.length) parts.push(el('p', { className: 'empty', textContent: t('plan.free') }));
+  if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: t('plan.free') }));
   if (coming.length) parts.push(section(t('plan.coming')), group(...coming.map(taskLine)));
   if (later.length) {
     const more = el('details', { open: ui.later, ontoggle: () => { ui.later = more.open; } },
       el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskLine)));
     parts.push(more);
   }
-  return [...areaChips(), ...parts];
+  return [...areaChips(), ...watched, ...parts, report];
 }
 
 // The choice of an area. Useless with a single one.
@@ -83,12 +87,15 @@ function renderItems() {
 
 function renderJournal() {
   const shown = shownArea();
-  const entries = journal(store.state, { areaId: shown });
-  if (!entries.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
-  const months = [...new Set(entries.map((entry) => entry.date.slice(0, 7)))];
+  const lines = past(store.state, { areaId: shown });
+  if (!lines.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
+  const months = [...new Set(lines.map(({ date }) => date.slice(0, 7)))];
   return [...areaChips(), ...months.flatMap((month) => [
     section(formatMonth(`${month}-01`)),
-    group(...entries.filter((entry) => entry.date.startsWith(month)).map((entry) => row('check', entry.name, () => openEntry(entry), [whereabouts(entry), formatDay(entry.date), entry.comment].filter(Boolean).join(' · ')))),
+    group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
+      if (problem) return [solvedRow(problem, whereabouts(problem))];
+      return entry ? [row('check', entry.name, () => openEntry(entry), [whereabouts(entry), formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [];
+    })),
   ])];
 }
 

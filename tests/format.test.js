@@ -78,3 +78,20 @@ await test('migrations follow each other, without changing the original', () => 
   const step = (n) => (d) => { d.list.push(n); return d; };
   equal([migrate(data, { 1: step(1), 2: step(2) }, 3), data], [{ version: 3, list: [1, 2] }, { version: 1, list: [] }]);
 });
+const troubled = (change = () => {}) => changed((home) => {
+  const { updatedAt } = home.items[0];
+  home.problems = [{ id: 'p', areaId: 'garden', itemId: null, name: 'Fuite fictive', notes: '', importance: 'fix', since: '2026-12-01', solved: null, createdAt: updatedAt, updatedAt }];
+  change(home.problems[0], home);
+});
+await test('problems are accepted, with the importance of a newer version', () => {
+  for (const text of [troubled(), troubled((problem) => { problem.importance = 'later'; problem.solved = '2026-12-02'; problem.spot = { levelId: 'gone', x: 1, y: 2 }; problem.photo = 1; })]) equal(JSON.stringify(parseHome(text)), text);
+});
+await test('damaged problems are refused', () => {
+  for (const text of [
+    ...['id', 'areaId', 'itemId', 'name', 'notes', 'importance', 'since', 'solved', 'createdAt', 'updatedAt'].map((key) => troubled((problem) => { delete problem[key]; })),
+    troubled((problem) => { problem.since = '2026-02-30'; }),
+    troubled((problem) => { problem.solved = ''; }),
+    troubled((problem) => { problem.spot = null; }),
+    troubled((problem, home) => { home.problems = null; }),
+    troubled((problem, home) => { home.problems = {}; })]) throws(() => parseHome(text), 'invalidData');
+});

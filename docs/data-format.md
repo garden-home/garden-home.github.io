@@ -41,12 +41,12 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   "other".
 - Every device starts with the same area, `garden`. Its `name` is empty until it is renamed: the app then shows "Garden" in its language.
 - At least one area remains.
-- Deleting an area also deletes its items and its tasks.
+- Deleting an area also deletes its items, its tasks and its open problems.
 
 ## Items
 
 - An item is what is looked after: a plant, a tool, a piece of equipment. It is in one area, `areaId`, that can change. Deleting it also deletes its
-  tasks.
+  tasks and its open problems.
 
 ## Tasks and what was done
 
@@ -89,7 +89,27 @@ app that does not know them keeps them.
   "other", so that a newer version can add some. An empty `name` shows the kind.
 - An opening is a door or a window: its middle, its direction and its width. It has a place of its own rather than an edge of a shape: a wall
   can be shared by two rooms, or come from an imported plan where rooms are not known.
-- Deleting a level deletes what is drawn on it, and takes its items off the plan.
+- Deleting a level deletes what is drawn on it, and takes its items and problems off the plan.
+
+## Problems
+
+`problems` is optional: it is missing until a problem is reported. A version of the app that does not know it keeps it.
+
+```json
+{
+  "problems": [
+    {
+      "id": "p1", "areaId": "garden", "itemId": "i1", "name": "Leak", "notes": "", "importance": "fix", "since": "2026-12-18", "solved": null,
+      "spot": { "levelId": "outside", "x": 6, "y": 0.6 }, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z"
+    }
+  ]
+}
+```
+
+- A problem is about an area or an item, like a task. `since` is the day it was noticed, and `solved` the day it was solved, or `null` while it is open.
+- `importance` is one of `IMPORTANCES` in `app/js/records.js`. An unknown one is accepted and shown as "to repair".
+- `spot` is missing when the problem has no place of its own on the plan. It is not used while its item is on the plan: the item shows the problem.
+- The solved ones remain when their item or area is deleted, like the entries.
 
 ## Reading
 

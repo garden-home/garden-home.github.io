@@ -52,6 +52,7 @@ classDiagram
     journaldialogs.js
     plandialogs.js
     planscreens.js
+    problemdialogs.js
     taskdialogs.js
     templatedialog.js
     views.js
@@ -85,6 +86,7 @@ classDiagram
     planning.js
     format.js
     model.js
+    problems.js
     drawing.js
     calendar.js
   }
@@ -125,16 +127,17 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `templatedialog.js`, `filedialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the usual tasks; the files |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
-| | `subject.js` | The choice of what a task or something done is about |
+| | `subject.js` | The choice of what a task, a problem or something done is about |
 | | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
 | Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `problems.js` | The changes made to the [problems](#problems) |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `planning.js` | When each task has to be done |
@@ -215,6 +218,15 @@ until the next season starts. Once done, it comes back the next year:
   future synchronization keeps it. What changed elsewhere, such as an imported backup, cannot be undone there.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
+
+## Problems
+
+A problem tells that something is wrong, a task what to do about it. They are not tied: doing the task does not prove that the problem is over.
+
+- The open ones are at the top of the first screen, above the tasks, the most important first. They have no tab of their own, so that they are seen without
+  looking for them.
+- The solved ones are in the journal, on the day they were solved, and on the page of their item.
+- On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.
 
 ## Backup
 
