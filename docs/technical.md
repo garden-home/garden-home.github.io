@@ -155,6 +155,8 @@ A page never mixes the files of two versions, which could fail to start.
 - The files kept are compared with those of the site: one that was changed or lost on the device is replaced too.
 - If the device has no room left for a new version, the kept one is erased and the app comes from the network until there is room: an
   old version is not kept for ever, but the app does not open offline meanwhile.
+- The worker takes over the page of the first visit. Firefox sometimes forgets a page opened at that very moment: the page then asks
+  to be taken over.
 - After a deployment, the servers of GitHub can answer with old and new files for some minutes. A version downloaded then could mix
   them. It is replaced at the next opening, as it differs from what is published.
 
