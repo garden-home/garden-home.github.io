@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Fixed
+
+- The list of what a task is about shows the name of each area only once, and says which area each item is in.
+  ([#26](https://github.com/garden-home/garden-home.github.io/issues/26))
+
 ## 0.1.0 - 2026-12-25
 
 ### Added

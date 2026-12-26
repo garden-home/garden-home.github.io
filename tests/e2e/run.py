@@ -179,7 +179,7 @@ def tasks(browser):
         page.js("press('Annuler', '#toast')")
         equal(page.js(plan)[0], ['En retard', ['Tondre']])
         page.js("$('main .done').click(); press('Tondre', 'main'); press('Modifier')")
-        equal(page.js(f"return [$('dialog [name=due]').value === {day}(10), $('dialog select').selectedOptions[0].textContent]"), [True, 'Pelouse'])
+        equal(page.js(f"return [$('dialog [name=due]').value === {day}(10), $('dialog select').selectedOptions[0].textContent]"), [True, 'Jardin › Pelouse'])
         page.js("press('Annuler')")
 
         # Put off, from the page of the task.
@@ -215,8 +215,10 @@ def journal(browser):
         page.js("tab('tasks')")
         equal(page.js("return $('main small').textContent"), 'Haie · Jardin · ven. 28 février 2025')
 
-        # Something done without a task.
-        page.js("tab('journal'); $('#add').click(); fill('name', 'Désherber'); fill('date', '2024-03-01'); press('Enregistrer')")
+        # Something done without a task. Each choice of what it is about appears once.
+        page.js("tab('journal'); $('#add').click()")
+        equal(page.js("return [...$('dialog [name=subject]').querySelectorAll('option, optgroup')].map((o) => o.label)"), ['Jardin', 'Jardin › Haie'])
+        page.js("fill('name', 'Désherber'); fill('date', '2024-03-01'); press('Enregistrer')")
         equal(page.js(rows)[0], ['Désherber', 'Jardin · ven. 1 mars 2024'])
 
         # The past of an item is on its page, and stays in the journal without it.
