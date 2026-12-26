@@ -2,7 +2,7 @@
 import { group, icon, row, rowText } from './components.js';
 import { areaName, formatNumber, levelName, shapeName, store, tried } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, KINDS, levels, saveLevel, saveShape, spotOf } from './drawing.js';
+import { changeOpening, deleteLevel, KINDS, levels, saveLevel, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, rounded, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -15,15 +15,16 @@ import { ask, field, heading, openForm } from './sheets.js';
 const meters = (name, value) => el('input', { name, value: String(rounded(value)).replace('.', formatNumber(0.5, 1)[1]), inputMode: 'decimal', autocomplete: 'off', required: true });
 const numberOf = (/** @type {string} */ text) => Number(text.trim().replace(',', '.'));
 
-/** @param {Shape} shape */
-export function openShapeForm(shape) {
+// "save" changes the shape, or adds it if it is new: until then, nothing is saved.
+/** @type {(shape: Pick<Shape, 'kind' | 'name' | 'points'>, save: (fields: { name: string, kind: string, width: number, height: number }) => void) => void} */
+export function openShapeForm(shape, save) {
   const { left, top, right, bottom } = bounds(shape.points);
   const kinds = KINDS.includes(shape.kind) ? KINDS : [...KINDS, shape.kind]; // the one of a newer version stays
   openForm(t('drawing.editShape'), [
     field(t('common.name'), el('input', { name: 'name', value: shape.name, placeholder: shapeName({ ...shape, name: '' }), maxLength: 80, autocomplete: 'off' })),
     field(t('drawing.kind'), el('select', { name: 'kind' }, ...kinds.map((kind) => el('option', { value: kind, textContent: shapeName({ ...shape, name: '', kind }), selected: kind === shape.kind })))),
     el('div', { className: 'pair' }, field(t('drawing.width'), meters('width', right - left)), field(t('drawing.height'), meters('height', bottom - top))),
-  ], ({ name, kind, width, height }) => change((home) => saveShape(home, shape.id, { name, kind, width: numberOf(width), height: numberOf(height) })));
+  ], ({ name, kind, width, height }) => save({ name, kind, width: numberOf(width), height: numberOf(height) }));
 }
 
 /** @param {Opening} opening */

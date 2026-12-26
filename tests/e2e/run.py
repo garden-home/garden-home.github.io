@@ -346,15 +346,19 @@ def drawing(browser):
 
         # A room is drawn, then named and measured. Undone and done again.
         act("tool('room').click(); drag([200, 50], [320, 130])")
-        equal(act("return $('dialog h2').textContent"), 'Pièce ou zone')
+        equal(act("return [$('dialog h2').textContent, shapes().length, Boolean($('.sketch'))]"), ['Pièce ou zone', 0, True])
+        act("press('Annuler')")
+        browser.wait("!document.querySelector('.sketch')", 'the drawing to be dropped')
+        equal(act("return [shapes().length, document.querySelectorAll('[data-hit=shape]').length]"), [0, 0])
+        act("drag([200, 50], [320, 130])")
         act("fill('name', 'Salon <b>'); fill('width', 'x'); press('Enregistrer')")
         equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
         equal(act("return $('#toast').getBoundingClientRect().bottom <= $('dialog .primary').getBoundingClientRect().top"), True)  # the button can be used again
         act("fill('width', '5,0'); fill('height', '4.0'); press('Enregistrer')")
         equal(act("return [shapes().map((s) => [s.name, s.kind, wide(s.points)]), $('.status').textContent.startsWith('Salon <b> 20\u00a0m²'), $('main b')]"), [[['Salon <b>', 'room', 5]], True, None])
-        act("tool('undo').click(); tool('undo').click()")
+        act("tool('undo').click()")
         equal(act("return [shapes(), tool('undo').disabled]"), [[], True])
-        act("tool('redo').click(); tool('redo').click()")
+        act("tool('redo').click()")
         equal(act("return [shapes().length, tool('redo').disabled]"), [1, True])
 
         # A corner and a door: the door follows its wall.

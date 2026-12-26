@@ -2,8 +2,8 @@
 import { group, icon, iconButton } from './components.js';
 import { attempt, formatNumber, levelName, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
-import { button, draw, el, toast } from './dom.js';
-import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, itemsOn, levels, openingsOn, OUTSIDE, placeItem, reshape, shapesOn, startPlan, wallAt } from './drawing.js';
+import { $, button, draw, el, toast } from './dom.js';
+import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, itemsOn, levels, openingsOn, OUTSIDE, placeItem, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { bounds, inside, rectangle, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -135,7 +135,7 @@ function statusBar(placing) {
     const { shape } = chosen;
     if (selected?.corner !== undefined && shape.points.length > 3) return bar(t('drawing.corner', selected.corner + 1), '', button(t('drawing.removeCorner'), removeSelected, 'danger-text'));
     return bar(shapeName(shape), t('drawing.surface', formatNumber(surface(shape.points), 1)),
-      button(t('common.edit'), () => openShapeForm(shape), 'quiet'), button(t('drawing.copy'), () => copy(shape), 'quiet'), remove);
+      button(t('common.edit'), () => openShapeForm(shape, (fields) => change((home) => saveShape(home, shape.id, fields))), 'quiet'), button(t('drawing.copy'), () => copy(shape), 'quiet'), remove);
   }
   if (chosen?.opening) {
     const { opening } = chosen;
@@ -242,12 +242,17 @@ function stage(editing, states, ...over) {
   /** @param {Point[]} points */
   const addDrawn = (points) => {
     const kind = tool === 'room' ? 'room' : level === OUTSIDE ? 'lawn' : 'other';
-    const added = tried(() => change((home) => {
-      selected = { hit: 'shape', id: addShape(home, { levelId: level, kind, points }) };
+    // It is only added once its name, its kind and its exact size are saved.
+    openShapeForm({ kind, name: '', points }, (fields) => change((home) => {
+      const id = addShape(home, { levelId: level, kind, points });
+      saveShape(home, id, fields);
+      selected = { hit: 'shape', id };
       tool = 'select';
     }));
-    const shape = added && chosenOne()?.shape;
-    if (shape) openShapeForm(shape); // its name, its kind and its exact size
+    // Seen behind the form meanwhile.
+    sketch = points;
+    show();
+    $('dialog').addEventListener('close', () => { sketch = null; show(); }, { once: true });
   };
 
   // A tap, or the Enter key.
