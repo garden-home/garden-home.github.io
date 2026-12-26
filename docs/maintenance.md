@@ -29,7 +29,7 @@ have no real effect, so the goal is not 100%.
 | `release.yml` | Manual from `main`, `v*` tag | Checks versions, code and unit tests, then creates the GitHub release, and its tag if it was started by hand |
 | `pages.yml` | Manual | Runs the tests, then deploys to GitHub Pages |
 
-Once the settings below are in place, Chrome and Firefox are required checks: a failure in one of them also blocks the deployment,
+Chrome and Firefox are required checks: a failure in one of them also blocks the deployment,
 as the app is only deployed from `main`.
 
 Safari is not required, because GitHub is short of macOS machines: a run can wait for a long time, or be cancelled without
@@ -58,16 +58,15 @@ the *Actions* tab.
 
 ## Repository settings
 
-These settings are not visible in the files. **This is what is expected, and not in place yet**: see the issues. Changing them requires
-the maintainer's approval.
+These settings are not visible in the files. Changing them requires the maintainer's approval.
 
 | Setting | Value |
 |---|---|
-| Ruleset on `main` | Pull request required, no approval needed, conversations resolved. `test`, `lint`, `chrome` and `firefox` must pass on an up-to-date branch. No deletion, no force-push, no bypass |
+| Ruleset on `main` and `release/*` | Pull request required, no approval needed, conversations resolved. `test`, `lint`, `chrome` and `firefox` must pass on an up-to-date branch. No deletion, no force-push, no bypass |
 | Ruleset on `v*` tags | No deletion, no move, no bypass |
 | Security | Secret scanning with push protection, Dependabot alerts and fixes, CodeQL, private vulnerability reporting |
 | Workflows | Read-only by default. Each job asks for the extra rights it needs |
 | Pages | Deployed by the `pages.yml` workflow to <https://garden-home.github.io/> |
 | Owner | The `garden-home` organization, reserved for this app: no other repository publishes a site there, see the [security policy](../.github/SECURITY.md) |
-| Merged pull requests | Their branch is deleted automatically |
+| Merged pull requests | Their branch is deleted automatically, except `release/*`, which the ruleset keeps |
 | Wiki | Disabled |

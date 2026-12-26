@@ -51,7 +51,7 @@ When the maintainer wants to review a version as a whole, its issues are gathere
    with a merge commit. Its description says `Issue #N`: GitHub only closes an issue from `main`.
 2. One last pull request goes from `release/X.Y` to `main`. It lists `Closes #N` for every issue. The maintainer reviews and merges it.
 
-Nothing is released nor deployed from `release/X.Y`.
+Nothing is released nor deployed from `release/X.Y`. It is protected like `main`, and stays after the merge.
 
 ## Principles
 
