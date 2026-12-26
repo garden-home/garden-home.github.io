@@ -24,6 +24,9 @@ ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / 'package.json').read_text())['version']
 HELPERS = """
 const $ = (s) => document.querySelector(s);
+const press = (text, root = 'dialog') => [...document.querySelectorAll(root + ' button')].find((b) => (b.querySelector('.name') ?? b).textContent === text).click();
+const fill = (name, value) => { const f = $('dialog form').elements[name]; f.value = value; f.dispatchEvent?.(new Event('change', { bubbles: true })); };
+const names = () => [...document.querySelectorAll('main .name')].map((n) => n.textContent);
 const tab = (view) => $(`nav [data-view=${view}]`).click();
 """
 
@@ -70,7 +73,7 @@ def everyday_use(browser):
         title = "$('#title').textContent"
         try:
             page.open(url)
-            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant.", 'Garden & Home'])
+            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.Choisir parmi les tâches courantes", 'Garden & Home'])
 
             # The "back" gesture leaves a screen inside the settings, not the app.
             page.js("tab('settings'); $('main [data-view=about]').click()")
@@ -95,6 +98,222 @@ def everyday_use(browser):
         finally:
             if site:
                 site.close()
+
+
+def areas(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("tab('settings'); $('main [data-view=areas]').click()")
+        equal(page.js('return names()'), ['Jardin'])
+        page.js("press('Ajouter un domaine', 'main'); fill('name', 'Piscine <b>'); fill('icon', 'pool'); press('Enregistrer')")
+        equal(page.js("return [names(), $('dialog').open, document.querySelectorAll('main b').length]"), [['Jardin', 'Piscine <b>'], False, 0])
+
+        # What is refused is explained, and what was typed stays.
+        page.js("press('Ajouter un domaine', 'main'); fill('name', 'piscine <B>'); press('Enregistrer')")
+        equal(page.js("return [$('dialog').open, $('dialog #toast').textContent, $('dialog [name=name]').value]"), [True, 'Un domaine porte déjà ce nom.', 'piscine <B>'])
+        page.js("press('Annuler')")
+
+        page.open(url)
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Jardin', 'main'); press('Supprimer le domaine')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return [text, names()]"), ['Supprimer le domaine «\u00a0Jardin\u00a0» ?', ['Piscine <b>']])
+        page.js("press('Piscine <b>', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('Supprimer')"), False)  # the last one stays
+    finally:
+        site.close()
+
+
+def items(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); fill('place', 'Côté nord'); press('Enregistrer')")
+        equal(page.js("return [names(), $('main .chip')]"), [['Haie'], None])
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Piscine'); press('Enregistrer')")
+        page.js("tab('items'); press('Piscine', 'main'); $('#add').click()")
+        # The area shown is proposed.
+        equal(page.js("return $('dialog').querySelector('select').selectedOptions[0].textContent"), 'Piscine')
+        page.js("fill('name', 'Pompe'); press('Enregistrer')")
+        equal(page.js("const one = names(); press('Tout', 'main'); return [one, names()]"), [['Pompe'], ['Haie', 'Pompe']])
+
+        # Typing in the search keeps the focus.
+        page.js("$('main .search').focus()")
+        browser.type('main .search', 'nord')
+        equal(page.js("return [names(), document.activeElement.value]"), [['Haie'], 'nord'])
+        page.js("press('Haie', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('Côté nord')"), True)
+        page.js("press('Modifier'); fill('place', 'Sud'); press('Enregistrer')")
+        equal(page.js("return $('main .empty').textContent"), 'Aucun élément trouvé.')
+
+        # Deleting an area says what goes with it. The area shown is then forgotten.
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Piscine', 'main'); press('Supprimer le domaine')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), "Supprimer le domaine «\u00a0Piscine\u00a0» ? Ce qu'il contient sera aussi supprimé (éléments : 1, tâches : 0).")
+        page.open(url)
+        page.js("tab('items'); press('Haie', 'main'); press('Supprimer'); press('Supprimer')")
+        equal(page.js("return $('main .empty').textContent.startsWith('Aucun élément.')"), True)
+    finally:
+        site.close()
+
+
+def tasks(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    # The groups on screen, with their tasks.
+    plan = "return [...document.querySelectorAll('main .section')].map((s) => [s.textContent, [...s.nextElementSibling.querySelectorAll('.name')].map((n) => n.textContent)])"
+    day = "((n) => { const d = new Date(); d.setDate(d.getDate() + n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })"
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Pelouse'); press('Enregistrer')")
+        # From the page of an item, the task is about this item.
+        page.js(f"press('Pelouse', 'main'); press('Ajouter une tâche'); fill('name', 'Tondre'); fill('unit', 'day'); fill('every', '10'); fill('due', {day}(-5)); press('Enregistrer')")
+        page.js(f"tab('tasks'); $('#add').click(); fill('name', 'Ranger'); window.onceHidden = $('dialog .pair').lastChild.hidden; press('Enregistrer')")
+        page.js(f"$('#add').click(); fill('name', 'Semer'); fill('due', {day}(60)); press('Enregistrer')")
+        equal(page.js(plan), [['En retard', ['Tondre']], ['À faire maintenant', ['Ranger']], ['Plus tard (1)', ['Semer']]])
+        equal(page.js("return [window.onceHidden, $('main .task small').textContent.startsWith('Pelouse · Jardin · ')]"), [True, True])
+
+        # Done with one tap, then undone. The next date is counted from today.
+        page.js("$('main .done').click()")
+        equal(page.js(plan), [['À faire maintenant', ['Ranger']], ['À venir', ['Tondre']], ['Plus tard (1)', ['Semer']]])
+        page.js("press('Annuler', '#toast')")
+        equal(page.js(plan)[0], ['En retard', ['Tondre']])
+        page.js("$('main .done').click(); press('Tondre', 'main'); press('Modifier')")
+        equal(page.js(f"return [$('dialog [name=due]').value === {day}(10), $('dialog select').selectedOptions[0].textContent]"), [True, 'Pelouse'])
+        page.js("press('Annuler')")
+
+        # Put off, from the page of the task.
+        page.js(f"press('Ranger', 'main'); press('Reporter'); fill('due', {day}(1)); press('Enregistrer')")
+        page.open(url)
+        equal(page.js(plan), [['À venir', ['Ranger', 'Tondre']], ['Plus tard (1)', ['Semer']]])
+        equal(page.js("return $('main .empty').textContent"), 'Rien à faire pour le moment.')
+
+        # A task to do once is over.
+        page.js("press('Ranger', 'main'); press(\"C'est fait\")")
+        equal(page.js(plan)[0], ['À venir', ['Tondre']])
+
+        # Deleting an item says what goes with it.
+        page.js("tab('items'); press('Pelouse', 'main'); press('Supprimer')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); tab('tasks'); return text"), 'Supprimer «\u00a0Pelouse\u00a0» ? Ses tâches seront aussi supprimées (1).')
+        equal(page.js(plan), [['Plus tard (1)', ['Semer']]])
+    finally:
+        site.close()
+
+
+def journal(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    rows = "return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent])"
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer'); press('Haie', 'main'); press('Ajouter une tâche'); fill('name', 'Tailler'); fill('unit', 'year'); press('Enregistrer')")
+        page.js("tab('tasks'); $('main .done').click(); tab('journal'); press('Tailler', 'main'); press('Modifier')")
+        # What comes from a task keeps its name. The date and the comment are corrected.
+        equal(page.js("return $('dialog [name=name]')"), None)
+        page.js("fill('date', '2024-02-29'); fill('comment', 'Très <i>haute</i>'); press('Enregistrer')")
+        equal([page.js(rows), page.js("return $('main .section').textContent")], [[['Tailler', 'Haie · Jardin · jeu. 29 février 2024 · Très <i>haute</i>']], 'février 2024'])
+        page.js("tab('tasks')")
+        equal(page.js("return $('main small').textContent"), 'Haie · Jardin · ven. 28 février 2025')
+
+        # Something done without a task.
+        page.js("tab('journal'); $('#add').click(); fill('name', 'Désherber'); fill('date', '2024-03-01'); press('Enregistrer')")
+        equal(page.js(rows)[0], ['Désherber', 'Jardin · ven. 1 mars 2024'])
+
+        # The past of an item is on its page, and stays in the journal without it.
+        page.js("tab('items'); press('Haie', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('29 février 2024')"), True)
+        page.js("press('Supprimer'); press('Supprimer'); tab('journal')")
+        equal(page.js(rows)[1][1].split(' · ')[0], 'Haie')
+        page.js("press('Tailler', 'main'); press('Supprimer'); press('Supprimer')")
+        equal(page.js('return names()'), ['Désherber'])
+    finally:
+        site.close()
+
+
+def seasons(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    month, year = time.localtime().tm_mon, time.localtime().tm_year
+    groups = "return [...document.querySelectorAll('main .section')].map((s) => s.textContent)"
+    try:
+        page.open(url)
+        page.js(f"$('#add').click(); fill('name', 'Tailler les rosiers'); fill('unit', 'season'); fill('from', '{month}'); fill('to', '{month}')")
+        equal(page.js("return [$('dialog [name=due]').closest('label').hidden, $('dialog [name=every]').closest('label').hidden, $('dialog [name=from]').closest('.pair').hidden]"), [True, True, False])
+        page.js("press('Enregistrer')")
+        equal([page.js(groups), page.js("return $('main small').textContent.startsWith(\"Jardin · jusqu'au \")")], [['À faire maintenant'], True])
+        page.js("$('main .done').click()")
+        equal([page.js(groups), page.js("return $('main .task small').textContent.includes('à partir du')")], [['Plus tard (1)'], True])
+        page.js("press('Tailler les rosiers', 'main')")
+        equal(page.js(f"return $('dialog').textContent.includes('Chaque année, en ') && $('dialog').textContent.includes('{year + 1}')"), True)
+        page.js("press('Modifier'); fill('unit', ''); press('Enregistrer'); tab('tasks')")
+        equal(page.js('return names()'), [])  # to do once: it is over
+    finally:
+        site.close()
+
+
+def templates(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("press('Choisir parmi les tâches courantes', 'main'); press('Enregistrer')")
+        equal(page.js("return [$('dialog').open, $('dialog #toast').textContent]"), [True, 'Choisissez au moins une tâche.'])
+        page.js("$('dialog [name=mow]').click(); $('dialog [name=roses]').click(); press('Enregistrer'); tab('items'); tab('tasks')")
+        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.map((x) => [x.name, x.repeat?.unit ?? null, x.season?.from ?? null])"), [['Tondre la pelouse', 'week', None], ['Tailler les rosiers', None, 2]])
+        # What the area already has is not proposed twice.
+        page.js("tab('settings'); press('Tâches courantes', 'main')")
+        equal(page.js("return [$('dialog [name=mow]').disabled, $('dialog [name=hedge]').disabled]"), [True, False])
+        page.js("$('dialog [name=hedge]').click(); press('Enregistrer')")
+        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.length"), 3)
+    finally:
+        site.close()
+
+
+def calendar(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("tab('settings'); press(\"Mettre dans l'agenda\", 'main'); press('Exporter')")
+        equal(page.js("return $('dialog #toast').textContent"), "Aucune tâche n'a de date.")
+        page.js("press('Annuler'); tab('tasks'); $('#add').click(); fill('name', 'Tailler, éclaircir'); fill('due', '2099-03-04'); press('Enregistrer')")
+        page.js("tab('settings'); press(\"Mettre dans l'agenda\", 'main'); press('Exporter')")
+        lines = browser.downloaded('garden-home-*.ics').splitlines()
+        equal([line for line in lines if line.startswith(('SUMMARY', 'DTSTART'))], ['DTSTART;VALUE=DATE:20990304', 'SUMMARY:Tailler\\, éclaircir (Jardin)'])
+    finally:
+        site.close()
+
+
+def backup(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    choose = "tab('settings'); const input = $('input[type=file]'), d = new DataTransfer(); d.items.add(new File([%s], 'x.json')); input.files = d.files; input.dispatchEvent(new Event('change'))"
+    saved = "return localStorage.getItem('garden-home')"
+    try:
+        page.open(url)
+        page.js("$('#add').click(); fill('name', 'Tondre 🌿'); press('Enregistrer'); tab('settings'); press('Exporter une sauvegarde', 'main')")
+        text, before = browser.downloaded('garden-home-*.json'), page.js(saved)
+        equal(json.loads(text), json.loads(before))
+        page.js("tab('tasks'); $('#add').click(); fill('name', 'Autre'); press('Enregistrer')")
+        changed = page.js(saved)
+
+        # A wrong file changes nothing.
+        for wrong, message in ((text[:-20], 'invalidData'), ('{"version": 99}', 'newerData')):
+            page.js("$('#toast')?.remove();" + choose % json.dumps(wrong))
+            browser.wait("document.querySelector('#toast')", f'the message {message}')
+            equal([page.js(saved), page.js("return $('dialog').open")], [changed, False])
+
+        # A right one asks first.
+        page.js(choose % json.dumps(text))
+        browser.wait("document.querySelector('dialog').open", 'the question')
+        equal(page.js("const text = $('dialog .message').textContent; press('Annuler'); return text.includes('1 tâche(s) et 0 ligne(s)')"), True)
+        equal(page.js(saved), changed)
+        page.js(choose % json.dumps(text))
+        browser.wait("document.querySelector('dialog').open", 'the question')
+        page.js("press('Remplacer'); tab('tasks')")
+        equal([page.js('return names()'), json.loads(page.js(saved))], [['Tondre 🌿'], json.loads(before)])
+    finally:
+        site.close()
 
 
 def updates(browser):
@@ -205,7 +424,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, updates)
 
 
 def main(names):

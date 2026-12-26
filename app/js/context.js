@@ -1,21 +1,28 @@
 // What the screens share: the storage, the state of the interface and common texts.
 import { toast } from './dom.js';
 import { AppError } from './errors.js';
-import { t } from './i18n.js';
+import { locale, t } from './i18n.js';
+import { areaOf, areas, FIRST_AREA, itemOf } from './records.js';
 import { deviceStorage } from './storage.js';
+import { createStore } from './store.js';
 
 export const storage = deviceStorage(localStorage);
+export const store = createStore(storage);
 
 /** @type {Interface} */
 export const ui = {
   view: 'tasks',
-  // Both are set by main.js.
+  area: null, // id of the only area shown, or null for all of them
+  later: false, // whether the tasks of a distant date are shown
+  query: '', // what is searched among the items
+  // All are set by main.js.
   go: () => {},
+  refresh: () => {},
   changeLanguage: () => {},
 };
 
 /** @param {unknown} error */
-const errorText = (error) => (error instanceof AppError
+export const errorText = (error) => (error instanceof AppError
   ? t(`error.${error.code}`, ...error.details)
   : t('error.unexpected', error instanceof Error ? error.message : String(error)));
 
@@ -29,4 +36,45 @@ export function tried(work) {
     toast(errorText(error));
     return false;
   }
+}
+
+// Changes the data, or explains why it is not possible. Returns true on success.
+/** @param {(home: Home) => void} action */
+export const attempt = (action) => tried(() => store.change(action));
+
+// The first area has no name until it is renamed: its name follows the language.
+/** @param {Area} area */
+export const areaName = (area) => area.name || (area.id === FIRST_AREA ? t('area.garden') : '');
+
+// The area shown. It can have been deleted since it was chosen.
+export const shownArea = () => {
+  if (!areas(store.state).some((area) => area.id === ui.area)) ui.area = null;
+  return ui.area;
+};
+
+// What a record is about: "Hedge · Garden".
+/** @param {Subject} record */
+export const whereabouts = (record) => [itemOf(store.state, record)?.name, areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+
+// The year is only useful when it is another one.
+/** @param {string} day */
+export const formatDay = (day) => new Date(day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric', timeZone: 'UTC' });
+/** @param {string} day */
+export const formatMonth = (day) => new Date(day).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** @param {number} month from 1 to 12 */
+export const monthName = (month) => new Date(Date.UTC(2000, month - 1)).toLocaleDateString(locale(), { month: 'long', timeZone: 'UTC' });
+
+// When a task has to be done: a day, or the first or last one of its season.
+/** @param {Planned} planned */
+export function formatPlanned({ day, bound }) {
+  if (!day) return '';
+  const text = formatDay(day);
+  if (bound === 'from') return t('plan.from', text);
+  return bound === 'until' ? t('plan.until', text) : text;
+}
+
+/** @param {{ repeat: Repeat | null, season: Season | null }} task */
+export function formatRepeat({ repeat, season }) {
+  if (season) return t('task.season', monthName(season.from), monthName(season.to));
+  return repeat ? t(`task.every.${repeat.unit}`, repeat.every) : '';
 }

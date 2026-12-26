@@ -6,7 +6,13 @@
 
 An installable web app (PWA) to look after a garden, then a house, a pool, a garage… It works offline, with no account.
 
-**The app is being built.** Only its base exists: navigation, language and use offline. The features to come are in the
+- **Areas and items**: the garden to start with, then any other area, with what there is to look after in each.
+- **Tasks**: once, every so often, or every year in a season, sorted by late, to do now, coming and later.
+- **Usual garden tasks**, with their period, to choose in a list.
+- **Journal** of what was done, with a comment.
+- **Calendar file**, for the reminders of the phone, and **backup** in a file.
+
+The data stays on the device: export a backup from time to time. What is planned is in the
 [issues](https://github.com/garden-home/garden-home.github.io/issues).
 
 ## Documentation
@@ -14,6 +20,8 @@ An installable web app (PWA) to look after a garden, then a house, a pool, a gar
 | Document | Content |
 |---|---|
 | [Technical documentation](docs/technical.md) | Scope, architecture, offline use, design choices |
+| [Data format](docs/data-format.md) | Records, format history, local storage |
+| [Usual tasks](docs/templates.md) | The tasks the app proposes, with the sources of their periods |
 | [Maintenance](docs/maintenance.md) | Tests, workflows, repository settings |
 | [Security](.github/SECURITY.md) | Security model, accepted risks, reporting a vulnerability |
 | [Contributing](.github/CONTRIBUTING.md) | Submitting a change, publishing a release |

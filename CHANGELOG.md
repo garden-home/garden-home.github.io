@@ -5,6 +5,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-25
+
+### Added
+
+- Areas: the garden to start with, then the house, the pool, the garage or any other, added in the settings.
+  ([#3](https://github.com/garden-home/garden-home.github.io/issues/3))
+- Items to look after, such as a plant, a tool or a piece of equipment, with a place and notes. Search by text.
+  ([#4](https://github.com/garden-home/garden-home.github.io/issues/4))
+- Tasks to do once or repeatedly, shown as late, to do now, coming or later. A task is marked as done with one tap, which can be
+  undone, or put off.
+  ([#5](https://github.com/garden-home/garden-home.github.io/issues/5))
+- Journal of what was done, by month, with its date and a comment that can be corrected. Something done without a task can be added.
+  ([#6](https://github.com/garden-home/garden-home.github.io/issues/6))
+- Seasonal tasks: to do every year between two months, also over the new year.
+  ([#7](https://github.com/garden-home/garden-home.github.io/issues/7))
+- Usual garden tasks, with their period, to choose in a list and add in one go.
+  ([#8](https://github.com/garden-home/garden-home.github.io/issues/8))
+- Calendar file with the next date of each task and a reminder, to open in the calendar of the phone.
+  ([#9](https://github.com/garden-home/garden-home.github.io/issues/9))
+- Backup of everything in a file, and import of a backup.
+  ([#10](https://github.com/garden-home/garden-home.github.io/issues/10))
+
 ## 0.0.0 - 2026-12-25
 
 Starting point of the project, never published.

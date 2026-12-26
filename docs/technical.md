@@ -1,6 +1,7 @@
 # Technical documentation
 
-This page tells how the app is made and why. Tests, workflows and repository settings are in [maintenance.md](maintenance.md).
+This page tells how the app is made and why. What the app saves is in [data-format.md](data-format.md). Tests, workflows
+and repository settings are in [maintenance.md](maintenance.md).
 
 ## Scope
 
@@ -11,7 +12,7 @@ This page tells how the app is made and why. Tests, workflows and repository set
 - Security and privacy come first: the code is public, the data never is.
 - Documentation lives in `docs/`, not in a wiki.
 
-This first state is the base only: navigation, language, use offline, tests and publication. The features are planned in the
+What is planned is in the
 [issues](https://github.com/garden-home/garden-home.github.io/issues).
 
 ## Files
@@ -26,6 +27,7 @@ as is. All its addresses are relative: it works at the root of a site as well as
 | `app/js/` | JavaScript modules, described below |
 | `tests/`, `tests/e2e/` | Unit tests and end-to-end tests |
 | `scripts/version.py` | Checks the version numbers, or changes them for a release |
+| `scripts/mutate.py` | Measures which errors the unit tests detect |
 | `types/app.d.ts` | Types of the data and services, used for checking only |
 | `eslint.config.js`, `tsconfig.json`, `tsconfig.sw.json` | Configuration of the development tools. The service worker has other types than a page |
 
@@ -44,7 +46,18 @@ classDiagram
   }
   class screens["Screens"] {
     <<layer>>
+    areadialogs.js
+    filedialogs.js
+    itemdialogs.js
+    journaldialogs.js
+    taskdialogs.js
+    templatedialog.js
     views.js
+  }
+  class parts["Parts of the screens"] {
+    <<layer>>
+    sheets.js
+    subject.js
   }
   class shared["Shared by the screens"] {
     <<layer>>
@@ -55,39 +68,69 @@ classDiagram
     dom.js
     i18n.js
     components.js
+    download.js
   }
   class services["Services"] {
     <<layer>>
     storage.js
+    store.js
+  }
+  class logic["Logic"] {
+    <<layer>>
+    records.js
+    planning.js
+    format.js
+    model.js
+    calendar.js
   }
   class base["Base"] {
     <<layer>>
     errors.js
     version.js
+    text.js
+    days.js
+    templates.js
   }
   startup ..> screens
+  startup ..> parts
   startup ..> shared
   startup ..> tools
+  startup ..> services
   startup ..> base
+  screens ..> parts
   screens ..> shared
   screens ..> tools
+  screens ..> logic
   screens ..> base
+  parts ..> shared
+  parts ..> tools
+  parts ..> logic
   shared ..> tools
   shared ..> services
+  shared ..> logic
   shared ..> base
+  services ..> logic
   services ..> base
+  logic ..> base
 ```
 
 | Layer | Module | Responsibility |
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| Shared by the screens | `context.js` | The storage, the state of the interface, common texts |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `templatedialog.js`, `filedialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the usual tasks; the files |
+| Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
+| | `subject.js` | The choice of what a task or something done is about |
+| Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
-| Services | `storage.js` | Saving on the device |
-| Base | `errors.js`, `version.js` | Expected errors, generated version number |
-
-A "Logic" layer, between the base and the services, comes with the first feature: areas, items, tasks and their due dates.
+| | `download.js` | Giving a file |
+| Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
+| Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `calendar.js` | The [calendar file](#calendar-file) |
+| | `planning.js` | When each task has to be done |
+| | `format.js` | Format of the saved data, migrations |
+| Base | `errors.js`, `text.js`, `days.js`, `version.js` | Expected errors, comparing texts, days, generated version number |
+| | `templates.js` | The [usual tasks](templates.md) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 
@@ -96,6 +139,7 @@ Rules, checked by `tests/architecture.test.js`, which knows the layer of every m
 - The app does not use the network, apart from its own files.
 - An expected error is an `AppError` with a code, such as `storageFull`. Only the interface turns it into a message, from the
   `error.storageFull` text.
+- Every change to the data goes through the store: it either succeeds and is saved, or changes nothing.
 - Questions and errors are shown inside the app, never with `alert`, `confirm` or `prompt`.
 - No circular import, no import made while the app runs, no text interpreted as HTML, and every module available offline.
 
@@ -114,10 +158,49 @@ A page never mixes the files of two versions, which could fail to start.
 - After a deployment, the servers of GitHub can answer with old and new files for some minutes. A version downloaded then could mix
   them. It is replaced at the next opening, as it differs from what is published.
 
+## When a task has to be done
+
+The date is never saved as such: `planning.js` finds it from the task and from the last time it was done. Undoing or correcting what
+was done, now or from another device later, therefore always gives the right date.
+
+- A repeated task is counted from the day it was really done, not from the day it was planned.
+- A date chosen by the person, in the form or by putting the task off, counts until the task is done once more.
+- Without any date, a task is to do now.
+
+| Group | When |
+|---|---|
+| Late | The date is past |
+| To do now | The date is today, or there is none |
+| Coming | The date is within one month |
+| Later | The date is further. Folded, so that every task can still be found |
+
+A seasonal task has two months of the year instead of a date. It is to do now during its season, coming during the month before, then late
+until the next season starts. Once done, it comes back the next year:
+
+- Doing it during the month before a season counts for that season.
+- A season that was already over on the day it was chosen is not late: the task waits for the next one.
+- When it is put off, the date chosen replaces the season until the task is done.
+
+## Calendar file
+
+`calendar.js` writes the next day of each task, and only that one: the following ones depend on when it is done.
+
+- What is late or in its season is put on the day of the export. A task to do now without any date is left out.
+- An event lasts the whole day, with a reminder at 9 in the morning, and does not make the person look busy.
+- Its identifier is the one of the task, and its number grows with each export: a calendar that supports it replaces the event.
+  Others may add a second one, and an event whose task is done or deleted stays in the calendar. **To check on real phones.**
+
+## Backup
+
+A backup is the saved data as it is, including the marks of what was deleted: see the [data format](data-format.md). An imported file is
+checked and converted like the saved data, before anything is asked. It then replaces everything: nothing is merged.
+
 ## Interface
 
-- "About" is a screen inside the settings: it has an entry of its own in the browser's history, so that the back gesture of the
-  phone leaves it. Tabs never add an entry.
+- "Areas" and "About" are screens inside the settings: they have an entry of their own in the browser's history, so that the back gesture of the
+  phone leaves them. Tabs never add an entry.
+- Forms, choices and questions open in the single `<dialog>` of the page, a sheet at the bottom of a phone and a window on a wide
+  screen. A tap outside closes it, except a form: what has been typed would be lost.
 - Icons are drawn in `components.js`. System font and colors declared once for each theme at the top of `style.css`.
 
 ## Languages
@@ -130,8 +213,8 @@ with the same parameters. The data must never depend on the language.
 | Choice | Reason | Drawback |
 |---|---|---|
 | A single repository and app for every area | The areas share the same items, tasks and journal: one version, one list of what to do | An area with needs of its own must stay in a module of its own |
-| PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared |
-| Calendar export rather than notifications (planned) | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
+| PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared: see the backup |
+| Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
 | No framework and no dependency | Small, readable, nothing to compile, less exposed to compromised packages | More code to write by hand |
 | One version of the app at a time, given as a whole | No mix of files from two versions, opens quickly on a weak connection | A new version can wait for the next opening |
