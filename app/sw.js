@@ -99,6 +99,8 @@ worker.addEventListener('install', (e) => e.waitUntil(updated()));
 
 // From the first visit, the files come from the version kept.
 worker.addEventListener('activate', (e) => e.waitUntil(worker.clients.claim()));
+// A page that was forgotten asks again: see main.js.
+worker.addEventListener('message', (e) => { if (e.data === 'claim') e.waitUntil(worker.clients.claim()); });
 
 worker.addEventListener('fetch', (e) => {
   const { request } = e;

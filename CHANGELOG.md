@@ -27,6 +27,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - Backup of everything in a file, and import of a backup.
   ([#10](https://github.com/garden-home/garden-home.github.io/issues/10))
 
+### Fixed
+
+- Firefox: the page of the first visit is always taken over by the part of the app that works offline.
+  ([#24](https://github.com/garden-home/garden-home.github.io/issues/24))
+
 ## 0.0.0 - 2026-12-25
 
 Starting point of the project, never published.

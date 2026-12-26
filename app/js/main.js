@@ -144,4 +144,6 @@ window.visualViewport?.addEventListener('resize', () => {
 window.visualViewport?.addEventListener('scroll', followKeyboard);
 
 navigator.serviceWorker?.register('sw.js');
+// Firefox can forget a page opened at the very moment the worker becomes active: the page then asks for it.
+navigator.serviceWorker?.ready.then(({ active }) => { if (!navigator.serviceWorker.controller) active?.postMessage('claim'); });
 navigator.storage?.persist?.();
