@@ -347,7 +347,10 @@ def drawing(browser):
         # A room is drawn, then named and measured. Undone and done again.
         act("tool('room').click(); drag([200, 50], [320, 130])")
         equal(act("return $('dialog h2').textContent"), 'Pièce ou zone')
-        act("fill('name', 'Salon <b>'); fill('width', '5'); fill('height', '4'); press('Enregistrer')")
+        act("fill('name', 'Salon <b>'); fill('width', 'x'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
+        equal(act("return $('#toast').getBoundingClientRect().bottom <= $('dialog .primary').getBoundingClientRect().top"), True)  # the button can be used again
+        act("fill('width', '5,0'); fill('height', '4.0'); press('Enregistrer')")
         equal(act("return [shapes().map((s) => [s.name, s.kind, wide(s.points)]), $('.status').textContent.startsWith('Salon <b> 20\u00a0m²'), $('main b')]"), [[['Salon <b>', 'room', 5]], True, None])
         act("tool('undo').click(); tool('undo').click()")
         equal(act("return [shapes(), tool('undo').disabled]"), [[], True])
@@ -369,6 +372,9 @@ def drawing(browser):
         # With the keyboard: 10 cm to the right.
         act("window.before = shapes()[0].points[0][0]; $('[data-hit=shape]').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
         equal(act("return [Math.round((shapes()[0].points[0][0] - window.before) * 10), document.activeElement.dataset.hit]"), [1, 'shape'])
+
+        # The browser is told not to click by itself where a finger was: it could be on a dialog that has just opened.
+        equal(act("const e = new Event('touchstart', { bubbles: true, cancelable: true }); $('.canvas').lastChild.dispatchEvent(e); return e.defaultPrevented"), True)
 
         # Two fingers zoom, and draw nothing.
         act("window.before = $('.scale i').style.width + $('.scale').textContent; finger('pointerdown', [150, 100], 1); finger('pointerdown', [250, 100], 2); finger('pointermove', [310, 100], 2); finger('pointerup', [310, 100], 2); finger('pointerup', [150, 100], 1)")

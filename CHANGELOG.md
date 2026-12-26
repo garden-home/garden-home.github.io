@@ -15,6 +15,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 - A task is marked as done directly from the page of its item.
   ([#27](https://github.com/garden-home/garden-home.github.io/issues/27))
+- When a form is refused, the reason no longer covers its buttons.
+  ([#27](https://github.com/garden-home/garden-home.github.io/issues/27))
 
 ## 0.1.1 - 2026-12-26
 

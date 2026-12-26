@@ -10,8 +10,10 @@ import { openItem, openItemForm } from './itemdialogs.js';
 import { areaOf, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 
-/** @type {(name: string, value: number, max: number) => HTMLElement} */
-const meters = (name, value, max) => el('input', { type: 'number', name, value: String(rounded(value)), min: '0.1', max: String(max), step: 'any', inputMode: 'decimal', required: true });
+// A text field rather than a number one, which can refuse the comma or the point depending on the browser: both are accepted here.
+/** @type {(name: string, value: number) => HTMLElement} */
+const meters = (name, value) => el('input', { name, value: String(rounded(value)).replace('.', formatNumber(0.5, 1)[1]), inputMode: 'decimal', autocomplete: 'off', required: true });
+const numberOf = (/** @type {string} */ text) => Number(text.trim().replace(',', '.'));
 
 /** @param {Shape} shape */
 export function openShapeForm(shape) {
@@ -20,14 +22,14 @@ export function openShapeForm(shape) {
   openForm(t('drawing.editShape'), [
     field(t('common.name'), el('input', { name: 'name', value: shape.name, placeholder: shapeName({ ...shape, name: '' }), maxLength: 80, autocomplete: 'off' })),
     field(t('drawing.kind'), el('select', { name: 'kind' }, ...kinds.map((kind) => el('option', { value: kind, textContent: shapeName({ ...shape, name: '', kind }), selected: kind === shape.kind })))),
-    el('div', { className: 'pair' }, field(t('drawing.width'), meters('width', right - left, 1000)), field(t('drawing.height'), meters('height', bottom - top, 1000))),
-  ], ({ name, kind, width, height }) => change((home) => saveShape(home, shape.id, { name, kind, width: Number(width), height: Number(height) })));
+    el('div', { className: 'pair' }, field(t('drawing.width'), meters('width', right - left)), field(t('drawing.height'), meters('height', bottom - top))),
+  ], ({ name, kind, width, height }) => change((home) => saveShape(home, shape.id, { name, kind, width: numberOf(width), height: numberOf(height) })));
 }
 
 /** @param {Opening} opening */
 export const openOpeningForm = (opening) => openForm(t(opening.kind === 'window' ? 'drawing.window' : 'drawing.door'), [
-  field(t('drawing.width'), meters('width', opening.width, 20)),
-], ({ width }) => change((home) => changeOpening(home, opening.id, { width: Number(width) })));
+  field(t('drawing.width'), meters('width', opening.width)),
+], ({ width }) => change((home) => changeOpening(home, opening.id, { width: numberOf(width) })));
 
 export function openLevels() {
   showDialog(

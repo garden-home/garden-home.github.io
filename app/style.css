@@ -146,6 +146,8 @@ legend { padding: 0 0 .4rem .25rem; font-size: .85rem; color: var(--soft); }
 }
 #toast button { flex: none; min-height: 2.75rem; margin: -.6rem 0; font-weight: 700; text-decoration: underline; }
 dialog #toast { bottom: calc(1rem + env(safe-area-inset-bottom) + var(--keyboard, 0px)); }
+/* At the top for a form: its buttons stay within reach to correct what was refused */
+dialog:has(form) #toast { top: calc(1rem + env(safe-area-inset-top)); bottom: auto; }
 @media (min-width: 48rem) { dialog { margin: auto; border-radius: 1.75rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } }
 

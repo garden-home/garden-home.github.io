@@ -382,6 +382,9 @@ function stage(editing, states, ...over) {
     forget();
     show();
   });
+  // The browser must do nothing of its own with a finger here. After a quick stroke, it would ignore the next tap, such as on "Save".
+  // After a tap, it would also click on what has just opened under the finger.
+  canvas.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
     const { left, top } = canvas.getBoundingClientRect();
