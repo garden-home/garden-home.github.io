@@ -140,6 +140,23 @@ function edgeUnder({ points }, { x, y }) {
   const found = edges(points).map((edge, i) => ({ i, ...project([x, y], edge) })).sort((a, b) => a.away - b.away)[0];
   return found.away <= ON_WALL ? found : null;
 }
+
+// Where a wall can be touched without touching its doors and windows: the middle of its longest free part.
+/** @type {(home: Home, shape: Shape, side: number) => Point} */
+export function freeSpot(home, shape, side) {
+  const edge = edges(shape.points)[side];
+  const half = (/** @type {Opening} */ { width }) => width / 2 / Math.max(SMALLEST, distance(...edge));
+  const taken = openingsOn(home, shape.levelId).flatMap((opening) => {
+    const under = edgeUnder(shape, opening);
+    return under?.i === side ? [[under.at - half(opening), under.at + half(opening)]] : [];
+  }).sort(([a], [b]) => a - b);
+  let [end, best] = [0, { long: 0, at: 0.5 }];
+  for (const [from, to] of [...taken, [1, 1]]) {
+    if (from - end > best.long + 1e-6) best = { long: from - end, at: (from + end) / 2 };
+    end = Math.max(end, to);
+  }
+  return along(edge, best.at);
+}
 // Whether an opening is on the wall of a room, other than some of the shapes.
 /** @type {(home: Home, opening: Opening, except?: string[]) => boolean} */
 const onRoom = (home, opening, except = []) => shapesOn(home, opening.levelId).some((other) => other.kind === 'room' && !except.includes(other.id) && edgeUnder(other, opening));

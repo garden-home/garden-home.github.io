@@ -3,7 +3,7 @@ import { icon } from './components.js';
 import { areaOf } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
+import { freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
 import { along, angle as angleOf, bounds, clearest, distance, edges, surface } from './geometry.js';
 import { t } from './i18n.js';
 
@@ -117,7 +117,7 @@ export function paint(canvas, scene) {
     if (!shape || linking) return [];
     const box = bounds(shape.points);
     const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
-    const sides = edges(shape.points).map((edge, i) => ({ i, turn: angleOf(edge), long: distance(...edge), middle: along(edge, 0.5) }));
+    const sides = edges(shape.points).map((edge, i) => ({ i, turn: angleOf(edge), long: distance(...edge), middle: along(edge, 0.5), free: freeSpot(home, shape, i) }));
     return [
       ...sides.filter(({ long }) => long * scale > 30).map(({ i, long, middle: [x, y] }) => {
         const [away, down] = [x - center[0], y - center[1]];
@@ -126,7 +126,7 @@ export function paint(canvas, scene) {
         return draw('g', { transform: `translate(${X(x) + (away / far) * 26} ${Y(y) + (down / far) * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
           draw('rect', { x: -30, y: -16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
       }),
-      ...sides.filter(({ long }) => long * scale > 70).map(({ i, turn, middle: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${turn})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('middle', String(i), t('drawing.side', i + 1)) },
+      ...sides.filter(({ long }) => long * scale > 70).map(({ i, turn, free: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${turn})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('middle', String(i), t('drawing.side', i + 1)) },
         draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
       ...shape.points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('corner', String(i), t('drawing.corner', i + 1)) },
         draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),

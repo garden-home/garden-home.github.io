@@ -524,6 +524,9 @@ function stage(editing, states, ...over) {
       const [x, y] = snapped([point[0] - 2, point[1] - 1.5]);
       guides = [];
       addDrawn(rectangle(x, y, 4, 3));
+    } else if ((tool === 'door' || tool === 'window') && hit === 'opening') { // not a second one over it
+      tool = 'select';
+      select({ hit, id });
     } else if (tool === 'door' || tool === 'window') {
       const wall = wallAt(state, level, point, 40 / camera().scale, tool === 'door' ? 0.9 : 1.4);
       if (wall) tried(() => change((home) => { addOpening(home, { levelId: level, kind: tool, ...wall }); }));

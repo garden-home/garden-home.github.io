@@ -366,6 +366,15 @@ def drawing(browser):
         act("const at = middle('[data-hit=shape]'); tap(at)")
         act("tool('door').click(); const { left, top, width } = $('[data-hit=shape]').getBoundingClientRect(); const box = canvas().getBoundingClientRect(); tap([left + width / 2 - box.left, top + 2 - box.top])")
         equal(act("return plan().openings.map((o) => [o.kind, o.width, o.angle])"), [['door', 0.9, 0]])
+        # Touched, it is selected and can be deleted: with the tool that added it, and when its room is selected.
+        door = "const { left, top, width } = $('[data-hit=shape]').getBoundingClientRect(); const box = canvas().getBoundingClientRect(); tap([left + width / 2 - box.left, top + 2 - box.top]);"
+        act(door)
+        equal(act("return [plan().openings.length, $('.status strong').textContent, $('[data-key=tool-select]').getAttribute('aria-pressed')]"), [1, 'Porte', 'true'])
+        act("tap(middle('[data-hit=shape]')); $('[aria-label=Agrandir]').click(); $('[aria-label=Agrandir]').click()")
+        equal(act("return [$('.status strong').textContent, Boolean($('[data-key=middle-0]'))]"), ['Salon <b>', True])
+        act("tap(middle('[data-hit=opening] .gap'))")
+        equal(act("const text = $('.status strong').textContent; press('Supprimer', 'main'); return [text, plan().openings.filter((o) => !o.deletedAt).length]"), ['Porte', 0])
+        act("tool('undo').click(); $('[aria-label=Réduire]').click(); $('[aria-label=Réduire]').click()")
         act("tool('select').click(); tap(middle('[data-hit=shape]'))")
         act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
         equal(act("return [wide(shapes()[0].points) > 5, plan().openings[0].x > window.before.x, document.querySelectorAll('[data-hit=corner]').length]"), [True, True, 4])
