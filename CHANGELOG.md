@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.4.2 - 2026-12-27
+
 ### Fixed
 
 - Two fingers turn an imported plan and change its size before it is added, instead of zooming the whole view.
