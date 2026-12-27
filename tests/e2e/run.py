@@ -528,7 +528,8 @@ def linked_shapes(browser):
       const left = (name) => Math.min(...shapes().find((s) => s.name === name).points.map((p) => p[0]));
       const on = (name) => [...document.querySelectorAll('[data-hit=shape]')].find((s) => s.ariaLabel.startsWith(name));
       const key = (node, name) => node.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
-      const finger = (type, x, y) => (document.elementFromPoint(x, y) ?? $('.canvas')).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
+      // Once down, the finger stays on the canvas, even over a button: this is what capturing it does in a real gesture.
+      const finger = (type, x, y) => ((type === 'pointerdown' && document.elementFromPoint(x, y)) || $('.canvas')).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
       const middle = (node) => { const { left, top, width, height } = node.getBoundingClientRect(); return [left + width / 2, top + height / 2]; };
     """
     act = lambda script: page.js(helpers + script)  # noqa: E731
@@ -548,8 +549,8 @@ def linked_shapes(browser):
         equal(act("const f = $('dialog form').elements; return [f.width.value, f.height.value, f.angle.value].map((v) => Math.round(Number(v.replace(',', '.'))))"), [2, 4, 0])
         act("press('Annuler'); $('[data-key=tool-undo]').click()")
         equal(act("return size('Piscine')"), [2, 4])
-        # With a finger, a quarter of a circle around the middle of the shape.
-        act("const [x, y] = middle($('.turner')), [u, v] = middle(on('Piscine')); const far = v - y; finger('pointerdown', x, y); finger('pointermove', x + Math.abs(far) / 2, y + far / 4); finger('pointermove', u + Math.abs(far), v); finger('pointerup', u + Math.abs(far), v)")
+        # With a finger, a quarter of a circle around the middle of the shape, wherever there was room for the handle.
+        act("const [x, y] = middle($('.turner')), [u, v] = middle(on('Piscine')); const [a, b] = [u - (y - v), v + (x - u)]; finger('pointerdown', x, y); finger('pointermove', (x + a) / 2, (y + b) / 2); finger('pointermove', a, b); finger('pointerup', a, b)")
         equal(act("return [size('Piscine'), Boolean($('.turner'))]"), [[4, 2], True])
 
         act("$('[data-key=tool-zone]').click(); key($('.canvas'), 'Enter'); fill('name', 'Terrasse'); fill('width', '6'); fill('height', '4'); fill('angle', '90'); press('Enregistrer')")
@@ -558,7 +559,7 @@ def linked_shapes(browser):
         # A side: its exact length, then its angle with the one before. A mistake is said, and the form stays.
         lengths = "return [...document.querySelectorAll('.side')].map((s) => s.textContent)"
         equal(act(lengths), ['6\u00a0m', '4\u00a0m', '6\u00a0m', '4\u00a0m'])
-        act("const [x, y] = middle($('[data-key=side-0] text')); finger('pointerdown', x, y); finger('pointerup', x, y)")
+        act("key($('[data-key=side-0]'), 'Enter')")
         equal(act("const f = $('dialog form').elements; return [$('dialog h2').textContent, f.namedItem('length').value, f.corner.value]"), ['Côté 1', '6', '90'])
         act("$('dialog form').elements.namedItem('length').value = '0'; press('Enregistrer')")
         equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
