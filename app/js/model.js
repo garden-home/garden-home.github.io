@@ -2,7 +2,7 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { lastEntries, nextDue, planned } from './planning.js';
-import { areas, ICONS, newId, now, openProblems, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
+import { areas, ICONS, ITEM_ICONS, newId, now, openProblems, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
 import { fold, spaced } from './text.js';
 
 /**
@@ -57,7 +57,7 @@ export function deleteArea(home, id) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, name: string, place: string, notes: string }} fields
+ * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string }} fields
  */
 export function saveItem(home, id, fields) {
   const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
@@ -65,6 +65,8 @@ export function saveItem(home, id, fields) {
   if (!name) throw new AppError('nameRequired');
   if (!areas(home).some((area) => area.id === fields.areaId)) throw new AppError('areaRequired');
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
+  if (fields.icon === '') delete item.icon;
+  else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (id) stamp(item);
   else home.items.push(item);
   return item.id;

@@ -128,3 +128,21 @@ export function clearest(points, over = [], avoided = []) {
   }
   return best;
 }
+
+/** @type {(a: Box, b: Box) => boolean} */
+export const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+// Whether an edge goes through a box: what is left of it once cut by each side.
+/** @type {(box: Box, edge: [Point, Point]) => boolean} */
+export function crossed({ left, top, right, bottom }, [[x, y], [u, v]]) {
+  let [from, to] = [0, 1];
+  for (const [start, by, least, most] of [[x, u - x, left, right], [y, v - y, top, bottom]]) {
+    if (!by) {
+      if (start <= least || start >= most) return false;
+    } else {
+      const [one, other] = [(least - start) / by, (most - start) / by];
+      [from, to] = [Math.max(from, Math.min(one, other)), Math.min(to, Math.max(one, other))];
+    }
+  }
+  return from < to;
+}

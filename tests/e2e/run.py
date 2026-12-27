@@ -488,6 +488,49 @@ def doors(browser):
         site.close()
 
 
+def readable_plan(browser):
+    """The items on the plan: their own icon, dots from afar, and names that cover nothing."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    names = "const boxes = [...document.querySelectorAll('.canvas .name')].map((n) => [n.textContent, n.getBoundingClientRect()]); const covers = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; const clashes = boxes.filter(([, a], i) => boxes.some(([, b], j) => i !== j && covers(a, b))).map(([n]) => n); const discs = () => [...document.querySelectorAll('.pin .disc')].map((d) => Number(d.getAttribute('r'))); "
+    try:
+        page.open(url)
+        # An icon is chosen in the form, and taken back.
+        page.js("tab('items'); $('#add').click(); fill('name', 'Chaudière'); press('Enregistrer')")
+        glyph = "document.querySelector('main .row svg path').getAttribute('d')"
+        page.js(f"window.before = {glyph}; press('Chaudière', 'main'); press('Modifier'); $('dialog [value=boiler]').click(); press('Enregistrer')")
+        equal(page.js(f"return [JSON.parse(localStorage['garden-home']).items[0].icon, {glyph} === window.before]"), ['boiler', False])
+        page.js("$('dialog').close(); press('Chaudière', 'main'); press('Modifier')")
+        equal(page.js("return $('dialog [name=icon]:checked').ariaLabel"), 'Chaudière')
+        page.js("$('dialog [name=icon][value=\"\"]').click(); press('Enregistrer')")
+        equal(page.js(f"return ['icon' in JSON.parse(localStorage['garden-home']).items[0], {glyph} === window.before]"), [False, True])
+
+        # A room with items close to each other. One has something to do.
+        page.js("$('dialog').close(); tab('plan'); press('Commencer le plan', 'main')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const [item] = home.items; const levelId = 'ground'; const { updatedAt } = item;
+          home.plan.shapes = [['Salon', 0], ['Bain', 5]].map(([name, x]) => ({ id: name, levelId, kind: 'room', name, points: [[x, 0], [x + 5, 0], [x + 5, 4], [x, 4]], updatedAt }));
+          home.items = [['Chaudière', 4.6, 1], ['Radiateur', 5.5, 1], ['Lampe', 5.6, 1.2], ['Aspirateur', 2.5, 2]].map(([name, x, y], i) => ({ ...item, id: i ? name : item.id, name, spot: { levelId, x, y } }));
+          home.tasks = [{ id: 't', areaId: 'garden', itemId: item.id, name: 'Entretenir', notes: '', repeat: null, season: null, due: null, dueFrom: null, createdAt: updatedAt, updatedAt }];
+          localStorage['garden-home'] = JSON.stringify(home);""")
+        page.open(url)
+        page.js("tab('plan'); press('Rez-de-chaussée1', 'main')")
+        browser.wait("document.querySelectorAll('.pin').length === 4", 'the items to be drawn')
+        # From afar, only what has to be done keeps its icon and nothing is named but the rooms.
+        page.js("for (let i = 0; i < 12; i++) $('[aria-label=Réduire]').click()")
+        equal(page.js(names + "return [discs().sort((a, b) => a - b), document.querySelectorAll('.pin .name').length]"), [[6, 6, 6, 16], 0])
+        # Closer, no name covers another one, at any size.
+        for _ in range(15):
+            page.js("$('[aria-label=Agrandir]').click()")
+            equal(page.js(names + "return clashes"), [])
+        equal(page.js(names + "return discs()"), [16, 16, 16, 16])
+        page.js("$('.stage [aria-label^=Tout]').click()")
+        # A dot is reached like the others.
+        page.js("for (let i = 0; i < 12; i++) $('[aria-label=Réduire]').click(); [...document.querySelectorAll('.pin')].find((p) => p.ariaLabel === 'Lampe').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(page.js("return $('dialog h2').textContent"), 'Lampe')
+    finally:
+        site.close()
+
+
 def imported_plan(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -1059,7 +1102,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
 
 
 def main(names):

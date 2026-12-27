@@ -1,13 +1,15 @@
 // Draws a level of the plan. What can be touched carries a "data-hit" attribute, read by planscreens.js.
 import { icon } from './components.js';
-import { areaOf } from './records.js';
+import { iconOf } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
 import { freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
-import { along, angle as angleOf, bounds, clearest, distance, edges, surface } from './geometry.js';
+import { along, angle as angleOf, bounds, clearest, crossed, distance, edges, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
+const NEAR = 30; // pixels of a meter: from further away, the items are only dots
+const APART = 34; // pixels: two items that are closer are only dots too
 
 /** @type {Record<State, () => string>} */
 export const STATES = { late: () => t('plan.late'), now: () => t('plan.now'), problem: () => t('problem.one') };
@@ -55,6 +57,11 @@ export function paint(canvas, scene) {
     ...touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`),
   });
 
+  /** @type {Box[]} Where something is already written or drawn, in pixels: the names of the items go elsewhere. */
+  const taken = [];
+  /** @type {(x: number, y: number, wide: number, high: number) => Box} around a point */
+  const around = (x, y, wide, high) => ({ left: x - wide / 2, right: x + wide / 2, top: y - high / 2, bottom: y + high / 2 });
+
   // The name of a shape, where nothing hides it. Left out when there is no room for it.
   const label = (/** @type {Shape} */ shape) => {
     const box = bounds(shape.points);
@@ -63,9 +70,14 @@ export function paint(canvas, scene) {
     if ((box.right - box.left) * scale < text.length * 7 || high < 17) return [];
     const above = shape.kind === 'room' ? [] : [...house, ...shapes.filter((other) => other !== shape && surface(other.points) < surface(shape.points))];
     const spot = clearest(shape.points, above.map(({ points }) => points), items.map(({ spot: { x, y } }) => [x, y]));
-    if (!spot) return [];
-    const [x, y] = [X(spot[0]), Y(spot[1])];
-    if (items.some(({ spot: at }) => Math.abs(X(at.x) - x) < 18 + text.length * 4 && Math.abs(Y(at.y) - y) < 26)) return [];
+    // Beside the items: where there is the most room, or else higher or lower in the shape.
+    const middle = (box.left + box.right) / 2;
+    const [x, y] = [spot, ...[0.25, 0.75].map((part) => /** @type {Point} */ ([middle, box.top + (box.bottom - box.top) * part]))]
+      .filter((point, i) => point && (!i || (inside(point, shape.points) && !above.some(({ points }) => inside(point, points)))))
+      .map((point) => { const [a, b] = /** @type {Point} */ (point); return [X(a), Y(b)]; })
+      .find(([a, b]) => !items.some(({ spot: at }) => Math.abs(X(at.x) - a) < 18 + text.length * 4 && Math.abs(Y(at.y) - b) < 30)) ?? [];
+    if (x === undefined) return [];
+    taken.push(around(x, high < 60 ? y : y + 2, text.length * 8, high < 60 ? 18 : 36));
     return high < 60 ? [draw('text', { x, y: y + 5, class: 'name' }, text)]
       : [draw('text', { x, y: y - 3, class: 'name' }, text), draw('text', { x, y: y + 14 }, t('drawing.surface', formatNumber(surface(shape.points), 1)))];
   };
@@ -80,23 +92,55 @@ export function paint(canvas, scene) {
       editing && draw('rect', { x: -Math.max(long, 32) / 2, y: -16, width: Math.max(long, 32), height: 32, class: 'touch' }));
   };
 
+  const foundOf = (/** @type {Item | Problem} */ record) => states.get(record.id) ?? [];
+  const isBig = (/** @type {Item | Problem} */ record) => isSelected('since' in record ? 'problem' : 'item', record.id);
+  // Only a dot, from afar or among others. What is selected, or has something to tell, always has its icon.
+  const isDot = (/** @type {(Item | Problem) & { spot: Spot }} */ record) => !('since' in record) && !isBig(record) && !foundOf(record).length
+    && (scale < NEAR || items.some((other) => other !== record && Math.hypot(other.spot.x - record.spot.x, other.spot.y - record.spot.y) * scale < APART));
+
+  // Where each name is written: under its icon, or else over it or beside it. Left out when there is no room, except the one that is selected.
+  const nameSpots = () => {
+    /** @type {Map<string, Point>} */
+    const found = new Map();
+    const walls = rooms.flatMap(({ points }) => edges(points)).map(([[x, y], [u, v]]) => /** @type {[Point, Point]} */ ([[X(x), Y(y)], [X(u), Y(v)]]));
+    const icons = items.map((record) => ({ record, box: around(X(record.spot.x), Y(record.spot.y), isDot(record) ? 14 : 36, isDot(record) ? 14 : 36) }));
+    const order = (/** @type {Item | Problem} */ record) => (isBig(record) ? 0 : foundOf(record).length ? 1 : 2);
+    for (const record of [...items].sort((a, b) => order(a) - order(b))) {
+      if (isDot(record) || (scale < NEAR && !isBig(record))) continue;
+      const [x, y, wide] = [X(record.spot.x), Y(record.spot.y), record.name.length * 7.4 + 4];
+      const spots = /** @type {Point[]} */ ([[x, y + 29], [x, y - 32], [x + 22 + wide / 2, y], [x - 22 - wide / 2, y],
+        ...[29, -32].flatMap((down) => [0.2, -0.2, 0.4, -0.4].map((part) => [x + part * wide, y + down]))]);
+      const free = spots.find(([u, v]) => {
+        const box = around(u, v, wide, 17);
+        return !taken.some((other) => overlap(around(u, v, wide + 12, 21), other)) && !icons.some((other) => other.record !== record && overlap(box, other.box)) && !walls.some((wall) => crossed(box, wall));
+      });
+      const spot = free ?? (isBig(record) ? spots[0] : null);
+      if (!spot) continue;
+      taken.push(around(...spot, wide, 17));
+      found.set(record.id, [spot[0] - x, spot[1] - y + 5]);
+    }
+    return found;
+  };
+
   // An item, with what has to be done at its top right and a problem at its top left. Or a problem that has a place of its own.
   const pin = (/** @type {(Item | Problem) & { spot: Spot }} */ record) => {
     const alone = 'since' in record;
-    const found = states.get(record.id) ?? [];
+    const found = foundOf(record);
+    const dot = isDot(record);
     const todo = found.find((state) => state !== 'problem');
-    const glyph = icon(alone ? 'problem' : areaOf(home, record).icon);
+    const glyph = icon(alone ? 'problem' : iconOf(home, record));
     for (const [name, value] of Object.entries({ x: -9, y: alone ? -10 : -9, width: 18, height: 18 })) glyph.setAttribute(name, String(value));
     const hit = alone ? 'problem' : 'item';
-    const big = isSelected(hit, record.id);
-    return draw('g', { transform: `translate(${X(record.spot.x)} ${Y(record.spot.y)})`, class: `pin ${alone ? 'alone' : found.join(' ')}${only && !found.includes(only) ? ' dimmed' : ''}${big ? ' selected' : ''}`,
+    const big = isBig(record);
+    const named = names.get(record.id);
+    return draw('g', { transform: `translate(${X(record.spot.x)} ${Y(record.spot.y)})`, class: `pin ${alone ? 'alone' : found.join(' ')}${dot ? 'dot' : ''}${only && !found.includes(only) ? ' dimmed' : ''}${big ? ' selected' : ''}`,
       ...touchable(hit, record.id, [record.name, ...found.map((state) => STATES[state]())].join(', ')) },
-    draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: big ? 19 : 16, class: 'disc' }), glyph,
+    draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: dot ? 6 : big ? 19 : 16, class: 'disc' }), !dot && glyph,
     todo && draw('circle', { cx: 13, cy: -13, r: 8.5, class: 'mark' }),
     todo && draw('path', { d: todo === 'late' ? 'M13-17V-12.500M13-9.500v.1' : 'M13-13h.01', class: 'sign' }),
     !alone && found.includes('problem') && draw('path', { d: 'M-13-23-23-5H-3z', class: 'warning' }),
     !alone && found.includes('problem') && draw('path', { d: 'M-13-16.500V-12M-13-8.500v.1', class: 'warning-sign' }),
-    (scale > 31 || big) && draw('text', { y: 34, class: 'name' }, record.name));
+    named && draw('text', { x: named[0], y: named[1], class: 'name' }, record.name));
   };
 
   // Turns the selected shape, with those linked to it: beside them, where nothing else is touched. Without room, zooming out shows it.
@@ -164,9 +208,11 @@ export function paint(canvas, scene) {
   const bubble = measure && draw('g', { transform: `translate(${Math.max(wide / 2 + 4, Math.min(width - wide / 2 - free, X(measure.at[0])))} ${high})`, class: 'measure' },
     draw('rect', { x: -wide / 2, y: -16, width: wide, height: 32, rx: 16 }), draw('text', { y: 5 }, measure.text));
 
+  const labels = shapes.flatMap(label);
+  const names = nameSpots(); // once the names of the rooms have their place
   canvas.classList.toggle('over-picture', over);
   canvas.replaceChildren(.../** @type {Node[]} */ ([
-    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).map(opening), ...shapes.flatMap(label),
+    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).map(opening), ...labels,
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),
     ...guides.map(([axis, value]) => draw('path', { d: axis ? `M0 ${Y(value)}H${width}` : `M${X(value)} 0V${height}`, class: 'guide' })),

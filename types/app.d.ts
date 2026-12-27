@@ -7,7 +7,7 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 interface Area extends Dated { name: string; icon: string }
 
 /** Something to look after, in an area. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot }
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];

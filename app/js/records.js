@@ -3,6 +3,8 @@
 import { compare, fold } from './text.js';
 
 export const ICONS = ['garden', 'house', 'pool', 'garage', 'tools', 'vehicle', 'animal', 'other']; // stored values
+// Of an item, stored too: it has the one of its area without any.
+export const ITEM_ICONS = ['tree', 'hedge', 'flower', 'watering', 'mower', 'tap', 'pool', 'boiler', 'radiator', 'stove', 'fan', 'lamp', 'socket', 'alarm', 'appliance', 'tools', 'vehicle', 'animal'];
 
 // Of a problem: what to do about it, and how much it matters, the most important first.
 export const ACTIONS = ['repair', 'watch'];
@@ -59,6 +61,10 @@ export function areaOf(home, record) {
   const { areaId } = itemOf(home, record) ?? record;
   return home.areas.find((area) => area.id === areaId) ?? home.areas[0];
 }
+
+// One that a newer version added is not known here: it is kept, but the one of the area is shown.
+/** @type {(home: Home, item: Item) => string} */
+export const iconOf = (home, item) => (item.icon && ITEM_ICONS.includes(item.icon) ? item.icon : areaOf(home, item).icon);
 
 /**
  * @param {Home} home
