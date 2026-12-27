@@ -373,6 +373,11 @@ def drawing(browser):
         equal(act("return [shapes()[0].points.length, $('.status').textContent]"), [5, 'Coin 2Retirer ce coin'])
         act("press('Retirer ce coin', 'main')")
         equal(act("return shapes()[0].points.length"), 4)
+        # A corner dragged onto the next one is no longer there.
+        act("drag(middle('[data-key=corner-0]'), middle('[data-key=corner-1]'))")
+        equal(act("return shapes()[0].points.length"), 3)
+        act("tool('undo').click()")
+        equal(act("return shapes()[0].points.length"), 4)
         # With the keyboard: 10 cm to the right.
         act("window.before = shapes()[0].points[0][0]; $('[data-hit=shape]').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
         equal(act("return [Math.round((shapes()[0].points[0][0] - window.before) * 10), document.activeElement.dataset.hit]"), [1, 'shape'])
@@ -416,6 +421,13 @@ def drawing(browser):
         equal(act("return [shapes().length, JSON.parse(localStorage['garden-home']).items[0].spot ?? null]"), [0, None])
         act("tool('undo').click()")
         equal(act("return [shapes().length, Boolean(JSON.parse(localStorage['garden-home']).items[0].spot)]"), [1, True])
+
+        # What was changed elsewhere, such as by a backup, cannot be undone or redone, even after an edit that changes nothing.
+        equal(act("return tool('redo').disabled"), False)
+        act("const home = JSON.parse(localStorage['garden-home']); home.plan.shapes.find((s) => !s.deletedAt).name = 'Importé'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return [tool('undo').disabled, tool('redo').disabled]"), [True, True])
+        act("press('Rez-de-chaussée', 'main'); tap(middle('[data-hit=shape]')); press('Modifier', 'main'); press('Enregistrer')")
+        equal(act("return [tool('undo').disabled, tool('redo').disabled, shapes().map((s) => s.name)]"), [True, True, ['Importé']])
     finally:
         site.close()
 

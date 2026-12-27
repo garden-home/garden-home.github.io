@@ -63,6 +63,19 @@ await test('a shape is named, measured and stretched', () => {
   throws(() => reshape(home, id, [[0, 0], [1, 1]]), 'shapeInvalid');
   throws(() => reshape(home, id, [[0, 0], [1, 1], [NaN, 2]]), 'shapeInvalid');
 });
+await test('two corners at the same place become one, and leave data that can be read again', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 3);
+  reshape(home, id, [[4, 0], [4.0004, 0], [4, 3], [0, 3]]);
+  equal(shapesOn(home, GROUND)[0].points, [[4, 0], [4, 3], [0, 3]]);
+  throws(() => reshape(home, id, [[0, 3], [4, 3], [0, 3]]), 'shapeInvalid'); // first and last
+  // A wall too short for a door is left out, and no door is saved without a width.
+  reshape(home, id, [[4, 0], [4.05, 0], [4.05, 3], [0, 3]]);
+  equal(wallAt(home, GROUND, [4.02, -0.1], 1, 0.9).width, 0.9);
+  for (const width of [0, 0.05, NaN]) throws(() => addOpening(home, { levelId: GROUND, kind: 'door', x: 4, y: 0, angle: 0, width }), 'sizeInvalid');
+  door(home, [4.02, -0.1]);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+});
 await test('a door is put on the nearest wall, within its corners', () => {
   const home = started();
   addShape(home, { levelId: GROUND, kind: 'lawn', points: rectangle(-5, -5, 30, 30) });
