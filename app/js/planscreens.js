@@ -524,6 +524,9 @@ function stage(editing, states, ...over) {
       const [x, y] = snapped([point[0] - 2, point[1] - 1.5]);
       guides = [];
       addDrawn(rectangle(x, y, 4, 3));
+    } else if ((tool === 'door' || tool === 'window') && hit === 'opening') { // not a second one over it
+      tool = 'select';
+      select({ hit, id });
     } else if (tool === 'door' || tool === 'window') {
       const wall = wallAt(state, level, point, 40 / camera().scale, tool === 'door' ? 0.9 : 1.4);
       if (wall) tried(() => change((home) => { addOpening(home, { levelId: level, kind: tool, ...wall }); }));
@@ -618,13 +621,22 @@ function stage(editing, states, ...over) {
   const fingers = new Map();
   /** @type {{ hit?: string, id: string, start: PointerEvent, last: PointerEvent, from: Point, moved: boolean, action: ((home: Home) => void) | null, frame?: Frame, picture?: Picture } | null} */
   let gesture = null;
-  /** @type {{ ids: number[], from: [Point, Point], picture: Picture, marks: Point[] | null } | null} Two fingers on the picture that is adjusted. */
+  /** @type {{ ids: number[], from: [Point, Point], picture?: Picture, frame?: Frame, marks: Point[] | null } | null} Two fingers on the picture that is adjusted, or on the imported plan. */
   let pinch = null;
+  let resizing = false; // whether the size told under the canvas is no longer the one of the imported plan
   const pinchedAt = () => /** @type {[Point, Point]} */ ((pinch?.ids ?? [...fingers.keys()]).map((id) => pointOf(/** @type {PointerEvent} */ (fingers.get(id)))));
   // Once a finger is lifted, or a third one comes.
   const endPinch = () => {
-    if (pinch && under && under.picture !== pinch.picture) changePicture(level, {});
+    if (pinch?.picture && under && under.picture !== pinch.picture) changePicture(level, {});
     pinch = null;
+    measure = null;
+  };
+  // The size is told again once no finger is left: the canvas is then replaced.
+  /** @param {PointerEvent} event */
+  const resizedBy = ({ pointerId }) => {
+    if (!resizing || fingers.size > 1 || !fingers.has(pointerId)) return false;
+    ui.refresh();
+    return true;
   };
   const forget = () => {
     if (gesture?.frame && imported && fingers.size) imported.frame = gesture.frame; // dropped by a second finger
@@ -640,6 +652,7 @@ function stage(editing, states, ...over) {
       forget();
       endPinch();
       if (adjusting && under && fingers.size === 2) pinch = { ids: [...fingers.keys()], from: pinchedAt(), picture: under.picture, marks: adjusting.marks };
+      else if (imported && fingers.size === 2) pinch = { ids: [...fingers.keys()], from: pinchedAt(), frame: imported.frame, marks: null };
       show();
       return;
     }
@@ -649,11 +662,23 @@ function stage(editing, states, ...over) {
   canvas.addEventListener('pointermove', (event) => {
     const before = fingers.get(event.pointerId);
     if (!before) return;
-    if (pinch && adjusting && under) {
+    if (pinch?.picture && adjusting && under) {
       fingers.set(event.pointerId, event);
       const { place: placed, marks } = pinched(pinch.picture, pinch.marks ?? [], pinch.from, pinchedAt());
       under.picture = { ...pinch.picture, ...placed };
       adjusting.marks = pinch.marks && marks;
+      show();
+      return;
+    }
+    if (pinch?.frame && imported) {
+      fingers.set(event.pointerId, event);
+      const { block } = imported;
+      const drawn = bounds(pointsOf(block));
+      const at = pinchedAt();
+      imported.frame = pinched({ ...pinch.frame, width: drawn.right - drawn.left }, [], pinch.from, at, 1000).place;
+      const { left, top, right, bottom } = bounds(pointsOf(laid(block, imported.frame)));
+      measure = { at: along(at, 0.5), text: t('drawing.size', formatNumber(right - left, 2), formatNumber(bottom - top, 2)) };
+      resizing = true;
       show();
       return;
     }
@@ -698,6 +723,7 @@ function stage(editing, states, ...over) {
   });
   canvas.addEventListener('pointerup', (event) => {
     endPinch();
+    if (resizedBy(event)) return;
     if (!fingers.delete(event.pointerId) || !gesture) return;
     const { hit, id, from, moved, action, picture } = gesture;
     const drawn = sketch;
@@ -717,11 +743,13 @@ function stage(editing, states, ...over) {
   });
   canvas.addEventListener('pointercancel', (event) => {
     forget(); // before the finger is: what it moved goes back
-    if (pinch && adjusting && under) {
+    if (pinch?.picture && adjusting && under) {
       under.picture = pinch.picture;
       adjusting.marks = pinch.marks;
     }
+    if (pinch?.frame && imported) imported.frame = pinch.frame;
     pinch = null;
+    if (resizedBy(event)) return;
     fingers.delete(event.pointerId);
     show();
   });

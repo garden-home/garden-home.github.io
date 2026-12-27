@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pinched, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeSpot, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pinched, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -336,7 +336,22 @@ await test('two fingers move, turn and zoom a picture, with the marks on it', ()
   // Twice as far apart, less the 4%.
   const larger = pinched(picture, [[6, 0]], [[0, 0], [10, 0]], [[-5, 0], [15, 0]]);
   close([larger.place.angle, larger.place.scale, larger.marks], [350, 0.192, [[6.922, 0]]]);
+  // An imported plan is not as wide. One that already was keeps its size, instead of jumping.
+  const apart = [[-1e6, 0], [1e6, 0]];
+  equal([1, 10].map((scale) => Math.round(pinched({ ...picture, scale }, [], [[0, 0], [10, 0]], apart, 1000).place.scale * picture.width)), [1000, 2000]);
   // Never lost: neither too small nor too large, even with both fingers on the same point.
   equal([[[5, 0], [5, 0]], [[-1e9, 0], [1e9, 0]]].map((to) => Math.round(pinched(picture, [], [[0, 0], [10, 0]], to).place.scale * picture.width)), [1, 10000]);
   equal(Number.isFinite(pinched(picture, [], [[0, 0], [0, 0]], [[0, 0], [1, 0]]).place.scale), true);
+});
+await test('a wall is touched beside its doors and windows', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 3);
+  const shape = home.plan.shapes.find((one) => one.id === id);
+  equal(freeSpot(home, shape, 0), [2, 0]);
+  door(home, [2, 0], 1);
+  equal([freeSpot(home, shape, 0), freeSpot(home, shape, 1)], [[0.75, 0], [4, 1.5]]); // both parts are as long: the first one
+  door(home, [0.5, 0], 1);
+  equal(freeSpot(home, shape, 0), [3.25, 0]);
+  door(home, [2, 0], 4);
+  equal(freeSpot(home, shape, 0), [2, 0]); // no free part
 });

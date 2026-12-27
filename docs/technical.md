@@ -231,6 +231,7 @@ until the next season starts. Once done, it comes back the next year:
   A corner put on the next one is removed: a wall always has a length, and so does a door.
 - The doors and windows on a wall follow it when it moves, or when a corner is added to it or removed. They stay within its corners, and become narrower
   if the wall is too short. One that is also on the wall of another room stays there.
+- Touching one selects it, even with the tool that adds them. The handle that pushes a wall is in the middle of its longest part without any.
 - A room or a zone is turned around the mean of its corners, which stays in place: turning it back gives what it was, to the millimeter. With a finger, it goes
   by steps of 5 degrees. The angle is not saved: `direction` finds it from the edges, so that the size in the form is the one along the sides.
 - A side can be given an exact length and an angle with the side before it. A new length also moves the side after the next one if it is parallel, so that right
@@ -272,6 +273,7 @@ saved until it is added: it is then like what is drawn by hand, and can be undon
   cut by a door or a window is closed again. Without such names, whatever is closed is still found, but doors and windows are not.
 - When the file does not tell its unit, a likely one is chosen, and the person is asked to check the width.
 - All the levels of a file come together, on the level that is shown.
+- Until it is added, one finger moves it, and two turn it and change its size, with the same limits as the [picture](#background-picture). Its size is told meanwhile.
 - The files of magicplan are not documented. One of them, of December 2026, had its walls as closed outlines cut at each opening, on the layer `walls`,
   a block for each door and window, a text for each word of a name, and furniture with far more lines than the rest. It was read right. The
   blocks of the furniture are therefore skipped before anything is counted, and the words of a name put together.

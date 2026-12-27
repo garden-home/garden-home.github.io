@@ -5,6 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.4.2 - 2026-12-27
+
+### Fixed
+
+- Two fingers turn an imported plan and change its size before it is added, instead of zooming the whole view.
+  ([#64](https://github.com/garden-home/garden-home.github.io/issues/64))
+- Touching a door or a window of the plan always selects it, to change or delete it: no second one is added over it, and the handle of the wall no longer covers it.
+  ([#65](https://github.com/garden-home/garden-home.github.io/issues/65))
+
 ## 0.4.1 - 2026-12-27
 
 ### Fixed

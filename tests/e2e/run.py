@@ -318,23 +318,25 @@ def backup(browser):
         site.close()
 
 
+# Fingers on the plan, in pixels from its top left corner. A script cannot capture a real pointer.
+FINGERS = """
+  Element.prototype.setPointerCapture = () => {};
+  const canvas = () => $('.canvas');
+  const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); ((type === 'pointerdown' && document.elementFromPoint(left + x, top + y)) || canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
+  const drag = (from, to) => { finger('pointerdown', from); const on = canvas(); finger('pointermove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]); finger('pointermove', to); finger('pointerup', to); return on; };
+  const tap = (at) => { finger('pointerdown', at); finger('pointerup', at); };
+  const middle = (selector) => { const { left, top, width, height } = $(selector).getBoundingClientRect(); const box = canvas().getBoundingClientRect(); return [left + width / 2 - box.left, top + height / 2 - box.top]; };
+  const plan = () => JSON.parse(localStorage['garden-home']).plan;
+  const shapes = () => plan().shapes.filter((s) => !s.deletedAt);
+  const wide = (points) => Math.round((Math.max(...points.map((p) => p[0])) - Math.min(...points.map((p) => p[0]))) * 10) / 10;
+  const tool = (name) => $(`[data-key=tool-${name}]`);
+"""
+
+
 def drawing(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
-    # Fingers on the plan, in pixels from its top left corner. A script cannot capture a real pointer.
-    fingers = """
-      Element.prototype.setPointerCapture = () => {};
-      const canvas = () => $('.canvas');
-      const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); ((type === 'pointerdown' && document.elementFromPoint(left + x, top + y)) || canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
-      const drag = (from, to) => { finger('pointerdown', from); const on = canvas(); finger('pointermove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]); finger('pointermove', to); finger('pointerup', to); return on; };
-      const tap = (at) => { finger('pointerdown', at); finger('pointerup', at); };
-      const middle = (selector) => { const { left, top, width, height } = $(selector).getBoundingClientRect(); const box = canvas().getBoundingClientRect(); return [left + width / 2 - box.left, top + height / 2 - box.top]; };
-      const plan = () => JSON.parse(localStorage['garden-home']).plan;
-      const shapes = () => plan().shapes.filter((s) => !s.deletedAt);
-      const wide = (points) => Math.round((Math.max(...points.map((p) => p[0])) - Math.min(...points.map((p) => p[0]))) * 10) / 10;
-      const tool = (name) => $(`[data-key=tool-${name}]`);
-    """
-    act = lambda script: page.js(fingers + script)  # noqa: E731
+    act = lambda script: page.js(FINGERS + script)  # noqa: E731
     ready = lambda: browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')  # noqa: E731
     try:
         page.open(url)
@@ -450,6 +452,36 @@ def drawing(browser):
         site.close()
 
 
+def doors(browser):
+    """A door or a window that is touched is always selected, so that it can be deleted."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + script)  # noqa: E731
+    room = "$('[data-hit=shape]').getBoundingClientRect()"
+    on = "const { left, top, width, height } = " + room + "; const box = canvas().getBoundingClientRect(); const above = [left + width / 2 - box.left, top + 2 - box.top], beside = [left + 2 - box.left, top + height / 2 - box.top]; "
+    state = "return [$('.status strong')?.textContent, $('dialog').open, plan().openings.filter((o) => !o.deletedAt).length]"
+    try:
+        page.open(url)
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
+        act("tool('room').click(); tap(middle('[data-key=canvas]')); press('Enregistrer'); $('.stage [aria-label^=Tout]').click()")
+        # With the tool that adds them: a second one is not put over the first.
+        for kind, where, name, count in (('door', 'above', 'Porte', 1), ('window', 'beside', 'Fenêtre', 2)):
+            act(f"tool('{kind}').click(); {on} tap({where}); tap({where})")
+            equal(act(state), [name, False, count])
+            equal(act("return tool('select').getAttribute('aria-pressed')"), 'true')
+        # When their room is selected: neither the handle of the wall nor its length is over them.
+        for where, name, count in (('above', 'Porte', 1), ('beside', 'Fenêtre', 0)):
+            act("tap(middle('[data-hit=shape]'))")
+            equal(act("return [$('.status strong').textContent, document.querySelectorAll('[data-hit=middle]').length]"), ['Pièce', 4])
+            act(f"{on} tap({where})")
+            equal(act(state)[:2], [name, False])
+            act("press('Supprimer', 'main')")
+            equal(act(state)[2], count)
+    finally:
+        site.close()
+
+
 def imported_plan(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -504,6 +536,18 @@ def imported_plan(browser):
         # A second finger puts it back where it was.
         act("window.before = box().left; const { left, top, width, height } = box(); const [x, y] = [left + width / 4, top + height / 2]; finger('pointerdown', x, y); finger('pointermove', x + 60, y); finger('pointerdown', x + 90, y, 2); finger('pointerup', x + 90, y, 2); finger('pointerup', x + 60, y)")
         equal(act("return Math.abs(box().left - window.before) < 1"), True)
+        # Two fingers turn it and make it larger, but not the view. Its size is told once they are lifted. An interrupted gesture changes nothing.
+        two = "const { left, top } = $('.canvas').getBoundingClientRect(); const at = (type, pointerId, x, y) => $('.canvas').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); const scale = () => $('.scale').textContent + $('.scale i').style.width; "
+        act(two + "window.view = scale(); at('pointerdown', 1, 100, 150); at('pointerdown', 2, 200, 150); at('pointermove', 1, 50, 150); at('pointermove', 2, 250, 150)")
+        equal(act("return $('.measure text').textContent.startsWith('26,9')"), True)  # twice as large, less the 4% that are ignored
+        act(two + "at('pointerup', 2, 250, 150); at('pointermove', 1, 20, 20); at('pointerup', 1, 20, 20)")
+        equal(act(two + "return [size(), $('.measure'), scale() === window.view, shapes().length]"), ['26,9 × 11,53', None, True, 0])
+        act(two + "at('pointerdown', 1, 100, 150); at('pointerdown', 2, 200, 150); at('pointermove', 2, 100, 250); at('pointercancel', 1, 100, 150); at('pointercancel', 2, 100, 250)")
+        equal(act("return size()"), '26,9 × 11,53')
+        act(two + "at('pointerdown', 1, 100, 150); at('pointerdown', 2, 200, 150); at('pointermove', 2, 100, 250); at('pointerup', 1, 100, 150); at('pointerup', 2, 100, 250)")
+        equal(act("return size() === '26,9 × 11,53'"), False)
+        act("press('Dimensions', 'main'); fill('angle', '-87'); press('Enregistrer'); press('Dimensions', 'main'); fill('width', '14'); press('Enregistrer')")
+        equal(act("return size()"), '14 × 6')
         act("window.before = box().left; $('[data-hit=block]').focus(); for (let i = 0; i < 10; i++) key('ArrowRight')")
         equal(act("return [box().left > window.before + 5, document.activeElement.dataset.hit]"), [True, 'block'])
 
@@ -1009,7 +1053,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
 
 
 def main(names):

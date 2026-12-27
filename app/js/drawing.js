@@ -140,6 +140,23 @@ function edgeUnder({ points }, { x, y }) {
   const found = edges(points).map((edge, i) => ({ i, ...project([x, y], edge) })).sort((a, b) => a.away - b.away)[0];
   return found.away <= ON_WALL ? found : null;
 }
+
+// Where a wall can be touched without touching its doors and windows: the middle of its longest free part.
+/** @type {(home: Home, shape: Shape, side: number) => Point} */
+export function freeSpot(home, shape, side) {
+  const edge = edges(shape.points)[side];
+  const half = (/** @type {Opening} */ { width }) => width / 2 / Math.max(SMALLEST, distance(...edge));
+  const taken = openingsOn(home, shape.levelId).flatMap((opening) => {
+    const under = edgeUnder(shape, opening);
+    return under?.i === side ? [[under.at - half(opening), under.at + half(opening)]] : [];
+  }).sort(([a], [b]) => a - b);
+  let [end, best] = [0, { long: 0, at: 0.5 }];
+  for (const [from, to] of [...taken, [1, 1]]) {
+    if (from - end > best.long + 1e-6) best = { long: from - end, at: (from + end) / 2 };
+    end = Math.max(end, to);
+  }
+  return along(edge, best.at);
+}
 // Whether an opening is on the wall of a room, other than some of the shapes.
 /** @type {(home: Home, opening: Opening, except?: string[]) => boolean} */
 const onRoom = (home, opening, except = []) => shapesOn(home, opening.levelId).some((other) => other.kind === 'room' && !except.includes(other.id) && edgeUnder(other, opening));
@@ -404,13 +421,14 @@ const [LEAST_TURN, LEAST_ZOOM] = [3, 0.04]; // degrees, and about 4%
 /** @type {(value: number, least: number) => number} */
 const meant = (value, least) => Math.sign(value) * Math.max(0, Math.abs(value) - least);
 
-// Where a picture and the marks on it go when two fingers that were on some points come to other ones.
-/** @type {(picture: Placed, marks: Point[], from: [Point, Point], to: [Point, Point]) => { place: { x: number, y: number, angle: number, scale: number }, marks: Point[] }} */
-export function pinched({ x, y, angle: before, scale, width }, marks, from, to) {
+// Where a picture or an imported plan, and the marks on it, go when two fingers that were on some points come to other ones.
+/** @type {(placed: Frame & { width: number }, marks: Point[], from: [Point, Point], to: [Point, Point], widest?: number) => { place: { x: number, y: number, angle: number, scale: number }, marks: Point[] }} */
+export function pinched({ x, y, angle: before, scale, width }, marks, from, to, widest = 10000) {
   const turn = angle(to) - angle(from);
   const degrees = meant(turn - 360 * Math.round(turn / 360), LEAST_TURN);
   const wanted = Math.exp(meant(Math.log(Math.max(0.001, distance(...to)) / Math.max(0.001, distance(...from))), LEAST_ZOOM));
-  const factor = Math.min(10000, Math.max(1, wanted * scale * width)) / (scale * width); // from 1 m to 10 km wide
+  const wide = scale * width; // at least 1 m and at most "widest", unless it was already beyond
+  const factor = Math.min(Math.max(wide, widest), Math.max(Math.min(wide, 1), wanted * wide)) / wide;
   const [[a, b], [u, v]] = [along(from, 0.5), along(to, 0.5)];
   const [center, ...moved] = turned([[x, y], ...marks], degrees, [a, b]).map(([p, q]) => /** @type {Point} */ ([u + (p - a) * factor, v + (q - b) * factor]));
   return { place: { x: center[0], y: center[1], angle: (before + degrees) % 360, scale: scale * factor }, marks: moved };
