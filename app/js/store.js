@@ -10,14 +10,16 @@ export const KEY = 'garden-home';
  * @returns {Store}
  */
 export function createStore(storage) {
-  /** @type {(() => void)[]} */
+  /** @type {((origin: ChangeOrigin) => void)[]} */
   const listeners = [];
-  const notify = () => listeners.forEach((listener) => listener());
+  const notify = (/** @type {ChangeOrigin} */ origin) => listeners.forEach((listener) => listener(origin));
 
   /** @type {Store} */
   const store = {
     state: createHome(),
     problem: null, // error met while reading the saved data
+    // Neither data saved by a newer app, nor an original that could not be copied, may be overwritten.
+    get blocked() { return ['newerData', 'storageFull'].includes(codeOf(store.problem) ?? ''); },
     subscribe(listener) { listeners.push(listener); },
 
     // Applies an action to the state and saves it. If it fails, nothing changes and the error is passed on.
@@ -31,27 +33,26 @@ export function createStore(storage) {
         store.state = JSON.parse(before);
         throw error;
       }
-      notify();
+      notify('user');
     },
 
     // Puts other data, already checked, in place of everything.
-    replace(next) {
+    replace(next, origin) {
       checkWritable();
       storage.setItem(KEY, JSON.stringify(next));
       store.state = next;
-      notify();
+      notify(origin);
     },
 
     // Reads the data again, when another tab has changed it.
     reload() {
       read();
-      notify();
+      notify('reload');
     },
   };
 
-  // Neither data saved by a newer app, nor an original that could not be copied, may be overwritten.
   function checkWritable() {
-    if (store.problem && ['newerData', 'storageFull'].includes(codeOf(store.problem) ?? '')) throw store.problem;
+    if (store.blocked) throw store.problem;
   }
 
   // Whatever is read, the app starts. An original is copied before anything is written over it: without that copy, nothing is.

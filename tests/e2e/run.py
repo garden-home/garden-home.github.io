@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from browsers import BROWSERS
-from servers import static
+from servers import FakeGitHub, static
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / 'package.json').read_text())['version']
@@ -585,6 +585,120 @@ def problems(browser):
         site.close()
 
 
+def two_phones(browser):
+    """The app talking to a fake GitHub, at two addresses. Two origins have separate storage, like two phones."""
+    hub, page = FakeGitHub(), Page(browser)
+    folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-sync-'))
+    shutil.copytree(ROOT / 'app', folder / 'app')
+    for name in ('index.html', 'js/sync.js'):
+        path = folder / 'app' / name
+        source = path.read_text()
+        redirected = source.replace('https://api.github.com', f'http://127.0.0.1:{hub.port}')
+        assert redirected != source
+        path.write_text(redirected)
+    site = static(folder / 'app')
+    first, second = (f'http://{host}:{site.port}/' for host in ('localhost', '127.0.0.1'))
+    set_up = "tab('settings'); press('Synchronisation', 'main'); fill('repo', 'example/home-data'); fill('token', 'fake-token'); press('Enregistrer');"
+    add = lambda name: page.js(f"tab('tasks'); $('#add').click(); fill('name', {json.dumps(name)}); press('Enregistrer')")  # noqa: E731
+    status = lambda text, what: browser.wait(f"document.querySelector('#sync').textContent.includes({json.dumps(text)})", what)  # noqa: E731
+    shown = lambda name, what: browser.wait(f"[...document.querySelectorAll('main .name')].some((n) => n.textContent === {json.dumps(name)})", what)  # noqa: E731
+
+    def uploaded(before):
+        deadline = time.time() + 12
+        while hub.uploads == before:
+            if time.time() > deadline:
+                raise AssertionError('nothing was uploaded')
+            time.sleep(.1)
+
+    try:
+        page.open(first)
+        equal(page.js("return [$('#sync').hidden, tab('settings'), $('main').textContent.includes('Désactivée')]"), [True, None, True])
+        add('Tondre')
+        page.js("tab('settings'); press('Synchronisation', 'main'); fill('repo', 'x'); fill('token', 'fake-token'); press('Enregistrer')")
+        equal(page.js("return [$('dialog').open, $('#toast').textContent]"), [True, 'Indiquez le dépôt sous la forme propriétaire/nom.'])
+        page.js("press('Annuler')")
+        page.js(set_up)
+        status('Synchronisé', 'the first upload')
+
+        # The other phone already has something of its own: both are kept.
+        page.open(second)
+        add('Semer')
+        page.js(set_up + "tab('tasks')")
+        shown('Tondre', 'the task of the first phone')
+        status('Synchronisé', 'the end of the synchronization')
+        equal(sorted(task['name'] for task in hub.data['tasks']), ['Semer', 'Tondre'])
+        page.open(first)
+        shown('Semer', 'the task of the second phone')
+
+        # Without a connection, then with it again.
+        status('Synchronisé', 'an idle state')
+        hub.stop()
+        page.js("$('#sync').click()")
+        status('Hors ligne', 'the offline status')
+        add('Arroser')
+        hub.start()
+        page.open(first)
+        status('Synchronisé', 'the recovery')
+        equal(len(hub.data['tasks']), 3)
+
+        # What arrives while a finger is on the screen is shown once it is lifted, and what is being typed stays.
+        other = hub.data
+        other['tasks'].append({**other['tasks'][0], 'id': 'far', 'name': 'Tailler'})
+        hub.data = other
+        page.js("$('main').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); window.old = $('main').firstChild; $('#sync').click()")
+        browser.wait("localStorage.getItem('garden-home').includes('Tailler')", 'the new task to be saved')
+        equal(page.js("return [window.old.isConnected, names().includes('Tailler')]"), [True, False])
+        page.js("$('main').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 }))")
+        shown('Tailler', 'the new task')
+
+        # A backup is added to what is shared, instead of replacing it.
+        status('Synchronisé', 'an idle state')
+        backup = {**hub.data, 'tasks': [{**hub.data['tasks'][0], 'id': 'old', 'name': 'Ancienne'}]}
+        page.js(f"tab('settings'); const input = $('input[type=file]'), d = new DataTransfer(); d.items.add(new File([{json.dumps(json.dumps(backup))}], 'x.json')); input.files = d.files; input.dispatchEvent(new Event('change'))")
+        browser.wait("document.querySelector('dialog').open", 'the question')
+        before = hub.uploads
+        page.js("press('Fusionner')")
+        uploaded(before)
+        equal(sorted(task['name'] for task in hub.data['tasks']), ['Ancienne', 'Arroser', 'Semer', 'Tailler', 'Tondre'])
+
+        # A newer format is left alone, and changes wait.
+        status('Synchronisé', 'an idle state')
+        good = hub.data
+        hub.data = {**good, 'version': good['version'] + 1}
+        frozen = hub.content
+        add('En attente')
+        status('Mettre à jour', 'the request to update')
+        equal([hub.content == frozen, page.js("$('#sync').click(); return $('dialog .message').textContent.endsWith(\"Recharger l'application maintenant ?\")")], [True, True])
+        hub.data = good
+        page.open(first)
+        status('Synchronisé', 'the pending change')
+        equal(len(hub.data['tasks']), 6)
+
+        # A repository that becomes public receives nothing.
+        hub.private, before = False, hub.uploads
+        add('Privée')
+        status('échec', 'the refusal')
+        equal(page.js("$('#sync').click(); return $('dialog .message').textContent"), 'Synchronisation refusée : ce dépôt est public. Utilisez un dépôt privé.')
+        equal([hub.uploads, hub.tokens, 'fake-token' in json.dumps(hub.data)], [before, {'Bearer fake-token'}, False])
+
+        # Stopping erases the token, and keeps the data.
+        page.js("$('dialog').close(); tab('settings'); press('Arrêter la synchronisation', 'main'); press('Arrêter la synchronisation')")
+        equal(page.js("return [$('#sync').hidden, JSON.stringify(localStorage).includes('fake-token'), JSON.parse(localStorage['garden-home']).tasks.length]"), [True, False, 7])
+
+        # The published app may not contact any other server.
+        real = static(ROOT / 'app')
+        try:
+            page.open(f'http://localhost:{real.port}/')
+            page.js(f"document.addEventListener('securitypolicyviolation', (e) => {{ window.refused = e.effectiveDirective; }}); fetch('http://127.0.0.1:{hub.port}/repos/x').catch(() => {{}})")
+            browser.wait("window.refused === 'connect-src'", 'the request to be refused')
+        finally:
+            real.close()
+    finally:
+        hub.stop()
+        site.close()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -693,7 +807,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, problems, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, problems, two_phones, updates)
 
 
 def main(names):

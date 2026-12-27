@@ -65,15 +65,15 @@ await test('a backup replaces everything, or nothing if it cannot be saved', () 
   const backup = JSON.parse(JSON.stringify(store.state));
   const addHouse = (home) => { saveArea(home, null, { name: 'Maison', icon: 'house' }); };
   store.change(addHouse);
-  store.replace(backup);
+  store.replace(backup, 'user');
   equal([told, count(store), count(createStore(storage))], [3, 2, 2]);
   store.change(addHouse);
   browser.full = true;
-  throws(() => store.replace(backup), 'storageFull');
+  throws(() => store.replace(backup, 'user'), 'storageFull');
   equal([told, count(store)], [4, 3]);
   browser.full = false;
   const newer = JSON.stringify({ version: 99 });
   items.set(KEY, newer);
-  throws(() => createStore(storage).replace(backup), 'newerData');
+  throws(() => createStore(storage).replace(backup, 'user'), 'newerData');
   equal(items.get(KEY), newer);
 });

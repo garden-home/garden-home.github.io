@@ -8,7 +8,7 @@ The repository is meant to be enough to pick up the work. Read, in this order:
 
 1. this file and [CONTRIBUTING.md](.github/CONTRIBUTING.md): rules, issues, pull requests and releases;
 2. [docs/technical.md](docs/technical.md): scope, architecture and design choices. The data format is in
-   [docs/data-format.md](docs/data-format.md), tests and repository settings in
+   [docs/data-format.md](docs/data-format.md), synchronization in [docs/synchronization.md](docs/synchronization.md), tests and repository settings in
    [docs/maintenance.md](docs/maintenance.md);
 3. the current state: `git status`, `gh issue list`, `gh pr list` and the "Unreleased" section of `CHANGELOG.md`.
 
@@ -31,7 +31,7 @@ exists in a conversation is lost for the next person.
 - Writing a secret, a token, an email address or real data to the repository, even in a test, an example, a
   commit message or a screenshot.
 - Using `innerHTML`, `eval` or an equivalent, or loosening the Content-Security-Policy in `app/index.html`.
-  The only exception to come is `connect-src https://api.github.com`, with synchronization.
+  The only accepted exception is `connect-src https://api.github.com`, for synchronization.
 - Weakening, skipping or removing a test, a lint rule or a type to make a check pass.
 - Rewriting published history or force-pushing.
 - Committing to `main` directly, or bypassing or loosening its protection. Every change goes through a pull request.
