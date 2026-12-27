@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-27
+
+### Fixed
+
+- Two fingers turn the background picture and change its size while it is adjusted, instead of zooming the whole plan.
+  ([#62](https://github.com/garden-home/garden-home.github.io/issues/62))
+
 ## 0.4.0 - 2026-12-27
 
 ### Added

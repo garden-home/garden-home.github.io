@@ -3,7 +3,7 @@ import { group, icon, iconButton } from './components.js';
 import { attempt, errorText, formatNumber, levelName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, startPlan, together, turnShape, unlinkShape, wallAt } from './drawing.js';
+import { addBlock, addOpening, addShape, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pinched, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, startPlan, together, turnShape, unlinkShape, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
@@ -618,6 +618,14 @@ function stage(editing, states, ...over) {
   const fingers = new Map();
   /** @type {{ hit?: string, id: string, start: PointerEvent, last: PointerEvent, from: Point, moved: boolean, action: ((home: Home) => void) | null, frame?: Frame, picture?: Picture } | null} */
   let gesture = null;
+  /** @type {{ ids: number[], from: [Point, Point], picture: Picture, marks: Point[] | null } | null} Two fingers on the picture that is adjusted. */
+  let pinch = null;
+  const pinchedAt = () => /** @type {[Point, Point]} */ ((pinch?.ids ?? [...fingers.keys()]).map((id) => pointOf(/** @type {PointerEvent} */ (fingers.get(id)))));
+  // Once a finger is lifted, or a third one comes.
+  const endPinch = () => {
+    if (pinch && under && under.picture !== pinch.picture) changePicture(level, {});
+    pinch = null;
+  };
   const forget = () => {
     if (gesture?.frame && imported && fingers.size) imported.frame = gesture.frame; // dropped by a second finger
     if (gesture?.picture && under && fingers.size) under.picture = gesture.picture;
@@ -630,6 +638,8 @@ function stage(editing, states, ...over) {
     fingers.set(event.pointerId, event);
     if (fingers.size > 1) { // the second finger zooms: what the first one had begun is dropped
       forget();
+      endPinch();
+      if (adjusting && under && fingers.size === 2) pinch = { ids: [...fingers.keys()], from: pinchedAt(), picture: under.picture, marks: adjusting.marks };
       show();
       return;
     }
@@ -639,6 +649,14 @@ function stage(editing, states, ...over) {
   canvas.addEventListener('pointermove', (event) => {
     const before = fingers.get(event.pointerId);
     if (!before) return;
+    if (pinch && adjusting && under) {
+      fingers.set(event.pointerId, event);
+      const { place: placed, marks } = pinched(pinch.picture, pinch.marks ?? [], pinch.from, pinchedAt());
+      under.picture = { ...pinch.picture, ...placed };
+      adjusting.marks = pinch.marks && marks;
+      show();
+      return;
+    }
     if (fingers.size === 2) {
       const [other] = [...fingers.values()].filter(({ pointerId }) => pointerId !== event.pointerId);
       const apart = (/** @type {PointerEvent} */ finger) => Math.hypot(finger.clientX - other.clientX, finger.clientY - other.clientY);
@@ -679,6 +697,7 @@ function stage(editing, states, ...over) {
     show();
   });
   canvas.addEventListener('pointerup', (event) => {
+    endPinch();
     if (!fingers.delete(event.pointerId) || !gesture) return;
     const { hit, id, from, moved, action, picture } = gesture;
     const drawn = sketch;
@@ -698,6 +717,11 @@ function stage(editing, states, ...over) {
   });
   canvas.addEventListener('pointercancel', (event) => {
     forget(); // before the finger is: what it moved goes back
+    if (pinch && adjusting && under) {
+      under.picture = pinch.picture;
+      adjusting.marks = pinch.marks;
+    }
+    pinch = null;
     fingers.delete(event.pointerId);
     show();
   });

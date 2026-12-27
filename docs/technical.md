@@ -255,7 +255,9 @@ A picture can be put under each level, to draw over it: a screenshot of a map, a
 - It is reduced to 2048 pixels and written again as a JPEG, which also removes the place and date a camera writes in it.
 - The picture of a deleted level is erased the next time the app is opened: until then, undoing brings both back.
 - It is drawn on a `canvas` under the plan. An `img` element would need a looser Content-Security-Policy.
-- Its size comes from two points touched on it and the distance between them, such as the scale of a map. The app never asks a map service for anything.
+- While it is adjusted, one finger moves it, and two turn it and change its size. The view is then zoomed with the buttons. A turn of less than 3 degrees or a change of
+  size of less than 4% is ignored, so that moving it with two fingers does not undo its measure.
+- Its exact size comes from two points touched on it and the distance between them, such as the scale of a map. The app never asks a map service for anything.
 
 ### Importing a plan
 

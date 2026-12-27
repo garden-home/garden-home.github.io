@@ -398,3 +398,20 @@ export function scaledTo({ x, y, scale }, from, to, meters) {
   if (!(meters > 0 && meters <= 10000 && Number.isFinite(factor))) throw new AppError('sizeInvalid');
   return { x: from[0] + (x - from[0]) * factor, y: from[1] + (y - from[1]) * factor, scale: scale * factor };
 }
+
+// Fingers never move in a perfect line: what is below these limits is not meant, and what is above starts from zero.
+const [LEAST_TURN, LEAST_ZOOM] = [3, 0.04]; // degrees, and about 4%
+/** @type {(value: number, least: number) => number} */
+const meant = (value, least) => Math.sign(value) * Math.max(0, Math.abs(value) - least);
+
+// Where a picture and the marks on it go when two fingers that were on some points come to other ones.
+/** @type {(picture: Placed, marks: Point[], from: [Point, Point], to: [Point, Point]) => { place: { x: number, y: number, angle: number, scale: number }, marks: Point[] }} */
+export function pinched({ x, y, angle: before, scale, width }, marks, from, to) {
+  const turn = angle(to) - angle(from);
+  const degrees = meant(turn - 360 * Math.round(turn / 360), LEAST_TURN);
+  const wanted = Math.exp(meant(Math.log(Math.max(0.001, distance(...to)) / Math.max(0.001, distance(...from))), LEAST_ZOOM));
+  const factor = Math.min(10000, Math.max(1, wanted * scale * width)) / (scale * width); // from 1 m to 10 km wide
+  const [[a, b], [u, v]] = [along(from, 0.5), along(to, 0.5)];
+  const [center, ...moved] = turned([[x, y], ...marks], degrees, [a, b]).map(([p, q]) => /** @type {Point} */ ([u + (p - a) * factor, v + (q - b) * factor]));
+  return { place: { x: center[0], y: center[1], angle: (before + degrees) % 360, scale: scale * factor }, marks: moved };
+}

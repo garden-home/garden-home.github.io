@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pinched, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -321,4 +321,22 @@ await test('a picture takes its size from two points, and the first one stays in
   equal(cornersOf({ ...picture, angle: 90 }).map((point) => point.map(Math.round)), [[15, -5], [15, 15], [5, 15], [5, -5]]);
   for (const meters of [0, -1, NaN, 10001]) throws(() => scaledTo(picture, [2, 2], [6, 5], meters), 'sizeInvalid');
   throws(() => scaledTo(picture, [2, 2], [2, 2], 5), 'sizeInvalid');
+});
+await test('two fingers move, turn and zoom a picture, with the marks on it', () => {
+  const picture = { x: 10, y: 5, angle: 350, scale: 0.1, width: 200, height: 100 };
+  const close = (found, wanted) => equal(JSON.stringify(found, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 || 0 : v)), JSON.stringify(wanted));
+  const placed = ({ x, y, angle, scale }) => ({ x, y, angle, scale });
+  // Together: only moved. A little askew: the same.
+  close(pinched(picture, [[1, 1]], [[0, 0], [10, 0]], [[2, 3], [12, 3]]), { place: { ...placed(picture), x: 12, y: 8 }, marks: [[3, 4]] });
+  close(pinched(picture, [], [[0, 0], [10, 0]], [[0, -0.2], [10.2, 0.2]]).place, { ...placed(picture), x: 10.1 });
+  // A quarter turn, less the 3 degrees that are ignored, around the middle of the fingers.
+  const turned = pinched(picture, [[5, 0]], [[0, 0], [10, 0]], [[5, -5], [5, 5]]);
+  close([turned.place.angle, turned.place.scale, turned.marks], [77, 0.1, [[5, 0]]]);
+  close(pinched(picture, [], [[0, 0], [-10, 0.1]], [[0, 0], [-10, -0.1]]).place.angle, 350); // across the half turn
+  // Twice as far apart, less the 4%.
+  const larger = pinched(picture, [[6, 0]], [[0, 0], [10, 0]], [[-5, 0], [15, 0]]);
+  close([larger.place.angle, larger.place.scale, larger.marks], [350, 0.192, [[6.922, 0]]]);
+  // Never lost: neither too small nor too large, even with both fingers on the same point.
+  equal([[[5, 0], [5, 0]], [[-1e9, 0], [1e9, 0]]].map((to) => Math.round(pinched(picture, [], [[0, 0], [10, 0]], to).place.scale * picture.width)), [1, 10000]);
+  equal(Number.isFinite(pinched(picture, [], [[0, 0], [0, 0]], [[0, 0], [1, 0]]).place.scale), true);
 });
