@@ -106,11 +106,23 @@ const plain = (text) => text
   .replace(/\\[ACcFfHQTWp][^;\\]*;/g, '').replace(/\\[LlOoKk]/g, '')
   .replace(/[{}]/g, '');
 
+// Where a text is. When it is centered, its second point tells the middle. magicplan always puts it 1 to the right of the first one, which is
+// the left of the text: the middle is then found from the letters, as wide as they are high there.
+/** @type {(entity: Entity, letters: number) => Point} */
+function middleOf(entity, letters) {
+  const { type } = entity;
+  const aligned = type !== 'MTEXT' && textOf(entity, 11) !== undefined && (numberOf(entity, 72) || numberOf(entity, type === 'TEXT' ? 73 : 74));
+  const [[x, y], [u, v]] = [pointOf(entity), pointOf(entity, 11)];
+  if (!aligned) return [x, y];
+  return numberOf(entity, 72) === 1 && Math.abs(u - x - 1) < 1e-6 && v === y ? [x + (letters * numberOf(entity, 40)) / 2, y] : [u, v];
+}
+
 /**
  * @param {string} text
+ * @param {(name: string) => boolean} skipped the layers whose blocks are not read
  * @returns {Drawing}
  */
-export function readDxf(text) {
+export function readDxf(text, skipped = () => false) {
   /** @type {Drawing} */
   const drawing = { unit: null, lines: [], texts: [] };
   /** @type {Map<string, { base: Point, content: Entity[] }>} */
@@ -177,13 +189,15 @@ export function readDxf(text) {
         const turn = 2 * Math.PI;
         draw(curve(pointOf(entity), numberOf(entity, 40), from, (((to - from) % turn) + turn) % turn || turn), pointOf(entity));
       } else if (type === 'TEXT' || type === 'MTEXT' || (type === 'ATTRIB' && !(flags & 1))) {
-        const aligned = type !== 'MTEXT' && textOf(entity, 11) !== undefined && (numberOf(entity, 72) || numberOf(entity, type === 'TEXT' ? 73 : 74));
         const written = entity.codes.filter(([code]) => code === 1 || (type === 'MTEXT' && code === 3)).map(([, value]) => value).join('');
-        drawing.texts.push({ layer, text: plain(written), at: move(pointOf(entity, aligned ? 11 : 10)) });
+        const value = plain(written);
+        const [x, y] = middleOf(entity, value.length);
+        const [at, over] = [move([x, y]), move([x, y + numberOf(entity, 40)])];
+        drawing.texts.push({ layer, text: value, at, height: Math.hypot(over[0] - at[0], over[1] - at[1]) });
       } else if (type === 'INSERT') {
         const called = textOf(entity, 2) ?? '';
         const inserted = blocks.get(called);
-        if (!inserted || place.depth === DEEPEST) continue;
+        if (!inserted || place.depth === DEEPEST || skipped(`${name} ${layer}`)) continue;
         const [x, y] = pointOf(entity);
         const [wide, high] = [numberOf(entity, 41, 1), numberOf(entity, 42, 1)];
         const angle = (numberOf(entity, 50) * Math.PI) / 180;

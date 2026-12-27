@@ -67,6 +67,20 @@ await test('windows are read too, and what is far from any room is left out', ()
   const { openings } = readPlan(file([outline('Mur', box(0, 0, 4, 3)), line('Fenêtres', 1, 3.1, 2.4, 3.1), line('Fenêtres', 20, 3, 21, 3), line('Outdoor', 1, 0, 2, 0)]));
   equal(openings.map((o) => [o.kind, rounded(o.x), rounded(o.y), rounded(o.width)]), [['window', -0.3, -1.5, 1.4]]);
 });
+// Invented, but made like the files of magicplan: walls cut in pieces, a text for each word, detailed furniture.
+await test('a file like those of magicplan is read', () => {
+  const word = (x, y, value) => pairs(0, 'TEXT', 8, 'texts', 10, x - value.length * 0.1, 20, y, 40, 0.2, 1, value, 72, 1, 11, x - value.length * 0.1 + 1, 21, y, 73, 2);
+  // Two rooms, 4 x 3 and 0.9 x 3. In the wall between them, a door in the corner. In the first one, a window.
+  const walls = [
+    outline('walls', [[1, 0], [0, 0], [0, 3], [4, 3], [4, 0.95], [4.1, 0.95], [4.1, 3], [5, 3], [5, 0], [2.2, 0], [2.2, -0.2], [5.2, -0.2], [5.2, 3.2], [-0.2, 3.2], [-0.2, -0.2], [1, -0.2]]),
+    outline('walls', [[4, 0], [4.1, 0], [4.1, 0.05], [4, 0.05]]),
+  ];
+  const blocks = [DOOR, block('Glass', line(0, 0, 0, 1200, 0), line(0, 0, 60, 1200, 60)), block('Sofa', ...Array.from({ length: 30000 }, (_, i) => line(0, 0, i, 1, i)))];
+  const plan = readPlan(file([...walls, insert('roomitems', 'Sofa', 1, 1), insert('wallitems', 'Sofa', 1, 1), insert('doors', 'Leaf', 4.05, 0.95, 50, 180),
+    insert('windows', 'Glass', 1, -0.1, 41, 0.001, 42, 0.001), word(2, 1.6, 'Chambre'), word(2, 1.4, '2'), word(4.55, 1.5, 'WC')], { blocks }));
+  equal(plan.shapes.map(({ name, points }) => [name, points.length, size(points)]).sort(), [['Chambre 2', 4, [4, 3]], ['WC', 4, [0.9, 3]]]);
+  equal(plan.openings.map((o) => [o.kind, Math.abs(Math.round(o.angle)) % 180, rounded(o.width), rounded(o.y)]), [['door', 90, 0.9, 1], ['window', 0, 1.2, 1.5]]);
+});
 await test('furniture and dimensions are only used when there is nothing else', () => {
   equal(shapeSizes(readPlan(file([outline('Walls', box(0, 0, 4, 3)), outline('Garden', box(10, 0, 5, 5))]))), [[4, 3]]);
   equal(shapeSizes(readPlan(file([outline('Plan', box(0, 0, 4, 3)), outline('Furniture', box(10, 0, 5, 5))]))), [[4, 3]]);

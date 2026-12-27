@@ -1,6 +1,6 @@
 // Makes a block of rooms, doors and windows from the lines of a DXF file. The names of the layers help when they are known, but are not needed.
 import { readDxf } from './dxf.js';
-import { AppError } from './errors.js';
+import { AppError, codeOf } from './errors.js';
 import { angle, bounds, distance, edges, inside, project, rounded } from './geometry.js';
 import { crossing, enclosed } from './outlines.js';
 import { spaced } from './text.js';
@@ -11,7 +11,7 @@ import { spaced } from './text.js';
 const DOOR = /door|porte/i;
 const WINDOW = /window|fen[eêé]tre/i;
 const WALLS = /wall|mur|room|pi[eè]ce/i;
-const OTHERS = /dim|cot(e|ation)|furn|meuble|mobilier|text|annot|hatch|hachure|grid|symbol|defpoints/i;
+const OTHERS = /dim|cot(e|ation)|furn|meuble|mobilier|text|annot|hatch|hachure|grid|symbol|defpoints|appliance|cabinet|plumbing|(room|wall)items|flooring/i;
 const REACH = 0.4; // meters: from a door to the side of its wall
 const MOST = 300; // rooms, or doors and windows
 
@@ -55,6 +55,9 @@ function marksOf(lines) {
   return [...marks.values(), ...loose];
 }
 
+/** @type {(one: Segment, other: Segment) => boolean} */
+const aligned = (one, other) => Math.abs(Math.sin(((angle(one) - angle(other)) * Math.PI) / 180)) < 0.05;
+
 // A wall is often cut by its doors and windows: each side of it is closed again, from the end of a wall to what faces it.
 /** @type {(mark: Mark, walls: Segment[]) => Segment[]} */
 function closing({ points }, walls) {
@@ -81,15 +84,19 @@ function closing({ points }, walls) {
       if (hit && distance(hit, end) > 0.3 && gap(hit, points) <= REACH) found.push({ segment: [end, hit], away: start + gap(hit, points) });
     }
   }
-  // An open door also reaches the wall that faces it: only what goes along its own wall is closed.
+  // An open door also reaches the wall that faces it, or the next one: only what goes along its own wall is closed.
   const [best] = found.sort((a, b) => a.away - b.away);
-  return best ? found.map(({ segment }) => segment).filter((segment) => Math.abs(Math.sin(((angle(segment) - angle(best.segment)) * Math.PI) / 180)) < 0.05) : [];
+  if (!best) return [];
+  const [[x, y], [u, v]] = best.segment;
+  const aside = (/** @type {Point} */ [a, b]) => Math.abs((a - x) * (v - y) - (b - y) * (u - x)) / distance(...best.segment); // from its line
+  return found.map(({ segment }) => segment).filter((segment) => aligned(segment, best.segment) && aside(segment[0]) <= REACH);
 }
 
-// On the wall of a room it is the closest to: as wide as it is drawn along that wall.
-/** @type {(mark: Mark, walls: Segment[]) => { kind: string, x: number, y: number, angle: number, width: number } | null} */
-function openingOf({ kind, points }, walls) {
-  const [best] = walls.flatMap((wall) => {
+// On the wall of a room it is the closest to: as wide as it is drawn along that wall. In a corner, an open door is as close to both walls: the one
+// it cuts tells which.
+/** @type {(mark: Mark, cut: Segment | undefined, walls: Segment[]) => { kind: string, x: number, y: number, angle: number, width: number } | null} */
+function openingOf({ kind, points }, cut, walls) {
+  const [best] = walls.filter((wall) => !cut || aligned(wall, cut)).flatMap((wall) => {
     const places = points.map((point) => project(point, wall));
     if (Math.min(...places.map(({ away }) => away)) > REACH) return [];
     const ats = places.map(({ at }) => at);
@@ -106,13 +113,43 @@ function openingOf({ kind, points }, walls) {
 /** @param {string} text */
 const nameIn = (text) => text.split('\n').map(spaced).find((line) => /\p{L}{2}/u.test(line) && !/^[\d\s.,x×*'"+-]+\s*(mm|cm|m|m2|m²|sqm|sq ?ft|ft)?\.?$/i.test(line)) ?? '';
 
+// A room can have several texts, such as its name and its use: the highest one is its name. Some files put each word on a line of its own.
+/** @type {(texts: DrawnText[], points: Point[]) => string} */
+function nameOf(texts, points) {
+  const within = texts.filter(({ at }) => inside(at, points)).sort((a, b) => a.at[1] - b.at[1]);
+  const first = within.findIndex(({ text }) => nameIn(text));
+  if (first < 0) return '';
+  const words = [nameIn(within[first].text)];
+  let last = within[first];
+  for (const next of within.slice(first + 1)) {
+    const { at: [x, y], height, text } = next;
+    const word = nameIn(text) || (/^\s*\d{1,2}\s*$/.test(text) ? spaced(text) : ''); // "Bedroom", then "2"
+    if (!word || y - last.at[1] > height * 2 || Math.abs(x - last.at[0]) > height * 2) continue;
+    words.push(word);
+    last = next;
+  }
+  return words.join(' ').slice(0, 80);
+}
+
 /**
  * The block is around the point 0, 0. "guessed" tells that the file does not give its unit.
  * @param {string} text
  * @returns {Block & { guessed: boolean }}
  */
 export function readPlan(text) {
-  const { unit, lines, texts } = readDxf(text);
+  // The furniture can be drawn with far more lines than the walls: it is only read when there is no room without it.
+  let left = false;
+  const drawing = readDxf(text, (name) => (OTHERS.test(name) && !kindOf(name) ? (left = true) : false));
+  try {
+    return planOf(drawing);
+  } catch (error) {
+    if (!left || codeOf(error) !== 'dxfNoRoom') throw error;
+    return planOf(readDxf(text));
+  }
+}
+
+/** @type {(drawing: Drawing) => Block & { guessed: boolean }} */
+function planOf({ unit, lines, texts }) {
   const drawn = lines.filter(({ layer, name }) => !OTHERS.test(`${name} ${layer}`));
   if (!lines.length) throw new AppError('dxfNoRoom');
   // One point after another: there can be too many for a single call of Math.min.
@@ -130,9 +167,12 @@ export function readPlan(text) {
   // The layers of the walls if some are named so, then everything but what is known to be something else, then everything.
   /** @type {Point[][]} */
   let rooms = [];
+  /** @type {Segment[][]} */
+  let closed = [];
   for (const chosen of [(/** @type {string} */ name) => WALLS.test(name) && !OTHERS.test(name), (/** @type {string} */ name) => !OTHERS.test(name), () => true]) {
     const walls = plain.filter(({ layer, name }) => chosen(`${name} ${layer}`)).flatMap(({ points }) => steps(points));
-    rooms = enclosed([...walls, ...marks.flatMap((mark) => closing(mark, walls))]);
+    closed = marks.map((mark) => closing(mark, walls));
+    rooms = enclosed([...walls, ...closed.flat()]);
     if (rooms.length) break;
   }
   if (!rooms.length) throw new AppError('dxfNoRoom');
@@ -140,11 +180,11 @@ export function readPlan(text) {
 
   const { left, top, right, bottom } = bounds(rooms.flat());
   const [x, y] = [(left + right) / 2, (top + bottom) / 2];
-  const names = texts.map((other) => ({ name: nameIn(other.text).slice(0, 80), at: scaled(other.at) })).filter(({ name }) => name);
+  const names = texts.map((other) => ({ ...other, at: scaled(other.at), height: other.height * scale }));
   const walls = rooms.flatMap(edges);
   return {
     guessed: unit === null,
-    shapes: rooms.map((points) => ({ kind: 'room', name: names.find(({ at }) => inside(at, points))?.name ?? '', points: points.map(([a, b]) => [rounded(a - x), rounded(b - y)]) })),
-    openings: marks.map((mark) => openingOf(mark, walls)).filter((opening) => opening !== null).map((opening) => ({ ...opening, x: opening.x - x, y: opening.y - y })),
+    shapes: rooms.map((points) => ({ kind: 'room', name: nameOf(names, points), points: points.map(([a, b]) => [rounded(a - x), rounded(b - y)]) })),
+    openings: marks.map((mark, i) => openingOf(mark, closed[i][0], walls)).filter((opening) => opening !== null).map((opening) => ({ ...opening, x: opening.x - x, y: opening.y - y })),
   };
 }

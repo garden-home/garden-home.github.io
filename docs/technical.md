@@ -239,7 +239,10 @@ saved until it is added: it is then like what is drawn by hand, and can be undon
 - `planfile.js` uses the names of the layers and blocks, in English or French, to find the doors and windows and leave the furniture out. A wall
   cut by a door or a window is closed again. Without such names, whatever is closed is still found, but doors and windows are not.
 - When the file does not tell its unit, a likely one is chosen, and the person is asked to check the width.
-- All the levels of a file come together, on the level that is shown. **To check with a real export of magicplan**, whose layers are not documented.
+- All the levels of a file come together, on the level that is shown.
+- The files of magicplan are not documented. One of them, of December 2026, had its walls as closed outlines cut at each opening, on the layer `walls`,
+  a block for each door and window, a text for each word of a name, and furniture with far more lines than the rest. It was read right. The
+  blocks of the furniture are therefore skipped before anything is counted, and the words of a name put together.
 
 ## Problems
 

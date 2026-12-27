@@ -32,8 +32,9 @@ interface Frame { x: number; y: number; angle: number; scale: number }
 
 /** A line of a DXF file. "center" is the one of an arc: the hinge of a door. "name" gives the blocks it is in, with their layers, and "group" the number of the last one, or 0. */
 interface DrawnLine { layer: string; name: string; group: number; points: Point[]; center?: Point }
+interface DrawnText { layer: string; text: string; at: Point; height: number }
 /** What is read in a DXF file. "unit" is in meters, or null if the file does not tell. */
-interface Drawing { unit: number | null; lines: DrawnLine[]; texts: { layer: string; text: string; at: Point }[] }
+interface Drawing { unit: number | null; lines: DrawnLine[]; texts: DrawnText[] }
 
 interface Plan { levels: Level[]; shapes: Shape[]; openings: Opening[] }
 
