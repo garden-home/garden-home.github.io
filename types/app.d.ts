@@ -19,8 +19,8 @@ interface Spot { levelId: string; x: number; y: number }
 /** "floor" is 0 for the ground, and null outside. "name" is empty for the first ones, until they are renamed. */
 interface Level extends Dated { name: string; floor: number | null }
 
-/** A room or a zone. Without a name, its kind is shown. */
-interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[] }
+/** A room or a zone. Without a name, its kind is shown. The shapes with the same "group" move together. */
+interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[]; group?: string }
 
 /** A door or a window: its middle, its direction in degrees and its width. */
 interface Opening extends Dated, Spot { kind: string; angle: number; width: number }
@@ -126,6 +126,8 @@ interface Scene {
   sketch: Point[] | null;
   /** What was read in a file, until it is added. */
   block: Block | null;
+  /** Whether the shape to link to the selected one is being chosen. */
+  linking: boolean;
 }
 
 interface Interface {

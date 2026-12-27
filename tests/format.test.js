@@ -54,11 +54,12 @@ const drawn = (change = () => {}) => changed((home) => {
   change(home.plan, home);
 });
 await test('a plan is accepted, with the kinds of a newer version', () => {
-  for (const text of [drawn(), drawn((plan) => { plan.shapes[0].kind = 'cave'; plan.openings[0].kind = 'hatch'; plan.later = 1; })]) equal(JSON.stringify(parseHome(text)), text);
+  for (const text of [drawn(), drawn((plan) => { plan.shapes[0].group = 'g'; }), drawn((plan) => { plan.shapes[0].kind = 'cave'; plan.openings[0].kind = 'hatch'; plan.later = 1; })]) equal(JSON.stringify(parseHome(text)), text);
 });
 await test('a damaged plan is refused', () => {
   for (const text of [
     ...['levels', 'shapes', 'openings'].map((key) => drawn((plan) => { delete plan[key]; })),
+    ...['', 1, null].map((group) => drawn((plan) => { plan.shapes[0].group = group; })),
     ...['id', 'name', 'floor', 'updatedAt'].map((key) => drawn((plan) => { delete plan.levels[0][key]; })),
     ...['id', 'levelId', 'kind', 'name', 'points', 'updatedAt'].map((key) => drawn((plan) => { delete plan.shapes[0][key]; })),
     ...['id', 'levelId', 'kind', 'x', 'y', 'angle', 'width', 'updatedAt'].map((key) => drawn((plan) => { delete plan.openings[0][key]; })),

@@ -5,6 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- A room or a zone of the plan can be turned: with a finger, by a quarter turn, or by an exact angle in its form.
+  ([#49](https://github.com/garden-home/garden-home.github.io/issues/49))
+- Shapes of the plan can be linked, such as a pool and its terrace, to move and turn together. They are separated again at any time.
+  ([#50](https://github.com/garden-home/garden-home.github.io/issues/50))
+- Touching the length of a side on the plan gives it an exact length and angle.
+  ([#51](https://github.com/garden-home/garden-home.github.io/issues/51))
+
 ## 0.3.0 - 2026-12-27
 
 ### Added

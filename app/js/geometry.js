@@ -45,6 +45,66 @@ export const along = ([[a, b], [u, v]], at) => [a + (u - a) * at, b + (v - b) * 
 /** @type {(edge: [Point, Point]) => number} */
 export const angle = ([[a, b], [u, v]]) => (Math.atan2(v - b, u - a) * 180) / Math.PI;
 
+// Around a point, to the right.
+/** @type {(points: Point[], degrees: number, center?: Point) => Point[]} */
+export function turned(points, degrees, [u, v] = [0, 0]) {
+  const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  return points.map(([x, y]) => [u + (x - u) * cos - (y - v) * sin, v + (x - u) * sin + (y - v) * cos]);
+}
+
+// How much an outline is turned, from -45 to 45 degrees: the direction of most of its edges, or one at a right angle to it.
+/** @param {Point[]} points */
+export function direction(points) {
+  const sides = edges(points).map((edge) => ({ long: distance(...edge), turn: angle(edge) - 90 * Math.round(angle(edge) / 90) }));
+  const same = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b - 90 * Math.round((a - b) / 90)) < 0.5;
+  const found = sides.map(({ long, turn }) => ({ long, turn, total: sides.reduce((sum, side) => sum + (same(side.turn, turn) ? side.long : 0), 0) }));
+  const most = Math.max(...found.map(({ total }) => total)) - 0.01;
+  // The longest edge is the most precise. If several directions are as good, the one closest to upright.
+  const [{ turn }] = found.filter(({ total }) => total >= most).sort((a, b) => (same(a.turn, b.turn) ? b.long - a.long : Math.abs(a.turn) - Math.abs(b.turn)));
+  return Math.abs(turn) < 0.05 ? 0 : turn;
+}
+
+// The size of an outline along its own sides, even when it is turned.
+/** @param {Point[]} points */
+export function measured(points) {
+  const turn = direction(points);
+  const { left, top, right, bottom } = bounds(turned(points, -turn));
+  return { turn, left, top, width: right - left, height: bottom - top };
+}
+
+const turnOf = (/** @type {number} */ degrees) => ((degrees % 360) + 360) % 360;
+
+// A side: its length, and the angle inside the outline with the side before it, in degrees.
+/** @type {(points: Point[], i: number) => { length: number, corner: number }} */
+export function sideOf(points, i) {
+  const edge = edges(points)[i];
+  const before = points.at(i - 1) ?? edge[0];
+  return { length: distance(...edge), corner: turnOf(way(points) * (angle([edge[0], before]) - angle(edge))) };
+}
+// 1 if the corners are listed to the right around the outline, or -1.
+const way = (/** @type {Point[]} */ points) => (edges(points).reduce((sum, [[x, y], [u, v]]) => sum + x * v - u * y, 0) < 0 ? -1 : 1);
+
+// The outline with another length for a side: its start stays in place. The side after the next one follows if it is parallel, so that a rectangle stays one.
+/** @type {(points: Point[], i: number, length: number) => Point[]} */
+export function withLength(points, i, length) {
+  const sides = edges(points);
+  const [start, end] = sides[i];
+  const now = distance(start, end);
+  const [right, down] = [((end[0] - start[0]) * (length - now)) / now, ((end[1] - start[1]) * (length - now)) / now];
+  const [next, after] = [(i + 1) % points.length, (i + 2) % points.length];
+  const apart = turnOf(angle(sides[after]) - angle(sides[i])) % 180;
+  const both = points.length > 3 && Math.min(apart, 180 - apart) < 0.5;
+  return points.map(([x, y], j) => (j === next || (both && j === after) ? [x + right, y + down] : [x, y]));
+}
+
+// The outline with another angle between a side and the one before it: only the end of the side moves.
+/** @type {(points: Point[], i: number, corner: number) => Point[]} */
+export function withCorner(points, i, corner) {
+  const [start, end] = edges(points)[i];
+  const [moved] = turned([end], way(points) * (sideOf(points, i).corner - corner), start);
+  return points.map((point, j) => (j === (i + 1) % points.length ? moved : point));
+}
+
 /** @type {(point: Point, points: Point[]) => number} */
 const gap = (point, points) => Math.min(...edges(points).map((edge) => project(point, edge).away));
 
