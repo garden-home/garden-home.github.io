@@ -97,6 +97,50 @@ await test('doors and windows follow their wall, and only this one', () => {
   reshape(home, id, [[0, 0], [8, 0], [8, 3], [4, 5], [0, 3]]); // another wall
   equal([opening(home, top), home.plan.openings[0].updatedAt], [[2, 0, 0, 0.9], updatedAt]);
 });
+await test('a door on the wall of another room stays there', () => {
+  const home = started();
+  room(home, 4, 0, 4, 3);
+  const shared = door(home, [4, 1.5]);
+  const before = opening(home, shared);
+  const id = room(home, 0, 0, 4, 3);
+  saveShape(home, id, { name: '', kind: 'room', width: 3.5, height: 3 });
+  const zone = addShape(home, { levelId: GROUND, kind: 'terrace', points: rectangle(0, 0, 4, 3) });
+  reshape(home, zone, rectangle(1, 1, 4, 3));
+  equal(opening(home, shared), before);
+  // A zone does not hold a door when its room is deleted.
+  const alone = room(home, 20, 0, 4, 3);
+  addShape(home, { levelId: GROUND, kind: 'terrace', points: rectangle(20, -3, 4, 3) });
+  const front = door(home, [22, 0]);
+  deleteShape(home, alone);
+  equal(openingsOn(home, GROUND).some((o) => o.id === front), false);
+});
+await test('a door follows its wall when a corner is added or removed', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 3);
+  const [top, side] = [door(home, [1, 0]), door(home, [4, 1.5])];
+  const untouched = opening(home, side);
+  reshape(home, id, [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]]);
+  equal(opening(home, top), [1, 0, 0, 0.9]);
+  reshape(home, id, rectangle(0, 0, 4, 3));
+  reshape(home, id, [[0, 0], [2, -2], [4, 0], [4, 3], [0, 3]]);
+  equal(opening(home, top), [0.5, -0.5, -45, 0.9]);
+  reshape(home, id, rectangle(0, 0, 4, 3));
+  equal([opening(home, top), opening(home, side)], [[0.5, 0, 0, 0.9], untouched]);
+});
+await test('a door is never wider than its wall, nor beyond its corners', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 3);
+  const top = door(home, [1, 0]);
+  throws(() => changeOpening(home, top, { width: 4.1 }), 'widerThanWall');
+  const other = started();
+  room(other, 0, 0, 4, 3);
+  const wide = door(other, [1, 0]);
+  changeOpening(other, wide, { width: 4 });
+  equal(opening(other, wide), [2, 0, 0, 4]);
+  changeOpening(other, wide, { width: 1 });
+  reshape(home, id, rectangle(0, 0, 0.6, 3));
+  equal(home.plan.openings[0].width, 0.6);
+});
 await test('a deleted room takes its doors, except those of a shared wall', () => {
   const home = started();
   const id = room(home, 0, 0, 4, 3);
