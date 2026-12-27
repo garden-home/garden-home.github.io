@@ -30,6 +30,10 @@ function planOf(home) {
 /** @param {Home} home */
 export const levels = (home) => present(home.plan?.levels ?? []).sort((x, y) => (x.floor ?? -Infinity) - (y.floor ?? -Infinity) || compare(x.id, y.id));
 
+// Those that were deleted, whose mark is kept.
+/** @type {(home: Home) => Level[]} */
+export const deletedLevels = (home) => (home.plan?.levels ?? []).filter(({ deletedAt }) => deletedAt);
+
 /** @type {(home: Home, levelId: string) => Shape[]} */
 export const shapesOn = (home, levelId) => present(home.plan?.shapes ?? []).filter((shape) => shape.levelId === levelId);
 /** @type {(home: Home, levelId: string) => Opening[]} */
@@ -87,6 +91,12 @@ export function deleteLevel(home, id) {
   erase(level);
 }
 
+// What is typed to turn something: at most a full turn, as the calculations fail with a huge angle.
+/** @param {number} turn */
+export function checkTurn(turn) {
+  if (!(Math.abs(turn) <= 360)) throw new AppError('angleInvalid');
+}
+
 /** @type {(points: Point[]) => Point[]} */
 function outline(points) {
   if (points.length < 3 || !points.flat().every(Number.isFinite)) throw new AppError('shapeInvalid');
@@ -113,7 +123,7 @@ export function addShape(home, { levelId, kind, points, name = '' }) {
 export function saveShape(home, id, { name, kind, width, height, turn = 0 }) {
   const shape = find(planOf(home).shapes, id);
   if (!(width >= SMALLEST && height >= SMALLEST && width <= 1000 && height <= 1000)) throw new AppError('sizeInvalid');
-  if (!Number.isFinite(turn)) throw new AppError('angleInvalid');
+  checkTurn(turn);
   const before = measured(shape.points);
   shape.name = spaced(name);
   shape.kind = kind;
@@ -296,7 +306,7 @@ export function laid({ shapes, openings }, { x, y, angle: turn, scale }) {
 /** @type {(frame: Frame, before: number, width: number, turn: number) => Frame} */
 export function resized(frame, before, width, turn) {
   if (!(width >= 1 && width <= 1000)) throw new AppError('sizeInvalid');
-  if (!Number.isFinite(turn)) throw new AppError('angleInvalid');
+  checkTurn(turn);
   return { ...frame, scale: (frame.scale * width) / before, angle: (frame.angle + turn) % 360 };
 }
 

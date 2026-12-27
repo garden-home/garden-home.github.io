@@ -608,7 +608,7 @@ def linked_shapes(browser):
 
 
 def background_picture(browser):
-    """A picture under the plan: measured, moved, kept on the device only, then deleted."""
+    """A picture under the plan: measured, moved, kept on the device only, then deleted, alone or with its level."""
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
     helpers = """
@@ -675,6 +675,23 @@ def background_picture(browser):
         page.open(url)
         page.js("tab('plan'); $('.edit').click(); press('Rez-de-chaussée', 'main'); $('[data-key=tool-import]').click()")
         equal(act("return $('dialog').textContent.includes('Régler')"), False)
+
+        # The one of a deleted level comes back with "undo", and is only erased when the app is opened again.
+        look = "window.look = () => { window.kept = null; const open = indexedDB.open('garden-home-pictures', 1); open.onsuccess = () => { const all = open.result.transaction('pictures').objectStore('pictures').getAllKeys(); all.onsuccess = () => { window.kept = all.result.join(); open.result.close(); }; }; };"
+        page.js(look + """const c = document.createElement('canvas'); c.width = 40; c.height = 30; c.getContext('2d').fillRect(0, 0, 40, 30); c.toBlob((blob) => { window.photo = blob; });""")
+        browser.wait('window.photo', 'the picture to be made again')
+        act("$('dialog').close(); give(window.photo, 'photo.png')")
+        browser.wait("document.querySelector('.picture')", 'the picture to be shown again')
+        act("press('Terminer', 'main'); press('Niveaux', 'main'); press('Rez-de-chaussée'); press('Supprimer le niveau'); press('Supprimer')")
+        equal(act("return $('.picture')"), None)
+        act("$('[data-key=tool-undo]').click(); press('Rez-de-chaussée', 'main')")
+        browser.wait("document.querySelector('.picture')", 'the picture to come back with its level')
+        act("press('Niveaux', 'main'); press('Rez-de-chaussée'); press('Supprimer le niveau'); press('Supprimer'); look()")
+        browser.wait('window.kept !== null', 'the pictures to be listed')
+        equal(page.js('return window.kept'), 'ground')
+        page.open(url)
+        page.js(look + 'setInterval(look, 200)')
+        browser.wait("window.kept === ''", 'the picture to be erased')
     finally:
         site.close()
 

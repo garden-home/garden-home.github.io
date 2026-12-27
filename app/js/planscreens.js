@@ -3,7 +3,7 @@ import { group, icon, iconButton } from './components.js';
 import { attempt, errorText, formatNumber, levelName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, changeOpening, cornersOf, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, startPlan, together, turnShape, unlinkShape, wallAt } from './drawing.js';
+import { addBlock, addOpening, addShape, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, startPlan, together, turnShape, unlinkShape, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
@@ -194,6 +194,13 @@ async function loadPicture(level) {
   }
 }
 
+// Those of the deleted levels. Only done when the app is opened: until then, the level can come back with "undo".
+export async function forgetPictures() {
+  try {
+    for (const { id } of deletedLevels(store.state)) await pictures.remove(id);
+  } catch { /* tried again the next time */ }
+}
+
 /** @param {any} event the choice of a file */
 async function addPicture({ target }) {
   const [file] = target.files;
@@ -244,7 +251,7 @@ function pictureBars(level, picture) {
     measure,
     action('turn', t('import.quarter'), () => { changePicture(level, { angle: (picture.angle + 90) % 360 }); ui.refresh(); }),
     action('edit', t('picture.look'), () => openPictureForm(picture, ({ turn, opacity }) => {
-      if (!Number.isFinite(turn)) throw new AppError('angleInvalid');
+      checkTurn(turn);
       changePicture(level, { angle: (picture.angle + turn) % 360, opacity });
       ui.refresh();
     })),

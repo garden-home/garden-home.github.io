@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, cornersOf, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -50,7 +50,9 @@ await test('deleting a level takes its drawing and keeps its items', () => {
   door(home, [2, 0]);
   const id = item(home, 'Chaudière');
   place(home, id, { levelId: GROUND, x: 1, y: 1 });
+  equal([deletedLevels(createHome()), deletedLevels(home)], [[], []]);
   deleteLevel(home, GROUND);
+  equal(deletedLevels(home).map((level) => level.id), [GROUND]);
   equal([shapesOn(home, GROUND), openingsOn(home, GROUND), itemsOn(home, GROUND), home.items[0].deletedAt, 'spot' in home.items[0]], [[], [], [], undefined, false]);
   throws(() => deleteLevel(home, OUTSIDE), 'lastLevel');
 });
@@ -237,7 +239,10 @@ await test('a turned room keeps its size, and is still a rectangle once it is gi
   equal([width, height, turn].map((value) => Math.round(value * 100) / 100), [6, 3, 30]);
   const [a, b, c, d] = shapeOf(home, id).points;
   equal(Math.abs(Math.hypot(c[0] - a[0], c[1] - a[1]) - Math.hypot(d[0] - b[0], d[1] - b[1])) < 0.005, true); // equal diagonals
-  throws(() => saveShape(home, id, { name: '', kind: 'room', width: 6, height: 3, turn: NaN }), 'angleInvalid');
+  const before = JSON.stringify(home);
+  for (const wrong of [NaN, Infinity, 361, -361, 1e308]) throws(() => saveShape(home, id, { name: '', kind: 'room', width: 6, height: 3, turn: wrong }), 'angleInvalid');
+  equal(JSON.stringify(home), before);
+  for (const whole of [360, -360]) saveShape(home, id, { name: '', kind: 'room', width: 6, height: 3, turn: whole });
 });
 await test('linked shapes move and turn together, until they are separated', () => {
   const home = started();

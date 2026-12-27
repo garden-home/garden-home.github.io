@@ -127,5 +127,5 @@ await test('a block is placed, turned and stretched, then is like what is drawn 
   equal(openingsOn(home, GROUND).map((o) => [o.kind, o.x, o.y, o.angle, o.width]), [['door', 12, 5, 90, 1.8]]);
   equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
   for (const width of [0, 1001, NaN]) throws(() => resized(frame, 4, width, 0), 'sizeInvalid');
-  throws(() => resized(frame, 4, 4, NaN), 'angleInvalid');
+  for (const wrong of [NaN, 1e308]) throws(() => resized(frame, 4, 4, wrong), 'angleInvalid');
 });

@@ -253,6 +253,7 @@ A picture can be put under each level, to draw over it: a screenshot of a map, a
 - It stays on the device, in IndexedDB: `localStorage` is too small for it. It is neither in the backup nor synchronized, so the data format does not change and the
   shared file stays under its limit.
 - It is reduced to 2048 pixels and written again as a JPEG, which also removes the place and date a camera writes in it.
+- The picture of a deleted level is erased the next time the app is opened: until then, undoing brings both back.
 - It is drawn on a `canvas` under the plan. An `img` element would need a looser Content-Security-Policy.
 - Its size comes from two points touched on it and the distance between them, such as the scale of a map. The app never asks a map service for anything.
 
