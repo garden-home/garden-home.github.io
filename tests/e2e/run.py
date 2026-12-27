@@ -23,6 +23,7 @@ from servers import FakeGitHub, static
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / 'package.json').read_text())['version']
 HELPERS = """
+const add = (name) => { document.querySelector('[data-key=tool-add]').click(); document.querySelector(`[data-key=add-${name}]`).click(); };
 const $ = (s) => document.querySelector(s);
 const press = (text, root = 'dialog') => [...document.querySelectorAll(root + ' button')].find((b) => (b.querySelector('.name') ?? b).textContent === text).click();
 const fill = (name, value) => { const f = $('dialog form').elements[name]; f.value = value; f.dispatchEvent?.(new Event('change', { bubbles: true })); };
@@ -347,7 +348,7 @@ def drawing(browser):
         equal(act("return [$('#title').textContent, $('#back').hidden, $('main .chip[aria-pressed=true]').textContent]"), ['Modifier le plan', False, 'Rez-de-chaussée'])
 
         # A room is drawn, then named and measured. Undone and done again.
-        act("tool('room').click(); drag([200, 50], [320, 130])")
+        act("add('room'); drag([200, 50], [320, 130])")
         equal(act("return [$('dialog h2').textContent, shapes().length, Boolean($('.sketch'))]"), ['Pièce ou zone', 0, True])
         act("press('Annuler')")
         browser.wait("!document.querySelector('.sketch')", 'the drawing to be dropped')
@@ -366,7 +367,7 @@ def drawing(browser):
         # A corner and a door: the door follows its wall.
         act("$('[data-key=canvas]').focus(); press('Rez-de-chaussée', 'main')")
         act("const at = middle('[data-hit=shape]'); tap(at)")
-        act("tool('door').click(); const { left, top, width } = $('[data-hit=shape]').getBoundingClientRect(); const box = canvas().getBoundingClientRect(); tap([left + width / 2 - box.left, top + 2 - box.top])")
+        act("add('door'); const { left, top, width } = $('[data-hit=shape]').getBoundingClientRect(); const box = canvas().getBoundingClientRect(); tap([left + width / 2 - box.left, top + 2 - box.top])")
         equal(act("return plan().openings.map((o) => [o.kind, o.width, o.angle])"), [['door', 0.9, 0]])
         act("tool('select').click(); tap(middle('[data-hit=shape]'))")
         act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
@@ -402,7 +403,7 @@ def drawing(browser):
         act("press('Rez-de-chaussée', 'main'); $('.stage .group:not(.steps)').lastChild.click()")
 
         # Adding an item keeps what can be undone.
-        act("tool('item').click(); press('Ajouter un élément'); fill('name', 'Lampe'); press('Enregistrer')")
+        act("add('item'); press('Ajouter un élément'); fill('name', 'Lampe'); press('Enregistrer')")
         equal(act("return tool('undo').disabled"), False)
         # With the keyboard, Delete removes what has the focus, not what is selected.
         act("tool('select').click(); tap(middle('[data-hit=shape]')); $('[data-hit=opening]').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))")
@@ -411,7 +412,7 @@ def drawing(browser):
         equal(act("return [shapes().length, plan().openings.filter((o) => !o.deletedAt).length]"), [1, 1])
 
         # An item is put on the plan, where its state is seen. Its task is done from there.
-        act("tool('item').click(); press('Chaudière')")
+        act("add('item'); press('Chaudière')")
         equal(act("return $('.status').textContent"), ' Touchez l\'endroit où se trouve «\u00a0Chaudière\u00a0».')
         act("tap([middle('[data-hit=shape]')[0], middle('[data-hit=shape]')[1] + 12])")
         page.js('history.back()')
@@ -464,10 +465,15 @@ def doors(browser):
         page.open(url)
         page.js("tab('plan'); press('Commencer le plan', 'main')")
         browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
-        act("tool('room').click(); tap(middle('[data-key=canvas]')); press('Enregistrer'); $('.stage [aria-label^=Tout]').click()")
+        act("add('room'); tap(middle('[data-key=canvas]')); press('Enregistrer'); $('.stage [aria-label^=Tout]').click()")
+        # Every tool is visible at once. What is added is selected, and nothing more is added by the next touch.
+        equal(act("const bar = $('.toolbar'); return [[...bar.querySelectorAll('button')].map((b) => b.textContent), bar.scrollWidth <= bar.clientWidth]"), [['Choisir', 'Ajouter', 'Importer'], True])
+        act("add('door')")
+        equal(act("return [tool('add').getAttribute('aria-pressed'), tool('select').getAttribute('aria-pressed'), $('.status').textContent]"), ['true', 'false', 'Porte Touchez un mur pour y placer une porte.'])
+        act("tool('select').click()")
         # With the tool that adds them: a second one is not put over the first.
         for kind, where, name, count in (('door', 'above', 'Porte', 1), ('window', 'beside', 'Fenêtre', 2)):
-            act(f"tool('{kind}').click(); {on} tap({where}); tap({where})")
+            act(f"add('{kind}'); {on} tap({where}); add('{kind}'); tap({where})")
             equal(act(state), [name, False, count])
             equal(act("return tool('select').getAttribute('aria-pressed')"), 'true')
         # When their room is selected: neither the handle of the wall nor its length is over them.
@@ -590,7 +596,7 @@ def linked_shapes(browser):
         page.open(url)
         page.js("tab('plan'); press('Commencer le plan', 'main')")
         browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
-        act("$('[data-key=tool-zone]').click(); press('Piscine', 'main'); key($('.canvas'), 'Enter'); fill('name', 'Piscine'); fill('width', '4'); fill('height', '2'); press('Enregistrer')")
+        act("add('zone'); press('Piscine', 'main'); key($('.canvas'), 'Enter'); fill('name', 'Piscine'); fill('width', '4'); fill('height', '2'); press('Enregistrer')")
         equal(act("return shapes()[0].kind"), 'pool')  # chosen before drawing
         # Alone, there is nothing to link it to.
         equal(act("return [...document.querySelectorAll('.over button')].map((b) => b.textContent)"), ['Tourner'])
@@ -607,7 +613,7 @@ def linked_shapes(browser):
         act("const [x, y] = middle($('.turner')), [u, v] = middle(on('Piscine')); const [a, b] = [u - (y - v), v + (x - u)]; finger('pointerdown', x, y); finger('pointermove', (x + a) / 2, (y + b) / 2); finger('pointermove', a, b); finger('pointerup', a, b)")
         equal(act("return [size('Piscine'), Boolean($('.turner'))]"), [[4, 2], True])
 
-        act("$('[data-key=tool-zone]').click(); key($('.canvas'), 'Enter'); fill('name', 'Terrasse'); fill('width', '6'); fill('height', '4'); fill('angle', '90'); press('Enregistrer')")
+        act("add('zone'); key($('.canvas'), 'Enter'); fill('name', 'Terrasse'); fill('width', '6'); fill('height', '4'); fill('angle', '90'); press('Enregistrer')")
         equal(act("return size('Terrasse')"), [4, 6])  # turned as soon as it is drawn
         act("press('Tourner', 'main')")
         # A side: its exact length, then its angle with the one before. A mistake is said, and the form stays.
@@ -802,7 +808,7 @@ def problems(browser):
         ready = lambda: browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')  # noqa: E731
         ready()
         enter = "dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"
-        page.js(f"$('[data-key=tool-room]').click(); $('.canvas').{enter}; press('Enregistrer')")
+        page.js(f"add('room'); $('.canvas').{enter}; press('Enregistrer')")
         page.js('history.back()')
         browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
         page.js("tab('tasks'); press('Clôture <b>', 'main'); press('Placer sur le plan')")

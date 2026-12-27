@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Changed
+
+- The drawing tools of the plan are three buttons, always visible: *Select*, *Add* and *Import*. *Add* lists what can be added, with an explanation, and gives way to *Select*
+  once it is done. ([#68](https://github.com/garden-home/garden-home.github.io/issues/68))
+
 ## 0.4.2 - 2026-12-27
 
 ### Fixed

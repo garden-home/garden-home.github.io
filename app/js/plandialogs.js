@@ -112,6 +112,22 @@ export function openShape(shape, content, tell, spot) {
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
 
+// What can be added to the plan by hand.
+/** @type {(choose: (tool: string) => void, item: () => void) => void} */
+export function openAdd(choose, item) {
+  const line = (/** @type {string} */ name, /** @type {string} */ glyph, /** @type {string} */ text, /** @type {string} */ detail, work = () => choose(name)) => {
+    const node = row(glyph, text, () => { closeDialog(); work(); }, detail);
+    node.dataset.key = `add-${name}`;
+    return node;
+  };
+  showDialog(
+    heading(t('drawing.add')),
+    group(line('room', 'room', t('drawing.kind.room'), t('drawing.roomDetail')), line('zone', 'zone', t('drawing.zone'), t('drawing.zoneDetail')),
+      line('door', 'door', t('drawing.door'), t('drawing.doorDetail')), line('window', 'window', t('drawing.window'), t('drawing.windowDetail')),
+      line('item', 'pin', t('drawing.item'), t('drawing.itemDetail'), item)),
+    el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
+}
+
 // What can be put on the plan from a file.
 /** @type {(actions: { plan: () => void, picture: () => void, adjust: (() => void) | null }) => void} */
 export function openImport({ plan, picture, adjust }) {
