@@ -607,6 +607,78 @@ def linked_shapes(browser):
         site.close()
 
 
+def background_picture(browser):
+    """A picture under the plan: measured, moved, kept on the device only, then deleted."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    helpers = """
+      Element.prototype.setPointerCapture = () => {};
+      const canvas = () => $('.canvas');
+      const finger = (type, x, y) => { const { left, top } = canvas().getBoundingClientRect(); canvas().dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: left + x, clientY: top + y })); };
+      const tap = (x, y) => { finger('pointerdown', x, y); finger('pointerup', x, y); };
+      const open = (text) => { $('[data-key=tool-import]').click(); press(text); };
+      const give = (blob, name) => { const data = new DataTransfer(); data.items.add(new File([blob], name)); const input = $('main input[accept]'); input.files = data.files; input.dispatchEvent(new Event('change')); };
+      const meter = () => { const { width } = $('.scale i').getBoundingClientRect(); return width / Number($('.scale').textContent.replace(/[^0-9,]/g, '').replace(',', '.')); };
+      // The red part of the picture, as it is seen: its left side, its top and its width, in pixels of the screen.
+      const red = () => { const p = $('.picture'); if (!p) return null; const { data, width, height } = p.getContext('2d').getImageData(0, 0, p.width, p.height); const ratio = width / p.getBoundingClientRect().width; let [l, t, r] = [width, height, -1];
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const i = (y * width + x) * 4; if (data[i + 3] > 60 && data[i] > 150 && data[i + 1] < 100) { l = Math.min(l, x); t = Math.min(t, y); r = Math.max(r, x); } }
+        return r < 0 ? null : [l, t, r - l + 1].map((v) => v / ratio); };
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    near = lambda found, wanted: equal([abs(a - b) < 3 for a, b in zip(found, wanted, strict=True)], [True] * len(wanted))  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
+        act("window.home = localStorage['garden-home']; give('hello', 'photo.jpg')")
+        browser.wait("document.querySelector('#toast')", 'the reason')
+        equal(act("return [$('#toast').textContent.startsWith('Cette image ne peut pas être lue'), $('.picture')]"), [True, None])
+
+        # White, with a red square in the middle: a quarter of its width.
+        page.js("""const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#f00'; g.fillRect(150, 100, 100, 100);
+          c.toBlob((blob) => { window.photo = blob; });""")
+        browser.wait('window.photo', 'the picture to be made')
+        act("give(window.photo, 'photo.png')")
+        browser.wait("document.querySelector('.picture')", 'the picture to be shown')
+        equal(act("return $('.status').textContent.startsWith('Touchez deux points')"), True)
+
+        # The square is told to be 5 m wide: it was 10 m.
+        act("const [x, y, w] = red(); tap(x, y); tap(x + 3, y); tap(x + w, y)")
+        equal(act("return [$('dialog').open, document.querySelectorAll('.target').length]"), [True, 2])
+        act("fill('distance', '0'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
+        act("fill('distance', '5'); press('Enregistrer')")
+        near(act('return [red()[2] / meter() * 10]'), [50])
+        equal(act("return [$('.target'), $('.status').textContent.startsWith('Glissez')]"), [None, True])
+
+        # Moved with a finger, and nothing is drawn.
+        act("window.was = red(); finger('pointerdown', 100, 80); finger('pointermove', 115, 90); finger('pointermove', 130, 100); finger('pointerup', 130, 100)")
+        near(act('return red()'), act('const [x, y, w] = window.was; return [x + 30, y + 20, w]'))
+        equal(act("press('Terminer', 'main'); return [localStorage['garden-home'] === window.home, Boolean($('.picture')), $('.canvas').classList.contains('over-picture')]"), [True, True, True])
+
+        # Still there the next time, where it was put. Not on another level, nor when the plan is only looked at.
+        page.open(url)
+        page.js("tab('plan')")
+        equal(act("return $('.picture')"), None)
+        page.js("$('.edit').click(); press('Rez-de-chaussée', 'main')")
+        browser.wait("document.querySelector('.picture')", 'the picture to be read again')
+        near(act('return [red()[2] / meter() * 10]'), [50])
+        page.js("press('Extérieur', 'main')")
+        equal(act("return $('.picture')"), None)
+        page.js("press('Rez-de-chaussée', 'main')")
+
+        # Hidden, then deleted.
+        act("open(\"Régler l'image de fond\"); press('Aspect', 'main'); fill('opacity', '0'); press('Enregistrer')")
+        equal(act("return [red(), $('.canvas').classList.contains('over-picture')]"), [None, False])
+        act("press('Supprimer', 'main'); press('Supprimer')")
+        browser.wait("!document.querySelector('.picture')", 'the picture to be deleted')
+        page.open(url)
+        page.js("tab('plan'); $('.edit').click(); press('Rez-de-chaussée', 'main'); $('[data-key=tool-import]').click()")
+        equal(act("return $('dialog').textContent.includes('Régler')"), False)
+    finally:
+        site.close()
+
+
 def problems(browser):
     """What is wrong is reported, seen on the first screen and on the plan, then solved."""
     site = static(ROOT / 'app')
@@ -897,7 +969,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, linked_shapes, problems, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
 
 
 def main(names):

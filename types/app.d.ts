@@ -112,6 +112,16 @@ type DeviceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 /** Properties given to an element. Values are converted by the browser, as in HTML. */
 type ElementProperties = Record<string, any> & { onclick?: (event: any) => void; onchange?: (event: any) => void; onsubmit?: (event: any) => void };
 
+/** Where a picture is under the plan: its middle and its angle, the meters of one of its pixels, and its size in pixels. */
+interface Placed { x: number; y: number; angle: number; scale: number; width: number; height: number }
+/** The picture under a level. "opacity" goes from 0, hidden, to 1. */
+interface Picture extends Placed { levelId: string; blob: Blob; opacity: number }
+interface PictureStorage {
+  get(levelId: string): Promise<Picture | undefined>;
+  put(picture: Picture): Promise<void>;
+  remove(levelId: string): Promise<void>;
+}
+
 /** What is seen of a level: its top left corner, in meters, and the pixels of a meter. */
 interface Camera { x: number; y: number; scale: number }
 /** What is selected on the plan, with one of its corners or not. */
@@ -132,6 +142,10 @@ interface Scene {
   block: Block | null;
   /** Whether the shape to link to the selected one is being chosen. */
   linking: boolean;
+  /** Whether a picture is seen through the shapes. */
+  over: boolean;
+  /** The points of the picture between which the distance is about to be told. */
+  marks: Point[];
 }
 
 interface Interface {

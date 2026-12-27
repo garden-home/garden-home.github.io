@@ -31,7 +31,7 @@ export const contentOf = (home, level) => [
  * @param {Scene} scene
  */
 export function paint(canvas, scene) {
-  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking } = scene;
+  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking, over, marks } = scene;
   const X = (/** @type {number} */ x) => (x - left) * scale;
   const Y = (/** @type {number} */ y) => (y - top) * scale;
   const path = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
@@ -61,8 +61,8 @@ export function paint(canvas, scene) {
     const text = shapeName(shape);
     const high = (box.bottom - box.top) * scale;
     if ((box.right - box.left) * scale < text.length * 7 || high < 17) return [];
-    const over = shape.kind === 'room' ? [] : [...house, ...shapes.filter((other) => other !== shape && surface(other.points) < surface(shape.points))];
-    const spot = clearest(shape.points, over.map(({ points }) => points), items.map(({ spot: { x, y } }) => [x, y]));
+    const above = shape.kind === 'room' ? [] : [...house, ...shapes.filter((other) => other !== shape && surface(other.points) < surface(shape.points))];
+    const spot = clearest(shape.points, above.map(({ points }) => points), items.map(({ spot: { x, y } }) => [x, y]));
     if (!spot) return [];
     const [x, y] = [X(spot[0]), Y(spot[1])];
     if (items.some(({ spot: at }) => Math.abs(X(at.x) - x) < 18 + text.length * 4 && Math.abs(Y(at.y) - y) < 26)) return [];
@@ -163,6 +163,7 @@ export function paint(canvas, scene) {
   const bubble = measure && draw('g', { transform: `translate(${Math.max(wide / 2 + 4, Math.min(width - wide / 2 - free, X(measure.at[0])))} ${high})`, class: 'measure' },
     draw('rect', { x: -wide / 2, y: -16, width: wide, height: 32, rx: 16 }), draw('text', { y: 5 }, measure.text));
 
+  canvas.classList.toggle('over-picture', over);
   canvas.replaceChildren(.../** @type {Node[]} */ ([
     ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).map(opening), ...shapes.flatMap(label),
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
@@ -170,5 +171,28 @@ export function paint(canvas, scene) {
     ...guides.map(([axis, value]) => draw('path', { d: axis ? `M0 ${Y(value)}H${width}` : `M${X(value)} 0V${height}`, class: 'guide' })),
     ...rays.map((ray) => draw('path', { d: `M${path(ray).replace(' ', 'L')}`, class: 'guide' })),
     ...handles(), ...items.map(pin), imported, bubble,
+    ...marks.map(([x, y]) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'target' }, draw('circle', { r: 11 }), draw('path', { d: 'M-18 0H18M0-18V18' }))),
   ].filter(Boolean)));
+}
+
+// The picture under the drawing.
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ picture: Picture, image: ImageBitmap }} shown
+ * @param {{ camera: Camera, width: number, height: number }} view
+ */
+export function paintPicture(canvas, { picture: { x, y, angle, scale, opacity, width: wide, height: high }, image }, { camera, width, height }) {
+  const ratio = Math.min(2, globalThis.devicePixelRatio || 1); // more would not be seen
+  const [right, down] = [Math.round(width * ratio), Math.round(height * ratio)];
+  if (canvas.width !== right || canvas.height !== down) Object.assign(canvas, { width: right, height: down });
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, right, down);
+  context.globalAlpha = opacity;
+  context.scale(ratio, ratio);
+  context.translate((x - camera.x) * camera.scale, (y - camera.y) * camera.scale);
+  context.rotate((angle * Math.PI) / 180);
+  context.scale(scale * camera.scale, scale * camera.scale);
+  context.drawImage(image, -wide / 2, -high / 2, wide, high);
 }

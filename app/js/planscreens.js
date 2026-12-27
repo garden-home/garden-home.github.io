@@ -1,20 +1,21 @@
 // The plan of the home: a screen to look at it, and one to draw it. Both share the canvas, moved and zoomed with the fingers.
 import { group, icon, iconButton } from './components.js';
-import { attempt, formatNumber, levelName, shapeName, store, tried, ui } from './context.js';
+import { attempt, errorText, formatNumber, levelName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, saveShape, shapesOn, startPlan, together, turnShape, unlinkShape, wallAt } from './drawing.js';
+import { addBlock, addOpening, addShape, changeOpening, cornersOf, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, startPlan, together, turnShape, unlinkShape, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
-import { readPlanFile } from './filedialogs.js';
+import { readPicture, readPlanFile } from './filedialogs.js';
 import { along, angle, bounds, clearest, direction, distance, edges, inside, project, rectangle, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
-import { contentOf, houseOf, paint, pinned, STATES } from './plancanvas.js';
-import { openBlockForm, openLevels, openOpeningForm, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
+import { contentOf, houseOf, paint, paintPicture, pinned, STATES } from './plancanvas.js';
+import { openBlockForm, openDistanceForm, openImport, openLevels, openOpeningForm, openPictureForm, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
 import { plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
 import { itemOf, openProblems, problemOf } from './records.js';
+import { ask } from './sheets.js';
 import { across, aligned, between, pushed, pushedTo, squared } from './snapping.js';
 
 /** @type {Map<string, Camera>} What is seen of each level, as long as the app is open. */
@@ -29,6 +30,11 @@ let zoneKind = null;
 let only = null;
 /** @type {{ block: Block, frame: Frame, guessed: boolean } | null} What was read in a file, until it is added to the plan. */
 let imported = null;
+
+/** @type {Map<string, { picture: Picture, image: ImageBitmap } | null>} The picture under each level, once it was looked for. */
+const backgrounds = new Map();
+/** @type {{ level: string, marks: Point[] | null } | null} The level whose picture is being put in its place, and the points to measure it by. */
+let adjusting = null;
 
 // The level shown. It can have been deleted since it was chosen.
 function shownLevel() {
@@ -64,6 +70,8 @@ const pointsOf = (block) => block.shapes.flatMap(({ points }) => points);
 function fit(home, level) {
   const block = blockShown();
   const points = [...contentOf(home, level), ...(block ? pointsOf(block) : [])];
+  const under = adjusting && backgrounds.get(level);
+  if (under) points.push(...cornersOf(under.picture));
   const box = points.length ? bounds(points) : { left: 0, top: 0, right: 12, bottom: 9 };
   const scale = Math.min(120, Math.max(4, Math.min((size.width - 48) / Math.max(1, box.right - box.left), (size.height - 72) / Math.max(1, box.bottom - box.top))));
   cameras.set(level, { scale, x: (box.left + box.right - size.width / scale) / 2, y: (box.top + box.bottom - size.height / scale) / 2 });
@@ -97,6 +105,7 @@ export function renderPlan() {
   }
   tool = 'select';
   imported = null;
+  adjusting = null;
   ui.placing = null;
   if (!isPin(selected?.hit)) selected = null;
   const states = statesOf();
@@ -170,6 +179,83 @@ function stopImport() {
   ui.refresh();
 }
 
+// The picture of a level is only read when the level is drawn.
+/** @param {string} level */
+async function loadPicture(level) {
+  if (backgrounds.has(level)) return;
+  backgrounds.set(level, null);
+  try {
+    const picture = await pictures.get(level);
+    if (!picture) return;
+    backgrounds.set(level, { picture, image: await globalThis.createImageBitmap(picture.blob) });
+    if (ui.view === 'draw' && !document.querySelector('dialog[open]')) ui.refresh();
+  } catch (error) { // the plan can be drawn without it
+    toast(errorText(error));
+  }
+}
+
+/** @param {any} event the choice of a file */
+async function addPicture({ target }) {
+  const [file] = target.files;
+  if (!file) return;
+  const read = await readPicture(file);
+  target.value = '';
+  if (!read || ui.view !== 'draw') return;
+  const level = shownLevel();
+  const there = contentOf(store.state, level);
+  const { left, top, right, bottom } = there.length ? bounds(there) : { left: 0, top: 0, right: 12, bottom: 9 };
+  // As large as what is there, and at least 40 m, until it is measured.
+  const picture = { ...read, levelId: level, x: (left + right) / 2, y: (top + bottom) / 2, angle: 0, opacity: 0.8, scale: Math.max(40, right - left) / read.width };
+  try {
+    const image = await globalThis.createImageBitmap(read.blob);
+    await pictures.put(picture);
+    backgrounds.set(level, { picture, image });
+    adjusting = { level, marks: [] };
+    cameras.delete(level); // to see it all
+    select(null);
+  } catch (error) {
+    toast(errorText(error));
+  }
+}
+
+// Kept at once on screen, then on the device.
+/** @type {(level: string, fields: Partial<Picture>) => void} */
+function changePicture(level, fields) {
+  const under = backgrounds.get(level);
+  if (!under) return;
+  under.picture = { ...under.picture, ...fields };
+  pictures.put(under.picture).catch((error) => toast(errorText(error)));
+}
+
+// Under the canvas, while a picture is being put in its place.
+/** @type {(level: string, picture: Picture) => HTMLElement[]} */
+function pictureBars(level, picture) {
+  const measuring = Boolean(adjusting?.marks);
+  const status = el('div', { className: 'status' }, el('p', { textContent: measuring ? t('picture.measureHint') : t('picture.hint') }));
+  status.setAttribute('role', 'status');
+  const action = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ onclick) => {
+    const node = iconButton(glyph, text, onclick);
+    node.dataset.key = `picture-${glyph}`;
+    return node;
+  };
+  const measure = action('ruler', t('picture.measure'), () => { adjusting = { level, marks: measuring ? null : [] }; ui.refresh(); });
+  measure.setAttribute('aria-pressed', String(measuring));
+  const bar = el('div', { className: 'toolbar', ariaLabel: t('picture.adjust') },
+    measure,
+    action('turn', t('import.quarter'), () => { changePicture(level, { angle: (picture.angle + 90) % 360 }); ui.refresh(); }),
+    action('edit', t('picture.look'), () => openPictureForm(picture, ({ turn, opacity }) => {
+      if (!Number.isFinite(turn)) throw new AppError('angleInvalid');
+      changePicture(level, { angle: (picture.angle + turn) % 360, opacity });
+      ui.refresh();
+    })),
+    action('remove', t('common.delete'), () => ask(t('picture.delete'), t('common.delete'), () => {
+      pictures.remove(level).then(() => { backgrounds.set(level, null); adjusting = null; ui.refresh(); }, (error) => toast(errorText(error)));
+    })),
+    action('check', t('picture.done'), () => { adjusting = null; ui.refresh(); }));
+  bar.setAttribute('role', 'toolbar');
+  return [status, bar];
+}
+
 export function renderDraw() {
   if (!levels(store.state).length) return renderPlan();
   const placing = ui.placing ? recordOf(ui.placing) : undefined;
@@ -180,6 +266,11 @@ export function renderDraw() {
     node.dataset.key = `tool-${name}`;
     return node;
   };
+  const level = shownLevel();
+  void loadPicture(level);
+  const under = backgrounds.get(level);
+  const adjust = () => { adjusting = { level, marks: null }; tool = 'select'; ui.placing = null; select(null); };
+  const photo = el('input', { type: 'file', hidden: true, accept: 'image/jpeg,image/png,image/webp', onchange: addPicture });
   const file = el('input', { type: 'file', hidden: true, onchange: importPlan }); // of any type: a phone may not know this one, and would refuse it
   const step = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ work, /** @type {boolean} */ possible) => {
     const node = el('button', { type: 'button', ariaLabel: text, disabled: !possible, onclick: () => tried(work) }, icon(glyph));
@@ -187,12 +278,14 @@ export function renderDraw() {
     return node;
   };
   if (tool === 'link' && !chosenOne()?.shape) tool = 'select';
+  if (adjusting && (adjusting.level !== level || !under)) adjusting = null;
+  if (adjusting && under) return [levelBar(), stage(true, statesOf()), ...pictureBars(level, under.picture)];
   if (imported) return [levelBar(), stage(true, statesOf()), ...importBars(imported)];
   const tools = el('div', { className: 'toolbar', ariaLabel: t('drawing.tools') },
     toolButton('select', 'select', t('drawing.select')), toolButton('room', 'room', t('drawing.kind.room')), toolButton('zone', 'zone', t('drawing.zone')),
     toolButton('door', 'door', t('drawing.door')), toolButton('window', 'window', t('drawing.window')),
     toolButton('item', 'pin', t('drawing.item'), () => { choose('select'); openUnplaced((item) => { ui.placing = item.id; ui.refresh(); }); }),
-    toolButton('import', 'import', t('import.tool'), () => file.click()), file);
+    toolButton('import', 'import', t('import.tool'), () => openImport({ plan: () => file.click(), picture: () => photo.click(), adjust: under ? adjust : null })), file, photo);
   tools.setAttribute('role', 'toolbar');
   const steps = group(step('undo', t('common.undo'), undo, canUndo()), step('redo', t('drawing.redo'), redo, canRedo()));
   steps.classList.add('steps');
@@ -294,6 +387,8 @@ function removeSelected() {
 function stage(editing, states, ...over) {
   const level = shownLevel();
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas', tabindex: 0, role: 'group', 'aria-label': t('drawing.canvas'), 'data-key': 'canvas' }));
+  const under = editing ? backgrounds.get(level) : null;
+  const backdrop = under && el('canvas', { className: 'picture', ariaHidden: 'true' });
   const scaleBar = el('div', { className: 'scale', ariaHidden: 'true' }, el('i'), el('span'));
   /** @type {[number, number][]} */
   let guides = [];
@@ -319,7 +414,8 @@ function stage(editing, states, ...over) {
     ui.found = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paint(canvas, { home: trial ?? store.state, level, camera: camera(), ...size, editing, selected, states, only: editing ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link' });
+    paint(canvas, { home: trial ?? store.state, level, camera: camera(), ...size, editing, selected, states, only: editing ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
+    if (under && backdrop) paintPicture(backdrop, under, { camera: camera(), ...size });
     if (focused) /** @type {SVGElement | null} */ (canvas.parentElement?.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
     const { scale } = camera();
     const unit = [0.5, 1, 2, 5, 10, 20, 50].find((meters) => meters * scale >= 50) ?? 100;
@@ -380,6 +476,23 @@ function stage(editing, states, ...over) {
   function touch(hit, id, point) {
     const { state } = store;
     if (imported) return;
+    if (adjusting) {
+      if (!adjusting.marks || !under) return;
+      const [first] = adjusting.marks;
+      if (first && distance(first, point) * camera().scale < 20) return; // too close to be measured, or touched twice
+      adjusting.marks = [...adjusting.marks.slice(0, 1), point];
+      show();
+      if (first) {
+        openDistanceForm((meters) => {
+          changePicture(level, scaledTo(under.picture, first, point, meters));
+          adjusting = { level, marks: null };
+          cameras.delete(level); // its size can be very different
+          ui.refresh();
+        });
+        $('dialog').addEventListener('close', () => { if (adjusting?.marks) { adjusting.marks = []; show(); } }, { once: true });
+      }
+      return;
+    }
     if (!editing) {
       const item = hit === 'item' && itemOf(state, { itemId: id });
       const shape = hit === 'shape' && shapesOn(state, level).find((other) => other.id === id);
@@ -430,7 +543,7 @@ function stage(editing, states, ...over) {
   // What moving a finger over something would change. Without an answer, it moves the view.
   /** @type {(hit: string | undefined, id: string, from: Point, to: Point) => ((home: Home) => void) | null} */
   function drag(hit, id, from, to) {
-    if (!editing || tool !== 'select' || ui.placing || imported) return null;
+    if (!editing || tool !== 'select' || ui.placing || imported || adjusting) return null;
     if (isPin(hit)) return (home) => place(home, id, { levelId: level, x: to[0], y: to[1] });
     if (hit === 'opening') {
       const opening = openingsOn(store.state, level).find((other) => other.id === id);
@@ -496,10 +609,11 @@ function stage(editing, states, ...over) {
 
   /** @type {Map<number, PointerEvent>} */
   const fingers = new Map();
-  /** @type {{ hit?: string, id: string, start: PointerEvent, last: PointerEvent, from: Point, moved: boolean, action: ((home: Home) => void) | null, frame?: Frame } | null} */
+  /** @type {{ hit?: string, id: string, start: PointerEvent, last: PointerEvent, from: Point, moved: boolean, action: ((home: Home) => void) | null, frame?: Frame, picture?: Picture } | null} */
   let gesture = null;
   const forget = () => {
     if (gesture?.frame && imported && fingers.size) imported.frame = gesture.frame; // dropped by a second finger
+    if (gesture?.picture && under && fingers.size) under.picture = gesture.picture;
     gesture = null; trial = null; sketch = null; guides = []; rays = []; measure = null;
   };
 
@@ -513,7 +627,7 @@ function stage(editing, states, ...over) {
       return;
     }
     const target = /** @type {SVGElement | null} */ (/** @type {Element} */ (event.target).closest('[data-hit]'));
-    gesture = { hit: target?.dataset.hit, id: target?.dataset.id ?? '', start: event, last: event, from: pointOf(event), moved: false, action: null, frame: target?.dataset.hit === 'block' ? imported?.frame : undefined };
+    gesture = { hit: target?.dataset.hit, id: target?.dataset.id ?? '', start: event, last: event, from: pointOf(event), moved: false, action: null, frame: target?.dataset.hit === 'block' ? imported?.frame : undefined, picture: adjusting && !adjusting.marks ? under?.picture : undefined };
   });
   canvas.addEventListener('pointermove', (event) => {
     const before = fingers.get(event.pointerId);
@@ -535,6 +649,9 @@ function stage(editing, states, ...over) {
     if (editing && !ui.placing && (tool === 'room' || tool === 'zone')) {
       const [[x, y], [u, v]] = [snapped(gesture.from), snapped(pointOf(event))];
       sketch = rectangle(Math.min(x, u), Math.min(y, v), Math.abs(u - x), Math.abs(v - y));
+    } else if (gesture.picture && under) {
+      const [x, y] = pointOf(event);
+      under.picture = { ...gesture.picture, x: gesture.picture.x + x - gesture.from[0], y: gesture.picture.y + y - gesture.from[1] };
     } else if (gesture.frame) {
       const [x, y] = pointOf(event);
       moveBlock(gesture.frame, x - gesture.from[0], y - gesture.from[1]);
@@ -556,10 +673,11 @@ function stage(editing, states, ...over) {
   });
   canvas.addEventListener('pointerup', (event) => {
     if (!fingers.delete(event.pointerId) || !gesture) return;
-    const { hit, id, from, moved, action } = gesture;
+    const { hit, id, from, moved, action, picture } = gesture;
     const drawn = sketch;
     forget();
     if (!moved) touch(hit, id, from);
+    else if (picture && under) { changePicture(level, {}); show(); }
     else if (drawn) {
       if (surface(drawn) > 0.2) addDrawn(drawn);
       else show();
@@ -591,7 +709,12 @@ function stage(editing, states, ...over) {
     const { hit, id = '' } = /** @type {SVGElement} */ (event.target).dataset;
     const arrow = ARROWS[event.key];
     const middle = /** @type {Point} */ ([camera().x + size.width / 2 / camera().scale, camera().y + size.height / 2 / camera().scale]);
-    if (imported && event.key === 'Escape') stopImport();
+    if (adjusting && event.key === 'Escape') { adjusting = null; ui.refresh(); }
+    else if (adjusting && under && arrow && !adjusting.marks) {
+      changePicture(level, { x: under.picture.x + arrow[0] / 10, y: under.picture.y + arrow[1] / 10 });
+      show();
+    } else if (adjusting && !arrow && event.key !== 'Enter') return;
+    else if (imported && event.key === 'Escape') stopImport();
     else if (imported && arrow && hit === 'block') {
       const { frame } = imported;
       imported.frame = { ...frame, x: frame.x + arrow[0] / 10, y: frame.y + arrow[1] / 10 };
@@ -647,7 +770,7 @@ function stage(editing, states, ...over) {
   show();
 
   const control = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ onclick) => el('button', { type: 'button', ariaLabel: text, onclick }, icon(glyph));
-  return el('div', { className: 'stage' }, canvas,
+  return el('div', { className: 'stage' }, backdrop, canvas,
     group(control('add', t('drawing.zoomIn'), () => zoom(1.35)), control('minus', t('drawing.zoomOut'), () => zoom(1 / 1.35)), control('fit', t('drawing.fit'), () => { fit(store.state, level); show(); })),
     scaleBar, ...over);
 }

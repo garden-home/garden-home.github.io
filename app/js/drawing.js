@@ -373,3 +373,18 @@ export function restore(home, text) {
     if (JSON.stringify(spot) !== JSON.stringify(before)) place(home, id, before);
   }
 }
+
+// The corners of a picture on the plan. "x" and "y" are its middle, "scale" the meters of a pixel.
+/** @type {(picture: Placed) => Point[]} */
+export function cornersOf({ x, y, scale, angle: turn, width, height }) {
+  const [right, down] = [(width * scale) / 2, (height * scale) / 2];
+  return turned([[-right, -down], [right, -down], [right, down], [-right, down]], turn).map(([a, b]) => [x + a, y + b]);
+}
+
+// The place of a picture once the distance between two of its points is known. The first one stays where it is.
+/** @type {(picture: Placed, from: Point, to: Point, meters: number) => { x: number, y: number, scale: number }} */
+export function scaledTo({ x, y, scale }, from, to, meters) {
+  const factor = meters / distance(from, to);
+  if (!(meters > 0 && meters <= 10000 && Number.isFinite(factor))) throw new AppError('sizeInvalid');
+  return { x: from[0] + (x - from[0]) * factor, y: from[1] + (y - from[1]) * factor, scale: scale * factor };
+}

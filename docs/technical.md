@@ -82,6 +82,7 @@ classDiagram
     store.js
     sync.js
     syncer.js
+    pictures.js
   }
   class logic["Logic"] {
     <<layer>>
@@ -144,6 +145,7 @@ classDiagram
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
+| | `pictures.js` | The [pictures](#background-picture) under the plan, kept on this device |
 | | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `problems.js` | The changes made to the [problems](#problems) |
@@ -243,6 +245,16 @@ until the next season starts. Once done, it comes back the next year:
   Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
+
+### Background picture
+
+A picture can be put under each level, to draw over it: a screenshot of a map, an aerial photo, a scanned plan. It is only seen while drawing.
+
+- It stays on the device, in IndexedDB: `localStorage` is too small for it. It is neither in the backup nor synchronized, so the data format does not change and the
+  shared file stays under its limit.
+- It is reduced to 2048 pixels and written again as a JPEG, which also removes the place and date a camera writes in it.
+- It is drawn on a `canvas` under the plan. An `img` element would need a looser Content-Security-Policy.
+- Its size comes from two points touched on it and the distance between them, such as the scale of a map. The app never asks a map service for anything.
 
 ### Importing a plan
 

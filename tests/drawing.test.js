@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, cornersOf, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -307,4 +307,13 @@ await test('a side is given an exact length and angle, and its door follows', ()
   for (const length of [0, -1, NaN, 1001]) throws(() => saveSide(home, id, 0, { length }), 'sizeInvalid');
   for (const wrong of [0, 360, NaN, -90]) throws(() => saveSide(home, id, 0, { corner: wrong }), 'angleInvalid');
   throws(() => saveSide(home, id, 4, { length: 2 }), 'notFound');
+});
+await test('a picture takes its size from two points, and the first one stays in place', () => {
+  const picture = { x: 10, y: 5, angle: 0, scale: 0.1, width: 200, height: 100 };
+  equal(cornersOf(picture), [[0, 0], [20, 0], [20, 10], [0, 10]]);
+  const next = { ...picture, ...scaledTo(picture, [2, 2], [6, 5], 10) }; // 5 m before
+  equal(cornersOf(next), [[-2, -2], [38, -2], [38, 18], [-2, 18]]);
+  equal(cornersOf({ ...picture, angle: 90 }).map((point) => point.map(Math.round)), [[15, -5], [15, 15], [5, 15], [5, -5]]);
+  for (const meters of [0, -1, NaN, 10001]) throws(() => scaledTo(picture, [2, 2], [6, 5], meters), 'sizeInvalid');
+  throws(() => scaledTo(picture, [2, 2], [2, 2], 5), 'sizeInvalid');
 });
