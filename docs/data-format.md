@@ -116,6 +116,22 @@ app that does not know them keeps them.
 - `spot` is missing when the problem has no place of its own on the plan. It is not used while its item is on the plan: the item shows the problem.
 - The solved ones remain when their item or area is deleted, like the entries.
 
+## Photos
+
+`photos` is optional: it is missing until a photo is added. A version of the app that does not know it keeps it. The pictures are not in it.
+
+```json
+{
+  "photos": [
+    { "id": "ph1", "about": "p1", "width": 1600, "height": 1200, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z" }
+  ]
+}
+```
+
+- `about` is the `id` of an item, a problem or an entry. `width` and `height` are in pixels.
+- `id` is also the name of its [file](synchronization.md#photos) in the shared repository: it only has letters, digits, `-` and `_`.
+- They are records of their own, so that two devices can each add one at the same time.
+
 ## Reading
 
 | Situation | Behavior |
@@ -133,6 +149,8 @@ app that does not know them keeps them.
 - The order of the records is the one of the shared file, followed by what it does not have yet.
 - Something deleted on a device comes back if another device was still using it: an item with a task to do or an open problem, an area with an item, a task
   or an open problem, a level with something drawn on it. What is over, such as the entries, does not bring anything back.
+- An item, a problem or an entry also comes back if a photo was added to it after its deletion. The older photos are deleted with it, even when the version that deleted it
+  did not know them.
 - If the last areas, or the last levels, were each deleted on another device, the one deleted last comes back.
 - What comes back is one millisecond more recent than its deletion, so that every device finds the same result.
 - Unknown sections, and unknown fields of the plan, come from the shared file: only a newer version changes them.

@@ -3,17 +3,29 @@ import { toast } from './dom.js';
 import { KINDS } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
-import { pictureStorage } from './pictures.js';
+import { photoStorage, pictureStorage } from './pictures.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
-import { synchronize } from './sync.js';
+import { receivePhoto, synchronize, synchronizePhotos } from './sync.js';
 import { createSyncer } from './syncer.js';
 
 export const storage = deviceStorage(localStorage);
 export const store = createStore(storage);
 export const pictures = pictureStorage(indexedDB);
-export const syncer = createSyncer({ store, storage, synchronize });
+export const photos = photoStorage(indexedDB);
+export const syncer = createSyncer({ store, storage, synchronize, synchronizePhotos: (home, config) => synchronizePhotos(home, config, photos) });
+
+// A photo, from this device or else from the shared ones: it is then kept. Null if it is on another device and nothing is shared.
+/** @type {(id: string) => Promise<Blob | null>} */
+export async function photoOf(id) {
+  const kept = await photos.get(id);
+  if (kept) return kept.blob;
+  if (!syncer.config) return null;
+  const blob = await receivePhoto(id, syncer.config);
+  await photos.put({ id, blob });
+  return blob;
+}
 
 /** @type {Interface} */
 export const ui = {

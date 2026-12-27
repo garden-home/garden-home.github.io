@@ -97,3 +97,16 @@ await test('the start, the end and the stop are told', async () => {
   syncer.stop();
   equal(told, [[true, false], [false, true], [false, false]]);
 });
+await test('the photos come once the data is safe, and their failure loses nothing', async () => {
+  const { storage } = memory();
+  const store = createStore(storage);
+  const seen = [];
+  let fails = true;
+  const synchronizePhotos = async (home) => { seen.push(areas(home).length); if (fails) throw new AppError('busy'); };
+  const syncer = createSyncer({ store, storage, synchronize: async (home) => (areas(home).length > 1 ? home : withArea(home, 'Received')), synchronizePhotos, delay: 1 });
+  await syncer.configure(config);
+  equal([seen, count(store), syncer.error.code], [[2], 2, 'busy']);
+  fails = false;
+  await syncer.run();
+  equal([syncer.error, Boolean(syncer.last)], [null, true]);
+});

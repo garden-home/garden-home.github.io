@@ -96,3 +96,13 @@ await test('damaged problems are refused', () => {
     troubled((problem, home) => { home.problems = null; }),
     troubled((problem, home) => { home.problems = {}; })]) throws(() => parseHome(text), 'invalidData');
 });
+await test('a photo is checked: its id is the name of a file', () => {
+  const pictured = (change = () => {}) => changed((home) => {
+    const photo = { id: 'p-1_a', about: 'i1', width: 4, height: 3, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' };
+    change(photo);
+    home.photos = [photo];
+  });
+  for (const text of [pictured(), pictured((photo) => { photo.about = 'gone'; photo.later = 1; photo.deletedAt = photo.updatedAt; })]) equal(JSON.stringify(parseHome(text)), text);
+  for (const wrong of [{ id: '../x' }, { id: 'a/b' }, { id: '' }, { id: 'a.b' }, { id: 'x'.repeat(65) }, { about: null }, { width: 0 }, { height: 1.5 }, { width: '4' }, { createdAt: 'x' }]) throws(() => parseHome(pictured((photo) => Object.assign(photo, wrong))), 'invalidData');
+  throws(() => parseHome(changed((home) => { home.photos = {}; })), 'invalidData');
+});

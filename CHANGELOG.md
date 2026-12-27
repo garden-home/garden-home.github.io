@@ -7,6 +7,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- Photos can be added to an item, a problem or something done. They are reduced to about 300 KB, without the place and date of the camera. With synchronization, they are shared with
+  the other devices, which receive them when they are opened. They are not in the backup. ([#69](https://github.com/garden-home/garden-home.github.io/issues/69))
 - An item can have an icon of its own, such as a boiler, a tap or a tree, instead of the one of its area.
   ([#67](https://github.com/garden-home/garden-home.github.io/issues/67))
 

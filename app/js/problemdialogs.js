@@ -6,6 +6,7 @@ import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { place, pinOf } from './drawing.js';
 import { change } from './edits.js';
 import { t } from './i18n.js';
+import { photoSection } from './photodialogs.js';
 import { deleteProblem, saveProblem, solveProblem } from './problems.js';
 import { ACTIONS, PRIORITIES } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
@@ -50,6 +51,7 @@ export function openProblem(problem) {
     problem.solved
       ? button(t('problem.reopen'), () => { closeDialog(); attempt((home) => solveProblem(home, problem.id, null)); }, 'tonal wide')
       : button(t('problem.solve'), () => { closeDialog(); markSolved(problem); }, 'primary wide'),
+    ...photoSection(problem, () => openProblem(problem)),
     el('div', { className: 'tools' },
       !problem.solved && iconButton('tasks', t('problem.toTask'), () => openTaskForm(null, { areaId: problem.areaId, itemId: problem.itemId }, problem.name)),
       !problem.solved && store.state.plan && iconButton('pin', pin ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(problem.id, pin)),

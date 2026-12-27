@@ -100,6 +100,10 @@ export function openProblems(home, only = {}) {
   const rank = (/** @type {Problem} */ { priority }) => (PRIORITIES.includes(priority) ? PRIORITIES.indexOf(priority) : 1);
   return problemsAbout(home, only).filter(({ solved }) => !solved).sort((x, y) => rank(x) - rank(y) || compare(x.since, y.since) || compare(x.createdAt, y.createdAt) || compare(x.id, y.id));
 }
+// The oldest first.
+/** @type {(home: Home, id: string) => Photo[]} */
+export const photosAbout = (home, id) => present(home.photos ?? []).filter(({ about }) => about === id).sort((x, y) => compare(x.createdAt, y.createdAt) || compare(x.id, y.id));
+
 /** @type {(home: Home, only: { areaId?: string | null, itemId?: string | null }) => Problem[]} */
 const problemsAbout = (home, { areaId = null, itemId = null }) => present(home.problems ?? [])
   .filter((problem) => (!areaId || areaOf(home, problem).id === areaId) && (!itemId || problem.itemId === itemId));

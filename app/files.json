@@ -26,6 +26,8 @@
   "js/merge.js",
   "js/model.js",
   "js/outlines.js",
+  "js/photodialogs.js",
+  "js/photos.js",
   "js/pictures.js",
   "js/plancanvas.js",
   "js/plandialogs.js",

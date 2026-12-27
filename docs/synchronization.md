@@ -66,6 +66,19 @@ A device that kept the recent data would send it again.
 | Data of the device that comes from a newer app, or could not be copied before a migration | Nothing is sent nor received |
 | Something arrives while a finger is on the screen | It is saved, and shown once the finger is lifted |
 
+## Photos
+
+Each photo is a file of its own, `photos/<id>.jpg`, as the shared data is limited to 1 MB. The token already allows it.
+
+1. Once the data is synchronized, the app lists the folder, sends the photos that are not there yet, and removes those that were deleted.
+2. Each one is a commit. One that fails is sent again the next time: the data is already safe.
+3. A device only receives a photo when it is opened.
+
+**A deleted photo stays in the history of the repository**, like every former state. Do not take photos of confidential documents or codes. To remove one for good, delete the repository
+and create it again: the devices send what they have.
+
+A photo that the other devices have not received yet is only on the device that added it, until this one is synchronized.
+
 ## Known limits
 
 - Two devices changing different fields of the same record: only the most recent change is kept.
