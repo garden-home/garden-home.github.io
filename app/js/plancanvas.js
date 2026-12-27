@@ -124,7 +124,8 @@ export function paint(canvas, scene) {
         const far = Math.hypot(away, down) || 1;
         const text = t('drawing.length', formatNumber(long, 2));
         return draw('g', { transform: `translate(${X(x) + (away / far) * 26} ${Y(y) + (down / far) * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
-          draw('rect', { x: -30, y: -16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
+          // Touched further out than it is written: a door or a window on the wall is not under it.
+          draw('rect', { x: (away / far) * 20 - 30, y: (down / far) * 12 - 16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
       }),
       ...sides.filter(({ long }) => long * scale > 70).map(({ i, turn, free: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${turn})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('middle', String(i), t('drawing.side', i + 1)) },
         draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
