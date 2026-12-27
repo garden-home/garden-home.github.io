@@ -649,12 +649,35 @@ def background_picture(browser):
         equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
         act("fill('distance', '5'); press('Enregistrer')")
         near(act('return [red()[2] / meter() * 10]'), [50])
-        equal(act("return [$('.target'), $('.status').textContent.startsWith('Glissez')]"), [None, True])
+        equal(act("return [$('.target'), $('.status').textContent.startsWith('Un doigt déplace')]"), [None, True])
 
         # Moved with a finger, and nothing is drawn.
         act("window.was = red(); finger('pointerdown', 100, 80); finger('pointermove', 115, 90); finger('pointermove', 130, 100); finger('pointerup', 130, 100)")
         near(act('return red()'), act('const [x, y, w] = window.was; return [x + 30, y + 20, w]'))
         equal(act("press('Terminer', 'main'); return [localStorage['garden-home'] === window.home, Boolean($('.picture')), $('.canvas').classList.contains('over-picture')]"), [True, True, True])
+
+        # Two fingers turn it and make it larger, but not the view. Once a third one comes or one is lifted, nothing more changes.
+        two = """const touch = (type, id, x, y) => { const { left, top } = canvas().getBoundingClientRect(); canvas().dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, clientX: left + x, clientY: top + y })); };
+          const kept = () => new Promise((done) => { const open = indexedDB.open('garden-home-pictures', 1); open.onsuccess = () => { const all = open.result.transaction('pictures').objectStore('pictures').getAll(); all.onsuccess = () => { open.result.close(); done(all.result[0]); }; }; });
+          """
+        kept = lambda: page.browser.js_async(two + 'const done = arguments[arguments.length - 1]; kept().then(({ x, y, angle, scale }) => done([x, y, angle, scale]))')  # noqa: E731
+        act("open(\"Régler l'image de fond\")")
+        before, meter = kept(), act('return meter()')
+        act(two + "touch('pointerdown', 1, 100, 200); touch('pointerdown', 2, 200, 200); touch('pointermove', 1, 150, 150); touch('pointermove', 2, 150, 350); touch('pointerup', 2, 150, 350); touch('pointermove', 1, 20, 20); touch('pointerup', 1, 20, 20)")
+        after = kept()
+        near([after[2], after[3] / before[3] * 100, act('return meter()')], [before[2] + 87, 192, meter])
+        act(two + "touch('pointerdown', 1, 100, 200); touch('pointerdown', 2, 200, 200); touch('pointermove', 2, 300, 200); touch('pointercancel', 1, 100, 200); touch('pointercancel', 2, 300, 200)")
+        equal(kept(), after)
+        # Put back as it was, upright and with its measure.
+        act("press('Aspect', 'main'); fill('angle', '-87'); press('Enregistrer')")
+        act(two + "touch('pointerdown', 1, 50, 200); touch('pointerdown', 2, 250, 200); touch('pointermove', 1, 96, 200); touch('pointermove', 2, 200, 200); touch('pointerup', 1, 96, 200); touch('pointerup', 2, 200, 200)")
+        near([kept()[3] / before[3] * 100], [104])
+        act("$('.stage [aria-label^=Tout]').click()")
+        act("press('Mesurer', 'main'); const [x, y, w] = red(); tap(x, y); tap(x + w, y); fill('distance', '5'); press('Enregistrer')")
+        now = kept()
+        act(f"const [x, y] = [{before[0] - now[0]}, {before[1] - now[1]}].map((v) => v * meter()); finger('pointerdown', 150, 200); finger('pointermove', 150 + x / 2, 200 + y / 2); finger('pointermove', 150 + x, 200 + y); finger('pointerup', 150 + x, 200 + y)")
+        near([value * 100 for value in kept()[:2]], [value * 100 for value in before[:2]])
+        act("press('Terminer', 'main')")
 
         # Still there the next time, where it was put. Not on another level, nor when the plan is only looked at.
         page.open(url)
