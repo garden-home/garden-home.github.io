@@ -2,30 +2,59 @@
 import { group, icon, row, rowText } from './components.js';
 import { areaName, formatNumber, levelName, shapeName, store, tried } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, KINDS, levels, resized, saveLevel, spotOf } from './drawing.js';
+import { changeOpening, deleteLevel, KINDS, levels, resized, saveLevel, saveSide, spotOf } from './drawing.js';
 import { change } from './edits.js';
-import { bounds, rounded, surface } from './geometry.js';
+import { bounds, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { openProblem, reportRow } from './problemdialogs.js';
 import { areaOf, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 
+// To the millimeter, except for the few that come from rounding a turned outline: 6.002 is shown as 6.
+/** @param {number} value */
+const shownLength = (value) => { const whole = Math.round(value * 100) / 100; return Math.abs(whole - value) < 0.0035 ? whole : rounded(value); };
+
 // A text field rather than a number one, which can refuse the comma or the point depending on the browser: both are accepted here.
 /** @type {(name: string, value: number) => HTMLElement} */
-const meters = (name, value) => el('input', { name, value: String(rounded(value)).replace('.', formatNumber(0.5, 1)[1]), inputMode: 'decimal', autocomplete: 'off', required: true });
+const meters = (name, value) => el('input', { name, value: String(shownLength(value)).replace('.', formatNumber(0.5, 1)[1]), inputMode: 'decimal', autocomplete: 'off', required: true });
+const turnField = () => field(t('import.turn'), el('input', { name: 'angle', value: '0', inputMode: 'text', autocomplete: 'off', required: true }));
 const numberOf = (/** @type {string} */ text) => Number(text.trim().replace(',', '.'));
 
+// A length that was left as it was shown keeps its exact value.
+/** @type {(text: string, value: number) => number} */
+const typed = (text, value) => (numberOf(text) === shownLength(value) ? value : numberOf(text));
+
 // "save" changes the shape, or adds it if it is new: until then, nothing is saved.
-/** @type {(shape: Pick<Shape, 'kind' | 'name' | 'points'>, save: (fields: { name: string, kind: string, width: number, height: number }) => void) => void} */
+/** @type {(shape: Pick<Shape, 'kind' | 'name' | 'points'>, save: (fields: { name: string, kind: string, width: number, height: number, turn: number }) => void) => void} */
 export function openShapeForm(shape, save) {
-  const { left, top, right, bottom } = bounds(shape.points);
+  const size = measured(shape.points);
   const kinds = KINDS.includes(shape.kind) ? KINDS : [...KINDS, shape.kind]; // the one of a newer version stays
   openForm(t('drawing.editShape'), [
     field(t('common.name'), el('input', { name: 'name', value: shape.name, placeholder: shapeName({ ...shape, name: '' }), maxLength: 80, autocomplete: 'off' })),
     field(t('drawing.kind'), el('select', { name: 'kind' }, ...kinds.map((kind) => el('option', { value: kind, textContent: shapeName({ ...shape, name: '', kind }), selected: kind === shape.kind })))),
-    el('div', { className: 'pair' }, field(t('drawing.width'), meters('width', right - left)), field(t('drawing.height'), meters('height', bottom - top))),
-  ], ({ name, kind, width, height }) => save({ name, kind, width: numberOf(width), height: numberOf(height) }));
+    el('div', { className: 'pair' }, field(t('drawing.width'), meters('width', size.width)), field(t('drawing.height'), meters('height', size.height))),
+    turnField(),
+    el('p', { className: 'help', textContent: t('drawing.sizeHelp') }),
+  ], ({ name, kind, width, height, angle }) => save({ name, kind, width: typed(width, size.width), height: typed(height, size.height), turn: numberOf(angle) }));
+}
+
+// A side of a shape. Only what was typed changes: the values shown are rounded.
+/** @type {(shape: Shape, side: number) => void} */
+export function openSideForm(shape, side) {
+  const { length, corner } = sideOf(shape.points, side);
+  const shown = { length: meters('length', length), corner: el('input', { name: 'corner', value: formatNumber(corner, 1), inputMode: 'decimal', autocomplete: 'off', required: true }) };
+  const before = { length: /** @type {HTMLInputElement} */ (shown.length).value, corner: shown.corner.value };
+  openForm(t('drawing.side', side + 1), [
+    el('div', { className: 'pair' }, field(t('drawing.sideLength'), shown.length), field(t('drawing.sideCorner'), shown.corner)),
+    el('p', { className: 'help', textContent: t('drawing.sideHelp') }),
+  ], (fields) => {
+    const changed = {
+      ...(fields.length === before.length ? {} : { length: numberOf(fields.length) }),
+      ...(fields.corner === before.corner ? {} : { corner: numberOf(fields.corner) }),
+    };
+    if (Object.keys(changed).length) change((home) => saveSide(home, shape.id, side, changed));
+  });
 }
 
 /** @param {Opening} opening */
@@ -39,7 +68,7 @@ export function openBlockForm(block, frame, save) {
   const { left, right } = bounds(block.shapes.flatMap(({ points }) => points));
   openForm(t('import.edit'), [
     field(t('import.width'), meters('width', right - left)),
-    field(t('import.turn'), el('input', { name: 'angle', value: '0', inputMode: 'text', autocomplete: 'off', required: true })),
+    turnField(),
     el('p', { className: 'help', textContent: t('import.editHelp') }),
   ], ({ width, angle }) => save(resized(frame, right - left, numberOf(width), numberOf(angle))));
 }

@@ -227,6 +227,12 @@ until the next season starts. Once done, it comes back the next year:
   A corner put on the next one is removed: a wall always has a length, and so does a door.
 - The doors and windows on a wall follow it when it moves, or when a corner is added to it or removed. They stay within its corners, and become narrower
   if the wall is too short. One that is also on the wall of another room stays there.
+- A room or a zone is turned around the mean of its corners, which stays in place: turning it back gives what it was, to the millimeter. With a finger, it goes
+  by steps of 5 degrees. The angle is not saved: `direction` finds it from the edges, so that the size in the form is the one along the sides.
+- A side can be given an exact length and an angle with the side before it. A new length also moves the side after the next one if it is parallel, so that right
+  angles stay right. A new angle only moves the end of the side.
+- Shapes can be linked, such as a pool and its terrace: they then move and turn together. Only their place is shared: each one keeps its name, its kind, its corners and its
+  deletion. A door between two of them follows, one on the wall of another room stays.
 - `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
   synchronization keeps it. What changed elsewhere, such as an imported backup or on another device, cannot be undone there.
   Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.

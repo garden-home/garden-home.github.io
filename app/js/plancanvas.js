@@ -3,7 +3,7 @@ import { icon } from './components.js';
 import { areaOf } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn } from './drawing.js';
+import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
 import { along, bounds, clearest, distance, edges, surface } from './geometry.js';
 import { t } from './i18n.js';
 
@@ -31,7 +31,7 @@ export const contentOf = (home, level) => [
  * @param {Scene} scene
  */
 export function paint(canvas, scene) {
-  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, sketch, block } = scene;
+  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, sketch, block, linking } = scene;
   const X = (/** @type {number} */ x) => (x - left) * scale;
   const Y = (/** @type {number} */ y) => (y - top) * scale;
   const path = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
@@ -45,10 +45,13 @@ export function paint(canvas, scene) {
   const house = level === OUTSIDE ? houseOf(home) : [];
   const items = pinned(home, level);
 
+  const chosen = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
+  const linked = chosen ? together(home, chosen) : [];
+
   const outline = (/** @type {Shape} */ shape) => draw('polygon', {
     points: path(shape.points),
-    class: `kind-${KINDS.includes(shape.kind) ? shape.kind : 'other'}${isSelected('shape', shape.id) ? ' selected' : ''}`,
-    'stroke-width': Math.max(isSelected('shape', shape.id) || shape.kind === 'room' ? 3 : 1, shape.kind === 'room' ? WALL * scale : 0),
+    class: `kind-${KINDS.includes(shape.kind) ? shape.kind : 'other'}${isSelected('shape', shape.id) ? ' selected' : linked.includes(shape) ? ' linked' : ''}`,
+    'stroke-width': Math.max(isSelected('shape', shape.id) || linked.includes(shape) || shape.kind === 'room' ? 3 : 1, shape.kind === 'room' ? WALL * scale : 0),
     ...touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`),
   });
 
@@ -96,25 +99,38 @@ export function paint(canvas, scene) {
     (scale > 31 || big) && draw('text', { y: 34, class: 'name' }, record.name));
   };
 
+  // Turns the selected shape, with those linked to it: beside them, where nothing else is touched. Without room, zooming out shows it.
+  const turner = () => {
+    const box = bounds(linked.flatMap(({ points }) => points));
+    const [x, y] = [X((box.left + box.right) / 2), Y((box.top + box.bottom) / 2)];
+    const place = [[x, Y(box.top) - 54], [x, Y(box.bottom) + 54], [X(box.left) - 76, y], [X(box.right) + 76, y]]
+      .find(([right, down]) => right > 24 && right < width - 24 && down > 24 && down < height - 76); // the buttons are at the bottom
+    if (!place) return null;
+    const glyph = icon('turn');
+    for (const [name, value] of Object.entries({ x: -9, y: -9, width: 18, height: 18 })) glyph.setAttribute(name, String(value));
+    return draw('g', { transform: `translate(${place.join(' ')})`, class: 'turner', ...touchable('turn', '', t('drawing.turn')) }, draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: 15 }), glyph);
+  };
+
   // What the selected shape is changed with: its corners, the middle of its edges to add one, and the length of its edges.
   const handles = () => {
-    const shape = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
-    if (!shape) return [];
+    const shape = chosen;
+    if (!shape || linking) return [];
     const box = bounds(shape.points);
     const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+    const sides = edges(shape.points).map((edge, i) => ({ i, long: distance(...edge), middle: along(edge, 0.5) }));
     return [
-      ...edges(shape.points).flatMap((edge, i) => {
-        const long = distance(...edge) * scale;
-        const [x, y] = along(edge, 0.5);
+      ...sides.filter(({ long }) => long * scale > 30).map(({ i, long, middle: [x, y] }) => {
         const [away, down] = [x - center[0], y - center[1]];
         const far = Math.hypot(away, down) || 1;
-        return [
-          long > 44 && draw('text', { x: X(x) + (away / far) * 26, y: Y(y) + (down / far) * 20 + 5, class: 'length' }, t('drawing.length', formatNumber(distance(...edge), 2))),
-          long > 70 && draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'middle', ...touchable('middle', String(i), t('drawing.addCorner')) }, draw('circle', { r: 18, class: 'touch' }), draw('circle', { r: 6 })),
-        ];
+        const text = t('drawing.length', formatNumber(long, 2));
+        return draw('g', { transform: `translate(${X(x) + (away / far) * 26} ${Y(y) + (down / far) * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
+          draw('rect', { x: -30, y: -16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
       }),
+      ...sides.filter(({ long }) => long * scale > 70).map(({ i, middle: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'middle', ...touchable('middle', String(i), t('drawing.addCorner')) },
+        draw('circle', { r: 18, class: 'touch' }), draw('circle', { r: 6 }))),
       ...shape.points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('corner', String(i), t('drawing.corner', i + 1)) },
         draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),
+      turner(),
     ];
   };
 

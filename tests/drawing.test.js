@@ -1,7 +1,7 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, openingsOn, OUTSIDE, place, reshape, restore, saveLevel, saveShape, shapesOn, snapshot, spotOf, startPlan, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
-import { rectangle } from '../app/js/geometry.js';
+import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
 import { saveProblem } from '../app/js/problems.js';
 import { createHome } from '../app/js/records.js';
@@ -203,4 +203,108 @@ await test('undoing brings the plan back, as a new change', () => {
   restore(home, after);
   equal(snapshot(home), after);
   equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+});
+
+const shapeOf = (home, id) => home.plan.shapes.find((s) => s.id === id);
+const corner = (home, id) => { const { left, top } = bounds(shapeOf(home, id).points); return [left, top]; };
+const linkedTo = (home, id) => together(home, shapeOf(home, id)).map(({ name }) => name).sort();
+
+await test('a room is turned around its middle, with its door', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 2);
+  const own = door(home, [2, 0]);
+  turnShape(home, id, 90);
+  equal([shapeOf(home, id).points, opening(home, own)], [[[3, -1], [3, 3], [1, 3], [1, -1]], [3, 1, 90, 0.9]]);
+  for (let i = 0; i < 3; i++) turnShape(home, id, 90);
+  equal([shapeOf(home, id).points, opening(home, own)], [rectangle(0, 0, 4, 2), [2, 0, 0, 0.9]]);
+  const { updatedAt } = shapeOf(home, id);
+  turnShape(home, id, 0);
+  equal(shapeOf(home, id).updatedAt, updatedAt);
+  // Turned then back, by any angle: to the millimeter.
+  turnShape(home, id, 33);
+  turnShape(home, id, -33);
+  equal(shapeOf(home, id).points.flat().every((value, i) => Math.abs(value - rectangle(0, 0, 4, 2).flat()[i]) < 0.0025), true);
+});
+await test('a turned room keeps its size, and is still a rectangle once it is given another one', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 2);
+  saveShape(home, id, { name: 'A', kind: 'room', width: 4, height: 2, turn: 30 });
+  const { points } = shapeOf(home, id);
+  saveShape(home, id, { name: 'B', kind: 'room', width: 4, height: 2 });
+  equal([shapeOf(home, id).name, shapeOf(home, id).points], ['B', points]);
+  saveShape(home, id, { name: 'B', kind: 'room', width: 6, height: 3 });
+  const { width, height, turn } = measured(shapeOf(home, id).points);
+  equal([width, height, turn].map((value) => Math.round(value * 100) / 100), [6, 3, 30]);
+  const [a, b, c, d] = shapeOf(home, id).points;
+  equal(Math.abs(Math.hypot(c[0] - a[0], c[1] - a[1]) - Math.hypot(d[0] - b[0], d[1] - b[1])) < 0.005, true); // equal diagonals
+  throws(() => saveShape(home, id, { name: '', kind: 'room', width: 6, height: 3, turn: NaN }), 'angleInvalid');
+});
+await test('linked shapes move and turn together, until they are separated', () => {
+  const home = started();
+  const add = (name, x) => addShape(home, { levelId: GROUND, kind: 'terrace', name, points: rectangle(x, 0, 2, 2) });
+  const [pool, terrace, lawn] = [add('Pool', 0), add('Terrace', 2), add('Lawn', 10)];
+  linkShapes(home, pool, terrace);
+  moveShape(home, terrace, 1, 3);
+  equal([pool, terrace, lawn].map((id) => corner(home, id)), [[1, 3], [3, 3], [10, 0]]);
+  equal(pivotOf(home, shapeOf(home, pool)), [3, 4]);
+  turnShape(home, pool, 90);
+  equal([pool, terrace].map((id) => corner(home, id)), [[2, 2], [2, 4]]);
+  reshape(home, pool, rectangle(2, 1, 2, 3)); // the size of one is its own
+  equal(corner(home, terrace), [2, 4]);
+  equal(parseHome(JSON.stringify(home)).plan.shapes.length, 3);
+
+  // A third one joins them, then each one leaves.
+  linkShapes(home, lawn, pool);
+  equal(linkedTo(home, terrace), ['Lawn', 'Pool', 'Terrace']);
+  unlinkShape(home, pool);
+  equal([linkedTo(home, pool), linkedTo(home, lawn)], [['Pool'], ['Lawn', 'Terrace']]);
+  unlinkShape(home, lawn);
+  equal(home.plan.shapes.some((shape) => 'group' in shape), false);
+  moveShape(home, pool, 1, 0);
+  equal([corner(home, pool), corner(home, terrace)], [[3, 1], [2, 4]]);
+});
+await test('linked rooms keep the door between them, and leave the one of another room', () => {
+  const home = started();
+  const [a, b] = [room(home, 0, 0, 4, 3), room(home, 4, 0, 4, 3)];
+  room(home, 8, 0, 4, 3);
+  const [between, other] = [door(home, [4, 1.5]), door(home, [8, 1.5])];
+  linkShapes(home, a, b);
+  moveShape(home, a, 0, 0.5);
+  equal([opening(home, between).slice(0, 2), opening(home, other).slice(0, 2)], [[4, 2], [8, 1.5]]);
+});
+await test('a deleted shape leaves the others, and shapes of two levels are not linked', () => {
+  const home = started();
+  const [a, b] = [room(home, 0, 0, 4, 3, 'A'), room(home, 4, 0, 4, 3, 'B')];
+  const lawn = addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(0, 0, 4, 3) });
+  throws(() => linkShapes(home, a, lawn), 'notFound');
+  linkShapes(home, a, b);
+  deleteShape(home, a);
+  equal(linkedTo(home, b), ['B']);
+  moveShape(home, b, 1, 0);
+  equal(corner(home, a), [0, 0]);
+});
+await test('linking and separating are undone', () => {
+  const home = started();
+  const [a, b] = [room(home, 0, 0, 4, 3, 'A'), room(home, 4, 0, 4, 3, 'B')];
+  const apart = snapshot(home);
+  linkShapes(home, a, b);
+  const joined = snapshot(home);
+  restore(home, apart);
+  equal([linkedTo(home, a), snapshot(home)], [['A'], apart]);
+  restore(home, joined);
+  equal([linkedTo(home, a), snapshot(home)], [['A', 'B'], joined]);
+});
+await test('a side is given an exact length and angle, and its door follows', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 3);
+  const own = door(home, [4, 1.5]);
+  saveSide(home, id, 0, { length: 5.25 });
+  equal([shapeOf(home, id).points, opening(home, own)], [rectangle(0, 0, 5.25, 3), [5.25, 1.5, 90, 0.9]]);
+  saveSide(home, id, 0, { corner: 90, length: 4 });
+  equal(shapeOf(home, id).points, rectangle(0, 0, 4, 3));
+  saveSide(home, id, 3, { corner: 45, length: 2 });
+  equal(shapeOf(home, id).points.slice(1), [[4, 1], [4, 3], [0, 3]]);
+  for (const length of [0, -1, NaN, 1001]) throws(() => saveSide(home, id, 0, { length }), 'sizeInvalid');
+  for (const wrong of [0, 360, NaN, -90]) throws(() => saveSide(home, id, 0, { corner: wrong }), 'angleInvalid');
+  throws(() => saveSide(home, id, 4, { length: 2 }), 'notFound');
 });

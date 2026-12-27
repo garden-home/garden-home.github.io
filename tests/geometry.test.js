@@ -1,5 +1,5 @@
 // Points and outlines.
-import { along, angle, bounds, clearest, edges, inside, project, rectangle, rounded, surface } from '../app/js/geometry.js';
+import { along, angle, bounds, clearest, direction, edges, inside, measured, project, rectangle, rounded, sideOf, surface, turned, withCorner, withLength } from '../app/js/geometry.js';
 import { equal, test } from './harness.js';
 
 const L = [[0, 0], [4, 0], [4, 1], [1, 1], [1, 3], [0, 3]]; // a room in the shape of an L
@@ -27,3 +27,37 @@ await test('a name is written in the middle, or where there is room', () => {
   equal(clearest(rectangle(0, 0, 2, 2), [rectangle(-1, -1, 4, 4)]), null);
 });
 await test('no useless digits are saved', () => equal([rounded(1.23456), rounded(-0.0001), Object.is(rounded(-0.0001), 0)], [1.235, 0, true]));
+await test('the direction of an outline is the one of most of its edges', () => {
+  const of = (points) => Math.round(direction(points) * 10) / 10;
+  const box = rectangle(0, 0, 4, 2);
+  equal([0, 10, 45, 80, 90, -30, 200].map((degrees) => Math.abs(of(turned(box, degrees, [5, 5])))), [0, 10, 45, 10, 0, 30, 20]);
+  equal([of(turned(box, 10)), of(turned(box, 80)), of(turned(box, -30))], [10, -10, -30]);
+  equal(of([[0, 0], [4, 0], [0, 3]]), 0); // the two short sides count more than the long one
+  const far = 1 + Math.SQRT2;
+  equal(of([[1, 0], [far, 0], [far + 1, 1], [far + 1, far], [far, far + 1], [1, far + 1], [0, far], [0, 1]]), 0); // eight equal sides: upright
+  const { width, height } = measured(turned(box, 25));
+  equal([width, height].map((value) => Math.round(value * 1000) / 1000), [4, 2]);
+});
+await test('the sides of an outline are measured and changed, whichever way its corners are listed', () => {
+  const near = (points) => points.map((point) => point.map((value) => Math.round(value * 1000) / 1000 || 0));
+  const box = rectangle(0, 0, 4, 3);
+  const back = [...box].reverse(); // from the bottom left corner to the bottom right one
+  equal([sideOf(box, 0), sideOf(back, 0), sideOf(box, 3)], [{ length: 4, corner: 90 }, { length: 4, corner: 90 }, { length: 3, corner: 90 }]);
+  const corner = [[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]];
+  equal(corner.map((_, i) => sideOf(corner, i).corner), [90, 90, 90, 270, 90, 90]);
+  // An "L" keeps its right angles, and a rectangle too, even turned.
+  equal(near(withLength(corner, 0, 5)), [[0, 0], [5, 0], [5, 2], [2, 2], [2, 4], [0, 4]]);
+  equal(near(withLength(box, 3, 5)), [[0, -2], [4, -2], [4, 3], [0, 3]]);
+  const wide = withLength(turned(box, 30), 0, 6);
+  equal(near(turned(wide, -30)), rectangle(0, 0, 6, 3));
+  // Only the end moves when the sides are not parallel.
+  equal(near(withLength([[0, 0], [4, 0], [0, 3]], 0, 2)), [[0, 0], [2, 0], [0, 3]]);
+  equal(near(withLength([[0, 0], [4, 0], [3, 3], [0, 4]], 0, 2)), [[0, 0], [2, 0], [3, 3], [0, 4]]);
+  for (const points of [box, back]) {
+    for (const wanted of [60, 120, 45.5]) {
+      const next = withCorner(points, 1, wanted);
+      equal([Math.round(sideOf(next, 1).corner * 1000) / 1000, Math.round(sideOf(next, 1).length * 1000) / 1000], [wanted, 3]);
+      equal(next.filter((point, i) => point.join() === points[i].join()).length, 3);
+    }
+  }
+});

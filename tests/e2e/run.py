@@ -517,6 +517,85 @@ def imported_plan(browser):
         site.close()
 
 
+def linked_shapes(browser):
+    """A pool and its terrace: turned, linked, moved together, then separated."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    helpers = """
+      Element.prototype.setPointerCapture = () => {};
+      const shapes = () => JSON.parse(localStorage['garden-home']).plan.shapes.filter((s) => !s.deletedAt);
+      const size = (name) => { const { points } = shapes().find((s) => s.name === name); return [0, 1].map((axis) => Math.round((Math.max(...points.map((p) => p[axis])) - Math.min(...points.map((p) => p[axis]))) * 100) / 100); };
+      const left = (name) => Math.min(...shapes().find((s) => s.name === name).points.map((p) => p[0]));
+      const on = (name) => [...document.querySelectorAll('[data-hit=shape]')].find((s) => s.ariaLabel.startsWith(name));
+      const key = (node, name) => node.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+      const finger = (type, x, y) => (document.elementFromPoint(x, y) ?? $('.canvas')).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
+      const middle = (node) => { const { left, top, width, height } = node.getBoundingClientRect(); return [left + width / 2, top + height / 2]; };
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
+        act("$('[data-key=tool-zone]').click(); key($('.canvas'), 'Enter'); fill('name', 'Piscine'); fill('width', '4'); fill('height', '2'); press('Enregistrer')")
+        # Alone, there is nothing to link it to.
+        equal(act("return [...document.querySelectorAll('.over button')].map((b) => b.textContent)"), ['Tourner'])
+        act("press('Tourner', 'main')")
+        equal(act("return size('Piscine')"), [2, 4])
+        # By an exact angle: the size in the form does not change.
+        act("press('Modifier', 'main'); fill('angle', 'x'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cet angle n'est pas valide."])
+        act("fill('angle', '30'); press('Enregistrer'); press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; return [f.width.value, f.height.value, f.angle.value].map((v) => Math.round(Number(v.replace(',', '.'))))"), [2, 4, 0])
+        act("press('Annuler'); $('[data-key=tool-undo]').click()")
+        equal(act("return size('Piscine')"), [2, 4])
+        # With a finger, a quarter of a circle around the middle of the shape.
+        act("const [x, y] = middle($('.turner')), [u, v] = middle(on('Piscine')); const far = v - y; finger('pointerdown', x, y); finger('pointermove', x + Math.abs(far) / 2, y + far / 4); finger('pointermove', u + Math.abs(far), v); finger('pointerup', u + Math.abs(far), v)")
+        equal(act("return [size('Piscine'), Boolean($('.turner'))]"), [[4, 2], True])
+
+        act("$('[data-key=tool-zone]').click(); key($('.canvas'), 'Enter'); fill('name', 'Terrasse'); fill('width', '6'); fill('height', '4'); fill('angle', '90'); press('Enregistrer')")
+        equal(act("return size('Terrasse')"), [4, 6])  # turned as soon as it is drawn
+        act("press('Tourner', 'main')")
+        # A side: its exact length, then its angle with the one before. A mistake is said, and the form stays.
+        lengths = "return [...document.querySelectorAll('.side')].map((s) => s.textContent)"
+        equal(act(lengths), ['6\u00a0m', '4\u00a0m', '6\u00a0m', '4\u00a0m'])
+        act("const [x, y] = middle($('[data-key=side-0] text')); finger('pointerdown', x, y); finger('pointerup', x, y)")
+        equal(act("const f = $('dialog form').elements; return [$('dialog h2').textContent, f.namedItem('length').value, f.corner.value]"), ['Côté 1', '6', '90'])
+        act("$('dialog form').elements.namedItem('length').value = '0'; press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
+        act("$('dialog form').elements.namedItem('length').value = '6,25'; press('Enregistrer')")
+        equal(act("return size('Terrasse')"), [6.25, 4])
+        act("key($('[data-key=side-0]'), 'Enter'); $('dialog form').elements.corner.value = '100'; press('Enregistrer'); key($('[data-key=side-0]'), 'Enter')")
+        equal(act("return $('dialog form').elements.corner.value"), '100')
+        act("press('Annuler'); $('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click()")
+        equal(act("return size('Terrasse')"), [6, 4])
+        # Giving up, then linking.
+        act("press('Associer', 'main')")
+        equal(act("return [$('.status').textContent, $('.corner')]"), [' Touchez ce qui doit bouger avec «\u00a0Terrasse\u00a0».Annuler', None])
+        act("press('Annuler', 'main')")
+        equal(act("return [$('.linked'), Boolean($('.corner'))]"), [None, True])
+        act("press('Associer', 'main'); key(on('Piscine'), 'Enter')")
+        equal(act("return [on('Piscine').classList.contains('linked'), on('Terrasse').classList.contains('selected'), [...document.querySelectorAll('.over button')].map((b) => b.textContent)]"), [True, True, ['Tourner', 'Dissocier']])
+        move = "window.before = [left('Piscine'), left('Terrasse')]; on('Terrasse').focus(); for (let i = 0; i < 3; i++) key(document.activeElement, 'ArrowRight')"
+        moved = "return [left('Piscine') - window.before[0], left('Terrasse') - window.before[1]].map((d) => Math.round(d * 10))"
+        act(move)
+        equal(act(moved), [3, 3])
+        act("press('Tourner', 'main')")
+        equal(act("return [size('Piscine'), size('Terrasse')]"), [[2, 4], [4, 6]])
+
+        # Still linked the next time. Then separated, and this too is undone.
+        page.open(url)
+        page.js("tab('plan'); $('.edit').click(); press('Rez-de-chaussée', 'main')")
+        browser.wait("document.querySelector('[data-hit=shape]')", 'the plan to be drawn')
+        act("key(on('Terrasse'), 'Enter'); press('Dissocier', 'main')")
+        equal(act("return shapes().map((s) => 'group' in s)"), [False, False])
+        act(move)
+        equal(act(moved), [0, 3])
+        act("$('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click()")
+        equal(act("return shapes().map((s) => 'group' in s)"), [True, True])
+    finally:
+        site.close()
+
+
 def problems(browser):
     """What is wrong is reported, seen on the first screen and on the plan, then solved."""
     site = static(ROOT / 'app')
@@ -807,7 +886,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, problems, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, linked_shapes, problems, two_phones, updates)
 
 
 def main(names):

@@ -179,6 +179,9 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .stage .group button:disabled { color: var(--line); cursor: default; }
 .stage .group button:focus-visible { outline-offset: -3px; }
 .edit { position: absolute; right: .75rem; bottom: .75rem; display: flex; align-items: center; gap: .5rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+.over { position: absolute; right: .75rem; bottom: .75rem; display: flex; gap: .5rem; }
+.over button { display: flex; align-items: center; gap: .4rem; padding: 0 1rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+.over svg { width: 1.25rem; height: 1.25rem; }
 .scale { position: absolute; left: .9rem; bottom: .7rem; font-size: .8rem; pointer-events: none; }
 .scale i { display: block; height: .4rem; margin-bottom: .1rem; border: 2px solid; border-top: 0; }
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -196,6 +199,7 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .kind-other { fill: var(--other); }
 .canvas polygon.selected, .canvas polygon:focus-visible { stroke: var(--accent); }
 .canvas polygon:focus-visible { stroke-dasharray: 8 5; }
+.canvas polygon.linked { stroke: var(--accent); stroke-dasharray: 3 4; }
 .house .walls { fill: var(--wall); stroke: var(--wall); stroke-width: 5; }
 .house .floor { fill: var(--room); stroke: var(--room); stroke-width: 1; }
 .house:focus-visible .walls { stroke: var(--accent); }
@@ -215,6 +219,10 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .pin:is(.selected, :focus-visible) .disc { stroke-width: 5; }
 .pin.dimmed { opacity: .25; }
 .corner circle:not(.touch) { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+.turner circle:not(.touch) { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+.turner svg { stroke: var(--accent); stroke-width: 2.2; }
+.side:focus-visible .touch { stroke: var(--accent); stroke-width: 2; }
+.turner:focus-visible circle:not(.touch) { stroke: var(--ink); stroke-width: 3; }
 .middle circle:not(.touch) { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
 :is(.corner, .middle):is(.selected, :focus-visible) circle:not(.touch) { stroke: var(--ink); stroke-width: 3; }
 .canvas .length { fill: var(--accent); stroke: var(--ground); stroke-width: 5; paint-order: stroke; font-weight: 700; }

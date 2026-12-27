@@ -34,7 +34,7 @@ const isSpot = (r) => isId(r?.levelId) && isNumber(r.x) && isNumber(r.y);
 /** @param {any} p */
 const isPlan = (p) => ['levels', 'shapes', 'openings'].every((key) => Array.isArray(p?.[key]))
   && p.levels.every((/** @type {any} */ l) => isRecord(l) && (l.floor === null || Number.isInteger(l.floor)))
-  && p.shapes.every((/** @type {any} */ s) => isRecord(s) && isId(s.levelId) && isId(s.kind) && Array.isArray(s.points) && s.points.length >= 3
+  && p.shapes.every((/** @type {any} */ s) => isRecord(s) && isId(s.levelId) && isId(s.kind) && (s.group === undefined || isId(s.group)) && Array.isArray(s.points) && s.points.length >= 3
     && s.points.every((/** @type {any} */ point) => Array.isArray(point) && point.length === 2 && point.every(isNumber)))
   && p.openings.every((/** @type {any} */ o) => isRecord({ name: '', ...o }) && isSpot(o) && isId(o.kind) && isNumber(o.angle) && isNumber(o.width) && o.width > 0);
 
