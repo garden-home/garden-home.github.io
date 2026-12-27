@@ -441,6 +441,82 @@ def drawing(browser):
         site.close()
 
 
+def imported_plan(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    # Two rooms and a door, in millimeters. The file does not tell its unit.
+    dxf = '\n'.join(map(str, [
+        0, 'SECTION', 2, 'ENTITIES',
+        *(value for x, y, u, v in [(0, 0, 7000, 0), (7000, 0, 7000, 3000), (7000, 3000, 0, 3000), (0, 3000, 0, 0), (4000, 0, 4000, 1000), (4000, 1900, 4000, 3000)]
+          for value in (0, 'LINE', 8, 'Walls', 10, x, 20, y, 11, u, 21, v)),
+        0, 'ARC', 8, 'Doors', 10, 4000, 20, 1000, 40, 900, 50, 0, 51, 90,
+        0, 'TEXT', 8, 'Names', 10, 1000, 20, 1000, 1, 'Salon <b>', 0, 'ENDSEC', 0, 'EOF']))
+    helpers = """
+      Element.prototype.setPointerCapture = () => {};
+      const plan = () => JSON.parse(localStorage['garden-home']).plan;
+      const shapes = () => plan().shapes.filter((s) => !s.deletedAt);
+      const box = () => $('[data-hit=block]').getBoundingClientRect();
+      const choose = (text) => { const data = new DataTransfer(); data.items.add(new File([text], 'plan.dxf')); const input = $('main input[type=file]'); input.files = data.files; input.dispatchEvent(new Event('change')); };
+      const finger = (type, x, y, pointerId = 1) => (document.elementFromPoint(x, y) ?? $('.canvas')).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: x, clientY: y }));
+      const key = (name) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+      const size = () => $('.status').textContent.match(/[\\d,]+ × [\\d,]+/)?.[0];
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    shown = lambda: browser.wait("document.querySelector('[data-hit=block]')", 'the block to be shown')  # noqa: E731
+    choose = f'choose({json.dumps(dxf)})'
+    try:
+        page.open(url)
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
+
+        # A wrong file changes nothing.
+        act("choose('hello')")
+        browser.wait("document.querySelector('#toast')", 'the reason')
+        equal(act("return [$('#toast').textContent.startsWith(\"Ce fichier n'est pas un plan DXF\"), $('[data-hit=block]'), shapes().length]"), [True, None, 0])
+
+        # The block is shown, but not added. It is given up.
+        act(choose)
+        shown()
+        equal(act("return [size(), $('.status').textContent.includes('vérifiez'), $('.status').textContent.startsWith('Pièces\u00a0: 2, portes et fenêtres\u00a0: 1.'), shapes().length, $('main b')]"), ['7 × 3', True, True, 0, None])
+        act("press('Annuler', 'main')")
+        equal(act("return [$('[data-hit=block]'), shapes().length]"), [None, 0])
+
+        # Turned, measured, moved with a finger then with the keyboard.
+        act(choose)
+        shown()
+        act("press('Tourner', 'main')")
+        equal(act("return size()"), '3 × 7')
+        act("press('Dimensions', 'main'); fill('width', '0'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
+        act("fill('width', '6,0'); fill('angle', '-90'); press('Enregistrer')")
+        equal(act("return [size(), $('.status').textContent.includes('vérifiez')]"), ['14 × 6', False])
+        act("window.before = box().left; const { left, top, width, height } = box(); const [x, y] = [left + width / 4, top + height / 2]; finger('pointerdown', x, y); finger('pointermove', x + 20, y); finger('pointermove', x + 60, y); finger('pointerup', x + 60, y)")
+        equal(act("return [Math.abs(box().left - window.before - 60) < 8, shapes().length]"), [True, 0])
+        # A second finger puts it back where it was.
+        act("window.before = box().left; const { left, top, width, height } = box(); const [x, y] = [left + width / 4, top + height / 2]; finger('pointerdown', x, y); finger('pointermove', x + 60, y); finger('pointerdown', x + 90, y, 2); finger('pointerup', x + 90, y, 2); finger('pointerup', x + 60, y)")
+        equal(act("return Math.abs(box().left - window.before) < 1"), True)
+        act("window.before = box().left; $('[data-hit=block]').focus(); for (let i = 0; i < 10; i++) key('ArrowRight')")
+        equal(act("return [box().left > window.before + 5, document.activeElement.dataset.hit]"), [True, 'block'])
+
+        # Added as a whole, it is like what is drawn by hand, and undone at once.
+        act("press('Ajouter', 'main')")
+        equal(act("return [$('[data-hit=block]'), shapes().map((s) => s.name).sort(), plan().openings.map((o) => [o.kind, o.width]), document.querySelectorAll('[data-hit=shape]').length]"), [None, ['', 'Salon <b>'], [['door', 1.8]], 2])
+        act("$('[data-hit=shape]').focus(); key('Enter')")
+        equal(act("return document.querySelectorAll('[data-hit=corner]').length"), 4)
+        act("$('[data-key=tool-undo]').click()")
+        equal(act("return [shapes().length, plan().openings.filter((o) => !o.deletedAt).length]"), [0, 0])
+        act("$('[data-key=tool-redo]').click()")
+        # A second one goes beside the first. Leaving the screen gives it up.
+        act(choose)
+        shown()
+        equal(act("return box().left > Math.max(...[...document.querySelectorAll('[data-hit=shape]')].map((s) => s.getBoundingClientRect().right)) - 4"), True)
+        page.js('history.back()')
+        browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
+        equal(act("return [$('[data-hit=block]'), shapes().length]"), [None, 2])
+    finally:
+        site.close()
+
+
 def problems(browser):
     """What is wrong is reported, seen on the first screen and on the plan, then solved."""
     site = static(ROOT / 'app')
@@ -617,7 +693,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, problems, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, problems, updates)
 
 
 def main(names):

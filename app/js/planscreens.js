@@ -3,14 +3,15 @@ import { group, icon, iconButton } from './components.js';
 import { attempt, formatNumber, levelName, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, levels, openingsOn, OUTSIDE, place, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
+import { addBlock, addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, laid, levels, openingsOn, OUTSIDE, place, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
+import { readPlanFile } from './filedialogs.js';
 import { along, bounds, clearest, edges, inside, rectangle, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { contentOf, houseOf, paint, pinned, STATES } from './plancanvas.js';
-import { openLevels, openOpeningForm, openShape, openShapeForm, openUnplaced } from './plandialogs.js';
+import { openBlockForm, openLevels, openOpeningForm, openShape, openShapeForm, openUnplaced } from './plandialogs.js';
 import { plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
 import { itemOf, openProblems, problemOf } from './records.js';
@@ -23,6 +24,8 @@ let selected = null;
 let tool = 'select';
 /** @type {State | null} */
 let only = null;
+/** @type {{ block: Block, frame: Frame, guessed: boolean } | null} What was read in a file, until it is added to the plan. */
+let imported = null;
 
 // The level shown. It can have been deleted since it was chosen.
 function shownLevel() {
@@ -50,9 +53,14 @@ function statesOf() {
 const recordOf = (id) => itemOf(store.state, { itemId: id }) ?? problemOf(store.state, id);
 const isPin = (/** @type {string | undefined} */ hit) => hit === 'item' || hit === 'problem';
 
+const blockShown = () => imported && laid(imported.block, imported.frame);
+/** @param {Block} block */
+const pointsOf = (block) => block.shapes.flatMap(({ points }) => points);
+
 /** @type {(home: Home, level: string) => void} */
 function fit(home, level) {
-  const points = contentOf(home, level);
+  const block = blockShown();
+  const points = [...contentOf(home, level), ...(block ? pointsOf(block) : [])];
   const box = points.length ? bounds(points) : { left: 0, top: 0, right: 12, bottom: 9 };
   const scale = Math.min(120, Math.max(4, Math.min((size.width - 48) / Math.max(1, box.right - box.left), (size.height - 72) / Math.max(1, box.bottom - box.top))));
   cameras.set(level, { scale, x: (box.left + box.right - size.width / scale) / 2, y: (box.top + box.bottom - size.height / scale) / 2 });
@@ -80,9 +88,12 @@ const levelChips = (states) => levels(store.state).map((level) => {
 
 export function renderPlan() {
   if (!levels(store.state).length) {
-    return [el('p', { className: 'empty', textContent: t('drawing.empty') }), button(t('drawing.start'), () => { if (attempt(startPlan)) { ui.level = GROUND; ui.go('draw'); } }, 'primary wide')];
+    const start = () => { if (attempt(startPlan)) { ui.level = GROUND; ui.go('draw'); } };
+    return [el('p', { className: 'empty', textContent: t('drawing.empty') }), button(t('drawing.start'), start, 'primary wide'),
+      button(t('import.title'), () => { start(); $('main input[type=file]')?.click(); }, 'tonal wide')];
   }
   tool = 'select';
+  imported = null;
   ui.placing = null;
   if (!isPin(selected?.hit)) selected = null;
   const states = statesOf();
@@ -104,6 +115,58 @@ function select(next) {
   ui.refresh();
 }
 
+const levelBar = () => chipsNamed(t('drawing.shown'), ...levelChips(null), chip('levels', false, openLevels, icon('edit'), t('drawing.levels')));
+
+// Nothing is added yet: the block is shown beside what is already there, to be put in its place.
+/** @param {any} event the choice of a file */
+async function importPlan({ target }) {
+  const [file] = target.files;
+  if (!file) return;
+  const read = await readPlanFile(file);
+  target.value = ''; // so that the same file can be chosen again
+  if (!read || ui.view !== 'draw') return;
+  const level = shownLevel();
+  const box = bounds(pointsOf(read));
+  const there = contentOf(store.state, level);
+  const { right, top } = there.length ? bounds(there) : { right: -1, top: 0 };
+  imported = { block: read, guessed: read.guessed, frame: { x: right + 1 - box.left, y: top - box.top, angle: 0, scale: 1 } };
+  tool = 'select';
+  ui.placing = null;
+  cameras.delete(level); // to see it all
+  select(null);
+}
+
+// Under the canvas, while a block is being put in its place: what it is, and what can be done with it.
+/** @param {NonNullable<typeof imported>} current */
+function importBars({ block, frame, guessed }) {
+  const { left, top, right, bottom } = bounds(pointsOf(laid(block, frame)));
+  const status = el('div', { className: 'status' }, el('p', {},
+    el('strong', { textContent: t('import.found', block.shapes.length, block.openings.length) }),
+    ` ${t('drawing.size', formatNumber(right - left, 2), formatNumber(bottom - top, 2))}. ${guessed ? t('import.guessed') : t('import.hint')}`));
+  status.setAttribute('role', 'status');
+  const update = (/** @type {Frame} */ next) => { imported = { block, guessed: false, frame: next }; };
+  const action = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ onclick) => {
+    const node = iconButton(glyph, text, onclick);
+    node.dataset.key = `import-${glyph}`;
+    return node;
+  };
+  const bar = el('div', { className: 'toolbar', ariaLabel: t('import.title') },
+    action('turn', t('import.quarter'), () => { update({ ...frame, angle: (frame.angle + 90) % 360 }); cameras.delete(shownLevel()); ui.refresh(); }),
+    action('edit', t('import.size'), () => openBlockForm(laid(block, frame), frame, (next) => { update(next); cameras.delete(shownLevel()); ui.refresh(); })),
+    action('remove', t('common.cancel'), stopImport),
+    action('check', t('import.add'), () => {
+      const before = imported;
+      imported = null; // set at once: the screen is drawn again before the change returns
+      if (!tried(() => change((home) => addBlock(home, shownLevel(), laid(block, frame))))) { imported = before; ui.refresh(); }
+    }));
+  bar.setAttribute('role', 'toolbar');
+  return [status, bar];
+}
+function stopImport() {
+  imported = null;
+  ui.refresh();
+}
+
 export function renderDraw() {
   if (!levels(store.state).length) return renderPlan();
   const placing = ui.placing ? recordOf(ui.placing) : undefined;
@@ -114,19 +177,22 @@ export function renderDraw() {
     node.dataset.key = `tool-${name}`;
     return node;
   };
+  const file = el('input', { type: 'file', hidden: true, onchange: importPlan }); // of any type: a phone may not know this one, and would refuse it
   const step = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ work, /** @type {boolean} */ possible) => {
     const node = el('button', { type: 'button', ariaLabel: text, disabled: !possible, onclick: () => tried(work) }, icon(glyph));
     node.dataset.key = `tool-${glyph}`;
     return node;
   };
+  if (imported) return [levelBar(), stage(true, statesOf()), ...importBars(imported)];
   const tools = el('div', { className: 'toolbar', ariaLabel: t('drawing.tools') },
     toolButton('select', 'select', t('drawing.select')), toolButton('room', 'room', t('drawing.kind.room')), toolButton('zone', 'zone', t('drawing.zone')),
     toolButton('door', 'door', t('drawing.door')), toolButton('window', 'window', t('drawing.window')),
-    toolButton('item', 'pin', t('drawing.item'), () => { choose('select'); openUnplaced((item) => { ui.placing = item.id; ui.refresh(); }); }));
+    toolButton('item', 'pin', t('drawing.item'), () => { choose('select'); openUnplaced((item) => { ui.placing = item.id; ui.refresh(); }); }),
+    toolButton('import', 'import', t('import.tool'), () => file.click()), file);
   tools.setAttribute('role', 'toolbar');
   const steps = group(step('undo', t('common.undo'), undo, canUndo()), step('redo', t('drawing.redo'), redo, canRedo()));
   steps.classList.add('steps');
-  return [chipsNamed(t('drawing.shown'), ...levelChips(null), chip('levels', false, openLevels, icon('edit'), t('drawing.levels'))), stage(true, statesOf(), steps), statusBar(placing), tools];
+  return [levelBar(), stage(true, statesOf(), steps), statusBar(placing), tools];
 }
 
 // Under the canvas: what is selected and what can be done with it, or what the chosen tool does.
@@ -211,7 +277,7 @@ function stage(editing, states, ...over) {
     ui.found = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paint(canvas, { home: trial ?? store.state, level, camera: camera(), ...size, editing, selected, states, only: editing ? null : only, guides, sketch });
+    paint(canvas, { home: trial ?? store.state, level, camera: camera(), ...size, editing, selected, states, only: editing ? null : only, guides, sketch, block: blockShown() });
     if (focused) /** @type {SVGElement | null} */ (canvas.parentElement?.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
     const { scale } = camera();
     const unit = [0.5, 1, 2, 5, 10, 20, 50].find((meters) => meters * scale >= 50) ?? 100;
@@ -270,6 +336,7 @@ function stage(editing, states, ...over) {
   /** @type {(hit: string | undefined, id: string, point: Point) => void} */
   function touch(hit, id, point) {
     const { state } = store;
+    if (imported) return;
     if (!editing) {
       const item = hit === 'item' && itemOf(state, { itemId: id });
       const shape = hit === 'shape' && shapesOn(state, level).find((other) => other.id === id);
@@ -313,7 +380,7 @@ function stage(editing, states, ...over) {
   // What moving a finger over something would change. Without an answer, it moves the view.
   /** @type {(hit: string | undefined, id: string, from: Point, to: Point) => ((home: Home) => void) | null} */
   function drag(hit, id, from, to) {
-    if (!editing || tool !== 'select' || ui.placing) return null;
+    if (!editing || tool !== 'select' || ui.placing || imported) return null;
     if (isPin(hit)) return (home) => place(home, id, { levelId: level, x: to[0], y: to[1] });
     if (hit === 'opening') {
       const opening = openingsOn(store.state, level).find((other) => other.id === id);
@@ -335,11 +402,23 @@ function stage(editing, states, ...over) {
     return (home) => reshape(home, shape.id, points.map(([a, b]) => [a + nextX - x, b + nextY - y]));
   }
 
+  // The block follows the finger, with its top left corner put in line with what is there.
+  /** @type {(frame: Frame, right: number, down: number) => void} */
+  function moveBlock(frame, right, down) {
+    if (!imported) return;
+    const { left, top } = bounds(pointsOf(laid(imported.block, frame)));
+    const [x, y] = snapped([left + right, top + down]);
+    imported.frame = { ...frame, x: frame.x + x - left, y: frame.y + y - top };
+  }
+
   /** @type {Map<number, PointerEvent>} */
   const fingers = new Map();
-  /** @type {{ hit?: string, id: string, start: PointerEvent, last: PointerEvent, from: Point, moved: boolean, action: ((home: Home) => void) | null } | null} */
+  /** @type {{ hit?: string, id: string, start: PointerEvent, last: PointerEvent, from: Point, moved: boolean, action: ((home: Home) => void) | null, frame?: Frame } | null} */
   let gesture = null;
-  const forget = () => { gesture = null; trial = null; sketch = null; guides = []; };
+  const forget = () => {
+    if (gesture?.frame && imported && fingers.size) imported.frame = gesture.frame; // dropped by a second finger
+    gesture = null; trial = null; sketch = null; guides = [];
+  };
 
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button) return;
@@ -351,7 +430,7 @@ function stage(editing, states, ...over) {
       return;
     }
     const target = /** @type {SVGElement | null} */ (/** @type {Element} */ (event.target).closest('[data-hit]'));
-    gesture = { hit: target?.dataset.hit, id: target?.dataset.id ?? '', start: event, last: event, from: pointOf(event), moved: false, action: null };
+    gesture = { hit: target?.dataset.hit, id: target?.dataset.id ?? '', start: event, last: event, from: pointOf(event), moved: false, action: null, frame: target?.dataset.hit === 'block' ? imported?.frame : undefined };
   });
   canvas.addEventListener('pointermove', (event) => {
     const before = fingers.get(event.pointerId);
@@ -371,6 +450,9 @@ function stage(editing, states, ...over) {
     if (editing && !ui.placing && (tool === 'room' || tool === 'zone')) {
       const [[x, y], [u, v]] = [snapped(gesture.from), snapped(pointOf(event))];
       sketch = rectangle(Math.min(x, u), Math.min(y, v), Math.abs(u - x), Math.abs(v - y));
+    } else if (gesture.frame) {
+      const [x, y] = pointOf(event);
+      moveBlock(gesture.frame, x - gesture.from[0], y - gesture.from[1]);
     } else {
       const action = drag(gesture.hit, gesture.id, gesture.from, pointOf(event));
       if (action) {
@@ -402,11 +484,11 @@ function stage(editing, states, ...over) {
         if (hit === 'corner' || hit === 'middle') selected = { hit: 'shape', id: selected?.id ?? '' };
         else if (hit) selected = { hit, id };
       }));
-    }
+    } else show(); // without the lines it was put on
   });
   canvas.addEventListener('pointercancel', (event) => {
+    forget(); // before the finger is: what it moved goes back
     fingers.delete(event.pointerId);
-    forget();
     show();
   });
   // The browser must do nothing of its own with a finger here. After a quick stroke, it would ignore the next tap, such as on "Save".
@@ -424,7 +506,13 @@ function stage(editing, states, ...over) {
     const { hit, id = '' } = /** @type {SVGElement} */ (event.target).dataset;
     const arrow = ARROWS[event.key];
     const middle = /** @type {Point} */ ([camera().x + size.width / 2 / camera().scale, camera().y + size.height / 2 / camera().scale]);
-    if (event.key === 'Enter' || event.key === ' ') {
+    if (imported && event.key === 'Escape') stopImport();
+    else if (imported && arrow && hit === 'block') {
+      const { frame } = imported;
+      imported.frame = { ...frame, x: frame.x + arrow[0] / 10, y: frame.y + arrow[1] / 10 };
+      show();
+    } else if (imported && !arrow) return;
+    else if (event.key === 'Enter' || event.key === ' ') {
       // What is reported or put in a shape that has the focus is inside it.
       const shape = hit === 'shape' && (!editing || ui.placing) && shapesOn(store.state, level).find((other) => other.id === id);
       touch(hit, id, (shape && clearest(shape.points, [], pinned(store.state, level).map(({ spot }) => [spot.x, spot.y]))) || middle);

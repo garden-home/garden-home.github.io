@@ -89,6 +89,7 @@ app that does not know them keeps them.
   "other", so that a newer version can add some. An empty `name` shows the kind.
 - An opening is a door or a window: its middle, its direction and its width. It has a place of its own rather than an edge of a shape: a wall
   can be shared by two rooms, or come from an imported plan where rooms are not known.
+- What is imported from a file is saved as shapes and openings like the others: nothing tells where they come from.
 - Deleting a level deletes what is drawn on it, and takes its items and problems off the plan.
 
 ## Problems

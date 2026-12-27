@@ -2,7 +2,7 @@
 import { group, icon, row, rowText } from './components.js';
 import { areaName, formatNumber, levelName, shapeName, store, tried } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, KINDS, levels, saveLevel, spotOf } from './drawing.js';
+import { changeOpening, deleteLevel, KINDS, levels, resized, saveLevel, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, rounded, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -32,6 +32,17 @@ export function openShapeForm(shape, save) {
 export const openOpeningForm = (opening) => openForm(t(opening.kind === 'window' ? 'drawing.window' : 'drawing.door'), [
   field(t('drawing.width'), meters('width', opening.width)),
 ], ({ width }) => change((home) => changeOpening(home, opening.id, { width: numberOf(width) })));
+
+// The size is the one of the whole, as it is seen: only one of them is needed, the other one follows.
+/** @type {(block: Block, frame: Frame, save: (frame: Frame) => void) => void} */
+export function openBlockForm(block, frame, save) {
+  const { left, right } = bounds(block.shapes.flatMap(({ points }) => points));
+  openForm(t('import.edit'), [
+    field(t('import.width'), meters('width', right - left)),
+    field(t('import.turn'), el('input', { name: 'angle', value: '0', inputMode: 'text', autocomplete: 'off', required: true })),
+    el('p', { className: 'help', textContent: t('import.editHelp') }),
+  ], ({ width, angle }) => save(resized(frame, right - left, numberOf(width), numberOf(angle))));
+}
 
 export function openLevels() {
   showDialog(

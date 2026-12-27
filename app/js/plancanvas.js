@@ -31,7 +31,7 @@ export const contentOf = (home, level) => [
  * @param {Scene} scene
  */
 export function paint(canvas, scene) {
-  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, sketch } = scene;
+  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, sketch, block } = scene;
   const X = (/** @type {number} */ x) => (x - left) * scale;
   const Y = (/** @type {number} */ y) => (y - top) * scale;
   const path = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
@@ -130,11 +130,21 @@ export function paint(canvas, scene) {
     ...['walls', 'floor'].flatMap((name) => house.map(({ points }) => draw('polygon', { points: path(points), class: name }))),
     ...(() => { const box = bounds(house.flatMap(({ points }) => points)); return [draw('text', { x: X((box.left + box.right) / 2), y: Y((box.top + box.bottom) / 2) + 5, class: 'name' }, t('drawing.house'))]; })())] : [];
 
+  // What was read in a file is a single thing, until it is added.
+  const imported = block && draw('g', { class: 'block', ...touchable('block', '', t('import.block')) },
+    ...block.shapes.map(({ points }) => draw('polygon', { points: path(points) })),
+    ...block.openings.map(({ x, y, angle, width: meters }) => draw('path', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, d: `M${(-meters * scale) / 2} 0H${(meters * scale) / 2}` })),
+    ...block.shapes.flatMap(({ name, points }) => {
+      const box = bounds(points);
+      const spot = name && (box.right - box.left) * scale > name.length * 7 && clearest(points, [], []);
+      return spot ? [draw('text', { x: X(spot[0]), y: Y(spot[1]) + 5, class: 'name' }, name)] : [];
+    }));
+
   canvas.replaceChildren(.../** @type {Node[]} */ ([
     ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).map(opening), ...shapes.flatMap(label),
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),
     ...guides.map(([axis, value]) => draw('path', { d: axis ? `M0 ${Y(value)}H${width}` : `M${X(value)} 0V${height}`, class: 'guide' })),
-    ...handles(), ...items.map(pin),
+    ...handles(), ...items.map(pin), imported,
   ].filter(Boolean)));
 }
