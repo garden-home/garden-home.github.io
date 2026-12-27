@@ -492,7 +492,7 @@ def readable_plan(browser):
     """The items on the plan: their own icon, dots from afar, and names that cover nothing."""
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
-    names = "const boxes = [...document.querySelectorAll('.canvas .name')].map((n) => [n.textContent, n.getBoundingClientRect()]); const covers = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; const clashes = boxes.filter(([, a], i) => boxes.some(([, b], j) => i !== j && covers(a, b))).map(([n]) => n); const discs = () => [...document.querySelectorAll('.pin .disc')].map((d) => Number(d.getAttribute('r'))); "
+    names = "const boxes = [...document.querySelectorAll('.canvas .name')].map((n) => [n.textContent, n.getBoundingClientRect()]); const covers = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; const clashes = boxes.filter(([, a], i) => boxes.some(([, b], j) => i !== j && covers(a, b))).map(([n]) => n); const apart = () => { const all = [...document.querySelectorAll('.pin .disc')].map((d) => { const { left, top, width } = d.getBoundingClientRect(); return [left + width / 2, top + width / 2, Number(d.getAttribute('r'))]; }); return all.every(([x, y, r], i) => all.every(([u, v, q], j) => i === j || Math.hypot(u - x, v - y) >= r + q)); }; const discs = () => [...document.querySelectorAll('.pin .disc')].map((d) => Number(d.getAttribute('r'))); "
     try:
         page.open(url)
         # An icon is chosen in the form, and taken back.
@@ -528,7 +528,7 @@ def readable_plan(browser):
         seen = []
         for _ in range(15):
             page.js("$('[aria-label=Agrandir]').click()")
-            equal(page.js(names + "return clashes"), [])
+            equal(page.js(names + "return [clashes, apart()]"), [[], True])
             seen.append(page.js("return document.querySelectorAll('.pin.dot').length"))
         equal(any(seen), True)
         equal(page.js(names + "return [discs(), document.querySelectorAll('.pin.group').length]"), [[16, 16, 16, 16], 0])
@@ -540,6 +540,7 @@ def readable_plan(browser):
         browser.wait("document.querySelector('.pin.group')", 'the number to be drawn')
         page.js(f"$('.pin.group').{enter}; press('Radiateur')")
         equal(page.js("return [[...document.querySelectorAll('.pin')].map((p) => p.ariaLabel), $('.status strong').textContent, $('.pin.selected .name').textContent]"), [['3 éléments proches, À faire maintenant', 'Radiateur'], 'Radiateur', 'Radiateur'])
+        equal(page.js(names + 'return [clashes, apart()]'), [[], True])  # the others make room for it
         page.js("for (let i = 0; i < 15; i++) $('.pin.selected').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
         equal(page.js("return [JSON.parse(localStorage['garden-home']).items.find((i) => i.name === 'Radiateur').spot.x, $('.pin.group').textContent]"), [3.5, '3'])
     finally:

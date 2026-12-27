@@ -244,7 +244,8 @@ until the next season starts. Once done, it comes back the next year:
 - `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
   synchronization keeps it. What changed elsewhere, such as an imported backup or on another device, cannot be undone there.
   Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.
-- An item is only a dot when the plan is seen from afar. Those that are too close to be shown apart are a single number, with the most urgent of their states: touching it lists them. What is late, to do, has a problem or is selected always has its icon. Names are written
+- An item is only a dot when the plan is seen from afar. Those that are too close to be shown apart are a single number, with the most urgent of their states: touching it lists them. The one that is selected
+  stays apart, and what it would cover is drawn beside it: only the drawing moves, not the place that is saved. What is late, to do, has a problem or is selected always has its icon. Names are written
   under their icon, or else over it or beside it, and left out when they would cover something: zooming in, or touching the item, shows them.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
