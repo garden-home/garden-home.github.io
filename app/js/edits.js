@@ -21,10 +21,10 @@ function apply(work) {
 // Like store.change. What changed elsewhere meanwhile, such as an imported backup, cannot be undone from here.
 /** @param {(home: Home) => void} action */
 export const change = (action) => apply((home, before) => {
-  const past = before === trail.known ? trail.past : [];
+  const { past, future } = before === trail.known ? trail : { past: [], future: [] };
   action(home);
   const known = snapshot(home);
-  return known === before ? { past, future: trail.future, known } : { past: [...past, before].slice(-100), future: [], known };
+  return known === before ? { past, future, known } : { past: [...past, before].slice(-100), future: [], known };
 });
 
 const untouched = () => snapshot(store.state) === trail.known;

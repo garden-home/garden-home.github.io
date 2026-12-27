@@ -5,6 +5,7 @@ import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
 import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, levels, openingsOn, OUTSIDE, place, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
+import { AppError } from './errors.js';
 import { bounds, inside, rectangle, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
@@ -369,10 +370,16 @@ function stage(editing, states, ...over) {
       const [[x, y], [u, v]] = [snapped(gesture.from), snapped(pointOf(event))];
       sketch = rectangle(Math.min(x, u), Math.min(y, v), Math.abs(u - x), Math.abs(v - y));
     } else {
-      gesture.action = drag(gesture.hit, gesture.id, gesture.from, pointOf(event));
-      if (gesture.action) {
-        trial = { ...store.state, items: structuredClone(store.state.items), problems: structuredClone(store.state.problems), plan: structuredClone(store.state.plan) };
-        gesture.action(trial);
+      const action = drag(gesture.hit, gesture.id, gesture.from, pointOf(event));
+      if (action) {
+        const next = { ...store.state, items: structuredClone(store.state.items), problems: structuredClone(store.state.problems), plan: structuredClone(store.state.plan) };
+        try {
+          action(next);
+          trial = next;
+          gesture.action = action;
+        } catch (error) { // such as a triangle that would lose a corner: it stays as it was just before
+          if (!(error instanceof AppError)) throw error;
+        }
       } else pan(event.clientX - gesture.last.clientX, event.clientY - gesture.last.clientY);
     }
     gesture.last = event;
