@@ -223,9 +223,19 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .turner svg { stroke: var(--accent); stroke-width: 2.2; }
 .side:focus-visible .touch { stroke: var(--accent); stroke-width: 2; }
 .turner:focus-visible circle:not(.touch) { stroke: var(--ink); stroke-width: 3; }
-.middle circle:not(.touch) { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
-:is(.corner, .middle):is(.selected, :focus-visible) circle:not(.touch) { stroke: var(--ink); stroke-width: 3; }
+.middle rect { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+.corner:is(.selected, :focus-visible) circle:not(.touch), .middle:is(.selected, :focus-visible) rect { stroke: var(--ink); stroke-width: 3; }
+.measure { pointer-events: none; }
+.measure rect { fill: var(--ink); }
+.canvas .measure text { fill: var(--card); font-size: 15px; font-weight: 700; }
 .canvas .length { fill: var(--accent); stroke: var(--ground); stroke-width: 5; paint-order: stroke; font-weight: 700; }
+.swatch.kind-lawn { background: var(--lawn); }
+.swatch.kind-bed { background: var(--bed); }
+.swatch.kind-terrace { background: var(--terrace); }
+.swatch.kind-path { background: var(--path); }
+.swatch.kind-pool { background: var(--pool); }
+.swatch.kind-other { background: var(--other); }
+.swatch { flex: none; width: 1rem; height: 1rem; border: 1px solid var(--line); border-radius: .3rem; }
 .grid { stroke: var(--line); stroke-width: 1; pointer-events: none; }
 .guide { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 5 4; }
 .sketch { fill: var(--tint); opacity: .85; stroke: var(--accent); stroke-width: 2; }

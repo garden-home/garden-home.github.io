@@ -105,6 +105,7 @@ classDiagram
     templates.js
     dxf.js
     outlines.js
+    snapping.js
   }
   startup ..> screens
   startup ..> parts
@@ -154,6 +155,7 @@ classDiagram
 | | `merge.js` | [Merging](data-format.md#merging) what two devices changed |
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
 | | `dxf.js`, `outlines.js` | Reading a [DXF file](#importing-a-plan); finding the rooms that lines enclose |
+| | `snapping.js` | Where what is moved with a finger is put: in line, or at a right angle |
 | | `templates.js` | The [usual tasks](templates.md) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
@@ -231,6 +233,9 @@ until the next season starts. Once done, it comes back the next year:
   by steps of 5 degrees. The angle is not saved: `direction` finds it from the edges, so that the size in the form is the one along the sides.
 - A side can be given an exact length and an angle with the side before it. A new length also moves the side after the next one if it is parallel, so that right
   angles stay right. A new angle only moves the end of the side.
+- While a finger moves something, `snapping.js` finds where to put it, within 9 pixels. A shape is put in line with any corner of the others, or along those turned the same way.
+  A corner is put where its angles are right, even on a turned shape. A side is pushed in parallel, and its ends slide along the sides beside it. What is measured is
+  written above the finger.
 - Shapes can be linked, such as a pool and its terrace: they then move and turn together. Only their place is shared: each one keeps its name, its kind, its corners and its
   deletion. A door between two of them follows, one on the wall of another room stays.
 - `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
