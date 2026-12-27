@@ -53,7 +53,7 @@ interface Task extends Dated, Subject {
 interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
-interface Problem extends Dated, Subject { name: string; notes: string; importance: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
+interface Problem extends Dated, Subject { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
 
 /** What a pin of the plan tells. */
 type State = 'late' | 'now' | 'problem';

@@ -10,7 +10,7 @@ An installable web app (PWA) to look after a garden, then a house, a pool, a gar
 - **Tasks**: once, every so often, or every year in a season, sorted by late, to do now, coming and later.
 - **Usual garden tasks**, with their period, to choose in a list.
 - **Plan** of the home, drawn in the app, with the items and what they need.
-- **Problems to watch**, such as a leak or a crack, until they are solved.
+- **Problems**, such as a leak or a crack, to repair or to watch until they are solved.
 - **Journal** of what was done, with a comment.
 - **Calendar file**, for the reminders of the phone, and **backup** in a file.
 

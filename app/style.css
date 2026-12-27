@@ -64,7 +64,7 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .section.problems { color: var(--warn); }
 .problem > svg { flex: none; margin-right: 1rem; color: var(--warn); }
 .problem .row > svg { display: none; }
-.urgent > svg { color: var(--bad); }
+.high > svg { color: var(--bad); }
 summary { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary svg { width: 1.2rem; height: 1.2rem; }

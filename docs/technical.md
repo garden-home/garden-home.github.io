@@ -223,7 +223,7 @@ until the next season starts. Once done, it comes back the next year:
 
 A problem tells that something is wrong, a task what to do about it. They are not tied: doing the task does not prove that the problem is over.
 
-- The open ones are at the top of the first screen, above the tasks, the most important first. They have no tab of their own, so that they are seen without
+- The open ones are at the top of the first screen, above the tasks, by priority. What to do about a problem, to repair or to watch, is a separate choice. They have no tab of their own, so that they are seen without
   looking for them.
 - The solved ones are in the journal, on the day they were solved, and on the page of their item.
 - On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.

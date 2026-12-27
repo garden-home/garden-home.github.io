@@ -4,7 +4,9 @@ import { compare, fold } from './text.js';
 
 export const ICONS = ['garden', 'house', 'pool', 'garage', 'tools', 'vehicle', 'animal', 'other']; // stored values
 
-export const IMPORTANCES = ['urgent', 'fix', 'watch']; // of a problem, the most important first
+// Of a problem: what to do about it, and how much it matters, the most important first.
+export const ACTIONS = ['repair', 'watch'];
+export const PRIORITIES = ['high', 'normal', 'low'];
 
 export const UNITS = ['day', 'week', 'month', 'year']; // of a repetition
 
@@ -83,13 +85,13 @@ export function searchItems(home, areaId, query = '') {
     .sort((x, y) => compare(fold(x.name), fold(y.name)) || compare(x.id, y.id));
 }
 
-// The problems that are not solved: the most important first, then the oldest. An importance this version does not know is in the middle.
+// The problems that are not solved: by priority, then the oldest first. A priority this version does not know is in the middle.
 /**
  * @param {Home} home
  * @param {{ areaId?: string | null, itemId?: string | null }} only
  */
 export function openProblems(home, only = {}) {
-  const rank = (/** @type {Problem} */ { importance }) => (IMPORTANCES.includes(importance) ? IMPORTANCES.indexOf(importance) : 1);
+  const rank = (/** @type {Problem} */ { priority }) => (PRIORITIES.includes(priority) ? PRIORITIES.indexOf(priority) : 1);
   return problemsAbout(home, only).filter(({ solved }) => !solved).sort((x, y) => rank(x) - rank(y) || compare(x.since, y.since) || compare(x.createdAt, y.createdAt) || compare(x.id, y.id));
 }
 /** @type {(home: Home, only: { areaId?: string | null, itemId?: string | null }) => Problem[]} */
