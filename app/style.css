@@ -213,6 +213,8 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .opening:is(.selected, :focus-visible) :is(.gap, path) { stroke: var(--accent); stroke-width: 2.5; }
 .pin .disc { fill: var(--card); stroke: var(--soft); stroke-width: 1.5; }
 .pin svg { width: 18px; height: 18px; stroke: var(--ink); }
+.canvas .count { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.pin.dot .disc { fill: var(--soft); stroke: var(--card); }
 .pin .name { font-size: 13px; stroke: var(--card); stroke-width: 4; paint-order: stroke; }
 .pin .mark { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; }
 .pin .sign { stroke: var(--on-accent); stroke-width: 2.4; }

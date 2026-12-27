@@ -488,6 +488,65 @@ def doors(browser):
         site.close()
 
 
+def readable_plan(browser):
+    """The items on the plan: their own icon, dots from afar, and names that cover nothing."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    names = "const boxes = [...document.querySelectorAll('.canvas .name')].map((n) => [n.textContent, n.getBoundingClientRect()]); const covers = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; const clashes = boxes.filter(([, a], i) => boxes.some(([, b], j) => i !== j && covers(a, b))).map(([n]) => n); const apart = () => { const all = [...document.querySelectorAll('.pin .disc')].map((d) => { const { left, top, width } = d.getBoundingClientRect(); return [left + width / 2, top + width / 2, Number(d.getAttribute('r'))]; }); return all.every(([x, y, r], i) => all.every(([u, v, q], j) => i === j || Math.hypot(u - x, v - y) >= r + q)); }; const discs = () => [...document.querySelectorAll('.pin .disc')].map((d) => Number(d.getAttribute('r'))); "
+    try:
+        page.open(url)
+        # An icon is chosen in the form, and taken back.
+        page.js("tab('items'); $('#add').click(); fill('name', 'Chaudière'); press('Enregistrer')")
+        glyph = "document.querySelector('main .row svg path').getAttribute('d')"
+        page.js(f"window.before = {glyph}; press('Chaudière', 'main'); press('Modifier'); $('dialog [value=boiler]').click(); press('Enregistrer')")
+        equal(page.js(f"return [JSON.parse(localStorage['garden-home']).items[0].icon, {glyph} === window.before]"), ['boiler', False])
+        page.js("$('dialog').close(); press('Chaudière', 'main'); press('Modifier')")
+        equal(page.js("return $('dialog [name=icon]:checked').ariaLabel"), 'Chaudière')
+        page.js("$('dialog [name=icon][value=\"\"]').click(); press('Enregistrer')")
+        equal(page.js(f"return ['icon' in JSON.parse(localStorage['garden-home']).items[0], {glyph} === window.before]"), [False, True])
+
+        # A room with items close to each other. One has something to do.
+        page.js("$('dialog').close(); tab('plan'); press('Commencer le plan', 'main')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const [item] = home.items; const levelId = 'ground'; const { updatedAt } = item;
+          home.plan.shapes = [['Salon', 0], ['Bain', 5]].map(([name, x]) => ({ id: name, levelId, kind: 'room', name, points: [[x, 0], [x + 5, 0], [x + 5, 4], [x, 4]], updatedAt }));
+          home.items = [['Chaudière', 4.6, 1], ['Radiateur', 5.5, 1], ['Lampe', 5.6, 1.2], ['Aspirateur', 2.5, 2]].map(([name, x, y], i) => ({ ...item, id: i ? name : item.id, name, spot: { levelId, x, y } }));
+          home.tasks = [{ id: 't', areaId: 'garden', itemId: item.id, name: 'Entretenir', notes: '', repeat: null, season: null, due: null, dueFrom: null, createdAt: updatedAt, updatedAt }];
+          localStorage['garden-home'] = JSON.stringify(home);""")
+        page.open(url)
+        page.js("tab('plan'); press('Rez-de-chaussée1', 'main')")
+        browser.wait("document.querySelector('.pin')", 'the items to be drawn')
+        # From afar, they are a single number, with what is the most urgent. It lists them.
+        page.js("for (let i = 0; i < 12; i++) $('[aria-label=Réduire]').click()")
+        equal(page.js("return [...document.querySelectorAll('.pin')].map((p) => [p.ariaLabel, p.textContent, p.getAttribute('class')])"), [['4 éléments proches, À faire maintenant', '4', 'pin group now']])
+        enter = "dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"
+        page.js(f"$('.pin.group').{enter}")
+        equal(page.js("return [$('dialog h2').textContent, [...document.querySelectorAll('dialog .row .name')].map((n) => n.textContent).sort(), $('dialog small').textContent]"), ['4 éléments proches', ['Aspirateur', 'Chaudière', 'Lampe', 'Radiateur'], 'À faire maintenant'])
+        page.js("press('Lampe')")
+        equal(page.js("return $('dialog h2').textContent"), 'Lampe')
+        page.js("$('dialog').close()")
+        # Closer, no name covers another one, at any size, and they come apart. What is alone is a dot, then its icon and its name.
+        seen = []
+        for _ in range(15):
+            page.js("$('[aria-label=Agrandir]').click()")
+            equal(page.js(names + "return [clashes, apart()]"), [[], True])
+            seen.append(page.js("return document.querySelectorAll('.pin.dot').length"))
+        equal(any(seen), True)
+        equal(page.js(names + "return [discs(), document.querySelectorAll('.pin.group').length]"), [[16, 16, 16, 16], 0])
+
+        # At the same place, they never come apart by themselves: one is chosen in the list, then moved.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items.forEach((i) => { i.spot.x = 2; i.spot.y = 2; }); localStorage['garden-home'] = JSON.stringify(home)")
+        page.open(url)
+        page.js("tab('plan'); press('Rez-de-chaussée1', 'main'); $('.edit').click()")
+        browser.wait("document.querySelector('.pin.group')", 'the number to be drawn')
+        page.js(f"$('.pin.group').{enter}; press('Radiateur')")
+        equal(page.js("return [[...document.querySelectorAll('.pin')].map((p) => p.ariaLabel), $('.status strong').textContent, $('.pin.selected .name').textContent]"), [['3 éléments proches, À faire maintenant', 'Radiateur'], 'Radiateur', 'Radiateur'])
+        equal(page.js(names + 'return [clashes, apart()]'), [[], True])  # the others make room for it
+        page.js("for (let i = 0; i < 15; i++) $('.pin.selected').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
+        equal(page.js("return [JSON.parse(localStorage['garden-home']).items.find((i) => i.name === 'Radiateur').spot.x, $('.pin.group').textContent]"), [3.5, '3'])
+    finally:
+        site.close()
+
+
 def imported_plan(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -1059,7 +1118,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
 
 
 def main(names):

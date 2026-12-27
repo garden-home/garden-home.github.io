@@ -128,3 +128,41 @@ export function clearest(points, over = [], avoided = []) {
   }
   return best;
 }
+
+/** @type {(a: Box, b: Box) => boolean} */
+export const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+// Whether an edge goes through a box: what is left of it once cut by each side.
+/** @type {(box: Box, edge: [Point, Point]) => boolean} */
+export function crossed({ left, top, right, bottom }, [[x, y], [u, v]]) {
+  let [from, to] = [0, 1];
+  for (const [start, by, least, most] of [[x, u - x, left, right], [y, v - y, top, bottom]]) {
+    if (!by) {
+      if (start <= least || start >= most) return false;
+    } else {
+      const [one, other] = [(least - start) / by, (most - start) / by];
+      [from, to] = [Math.max(from, Math.min(one, other)), Math.min(to, Math.max(one, other))];
+    }
+  }
+  return from < to;
+}
+
+// Points that are too close to be shown apart, as lists of their places in the list. "small" ones can be closer to each other.
+/** @type {(points: { at: Point, small: boolean }[], apart: number, closer: number) => number[][]} */
+export function clustered(points, apart, closer) {
+  const groups = points.map(({ at, small }, i) => ({ at, small, all: [i] }));
+  for (;;) {
+    let [least, one, other] = [Infinity, 0, 0];
+    for (let i = 0; i < groups.length; i++) {
+      for (let j = i + 1; j < groups.length; j++) {
+        const away = distance(groups[i].at, groups[j].at) / (groups[i].small && groups[j].small ? closer : apart);
+        if (away < 1 && away < least) [least, one, other] = [away, i, j];
+      }
+    }
+    if (least === Infinity) return groups.map(({ all }) => all);
+    const [gone] = groups.splice(other, 1);
+    const into = groups[one];
+    const part = gone.all.length / (gone.all.length + into.all.length);
+    groups[one] = { at: along([into.at, gone.at], part), small: false, all: [...into.all, ...gone.all] };
+  }
+}

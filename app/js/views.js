@@ -11,7 +11,7 @@ import { openEntry } from './journaldialogs.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
-import { areas, openProblems, past, present, searchItems } from './records.js';
+import { areas, iconOf, openProblems, past, present, searchItems } from './records.js';
 import { ask } from './sheets.js';
 import { openSyncForm } from './syncdialogs.js';
 import { taskRow } from './taskdialogs.js';
@@ -80,7 +80,7 @@ function renderItems() {
   const fill = () => {
     const found = areas(store.state).filter((area) => !shown || area.id === shown).map((area) => ({ area, items: searchItems(store.state, area.id, ui.query) })).filter(({ items }) => items.length);
     list.replaceChildren(...(found.length
-      ? found.flatMap(({ area, items }) => [section(areaName(area)), group(...items.map((item) => row(area.icon, item.name, () => openItem(item), item.place)))])
+      ? found.flatMap(({ area, items }) => [section(areaName(area)), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), item.place)))])
       : [el('p', { className: 'empty', textContent: t('item.none') })]));
   };
   fill();

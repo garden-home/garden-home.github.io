@@ -46,6 +46,8 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 
 - An item is what is looked after: a plant, a tool, a piece of equipment. It is in one area, `areaId`, that can change. Deleting it also deletes its
   tasks and its open problems.
+- `icon` is one of `ITEM_ICONS` in `app/js/records.js`. Without it, or if it is unknown, the one of the area is shown. An unknown one is kept until the person chooses
+  another. Versions before 0.5 keep it without showing it.
 
 ## Tasks and what was done
 

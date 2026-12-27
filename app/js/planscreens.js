@@ -11,7 +11,7 @@ import { along, angle, bounds, clearest, direction, distance, edges, inside, pro
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { contentOf, houseOf, paint, paintPicture, pinned, STATES } from './plancanvas.js';
-import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openOpeningForm, openPictureForm, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
+import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPictureForm, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
 import { plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
 import { itemOf, openProblems, problemOf } from './records.js';
@@ -410,6 +410,8 @@ function stage(editing, states, ...over) {
   let sketch = null;
   /** @type {Home | null} The data as it would be if the finger was lifted now. */
   let trial = null;
+  /** @type {Selected | null} The item or the problem that a finger moves: it stays apart from the others. */
+  let carried = null;
 
   const camera = () => /** @type {Camera} */ (cameras.get(level));
   function show() {
@@ -424,7 +426,7 @@ function stage(editing, states, ...over) {
     ui.found = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paint(canvas, { home: trial ?? store.state, level, camera: camera(), ...size, editing, selected, states, only: editing ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
+    paint(canvas, { home: trial ?? store.state, level, camera: camera(), ...size, editing, selected: carried ?? selected, states, only: editing ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
     if (under && backdrop) paintPicture(backdrop, under, { camera: camera(), ...size });
     if (focused) /** @type {SVGElement | null} */ (canvas.parentElement?.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
     const { scale } = camera();
@@ -510,13 +512,19 @@ function stage(editing, states, ...over) {
       }
       return;
     }
+    const told = (/** @type {Item | Problem} */ record) => (states.get(record.id) ?? []).map((name) => STATES[name]()).join(' · ');
+    const close = hit === 'group' ? pinned(state, level).filter((record) => JSON.parse(id).includes(record.id)) : [];
     if (!editing) {
+      if (close.length) {
+        openNear(close, told, (record) => ('since' in record ? openProblem(record) : openItem(record)));
+        return;
+      }
       const item = hit === 'item' && itemOf(state, { itemId: id });
       const shape = hit === 'shape' && shapesOn(state, level).find((other) => other.id === id);
       const problem = hit === 'problem' && problemOf(state, id);
       if (item) openItem(item);
       else if (problem) openProblem(problem);
-      else if (shape) openShape(shape, pinned(state, level).filter(({ spot }) => inside([spot.x, spot.y], shape.points)), (record) => (states.get(record.id) ?? []).map((name) => STATES[name]()).join(' · '), { levelId: level, x: point[0], y: point[1] });
+      else if (shape) openShape(shape, pinned(state, level).filter(({ spot }) => inside([spot.x, spot.y], shape.points)), told, { levelId: level, x: point[0], y: point[1] });
       else if (hit === 'house') { ui.level = GROUND; ui.refresh(); }
       else if (selected) select(null);
       return;
@@ -556,6 +564,7 @@ function stage(editing, states, ...over) {
     } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
     else if (hit === 'middle' && selected) select({ hit: 'shape', id: selected.id, side: Number(id) });
     else if (hit === 'side') { const shape = chosenOne()?.shape; if (shape) openSideForm(shape, Number(id)); }
+    else if (close.length) openNear(close, told, (record) => select({ hit: 'since' in record ? 'problem' : 'item', id: record.id }));
     else select(hit && (hit === 'shape' || hit === 'opening' || isPin(hit)) ? { hit, id } : null);
   }
   const meters = (/** @type {number} */ value) => t('drawing.length', formatNumber(value, 2));
@@ -655,7 +664,7 @@ function stage(editing, states, ...over) {
   const forget = () => {
     if (gesture?.frame && imported && fingers.size) imported.frame = gesture.frame; // dropped by a second finger
     if (gesture?.picture && under && fingers.size) under.picture = gesture.picture;
-    gesture = null; trial = null; sketch = null; guides = []; rays = []; measure = null;
+    gesture = null; trial = null; carried = null; sketch = null; guides = []; rays = []; measure = null;
   };
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -727,6 +736,7 @@ function stage(editing, states, ...over) {
           action(next);
           trial = next;
           gesture.action = action;
+          if (isPin(gesture.hit)) carried = { hit: gesture.hit ?? '', id: gesture.id };
         } catch (error) { // such as a triangle that would lose a corner: it stays as it was just before
           if (!(error instanceof AppError)) throw error;
         }
@@ -797,7 +807,7 @@ function stage(editing, states, ...over) {
       // What is reported or put in a shape that has the focus is inside it.
       const shape = hit === 'shape' && (!editing || ui.placing) && shapesOn(store.state, level).find((other) => other.id === id);
       touch(hit, id, (shape && clearest(shape.points, [], pinned(store.state, level).map(({ spot }) => [spot.x, spot.y]))) || middle);
-    } else if (arrow && editing && tool === 'select' && hit && hit !== 'side' && hit !== 'house') nudge(hit, id, arrow);
+    } else if (arrow && editing && tool === 'select' && hit && hit !== 'side' && hit !== 'house' && hit !== 'group') nudge(hit, id, arrow);
     else if (arrow) { pan(-arrow[0] * 40, -arrow[1] * 40); show(); }
     else if (event.key === 'Escape' && editing) { tool = 'select'; ui.placing = null; select(null); }
     else if (editing && (event.key === 'Delete' || event.key === 'Backspace')) {
