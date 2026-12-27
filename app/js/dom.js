@@ -29,13 +29,19 @@ export function el(tag, props = {}, ...children) {
 // A drawing on a 24 x 24 grid. It is decorative: the text next to it says the same.
 /** @param {string} path */
 export function svg(path) {
-  const space = 'http://www.w3.org/2000/svg';
-  const node = document.createElementNS(space, 'svg');
-  node.setAttribute('viewBox', '0 0 24 24');
-  node.setAttribute('aria-hidden', 'true');
-  const line = document.createElementNS(space, 'path');
-  line.setAttribute('d', path);
-  node.append(line);
+  return draw('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, draw('path', { d: path }));
+}
+
+// Creates an element of a drawing.
+/**
+ * @param {string} tag
+ * @param {Record<string, string | number>} attributes
+ * @param {...(Node | string | false | null | undefined | "")} children the empty ones are left out
+ */
+export function draw(tag, attributes = {}, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+  node.append(.../** @type {(Node | string)[]} */ (children.filter(Boolean)));
   return node;
 }
 

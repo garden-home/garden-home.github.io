@@ -73,7 +73,7 @@ def everyday_use(browser):
         title = "$('#title').textContent"
         try:
             page.open(url)
-            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.Choisir parmi les tâches courantes", 'Garden & Home'])
+            equal(page.js(f"return [{title}, $('main').textContent, document.title]"), ['À faire', "Aucune tâche pour l'instant. Ajoutez ce que vous avez à faire, une seule fois ou régulièrement.Choisir parmi les tâches courantesSignaler un problème", 'Garden & Home'])
 
             # The "back" gesture leaves a screen inside the settings, not the app.
             page.js("tab('settings'); $('main [data-view=about]').click()")
@@ -318,6 +318,197 @@ def backup(browser):
         site.close()
 
 
+def drawing(browser):
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    # Fingers on the plan, in pixels from its top left corner. A script cannot capture a real pointer.
+    fingers = """
+      Element.prototype.setPointerCapture = () => {};
+      const canvas = () => $('.canvas');
+      const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); (document.elementFromPoint(left + x, top + y) ?? canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
+      const drag = (from, to) => { finger('pointerdown', from); const on = canvas(); finger('pointermove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]); finger('pointermove', to); finger('pointerup', to); return on; };
+      const tap = (at) => { finger('pointerdown', at); finger('pointerup', at); };
+      const middle = (selector) => { const { left, top, width, height } = $(selector).getBoundingClientRect(); const box = canvas().getBoundingClientRect(); return [left + width / 2 - box.left, top + height / 2 - box.top]; };
+      const plan = () => JSON.parse(localStorage['garden-home']).plan;
+      const shapes = () => plan().shapes.filter((s) => !s.deletedAt);
+      const wide = (points) => Math.round((Math.max(...points.map((p) => p[0])) - Math.min(...points.map((p) => p[0]))) * 10) / 10;
+      const tool = (name) => $(`[data-key=tool-${name}]`);
+    """
+    act = lambda script: page.js(fingers + script)  # noqa: E731
+    ready = lambda: browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Chaudière'); press('Enregistrer'); press('Chaudière', 'main')")
+        equal(page.js("return $('dialog').textContent.includes('plan')"), False)  # no plan yet
+        page.js("press('Ajouter une tâche'); fill('name', 'Entretenir'); press('Enregistrer'); tab('plan'); press('Commencer le plan', 'main')")
+        ready()
+        equal(act("return [$('#title').textContent, $('#back').hidden, $('main .chip[aria-pressed=true]').textContent]"), ['Modifier le plan', False, 'Rez-de-chaussée'])
+
+        # A room is drawn, then named and measured. Undone and done again.
+        act("tool('room').click(); drag([200, 50], [320, 130])")
+        equal(act("return [$('dialog h2').textContent, shapes().length, Boolean($('.sketch'))]"), ['Pièce ou zone', 0, True])
+        act("press('Annuler')")
+        browser.wait("!document.querySelector('.sketch')", 'the drawing to be dropped')
+        equal(act("return [shapes().length, document.querySelectorAll('[data-hit=shape]').length]"), [0, 0])
+        act("drag([200, 50], [320, 130])")
+        act("fill('name', 'Salon <b>'); fill('width', 'x'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
+        equal(act("return $('#toast').getBoundingClientRect().bottom <= $('dialog .primary').getBoundingClientRect().top"), True)  # the button can be used again
+        act("fill('width', '5,0'); fill('height', '4.0'); press('Enregistrer')")
+        equal(act("return [shapes().map((s) => [s.name, s.kind, wide(s.points)]), $('.status').textContent.startsWith('Salon <b> 20\u00a0m²'), $('main b')]"), [[['Salon <b>', 'room', 5]], True, None])
+        act("tool('undo').click()")
+        equal(act("return [shapes(), tool('undo').disabled]"), [[], True])
+        act("tool('redo').click()")
+        equal(act("return [shapes().length, tool('redo').disabled]"), [1, True])
+
+        # A corner and a door: the door follows its wall.
+        act("$('[data-key=canvas]').focus(); press('Rez-de-chaussée', 'main')")
+        act("const at = middle('[data-hit=shape]'); tap(at)")
+        act("tool('door').click(); const { left, top, width } = $('[data-hit=shape]').getBoundingClientRect(); const box = canvas().getBoundingClientRect(); tap([left + width / 2 - box.left, top + 2 - box.top])")
+        equal(act("return plan().openings.map((o) => [o.kind, o.width, o.angle])"), [['door', 0.9, 0]])
+        act("tool('select').click(); tap(middle('[data-hit=shape]'))")
+        act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
+        equal(act("return [wide(shapes()[0].points) > 5, plan().openings[0].x > window.before.x, document.querySelectorAll('[data-hit=corner]').length]"), [True, True, 4])
+        act("const [x, y] = middle('[data-key=middle-0]'); tap([x + 6, y + 10])")  # beside the middle: the wall stays straight
+        equal(act("return [shapes()[0].points.length, shapes()[0].points[1][1] - shapes()[0].points[0][1], $('.status').textContent]"), [5, 0, 'Coin 2Retirer ce coin'])
+        act("press('Retirer ce coin', 'main')")
+        equal(act("return shapes()[0].points.length"), 4)
+        # A corner dragged onto the next one is no longer there.
+        act("drag(middle('[data-key=corner-0]'), middle('[data-key=corner-1]'))")
+        equal(act("return shapes()[0].points.length"), 3)
+        act("tool('undo').click()")
+        equal(act("return shapes()[0].points.length"), 4)
+        # With the keyboard: 10 cm to the right.
+        act("window.before = shapes()[0].points[0][0]; $('[data-hit=shape]').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
+        equal(act("return [Math.round((shapes()[0].points[0][0] - window.before) * 10), document.activeElement.dataset.hit]"), [1, 'shape'])
+
+        # The browser is told not to click by itself where a finger was: it could be on a dialog that has just opened.
+        equal(act("const e = new Event('touchstart', { bubbles: true, cancelable: true }); $('.canvas').lastChild.dispatchEvent(e); return e.defaultPrevented"), True)
+
+        # Two fingers zoom, and draw nothing.
+        act("window.before = $('.scale i').style.width + $('.scale').textContent; finger('pointerdown', [150, 100], 1); finger('pointerdown', [250, 100], 2); finger('pointermove', [310, 100], 2); finger('pointerup', [310, 100], 2); finger('pointerup', [150, 100], 1)")
+        equal(act("return [$('.scale i').style.width + $('.scale').textContent !== window.before, shapes().length]"), [True, 1])
+        act("press('Rez-de-chaussée', 'main'); $('.stage .group:not(.steps)').lastChild.click()")
+
+        # Adding an item keeps what can be undone.
+        act("tool('item').click(); press('Ajouter un élément'); fill('name', 'Lampe'); press('Enregistrer')")
+        equal(act("return tool('undo').disabled"), False)
+        # With the keyboard, Delete removes what has the focus, not what is selected.
+        act("tool('select').click(); tap(middle('[data-hit=shape]')); $('[data-hit=opening]').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))")
+        equal(act("return [shapes().length, plan().openings.filter((o) => !o.deletedAt).length]"), [1, 0])
+        act("tool('undo').click()")
+        equal(act("return [shapes().length, plan().openings.filter((o) => !o.deletedAt).length]"), [1, 1])
+
+        # An item is put on the plan, where its state is seen. Its task is done from there.
+        act("tool('item').click(); press('Chaudière')")
+        equal(act("return $('.status').textContent"), ' Touchez l\'endroit où se trouve «\u00a0Chaudière\u00a0».')
+        act("tap([middle('[data-hit=shape]')[0], middle('[data-hit=shape]')[1] + 12])")
+        page.js('history.back()')
+        browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
+        ready()
+        equal(act("return [$('.pin').getAttribute('class'), $('.pin').getAttribute('aria-label'), $('main .chip .count').textContent]"), ['pin now selected', 'Chaudière, À faire maintenant', '1'])
+        act("tap(middle('.pin .disc')); $('dialog .done').click()")
+        equal(act("return [$('dialog h2').textContent, $('dialog .done'), $('.pin').getAttribute('aria-label')]"), ['Chaudière', None, 'Chaudière'])
+        act("press('Annuler', '#toast')")
+        equal(act("return [Boolean($('dialog .done')), $('.pin').getAttribute('aria-label')]"), [True, 'Chaudière, À faire maintenant'])
+
+        # From outside, the house is seen. The plan is still there the next time.
+        page.open(url)
+        page.js("tab('plan')")
+        ready()
+        equal(act("return [$('main .chip[aria-pressed=true]').textContent, $('[data-hit=house]').textContent]"), ['Extérieur', 'Maison'])
+        act("tap(middle('.house .floor'))")
+        equal(act("return [$('main .chip[aria-pressed=true]').textContent, document.querySelectorAll('.pin').length]"), ['Rez-de-chaussée1', 1])
+
+        # From the page of an item, to its place on the plan. Then a level is added and deleted.
+        page.js("tab('items'); press('Chaudière', 'main'); press('Voir sur le plan')")
+        ready()
+        equal(act("return [$('#title').textContent, $('.pin.selected .name').textContent]"), ['Plan', 'Chaudière'])
+        act("$('.edit').click(); press('Niveaux', 'main'); press('Ajouter un niveau'); fill('name', 'Étage'); press('Enregistrer')")
+        equal(act("return [...document.querySelectorAll('main .bar .chip')].map((c) => c.textContent)"), ['Extérieur', 'Rez-de-chaussée', 'Étage', 'Niveaux'])
+        act("press('Niveaux', 'main'); press('Rez-de-chaussée'); press('Supprimer le niveau'); press('Supprimer')")
+        equal(act("return [shapes().length, JSON.parse(localStorage['garden-home']).items[0].spot ?? null]"), [0, None])
+        act("tool('undo').click()")
+        equal(act("return [shapes().length, Boolean(JSON.parse(localStorage['garden-home']).items[0].spot)]"), [1, True])
+
+        # What was changed elsewhere, such as by a backup, cannot be undone or redone, even after an edit that changes nothing.
+        equal(act("return tool('redo').disabled"), False)
+        act("const home = JSON.parse(localStorage['garden-home']); home.plan.shapes.find((s) => !s.deletedAt).name = 'Importé'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return [tool('undo').disabled, tool('redo').disabled]"), [True, True])
+        act("press('Rez-de-chaussée', 'main'); $('[data-hit=shape]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Modifier', 'main'); press('Enregistrer')")
+        equal(act("return [tool('undo').disabled, tool('redo').disabled, shapes().map((s) => s.name)]"), [True, True, ['Importé']])
+    finally:
+        site.close()
+
+
+def problems(browser):
+    """What is wrong is reported, seen on the first screen and on the plan, then solved."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        saved = lambda: page.js("return JSON.parse(localStorage['garden-home']).problems.filter((p) => !p.deletedAt).map((p) => [p.name, p.action, p.priority, p.solved !== null])")  # noqa: E731
+        # Without any task or item.
+        page.js("press('Signaler un problème', 'main'); fill('name', 'Clôture <b>'); fill('action', 'watch'); press('Enregistrer')")
+        equal(page.js("return [$('main .section').textContent, $('main .problem .name').textContent, $('main b')]"), ['Problèmes', 'Clôture <b>', None])
+
+        # About an item, from its page: the one with the highest priority comes first.
+        page.js("tab('items'); $('#add').click(); fill('name', 'Pompe'); press('Enregistrer'); press('Pompe', 'main'); press('Signaler un problème')")
+        page.js("fill('name', 'Fuite'); fill('action', 'watch'); fill('priority', 'high'); fill('since', '2026-01-05'); fill('notes', 'Au raccord'); press('Enregistrer')")
+        page.js("tab('tasks')")
+        equal(page.js("return [...document.querySelectorAll('main .problem .name')].map((n) => n.textContent)"), ['Fuite', 'Clôture <b>'])
+        equal(page.js("return $('main .problem small').textContent.startsWith('Priorité haute · À surveiller · Pompe · Jardin · depuis le ')"), True)
+
+        # A task is made from it, with its name and its subject.
+        page.js("press('Fuite', 'main'); press('Créer une tâche')")
+        equal(page.js("return [$('dialog [name=name]').value, $('dialog [name=subject]').selectedOptions[0].textContent]"), ['Fuite', 'Jardin › Pompe'])
+        page.js("fill('name', 'Changer le joint'); press('Enregistrer')")
+
+        # Solved from the page of the item, then undone, then solved again: it is in the journal, and can come back.
+        page.js("tab('items'); press('Pompe', 'main'); $('dialog .problem .done').click()")
+        equal(page.js("return [$('dialog .problem'), $('dialog').textContent.includes('Problème résolu')]"), [None, True])
+        page.js("press('Annuler', '#toast')")
+        equal(page.js("return [Boolean($('dialog .problem')), $('dialog').textContent.includes('Problème résolu')]"), [True, False])
+        page.js("$('dialog .problem .done').click(); press('Fermer'); tab('journal'); press('Fuite', 'main')")
+        equal(page.js("return $('dialog dl').textContent.includes('Au raccord')"), True)
+        equal(saved(), [['Clôture <b>', 'watch', 'normal', False], ['Fuite', 'watch', 'high', True]])
+        page.js("press('Le problème est revenu'); tab('tasks')")
+        equal(page.js("return document.querySelectorAll('main .problem').length"), 2)
+
+        # On the plan: put there from its page, then another one reported in a room.
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        ready = lambda: browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')  # noqa: E731
+        ready()
+        enter = "dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"
+        page.js(f"$('[data-key=tool-room]').click(); $('.canvas').{enter}; press('Enregistrer')")
+        page.js('history.back()')
+        browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
+        page.js("tab('tasks'); press('Clôture <b>', 'main'); press('Placer sur le plan')")
+        ready()
+        page.js(f"$('.canvas').{enter}")
+        page.js('history.back()')  # where the problem was opened from
+        browser.wait("document.querySelector('#title').textContent === 'À faire'", 'the tasks')
+        page.js("tab('plan')")
+        ready()
+        equal(page.js("return [$('.pin').getAttribute('aria-label'), $('[data-key=only-problem]').textContent]"), ['Clôture <b>, Problème', 'Problèmes (1)'])
+        # With the keyboard, it is put in the room that has the focus, even out of the middle of the view.
+        page.js("const canvas = $('.canvas'); for (let i = 0; i < 6; i++) canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
+        page.js(f"$('[data-hit=shape]').{enter}; press('Signaler un problème'); fill('name', 'Fissure'); press('Enregistrer')")
+        equal(page.js("const home = JSON.parse(localStorage['garden-home']); const { x, y } = home.problems.find((p) => p.name === 'Fissure').spot; const [[a, b], , [c, d]] = home.plan.shapes[0].points; return x > a && x < c && y > b && y < d"), True)
+        equal(page.js("return [document.querySelectorAll('.pin.alone').length, $('main .chip .count').textContent]"), [2, '2'])
+        page.js(f"[...document.querySelectorAll('.pin')].find((p) => p.ariaLabel.startsWith('Fissure')).{enter}; press('C\\'est résolu')")
+        equal(page.js("return document.querySelectorAll('.pin').length"), 1)
+
+        # Deleting the item says that its problem goes with it. What is left is still there the next time.
+        page.js("tab('items'); press('Pompe', 'main'); press('Supprimer')")
+        equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), 'Supprimer «\u00a0Pompe\u00a0» ? Ses tâches seront aussi supprimées (1). Ses problèmes non résolus seront aussi supprimés (1).')
+        page.open(url)
+        equal(saved(), [['Clôture <b>', 'watch', 'normal', False], ['Fissure', 'repair', 'normal', True]])
+        equal(page.js("return document.querySelectorAll('main .problem').length"), 1)
+    finally:
+        site.close()
+
+
 def updates(browser):
     """The app is given as a whole version, whatever happens to the connection while a new one arrives."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-updates-'))
@@ -426,7 +617,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, problems, updates)
 
 
 def main(names):

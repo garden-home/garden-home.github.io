@@ -1,7 +1,7 @@
 // What each screen displays.
 import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatDay, formatMonth, formatPlanned, shownArea, store, ui, whereabouts } from './context.js';
+import { areaName, formatDay, formatMonth, shownArea, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
@@ -9,43 +9,42 @@ import { openItem } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { openEntry } from './journaldialogs.js';
 import { plan } from './planning.js';
-import { areas, journal, present, searchItems } from './records.js';
-import { markDone, openTask } from './taskdialogs.js';
+import { renderDraw, renderPlan } from './planscreens.js';
+import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
+import { areas, openProblems, past, present, searchItems } from './records.js';
+import { taskRow } from './taskdialogs.js';
 import { areasWithTemplates, openTemplates } from './templatedialog.js';
 import { VERSION } from './version.js';
 
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
 
 /** @type {Record<string, () => Node[]>} */
-export const views = { tasks: renderTasks, items: renderItems, journal: renderJournal, settings: renderSettings, areas: renderAreas, about: renderAbout };
+export const views = { tasks: renderTasks, items: renderItems, journal: renderJournal, plan: renderPlan, draw: renderDraw, settings: renderSettings, areas: renderAreas, about: renderAbout };
 
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
 
-// A task is marked as done from the list. The rest of the line opens it.
 /** @param {PlannedTask} planned */
-function taskRow(planned) {
-  const { task } = planned;
-  const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task) }, icon('check'));
-  const open = row('', task.name, () => openTask(task), [whereabouts(task), formatPlanned(planned)].filter(Boolean).join(' · '));
-  return el('div', { className: 'task' }, done, open);
-}
+const taskLine = (planned) => taskRow(planned, whereabouts(planned.task));
 
 function renderTasks() {
   const groups = plan(store.state, localDay(), { areaId: shownArea() });
   const { late, now, coming, later } = groups;
-  if (!present(store.state.tasks).length) return [el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : [])];
+  const problems = openProblems(store.state, { areaId: shownArea() });
+  const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : [];
+  const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
+  if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? areaChips() : []), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   const parts = [];
-  if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskRow)));
-  if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskRow)));
-  if (!late.length && !now.length) parts.push(el('p', { className: 'empty', textContent: t('plan.free') }));
-  if (coming.length) parts.push(section(t('plan.coming')), group(...coming.map(taskRow)));
+  if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskLine)));
+  if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskLine)));
+  if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: t('plan.free') }));
+  if (coming.length) parts.push(section(t('plan.coming')), group(...coming.map(taskLine)));
   if (later.length) {
     const more = el('details', { open: ui.later, ontoggle: () => { ui.later = more.open; } },
-      el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskRow)));
+      el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskLine)));
     parts.push(more);
   }
-  return [...areaChips(), ...parts];
+  return [...areaChips(), ...watched, ...parts, report];
 }
 
 // The choice of an area. Useless with a single one.
@@ -88,12 +87,15 @@ function renderItems() {
 
 function renderJournal() {
   const shown = shownArea();
-  const entries = journal(store.state, { areaId: shown });
-  if (!entries.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
-  const months = [...new Set(entries.map((entry) => entry.date.slice(0, 7)))];
+  const lines = past(store.state, { areaId: shown });
+  if (!lines.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
+  const months = [...new Set(lines.map(({ date }) => date.slice(0, 7)))];
   return [...areaChips(), ...months.flatMap((month) => [
     section(formatMonth(`${month}-01`)),
-    group(...entries.filter((entry) => entry.date.startsWith(month)).map((entry) => row('check', entry.name, () => openEntry(entry), [whereabouts(entry), formatDay(entry.date), entry.comment].filter(Boolean).join(' · ')))),
+    group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
+      if (problem) return [solvedRow(problem, whereabouts(problem))];
+      return entry ? [row('check', entry.name, () => openEntry(entry), [whereabouts(entry), formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [];
+    })),
   ])];
 }
 

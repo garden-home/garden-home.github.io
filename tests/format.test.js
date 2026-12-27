@@ -43,6 +43,31 @@ await test('damaged data is refused', () => {
     changed((home) => { home.areas.push({ ...home.areas[0], id: 'b', deletedAt: true }); }),
     changed((home) => { home.areas[0].deletedAt = '2026-12-01T10:00:00.000Z'; })]) throws(() => parseHome(text), 'invalidData');
 });
+const drawn = (change = () => {}) => changed((home) => {
+  const { updatedAt } = home.items[0];
+  home.items[0].spot = { levelId: 'ground', x: 1, y: 2.5 };
+  home.plan = {
+    levels: [{ id: 'outside', name: '', floor: null, updatedAt }, { id: 'ground', name: '', floor: 0, updatedAt }],
+    shapes: [{ id: 's', levelId: 'ground', kind: 'room', name: 'Pièce fictive', points: [[0, 0], [4, 0], [4, 3]], updatedAt }],
+    openings: [{ id: 'o', levelId: 'ground', kind: 'door', x: 2, y: 0, angle: 0, width: 0.9, updatedAt }],
+  };
+  change(home.plan, home);
+});
+await test('a plan is accepted, with the kinds of a newer version', () => {
+  for (const text of [drawn(), drawn((plan) => { plan.shapes[0].kind = 'cave'; plan.openings[0].kind = 'hatch'; plan.later = 1; })]) equal(JSON.stringify(parseHome(text)), text);
+});
+await test('a damaged plan is refused', () => {
+  for (const text of [
+    ...['levels', 'shapes', 'openings'].map((key) => drawn((plan) => { delete plan[key]; })),
+    ...['id', 'name', 'floor', 'updatedAt'].map((key) => drawn((plan) => { delete plan.levels[0][key]; })),
+    ...['id', 'levelId', 'kind', 'name', 'points', 'updatedAt'].map((key) => drawn((plan) => { delete plan.shapes[0][key]; })),
+    ...['id', 'levelId', 'kind', 'x', 'y', 'angle', 'width', 'updatedAt'].map((key) => drawn((plan) => { delete plan.openings[0][key]; })),
+    ...[[], [[0, 0], [1, 1]], [[0, 0], [1, 1], [1]], [[0, 0], [1, 1], [1, '2']], [[0, 0], [1, 1], null]].map((points) => drawn((plan) => { plan.shapes[0].points = points; })),
+    drawn((plan) => { plan.levels[1].floor = 0.5; }),
+    drawn((plan) => { plan.openings[0].width = 0; }),
+    drawn((plan, home) => { home.plan = null; }),
+    ...[null, {}, { levelId: 'ground', x: 1 }, { levelId: '', x: 1, y: 1 }].map((spot) => drawn((plan, home) => { home.items[0].spot = spot; }))]) throws(() => parseHome(text), 'invalidData');
+});
 await test('data from a newer version is refused, and said so', () => throws(() => parseHome(changed((home) => { home.version = FORMAT + 1; })), 'newerData'));
 await test('the first and last months are accepted', () => {
   const text = changed((home) => { home.tasks[0].season = { from: 12, to: 1, since: '2026-01-01' }; });
@@ -52,4 +77,21 @@ await test('migrations follow each other, without changing the original', () => 
   const data = { version: 1, list: [] };
   const step = (n) => (d) => { d.list.push(n); return d; };
   equal([migrate(data, { 1: step(1), 2: step(2) }, 3), data], [{ version: 3, list: [1, 2] }, { version: 1, list: [] }]);
+});
+const troubled = (change = () => {}) => changed((home) => {
+  const { updatedAt } = home.items[0];
+  home.problems = [{ id: 'p', areaId: 'garden', itemId: null, name: 'Fuite fictive', notes: '', action: 'repair', priority: 'normal', since: '2026-12-01', solved: null, createdAt: updatedAt, updatedAt }];
+  change(home.problems[0], home);
+});
+await test('problems are accepted, with the action and the priority of a newer version', () => {
+  for (const text of [troubled(), troubled((problem) => { problem.action = 'later'; problem.priority = 'later'; problem.solved = '2026-12-02'; problem.spot = { levelId: 'gone', x: 1, y: 2 }; problem.photo = 1; })]) equal(JSON.stringify(parseHome(text)), text);
+});
+await test('damaged problems are refused', () => {
+  for (const text of [
+    ...['id', 'areaId', 'itemId', 'name', 'notes', 'action', 'priority', 'since', 'solved', 'createdAt', 'updatedAt'].map((key) => troubled((problem) => { delete problem[key]; })),
+    troubled((problem) => { problem.since = '2026-02-30'; }),
+    troubled((problem) => { problem.solved = ''; }),
+    troubled((problem) => { problem.spot = null; }),
+    troubled((problem, home) => { home.problems = null; }),
+    troubled((problem, home) => { home.problems = {}; })]) throws(() => parseHome(text), 'invalidData');
 });

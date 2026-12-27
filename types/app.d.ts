@@ -7,7 +7,25 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 interface Area extends Dated { name: string; icon: string }
 
 /** Something to look after, in an area. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string }
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot }
+
+/** In meters, from above: x goes to the right and y down. */
+type Point = [number, number];
+interface Box { left: number; top: number; right: number; bottom: number }
+
+/** Where an item is on the plan. */
+interface Spot { levelId: string; x: number; y: number }
+
+/** "floor" is 0 for the ground, and null outside. "name" is empty for the first ones, until they are renamed. */
+interface Level extends Dated { name: string; floor: number | null }
+
+/** A room or a zone. Without a name, its kind is shown. */
+interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[] }
+
+/** A door or a window: its middle, its direction in degrees and its width. */
+interface Opening extends Dated, Spot { kind: string; angle: number; width: number }
+
+interface Plan { levels: Level[]; shapes: Shape[]; openings: Opening[] }
 
 /** What a task, or something done, is about. */
 interface Subject { areaId: string; itemId: string | null }
@@ -34,13 +52,19 @@ interface Task extends Dated, Subject {
 /** Something that was done, for a task or not. */
 interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string }
 
+/** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
+interface Problem extends Dated, Subject { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
+
+/** What a pin of the plan tells. */
+type State = 'late' | 'now' | 'problem';
+
 type PlanGroup = 'late' | 'now' | 'coming' | 'later' | 'done';
 /** "bound" tells that "day" is the first or the last day of a season. */
 interface Planned { group: PlanGroup; day: string | null; bound?: 'from' | 'until' }
 interface PlannedTask extends Planned { task: Task }
 
 /** Everything the app saves, except what is only about this device. */
-interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[] }
+interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[] }
 
 interface Store {
   state: Home;
@@ -57,11 +81,28 @@ type DeviceStorage = Pick<Storage, 'getItem' | 'setItem'>;
 /** Properties given to an element. Values are converted by the browser, as in HTML. */
 type ElementProperties = Record<string, any> & { onclick?: (event: any) => void; onchange?: (event: any) => void; onsubmit?: (event: any) => void };
 
+/** What is seen of a level: its top left corner, in meters, and the pixels of a meter. */
+interface Camera { x: number; y: number; scale: number }
+/** What is selected on the plan, with one of its corners or not. */
+interface Selected { hit: string; id: string; corner?: number }
+/** What is drawn on the canvas. */
+interface Scene {
+  home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
+  states: Map<string, State[]>; only: State | null;
+  /** The lines that what is moved is put on: across x (0) or y (1), and where. */
+  guides: [number, number][];
+  /** What is being drawn. */
+  sketch: Point[] | null;
+}
+
 interface Interface {
   view: string;
   area: string | null;
   later: boolean;
   query: string;
+  level: string | null;
+  found: string | null;
+  placing: string | null;
   refresh(): void;
   go(view: string): void;
   changeLanguage(code: string): void;

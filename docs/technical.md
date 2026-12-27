@@ -50,6 +50,9 @@ classDiagram
     filedialogs.js
     itemdialogs.js
     journaldialogs.js
+    plandialogs.js
+    planscreens.js
+    problemdialogs.js
     taskdialogs.js
     templatedialog.js
     views.js
@@ -58,6 +61,8 @@ classDiagram
     <<layer>>
     sheets.js
     subject.js
+    edits.js
+    plancanvas.js
   }
   class shared["Shared by the screens"] {
     <<layer>>
@@ -81,6 +86,8 @@ classDiagram
     planning.js
     format.js
     model.js
+    problems.js
+    drawing.js
     calendar.js
   }
   class base["Base"] {
@@ -89,6 +96,7 @@ classDiagram
     version.js
     text.js
     days.js
+    geometry.js
     templates.js
   }
   startup ..> screens
@@ -105,6 +113,7 @@ classDiagram
   parts ..> shared
   parts ..> tools
   parts ..> logic
+  parts ..> base
   shared ..> tools
   shared ..> services
   shared ..> logic
@@ -118,18 +127,22 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `templatedialog.js`, `filedialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the usual tasks; the files |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files |
+| | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
-| | `subject.js` | The choice of what a task or something done is about |
+| | `subject.js` | The choice of what a task, a problem or something done is about |
+| | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
 | Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `problems.js` | The changes made to the [problems](#problems) |
+| | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `planning.js` | When each task has to be done |
 | | `format.js` | Format of the saved data, migrations |
-| Base | `errors.js`, `text.js`, `days.js`, `version.js` | Expected errors, comparing texts, days, generated version number |
+| Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
 | | `templates.js` | The [usual tasks](templates.md) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
@@ -192,6 +205,32 @@ until the next season starts. Once done, it comes back the next year:
 - Its identifier is the one of the task, and its number grows with each export: a calendar that supports it replaces the event.
   Others may add a second one, and an event whose task is done or deleted stays in the calendar. **To check on real phones.**
 
+## Plan
+
+`drawing.js` holds the plan and its changes, `geometry.js` the calculations. The [data format](data-format.md#plan) tells what is saved.
+
+- `planscreens.js` has two screens: one to look at the plan, one to draw it, opened inside the first. They share a canvas in SVG, drawn again
+  as a whole by `plancanvas.js` at each change.
+- While a finger moves, the change is made on a copy of the data, which is what the canvas shows. It is only saved when the finger is lifted.
+- A corner is put in line with those that are close, otherwise to the nearest 10 cm. An exact size is typed in the form of the room.
+  A corner put on the next one is removed: a wall always has a length, and so does a door.
+- The doors and windows on a wall follow it when it moves, or when a corner is added to it or removed. They stay within its corners, and become narrower
+  if the wall is too short. One that is also on the wall of another room stays there.
+- `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
+  future synchronization keeps it. What changed elsewhere, such as an imported backup, cannot be undone there.
+  Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.
+- Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
+  move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
+
+## Problems
+
+A problem tells that something is wrong, a task what to do about it. They are not tied: doing the task does not prove that the problem is over.
+
+- The open ones are at the top of the first screen, above the tasks, by priority. What to do about a problem, to repair or to watch, is a separate choice. They have no tab of their own, so that they are seen without
+  looking for them.
+- The solved ones are in the journal, on the day they were solved, and on the page of their item.
+- On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.
+
 ## Backup
 
 A backup is the saved data as it is, including the marks of what was deleted: see the [data format](data-format.md). An imported file is
@@ -199,7 +238,7 @@ checked and converted like the saved data, before anything is asked. It then rep
 
 ## Interface
 
-- "Areas" and "About" are screens inside the settings: they have an entry of their own in the browser's history, so that the back gesture of the
+- "Areas" and "About" are screens inside the settings, and drawing is inside the plan: they have an entry of their own in the browser's history, so that the back gesture of the
   phone leaves them. Tabs never add an entry.
 - Forms, choices and questions open in the single `<dialog>` of the page, a sheet at the bottom of a phone and a window on a wide
   screen. A tap outside closes it, except a form: what has been typed would be lost.

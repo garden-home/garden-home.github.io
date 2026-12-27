@@ -4,6 +4,10 @@ import { compare, fold } from './text.js';
 
 export const ICONS = ['garden', 'house', 'pool', 'garage', 'tools', 'vehicle', 'animal', 'other']; // stored values
 
+// Of a problem: what to do about it, and how much it matters, the most important first.
+export const ACTIONS = ['repair', 'watch'];
+export const PRIORITIES = ['high', 'normal', 'low'];
+
 export const UNITS = ['day', 'week', 'month', 'year']; // of a repetition
 
 // The area every device starts with. It has the same id and date everywhere: two phones share it once they are synchronized.
@@ -81,6 +85,25 @@ export function searchItems(home, areaId, query = '') {
     .sort((x, y) => compare(fold(x.name), fold(y.name)) || compare(x.id, y.id));
 }
 
+// The problems that are not solved: by priority, then the oldest first. A priority this version does not know is in the middle.
+/**
+ * @param {Home} home
+ * @param {{ areaId?: string | null, itemId?: string | null }} only
+ */
+export function openProblems(home, only = {}) {
+  const rank = (/** @type {Problem} */ { priority }) => (PRIORITIES.includes(priority) ? PRIORITIES.indexOf(priority) : 1);
+  return problemsAbout(home, only).filter(({ solved }) => !solved).sort((x, y) => rank(x) - rank(y) || compare(x.since, y.since) || compare(x.createdAt, y.createdAt) || compare(x.id, y.id));
+}
+/** @type {(home: Home, only: { areaId?: string | null, itemId?: string | null }) => Problem[]} */
+const problemsAbout = (home, { areaId = null, itemId = null }) => present(home.problems ?? [])
+  .filter((problem) => (!areaId || areaOf(home, problem).id === areaId) && (!itemId || problem.itemId === itemId));
+
+/**
+ * @param {Home} home
+ * @param {string} id
+ */
+export const problemOf = (home, id) => present(home.problems ?? []).find((problem) => problem.id === id);
+
 // What was done, the latest first.
 /**
  * @param {Home} home
@@ -89,3 +112,14 @@ export function searchItems(home, areaId, query = '') {
 export const journal = (home, { areaId = null, itemId = null } = {}) => present(home.entries)
   .filter((entry) => (!areaId || areaOf(home, entry).id === areaId) && (!itemId || entry.itemId === itemId))
   .sort((x, y) => compare(y.date, x.date) || compare(y.createdAt, x.createdAt) || compare(x.id, y.id));
+
+// What is over, the latest first: what was done, and the problems that were solved.
+/**
+ * @param {Home} home
+ * @param {{ areaId?: string | null, itemId?: string | null }} only
+ * @returns {{ date: string, entry?: Entry, problem?: Problem }[]}
+ */
+export const past = (home, only = {}) => [
+  ...journal(home, only).map((entry) => ({ date: entry.date, entry })),
+  ...problemsAbout(home, only).flatMap((problem) => (problem.solved ? [{ date: problem.solved, problem }] : [])),
+].sort((x, y) => compare(y.date, x.date)); // the order of the journal is kept within a day

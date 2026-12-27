@@ -41,12 +41,12 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   "other".
 - Every device starts with the same area, `garden`. Its `name` is empty until it is renamed: the app then shows "Garden" in its language.
 - At least one area remains.
-- Deleting an area also deletes its items and its tasks.
+- Deleting an area also deletes its items, its tasks and its open problems.
 
 ## Items
 
 - An item is what is looked after: a plant, a tool, a piece of equipment. It is in one area, `areaId`, that can change. Deleting it also deletes its
-  tasks.
+  tasks and its open problems.
 
 ## Tasks and what was done
 
@@ -60,6 +60,57 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - An entry is something that was done. Its `name` is the one the task had. `taskId` is `null` if it was done without a task. A task to do once is over when it has an entry.
 - Entries remain when their task, item or area is deleted: these keep their name for that.
 - `due` and `date` are days, without a time: they are the same in every time zone.
+
+## Plan
+
+`plan` is optional: it is missing until the plan is started. An item on the plan has a `spot`, which is missing otherwise. A version of the
+app that does not know them keeps them.
+
+```json
+{
+  "items": [{ "id": "i1", "...": "...", "spot": { "levelId": "outside", "x": 6, "y": 0.6 } }],
+  "plan": {
+    "levels": [{ "id": "ground", "name": "", "floor": 0, "updatedAt": "1970-01-01T00:00:00.000Z" }],
+    "shapes": [
+      { "id": "s1", "levelId": "ground", "kind": "room", "name": "Kitchen", "points": [[0, 0], [4, 0], [4, 3], [0, 3]], "updatedAt": "2026-12-01T10:00:00.000Z" }
+    ],
+    "openings": [
+      { "id": "o1", "levelId": "ground", "kind": "door", "x": 2, "y": 0, "angle": 0, "width": 0.9, "updatedAt": "2026-12-01T10:00:00.000Z" }
+    ]
+  }
+}
+```
+
+- Lengths are in meters, to the millimeter, and angles in degrees. `x` goes to the right and `y` down. All the levels share the same origin: what
+  is above something has the same coordinates.
+- A level has a `floor`: 0 for the ground, negative below, `null` outside. A plan starts with `outside` and `ground`, the same on every
+  device. Their `name` is empty until they are renamed.
+- A shape is a room or a zone: its corners, in order. `kind` is one of `KINDS` in `app/js/drawing.js`. An unknown one is accepted and shown as
+  "other", so that a newer version can add some. An empty `name` shows the kind.
+- An opening is a door or a window: its middle, its direction and its width. It has a place of its own rather than an edge of a shape: a wall
+  can be shared by two rooms, or come from an imported plan where rooms are not known.
+- Deleting a level deletes what is drawn on it, and takes its items and problems off the plan.
+
+## Problems
+
+`problems` is optional: it is missing until a problem is reported. A version of the app that does not know it keeps it.
+
+```json
+{
+  "problems": [
+    {
+      "id": "p1", "areaId": "garden", "itemId": "i1", "name": "Leak", "notes": "", "action": "repair", "priority": "normal", "since": "2026-12-18", "solved": null,
+      "spot": { "levelId": "outside", "x": 6, "y": 0.6 }, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z"
+    }
+  ]
+}
+```
+
+- A problem is about an area or an item, like a task. `since` is the day it was noticed, and `solved` the day it was solved, or `null` while it is open.
+- `action` is what to do about it, one of `ACTIONS` in `app/js/records.js`, and `priority` how much it matters, one of `PRIORITIES`. They do not depend on
+  each other. Unknown ones are accepted, and shown as "to repair" and "normal".
+- `spot` is missing when the problem has no place of its own on the plan. It is not used while its item is on the plan: the item shows the problem.
+- The solved ones remain when their item or area is deleted, like the entries.
 
 ## Reading
 

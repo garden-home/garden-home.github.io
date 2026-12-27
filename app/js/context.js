@@ -1,8 +1,9 @@
 // What the screens share: the storage, the state of the interface and common texts.
 import { toast } from './dom.js';
+import { KINDS } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
-import { areaOf, areas, FIRST_AREA, itemOf } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
 
@@ -15,6 +16,9 @@ export const ui = {
   area: null, // id of the only area shown, or null for all of them
   later: false, // whether the tasks of a distant date are shown
   query: '', // what is searched among the items
+  level: null, // id of the level of the plan that is shown
+  found: null, // id of an item or a problem to show on the plan
+  placing: null, // id of the item or the problem being put on the plan
   // All are set by main.js.
   go: () => {},
   refresh: () => {},
@@ -51,6 +55,20 @@ export const shownArea = () => {
   if (!areas(store.state).some((area) => area.id === ui.area)) ui.area = null;
   return ui.area;
 };
+
+// The first levels have no name until they are renamed either.
+/** @param {Level} level */
+export const levelName = (level) => level.name || (level.floor === null ? t('drawing.outside') : t('drawing.ground'));
+// A shape without a name is called by its kind.
+/** @param {Pick<Shape, 'name' | 'kind'>} shape */
+export const shapeName = ({ name, kind }) => name || t(`drawing.kind.${KINDS.includes(kind) ? kind : 'other'}`);
+/** @type {(value: number, digits: number) => string} */
+export const formatNumber = (value, digits) => value.toLocaleString(locale(), { maximumFractionDigits: digits });
+
+/** @param {string} action */
+export const actionName = (action) => t(`problem.action.${ACTIONS.includes(action) ? action : 'repair'}`);
+/** @param {string} priority */
+export const priorityName = (priority) => t(`problem.priority.${PRIORITIES.includes(priority) ? priority : 'normal'}`);
 
 // What a record is about: "Hedge · Garden".
 /** @param {Subject} record */

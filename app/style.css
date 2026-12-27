@@ -1,10 +1,10 @@
 /* Colors, for both themes */
 :root {
   color-scheme: light dark;
-  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --on-accent: #fff; --on-bad: #fff;
+  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --warn: #8a5300; --on-accent: #fff; --on-bad: #fff; --on-warn: #fff;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --on-accent: #0c2912; --on-bad: #5c0b07; }
+  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --warn: #ffc46b; --on-accent: #0c2912; --on-bad: #5c0b07; --on-warn: #3d2500; }
 }
 
 /* Base */
@@ -61,6 +61,10 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .done:is(:hover, :focus-visible, :active) svg { border-color: var(--accent); color: var(--accent); }
 .done:focus-visible { outline-offset: -4px; border-radius: 1rem; }
 .section.late { color: var(--bad); }
+.section.problems { color: var(--warn); }
+.problem > svg { flex: none; margin-right: 1rem; color: var(--warn); }
+.problem .row > svg { display: none; }
+.high > svg { color: var(--bad); }
 summary { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary svg { width: 1.2rem; height: 1.2rem; }
@@ -146,5 +150,84 @@ legend { padding: 0 0 .4rem .25rem; font-size: .85rem; color: var(--soft); }
 }
 #toast button { flex: none; min-height: 2.75rem; margin: -.6rem 0; font-weight: 700; text-decoration: underline; }
 dialog #toast { bottom: calc(1rem + env(safe-area-inset-bottom) + var(--keyboard, 0px)); }
+/* At the top for a form: its buttons stay within reach to correct what was refused */
+dialog:has(form) #toast { top: calc(1rem + env(safe-area-inset-top)); bottom: auto; }
 @media (min-width: 48rem) { dialog { margin: auto; border-radius: 1.75rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } }
+
+/* The plan: it fills the screen between the title and the tabs */
+:root { --ground: #e9efe5; --room: #fffdf8; --wall: #3a443a; --lawn: #c4dfb4; --bed: #7fae76; --terrace: #e6d6bd; --path: #d5d3cc; --pool: #a9d8e8; --other: #dcd8e6; }
+@media (prefers-color-scheme: dark) { :root { --ground: #151d14; --room: #262c25; --wall: #c5cfc2; --lawn: #2c4a2a; --bed: #3c6b3c; --terrace: #4a4133; --path: #3d3f3c; --pool: #1f4f60; --other: #413c4d; } }
+body:is([data-view="plan"], [data-view="draw"]):has(.stage) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); overflow: hidden; }
+body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 -1rem; }
+.bar { flex: none; flex-wrap: nowrap; overflow-x: auto; padding: .2rem 1rem .6rem; scrollbar-width: none; }
+.count, .dot { display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: .7rem; background: var(--line); font-size: .8rem; font-weight: 700; line-height: 1; }
+.dot { width: 1.35rem; background: var(--accent); color: var(--on-accent); }
+.dot.late { background: var(--bad); color: var(--on-bad); }
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--ground); }
+.stage .group { position: absolute; top: .75rem; right: .75rem; border-radius: 1rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+.stage .group button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.stage .group button + button { border-top: 1px solid var(--line); }
+.stage .steps { right: auto; left: .75rem; display: flex; }
+.stage .steps button + button { border: 0; border-left: 1px solid var(--line); }
+.stage .group button:disabled { color: var(--line); cursor: default; }
+.stage .group button:focus-visible { outline-offset: -3px; }
+.edit { position: absolute; right: .75rem; bottom: .75rem; display: flex; align-items: center; gap: .5rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+.scale { position: absolute; left: .9rem; bottom: .7rem; font-size: .8rem; pointer-events: none; }
+.scale i { display: block; height: .4rem; margin-bottom: .1rem; border: 2px solid; border-top: 0; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.canvas:focus-visible { outline-offset: -3px; }
+.canvas text { fill: var(--soft); stroke: var(--ground); stroke-width: 0; font-size: 13px; text-anchor: middle; pointer-events: none; }
+.canvas .name { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.canvas [data-hit] { cursor: pointer; outline: none; }
+.canvas .touch { fill: transparent; stroke: none; }
+.kind-room { fill: var(--room); stroke: var(--wall); }
+.kind-lawn { fill: var(--lawn); }
+.kind-bed { fill: var(--bed); }
+.kind-terrace { fill: var(--terrace); }
+.kind-path { fill: var(--path); }
+.kind-pool { fill: var(--pool); }
+.kind-other { fill: var(--other); }
+.canvas polygon.selected, .canvas polygon:focus-visible { stroke: var(--accent); }
+.canvas polygon:focus-visible { stroke-dasharray: 8 5; }
+.house .walls { fill: var(--wall); stroke: var(--wall); stroke-width: 5; }
+.house .floor { fill: var(--room); stroke: var(--room); stroke-width: 1; }
+.house:focus-visible .walls { stroke: var(--accent); }
+.opening .gap { fill: var(--room); }
+.opening .framed, .opening path { stroke: var(--wall); stroke-width: 1.5; }
+.opening:is(.selected, :focus-visible) :is(.gap, path) { stroke: var(--accent); stroke-width: 2.5; }
+.pin .disc { fill: var(--card); stroke: var(--soft); stroke-width: 1.5; }
+.pin svg { width: 18px; height: 18px; stroke: var(--ink); }
+.pin .name { font-size: 13px; stroke: var(--card); stroke-width: 4; paint-order: stroke; }
+.pin .mark { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; }
+.pin .sign { stroke: var(--on-accent); stroke-width: 2.4; }
+.pin.now .sign { stroke-width: 5; }
+.pin.now .disc { stroke: var(--accent); stroke-width: 3; }
+.pin.late .disc { stroke: var(--bad); stroke-width: 3; }
+.pin.late .mark { fill: var(--bad); }
+.pin.late .sign { stroke: var(--on-bad); }
+.pin:is(.selected, :focus-visible) .disc { stroke-width: 5; }
+.pin.dimmed { opacity: .25; }
+.corner circle:not(.touch) { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+.middle circle:not(.touch) { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+:is(.corner, .middle):is(.selected, :focus-visible) circle:not(.touch) { stroke: var(--ink); stroke-width: 3; }
+.canvas .length { fill: var(--accent); stroke: var(--ground); stroke-width: 5; paint-order: stroke; font-weight: 700; }
+.grid { stroke: var(--line); stroke-width: 1; pointer-events: none; }
+.guide { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 5 4; }
+.sketch { fill: var(--tint); opacity: .85; stroke: var(--accent); stroke-width: 2; }
+.status { flex: none; display: flex; align-items: center; gap: .1rem; min-height: 3.5rem; padding: .25rem 1rem; background: var(--card); }
+.status p { flex: 1; font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; }
+.status button { flex: none; min-height: 2.75rem; padding: 0 .6rem; }
+.toolbar { flex: none; display: flex; overflow-x: auto; padding: .3rem .4rem; border-top: 1px solid var(--line); background: var(--card); scrollbar-width: none; }
+.toolbar button { flex: 1 0 3.9rem; display: grid; justify-items: center; align-content: center; gap: .1rem; min-height: 3.25rem; border-radius: .9rem; font-size: .8rem; }
+.toolbar button:focus-visible { outline-offset: -3px; }
+.toolbar [aria-pressed="true"] { background: var(--tint); font-weight: 700; }
+@media (max-width: 47.99rem) {
+  body[data-view="draw"]:has(.stage) { padding-bottom: env(safe-area-inset-bottom); }
+  body[data-view="draw"]:has(.stage) nav { display: none; }
+}
+@media (min-width: 48rem) { body:is([data-view="plan"], [data-view="draw"]):has(.stage) { max-width: none; padding-bottom: 0; } }
+.pin.alone :is(.disc, svg) { stroke: var(--warn); }
+.pin .warning { fill: var(--warn); stroke: var(--card); stroke-width: 1.5; stroke-linejoin: round; }
+.pin .warning-sign { stroke: var(--on-warn); stroke-width: 2.2; }
+.chip[data-key="only-problem"] svg { color: var(--warn); }
