@@ -1,0 +1,81 @@
+// Merges what two devices changed separately.
+import { areas, itemOf, openProblems, present } from './records.js';
+import { compare } from './text.js';
+
+// Same text for two equivalent values, whatever the order of their keys.
+/**
+ * @param {any} value
+ * @returns {string}
+ */
+export function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join()}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).filter((key) => value[key] !== undefined).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join()}}`;
+  return JSON.stringify(value);
+}
+
+// For each record, the most recent change wins, a deletion included. "shared" is the reference: its order is kept, so that every device
+// shows the same one, and so are the sections and fields that only a newer app knows, as this version cannot change them.
+/**
+ * @param {Home} own
+ * @param {Home} shared
+ * @returns {Home}
+ */
+export function merge(own, shared) {
+  /** @type {Home} */
+  const home = {
+    ...own, ...shared, version: Math.max(own.version, shared.version),
+    areas: latest(own.areas, shared.areas), items: latest(own.items, shared.items), tasks: latest(own.tasks, shared.tasks), entries: latest(own.entries, shared.entries),
+  };
+  if (own.problems && shared.problems) home.problems = latest(own.problems, shared.problems);
+  if (own.plan && shared.plan) {
+    home.plan = {
+      ...own.plan, ...shared.plan,
+      levels: latest(own.plan.levels, shared.plan.levels), shapes: latest(own.plan.shapes, shared.plan.shapes), openings: latest(own.plan.openings, shared.plan.openings),
+    };
+  }
+  const merged = structuredClone(home);
+  repair(merged);
+  return merged;
+}
+
+/**
+ * @template {Dated} T
+ * @param {T[]} own
+ * @param {T[]} shared
+ */
+function latest(own, shared) {
+  /** @type {Map<string, T>} */
+  const byId = new Map();
+  for (const record of [...shared, ...own]) {
+    const known = byId.get(record.id);
+    // With the same date, any choice will do if every device makes the same one.
+    if (!known || (compare(record.updatedAt, known.updatedAt) || compare(canonical(record), canonical(known))) > 0) byId.set(record.id, record);
+  }
+  return [...byId.values()];
+}
+
+// What a device deleted while another one was still using it comes back: nothing that was added is lost or out of reach.
+// The result only depends on the records, not on the clock, so that two devices do the same.
+/** @param {Home} home changed in place */
+function repair(home) {
+  const plan = home.plan ?? { levels: [], shapes: [], openings: [] };
+  const about = [...present(home.tasks), ...openProblems(home)];
+  for (const record of about) bringBack(itemOf(home, record));
+  const used = new Set([...present(home.items), ...about.filter(({ itemId }) => !itemId)].map(({ areaId }) => areaId));
+  home.areas.filter(({ id }) => used.has(id)).forEach(bringBack);
+  const drawn = new Set([...present(plan.shapes), ...present(plan.openings)].map(({ levelId }) => levelId));
+  plan.levels.filter(({ id }) => drawn.has(id)).forEach(bringBack);
+  // Two devices can each have deleted the one that the other kept.
+  if (!areas(home).length) bringBack(lastDeleted(home.areas));
+  if (!present(plan.levels).length) bringBack(lastDeleted(plan.levels));
+}
+
+/** @param {Dated[]} records */
+const lastDeleted = (records) => [...records].sort((x, y) => compare(y.updatedAt, x.updatedAt) || compare(x.id, y.id)).at(0);
+
+/** @param {Dated | undefined} record changed in place: just more recent than its deletion */
+function bringBack(record) {
+  if (!record?.deletedAt) return;
+  delete record.deletedAt;
+  record.updatedAt = new Date(Date.parse(record.updatedAt) + 1).toISOString();
+}

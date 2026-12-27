@@ -6,9 +6,12 @@ import { locale, t } from './i18n.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
+import { synchronize } from './sync.js';
+import { createSyncer } from './syncer.js';
 
 export const storage = deviceStorage(localStorage);
 export const store = createStore(storage);
+export const syncer = createSyncer({ store, storage, synchronize });
 
 /** @type {Interface} */
 export const ui = {
@@ -77,6 +80,8 @@ export const whereabouts = (record) => [itemOf(store.state, record)?.name, areaN
 // The year is only useful when it is another one.
 /** @param {string} day */
 export const formatDay = (day) => new Date(day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric', timeZone: 'UTC' });
+/** @param {Date} date */
+export const formatTime = (date) => date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 /** @param {string} day */
 export const formatMonth = (day) => new Date(day).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 /** @param {number} month from 1 to 12 */

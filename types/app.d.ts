@@ -77,17 +77,37 @@ interface PlannedTask extends Planned { task: Task }
 /** Everything the app saves, except what is only about this device. */
 interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[] }
 
+/** Where a change comes from: the person, another device, or the data read again. */
+type ChangeOrigin = 'user' | 'sync' | 'reload';
+
 interface Store {
   state: Home;
   problem: import('../app/js/errors.js').AppError | null;
-  subscribe(listener: () => void): void;
+  readonly blocked: boolean;
+  subscribe(listener: (origin: ChangeOrigin) => void): void;
   change(action: (home: Home) => void): void;
-  replace(next: Home): void;
+  replace(next: Home, origin: ChangeOrigin): void;
   reload(): void;
 }
 
+/** The private repository, as "owner/name", and the token that opens it. */
+interface SyncConfig { repo: string; token: string }
+
+interface Syncer {
+  running: boolean;
+  error: unknown;
+  /** When it last succeeded, since the app was opened. */
+  last: Date | null;
+  readonly config: SyncConfig | null;
+  subscribe(listener: () => void): void;
+  configure(config: SyncConfig): Promise<void>;
+  stop(): void;
+  schedule(wait?: number): void;
+  run(): Promise<void>;
+}
+
 /** "setItem" throws the "storageFull" error when there is no room left: see storage.js. */
-type DeviceStorage = Pick<Storage, 'getItem' | 'setItem'>;
+type DeviceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Properties given to an element. Values are converted by the browser, as in HTML. */
 type ElementProperties = Record<string, any> & { onclick?: (event: any) => void; onchange?: (event: any) => void; onsubmit?: (event: any) => void };
