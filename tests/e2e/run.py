@@ -435,7 +435,7 @@ def drawing(browser):
         equal(act("return tool('redo').disabled"), False)
         act("const home = JSON.parse(localStorage['garden-home']); home.plan.shapes.find((s) => !s.deletedAt).name = 'Importé'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         equal(act("return [tool('undo').disabled, tool('redo').disabled]"), [True, True])
-        act("press('Rez-de-chaussée', 'main'); tap(middle('[data-hit=shape]')); press('Modifier', 'main'); press('Enregistrer')")
+        act("press('Rez-de-chaussée', 'main'); $('[data-hit=shape]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Modifier', 'main'); press('Enregistrer')")
         equal(act("return [tool('undo').disabled, tool('redo').disabled, shapes().map((s) => s.name)]"), [True, True, ['Importé']])
     finally:
         site.close()
