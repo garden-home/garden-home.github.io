@@ -218,6 +218,7 @@ until the next season starts. Once done, it comes back the next year:
   if the wall is too short. One that is also on the wall of another room stays there.
 - `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
   future synchronization keeps it. What changed elsewhere, such as an imported backup, cannot be undone there.
+  Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
 
