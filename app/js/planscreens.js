@@ -6,7 +6,7 @@ import { $, button, draw, el, toast } from './dom.js';
 import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, levels, openingsOn, OUTSIDE, place, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
-import { along, bounds, edges, inside, rectangle, surface } from './geometry.js';
+import { along, bounds, clearest, edges, inside, rectangle, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { contentOf, houseOf, paint, pinned, STATES } from './plancanvas.js';
@@ -425,11 +425,19 @@ function stage(editing, states, ...over) {
     const arrow = ARROWS[event.key];
     const middle = /** @type {Point} */ ([camera().x + size.width / 2 / camera().scale, camera().y + size.height / 2 / camera().scale]);
     if (event.key === 'Enter' || event.key === ' ') {
-      touch(hit, id, middle);
+      // What is reported or put in a shape that has the focus is inside it.
+      const shape = hit === 'shape' && (!editing || ui.placing) && shapesOn(store.state, level).find((other) => other.id === id);
+      touch(hit, id, (shape && clearest(shape.points, [], pinned(store.state, level).map(({ spot }) => [spot.x, spot.y]))) || middle);
     } else if (arrow && editing && tool === 'select' && hit && hit !== 'middle' && hit !== 'house') nudge(hit, id, arrow);
     else if (arrow) { pan(-arrow[0] * 40, -arrow[1] * 40); show(); }
     else if (event.key === 'Escape' && editing) { tool = 'select'; ui.placing = null; select(null); }
-    else if (editing && (event.key === 'Delete' || event.key === 'Backspace')) removeSelected();
+    else if (editing && (event.key === 'Delete' || event.key === 'Backspace')) {
+      // What has the focus, which is not always what is selected.
+      if (hit === 'corner' && selected) selected = { hit: 'shape', id: selected.id, corner: Number(id) };
+      else if (hit && (hit === 'shape' || hit === 'opening' || isPin(hit))) selected = { hit, id };
+      else if (hit) return;
+      removeSelected();
+    }
     else if (editing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { if (event.shiftKey ? canRedo() : canUndo()) tried(event.shiftKey ? redo : undo); }
     else return;
     event.preventDefault();

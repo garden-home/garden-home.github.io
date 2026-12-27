@@ -4,6 +4,7 @@ import { actionName, attempt, formatDay, priorityName, store, ui, whereabouts } 
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { place, pinOf } from './drawing.js';
+import { change } from './edits.js';
 import { t } from './i18n.js';
 import { deleteProblem, saveProblem, solveProblem } from './problems.js';
 import { ACTIONS, PRIORITIES } from './records.js';
@@ -84,7 +85,7 @@ export function openProblemForm(problem, about = proposed(), spot = undefined) {
     field(t('problem.since'), el('input', { type: 'date', name: 'since', value: problem?.since ?? today, max: today, required: true })),
     Boolean(problem?.solved) && field(t('problem.solvedOn'), el('input', { type: 'date', name: 'solved', value: problem?.solved, max: today, required: true })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: problem?.notes ?? '', rows: 3, maxLength: 2000 })),
-  ], ({ name, action, priority, since, solved, notes, subject: value }) => store.change((home) => {
+  ], ({ name, action, priority, since, solved, notes, subject: value }) => (spot ? change : store.change)((home) => { // on the plan, it can be undone there
     const id = saveProblem(home, problem?.id ?? null, { ...subjectOf(value), name, action, priority, since, solved, notes }, today);
     if (spot) place(home, id, spot);
   }));

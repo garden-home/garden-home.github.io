@@ -390,6 +390,15 @@ def drawing(browser):
         equal(act("return [$('.scale i').style.width + $('.scale').textContent !== window.before, shapes().length]"), [True, 1])
         act("press('Rez-de-chaussée', 'main'); $('.stage .group:not(.steps)').lastChild.click()")
 
+        # Adding an item keeps what can be undone.
+        act("tool('item').click(); press('Ajouter un élément'); fill('name', 'Lampe'); press('Enregistrer')")
+        equal(act("return tool('undo').disabled"), False)
+        # With the keyboard, Delete removes what has the focus, not what is selected.
+        act("tool('select').click(); tap(middle('[data-hit=shape]')); $('[data-hit=opening]').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))")
+        equal(act("return [shapes().length, plan().openings.filter((o) => !o.deletedAt).length]"), [1, 0])
+        act("tool('undo').click()")
+        equal(act("return [shapes().length, plan().openings.filter((o) => !o.deletedAt).length]"), [1, 1])
+
         # An item is put on the plan, where its state is seen. Its task is done from there.
         act("tool('item').click(); press('Chaudière')")
         equal(act("return $('.status').textContent"), ' Touchez l\'endroit où se trouve «\u00a0Chaudière\u00a0».')
@@ -482,7 +491,10 @@ def problems(browser):
         page.js("tab('plan')")
         ready()
         equal(page.js("return [$('.pin').getAttribute('aria-label'), $('[data-key=only-problem]').textContent]"), ['Clôture <b>, Problème', 'Problèmes (1)'])
+        # With the keyboard, it is put in the room that has the focus, even out of the middle of the view.
+        page.js("const canvas = $('.canvas'); for (let i = 0; i < 6; i++) canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
         page.js(f"$('[data-hit=shape]').{enter}; press('Signaler un problème'); fill('name', 'Fissure'); press('Enregistrer')")
+        equal(page.js("const home = JSON.parse(localStorage['garden-home']); const { x, y } = home.problems.find((p) => p.name === 'Fissure').spot; const [[a, b], , [c, d]] = home.plan.shapes[0].points; return x > a && x < c && y > b && y < d"), True)
         equal(page.js("return [document.querySelectorAll('.pin.alone').length, $('main .chip .count').textContent]"), [2, '2'])
         page.js(f"[...document.querySelectorAll('.pin')].find((p) => p.ariaLabel.startsWith('Fissure')).{enter}; press('C\\'est résolu')")
         equal(page.js("return document.querySelectorAll('.pin').length"), 1)

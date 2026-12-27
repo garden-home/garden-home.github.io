@@ -240,7 +240,8 @@ const content = (record) => ({ ...record, updatedAt: undefined, deletedAt: undef
 /** @param {Home} home */
 export const snapshot = (home) => JSON.stringify({
   lists: Object.fromEntries(Object.entries(lists(home)).map(([name, records]) => [name, present(records).map(content)])),
-  spots: placeable(home).map(({ id, spot }) => [id, spot ?? null]),
+  // Only what is on the plan: adding an item elsewhere does not change it.
+  spots: Object.fromEntries(placeable(home).flatMap(({ id, spot }) => (spot ? [[id, spot]] : []))),
 });
 
 // Only what differs is changed, as a new change: another device must see it as the most recent one.
@@ -257,8 +258,8 @@ export function restore(home, text) {
       stamp(record);
     }
   }
-  for (const [id, spot] of wanted.spots) {
-    const record = placeable(home).find((other) => other.id === id);
-    if (record && JSON.stringify(record.spot ?? null) !== JSON.stringify(spot)) place(home, id, spot);
+  for (const { id, spot = null } of placeable(home)) {
+    const before = wanted.spots[id] ?? null;
+    if (JSON.stringify(spot) !== JSON.stringify(before)) place(home, id, before);
   }
 }

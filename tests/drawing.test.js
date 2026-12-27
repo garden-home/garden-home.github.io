@@ -3,6 +3,7 @@ import { addOpening, addShape, changeOpening, deleteLevel, deleteOpening, delete
 import { parseHome } from '../app/js/format.js';
 import { rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
+import { saveProblem } from '../app/js/problems.js';
 import { createHome } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
 
@@ -170,6 +171,17 @@ await test('an item is placed, moved and taken off, and keeps its place when it 
   place(home, id, { levelId: OUTSIDE, x: 0, y: 0 });
   deleteItem(home, id);
   equal(itemsOn(home, OUTSIDE), []);
+});
+await test('adding an item or a problem leaves the plan as it was', () => {
+  const home = started();
+  const before = snapshot(home);
+  const id = item(home, 'Haie');
+  const problem = saveProblem(home, null, { areaId: 'garden', itemId: null, name: 'Fuite', notes: '', action: 'watch', priority: 'low', since: '2026-12-01' }, '2026-12-02');
+  equal(snapshot(home), before);
+  for (const other of [id, problem]) place(home, other, { levelId: GROUND, x: 1, y: 1 });
+  equal(snapshot(home) === before, false);
+  restore(home, before);
+  equal([snapshot(home) === before, home.items[0].deletedAt, home.problems[0].deletedAt], [true, undefined, undefined]);
 });
 await test('undoing brings the plan back, as a new change', () => {
   const home = started();
