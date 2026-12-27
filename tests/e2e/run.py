@@ -325,7 +325,7 @@ def drawing(browser):
     fingers = """
       Element.prototype.setPointerCapture = () => {};
       const canvas = () => $('.canvas');
-      const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); (document.elementFromPoint(left + x, top + y) ?? canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
+      const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); ((type === 'pointerdown' && document.elementFromPoint(left + x, top + y)) || canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
       const drag = (from, to) => { finger('pointerdown', from); const on = canvas(); finger('pointermove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]); finger('pointermove', to); finger('pointerup', to); return on; };
       const tap = (at) => { finger('pointerdown', at); finger('pointerup', at); };
       const middle = (selector) => { const { left, top, width, height } = $(selector).getBoundingClientRect(); const box = canvas().getBoundingClientRect(); return [left + width / 2 - box.left, top + height / 2 - box.top]; };
@@ -369,7 +369,16 @@ def drawing(browser):
         act("tool('select').click(); tap(middle('[data-hit=shape]'))")
         act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
         equal(act("return [wide(shapes()[0].points) > 5, plan().openings[0].x > window.before.x, document.querySelectorAll('[data-hit=corner]').length]"), [True, True, 4])
-        act("const [x, y] = middle('[data-key=middle-0]'); tap([x + 6, y + 10])")  # beside the middle: the wall stays straight
+        # A whole wall is pushed: its length does not change, and the sides beside it are measured above the finger meanwhile.
+        act("window.before = JSON.stringify(shapes()[0].points); window.at = middle('[data-key=middle-0]'); const [x, y] = window.at; finger('pointerdown', [x, y], 1); finger('pointermove', [x + 4, y - 20], 1); finger('pointermove', [x + 4, y - 30], 1)")
+        equal(act("return / m/.test($('.measure').textContent.replaceAll('\\u00a0', ' '))"), True)
+        act("const [x, y] = window.at; finger('pointerup', [x + 4, y - 30], 1)")
+        equal(act("const was = JSON.parse(window.before), { points } = shapes()[0]; return [points.length, points[0][1] < was[0][1], points[0][1] === points[1][1], points[0][0] - was[0][0], $('.measure')]"), [4, True, True, 0, None])
+        act("tool('undo').click()")
+        equal(act("return JSON.stringify(shapes()[0].points) === window.before"), True)
+        act("const [x, y] = middle('[data-key=middle-0]'); tap([x + 6, y + 10])")
+        equal(act("return [shapes()[0].points.length, $('.status strong').textContent]"), [4, 'Côté 1'])
+        act("press('Ajouter un coin', 'main')")  # in the middle: the wall stays straight
         equal(act("return [shapes()[0].points.length, shapes()[0].points[1][1] - shapes()[0].points[0][1], $('.status').textContent]"), [5, 0, 'Coin 2Retirer ce coin'])
         act("press('Retirer ce coin', 'main')")
         equal(act("return shapes()[0].points.length"), 4)
@@ -513,6 +522,176 @@ def imported_plan(browser):
         page.js('history.back()')
         browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
         equal(act("return [$('[data-hit=block]'), shapes().length]"), [None, 2])
+    finally:
+        site.close()
+
+
+def linked_shapes(browser):
+    """A pool and its terrace: turned, linked, moved together, then separated."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    helpers = """
+      Element.prototype.setPointerCapture = () => {};
+      const shapes = () => JSON.parse(localStorage['garden-home']).plan.shapes.filter((s) => !s.deletedAt);
+      const size = (name) => { const { points } = shapes().find((s) => s.name === name); return [0, 1].map((axis) => Math.round((Math.max(...points.map((p) => p[axis])) - Math.min(...points.map((p) => p[axis]))) * 100) / 100); };
+      const left = (name) => Math.min(...shapes().find((s) => s.name === name).points.map((p) => p[0]));
+      const on = (name) => [...document.querySelectorAll('[data-hit=shape]')].find((s) => s.ariaLabel.startsWith(name));
+      const key = (node, name) => node.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+      // Once down, the finger stays on the canvas, even over a button: this is what capturing it does in a real gesture.
+      const finger = (type, x, y) => ((type === 'pointerdown' && document.elementFromPoint(x, y)) || $('.canvas')).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: x, clientY: y }));
+      const middle = (node) => { const { left, top, width, height } = node.getBoundingClientRect(); return [left + width / 2, top + height / 2]; };
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
+        act("$('[data-key=tool-zone]').click(); press('Piscine', 'main'); key($('.canvas'), 'Enter'); fill('name', 'Piscine'); fill('width', '4'); fill('height', '2'); press('Enregistrer')")
+        equal(act("return shapes()[0].kind"), 'pool')  # chosen before drawing
+        # Alone, there is nothing to link it to.
+        equal(act("return [...document.querySelectorAll('.over button')].map((b) => b.textContent)"), ['Tourner'])
+        act("press('Tourner', 'main')")
+        equal(act("return size('Piscine')"), [2, 4])
+        # By an exact angle: the size in the form does not change.
+        act("press('Modifier', 'main'); fill('angle', 'x'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cet angle n'est pas valide."])
+        act("fill('angle', '30'); press('Enregistrer'); press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; return [f.width.value, f.height.value, f.angle.value].map((v) => Math.round(Number(v.replace(',', '.'))))"), [2, 4, 0])
+        act("press('Annuler'); $('[data-key=tool-undo]').click()")
+        equal(act("return size('Piscine')"), [2, 4])
+        # With a finger, a quarter of a circle around the middle of the shape, wherever there was room for the handle.
+        act("const [x, y] = middle($('.turner')), [u, v] = middle(on('Piscine')); const [a, b] = [u - (y - v), v + (x - u)]; finger('pointerdown', x, y); finger('pointermove', (x + a) / 2, (y + b) / 2); finger('pointermove', a, b); finger('pointerup', a, b)")
+        equal(act("return [size('Piscine'), Boolean($('.turner'))]"), [[4, 2], True])
+
+        act("$('[data-key=tool-zone]').click(); key($('.canvas'), 'Enter'); fill('name', 'Terrasse'); fill('width', '6'); fill('height', '4'); fill('angle', '90'); press('Enregistrer')")
+        equal(act("return size('Terrasse')"), [4, 6])  # turned as soon as it is drawn
+        act("press('Tourner', 'main')")
+        # A side: its exact length, then its angle with the one before. A mistake is said, and the form stays.
+        lengths = "return [...document.querySelectorAll('.side')].map((s) => s.textContent)"
+        equal(act(lengths), ['6\u00a0m', '4\u00a0m', '6\u00a0m', '4\u00a0m'])
+        act("key($('[data-key=side-0]'), 'Enter')")
+        equal(act("const f = $('dialog form').elements; return [$('dialog h2').textContent, f.namedItem('length').value, f.corner.value]"), ['Côté 1', '6', '90'])
+        act("$('dialog form').elements.namedItem('length').value = '0'; press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
+        act("$('dialog form').elements.namedItem('length').value = '6,25'; press('Enregistrer')")
+        equal(act("return size('Terrasse')"), [6.25, 4])
+        act("key($('[data-key=side-0]'), 'Enter'); $('dialog form').elements.corner.value = '100'; press('Enregistrer'); key($('[data-key=side-0]'), 'Enter')")
+        equal(act("return $('dialog form').elements.corner.value"), '100')
+        act("press('Annuler'); $('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click()")
+        equal(act("return size('Terrasse')"), [6, 4])
+        # Giving up, then linking.
+        act("press('Associer', 'main')")
+        equal(act("return [$('.status').textContent, $('.corner')]"), [' Touchez ce qui doit bouger avec «\u00a0Terrasse\u00a0».Annuler', None])
+        act("press('Annuler', 'main')")
+        equal(act("return [$('.linked'), Boolean($('.corner'))]"), [None, True])
+        act("press('Associer', 'main'); key(on('Piscine'), 'Enter')")
+        equal(act("return [on('Piscine').classList.contains('linked'), on('Terrasse').classList.contains('selected'), [...document.querySelectorAll('.over button')].map((b) => b.textContent)]"), [True, True, ['Tourner', 'Dissocier']])
+        move = "window.before = [left('Piscine'), left('Terrasse')]; on('Terrasse').focus(); for (let i = 0; i < 3; i++) key(document.activeElement, 'ArrowRight')"
+        moved = "return [left('Piscine') - window.before[0], left('Terrasse') - window.before[1]].map((d) => Math.round(d * 10))"
+        act(move)
+        equal(act(moved), [3, 3])
+        act("press('Tourner', 'main')")
+        equal(act("return [size('Piscine'), size('Terrasse')]"), [[2, 4], [4, 6]])
+
+        # Still linked the next time. Then separated, and this too is undone.
+        page.open(url)
+        page.js("tab('plan'); $('.edit').click(); press('Rez-de-chaussée', 'main')")
+        browser.wait("document.querySelector('[data-hit=shape]')", 'the plan to be drawn')
+        act("key(on('Terrasse'), 'Enter'); press('Dissocier', 'main')")
+        equal(act("return shapes().map((s) => 'group' in s)"), [False, False])
+        act(move)
+        equal(act(moved), [0, 3])
+        act("$('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click()")
+        equal(act("return shapes().map((s) => 'group' in s)"), [True, True])
+    finally:
+        site.close()
+
+
+def background_picture(browser):
+    """A picture under the plan: measured, moved, kept on the device only, then deleted, alone or with its level."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    helpers = """
+      Element.prototype.setPointerCapture = () => {};
+      const canvas = () => $('.canvas');
+      const finger = (type, x, y) => { const { left, top } = canvas().getBoundingClientRect(); canvas().dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: left + x, clientY: top + y })); };
+      const tap = (x, y) => { finger('pointerdown', x, y); finger('pointerup', x, y); };
+      const open = (text) => { $('[data-key=tool-import]').click(); press(text); };
+      const give = (blob, name) => { const data = new DataTransfer(); data.items.add(new File([blob], name)); const input = $('main input[accept]'); input.files = data.files; input.dispatchEvent(new Event('change')); };
+      const meter = () => { const { width } = $('.scale i').getBoundingClientRect(); return width / Number($('.scale').textContent.replace(/[^0-9,]/g, '').replace(',', '.')); };
+      // The red part of the picture, as it is seen: its left side, its top and its width, in pixels of the screen.
+      const red = () => { const p = $('.picture'); if (!p) return null; const { data, width, height } = p.getContext('2d').getImageData(0, 0, p.width, p.height); const ratio = width / p.getBoundingClientRect().width; let [l, t, r] = [width, height, -1];
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const i = (y * width + x) * 4; if (data[i + 3] > 60 && data[i] > 150 && data[i + 1] < 100) { l = Math.min(l, x); t = Math.min(t, y); r = Math.max(r, x); } }
+        return r < 0 ? null : [l, t, r - l + 1].map((v) => v / ratio); };
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    near = lambda found, wanted: equal([abs(a - b) < 3 for a, b in zip(found, wanted, strict=True)], [True] * len(wanted))  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('plan'); press('Commencer le plan', 'main')")
+        browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
+        act("window.home = localStorage['garden-home']; give('hello', 'photo.jpg')")
+        browser.wait("document.querySelector('#toast')", 'the reason')
+        equal(act("return [$('#toast').textContent.startsWith('Cette image ne peut pas être lue'), $('.picture')]"), [True, None])
+
+        # White, with a red square in the middle: a quarter of its width.
+        page.js("""const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#f00'; g.fillRect(150, 100, 100, 100);
+          c.toBlob((blob) => { window.photo = blob; });""")
+        browser.wait('window.photo', 'the picture to be made')
+        act("give(window.photo, 'photo.png')")
+        browser.wait("document.querySelector('.picture')", 'the picture to be shown')
+        equal(act("return $('.status').textContent.startsWith('Touchez deux points')"), True)
+
+        # The square is told to be 5 m wide: it was 10 m.
+        act("const [x, y, w] = red(); tap(x, y); tap(x + 3, y); tap(x + w, y)")
+        equal(act("return [$('dialog').open, document.querySelectorAll('.target').length]"), [True, 2])
+        act("fill('distance', '0'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, "Cette dimension n'est pas valide."])
+        act("fill('distance', '5'); press('Enregistrer')")
+        near(act('return [red()[2] / meter() * 10]'), [50])
+        equal(act("return [$('.target'), $('.status').textContent.startsWith('Glissez')]"), [None, True])
+
+        # Moved with a finger, and nothing is drawn.
+        act("window.was = red(); finger('pointerdown', 100, 80); finger('pointermove', 115, 90); finger('pointermove', 130, 100); finger('pointerup', 130, 100)")
+        near(act('return red()'), act('const [x, y, w] = window.was; return [x + 30, y + 20, w]'))
+        equal(act("press('Terminer', 'main'); return [localStorage['garden-home'] === window.home, Boolean($('.picture')), $('.canvas').classList.contains('over-picture')]"), [True, True, True])
+
+        # Still there the next time, where it was put. Not on another level, nor when the plan is only looked at.
+        page.open(url)
+        page.js("tab('plan')")
+        equal(act("return $('.picture')"), None)
+        page.js("$('.edit').click(); press('Rez-de-chaussée', 'main')")
+        browser.wait("document.querySelector('.picture')", 'the picture to be read again')
+        near(act('return [red()[2] / meter() * 10]'), [50])
+        page.js("press('Extérieur', 'main')")
+        equal(act("return $('.picture')"), None)
+        page.js("press('Rez-de-chaussée', 'main')")
+
+        # Hidden, then deleted.
+        act("open(\"Régler l'image de fond\"); press('Aspect', 'main'); fill('opacity', '0'); press('Enregistrer')")
+        equal(act("return [red(), $('.canvas').classList.contains('over-picture')]"), [None, False])
+        act("press('Supprimer', 'main'); press('Supprimer')")
+        browser.wait("!document.querySelector('.picture')", 'the picture to be deleted')
+        page.open(url)
+        page.js("tab('plan'); $('.edit').click(); press('Rez-de-chaussée', 'main'); $('[data-key=tool-import]').click()")
+        equal(act("return $('dialog').textContent.includes('Régler')"), False)
+
+        # The one of a deleted level comes back with "undo", and is only erased when the app is opened again.
+        look = "window.look = () => { window.kept = null; const open = indexedDB.open('garden-home-pictures', 1); open.onsuccess = () => { const all = open.result.transaction('pictures').objectStore('pictures').getAllKeys(); all.onsuccess = () => { window.kept = all.result.join(); open.result.close(); }; }; };"
+        page.js(look + """const c = document.createElement('canvas'); c.width = 40; c.height = 30; c.getContext('2d').fillRect(0, 0, 40, 30); c.toBlob((blob) => { window.photo = blob; });""")
+        browser.wait('window.photo', 'the picture to be made again')
+        act("$('dialog').close(); give(window.photo, 'photo.png')")
+        browser.wait("document.querySelector('.picture')", 'the picture to be shown again')
+        act("press('Terminer', 'main'); press('Niveaux', 'main'); press('Rez-de-chaussée'); press('Supprimer le niveau'); press('Supprimer')")
+        equal(act("return $('.picture')"), None)
+        act("$('[data-key=tool-undo]').click(); press('Rez-de-chaussée', 'main')")
+        browser.wait("document.querySelector('.picture')", 'the picture to come back with its level')
+        act("press('Niveaux', 'main'); press('Rez-de-chaussée'); press('Supprimer le niveau'); press('Supprimer'); look()")
+        browser.wait('window.kept !== null', 'the pictures to be listed')
+        equal(page.js('return window.kept'), 'ground')
+        page.open(url)
+        page.js(look + 'setInterval(look, 200)')
+        browser.wait("window.kept === ''", 'the picture to be erased')
     finally:
         site.close()
 
@@ -807,7 +986,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, problems, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
 
 
 def main(names):

@@ -3,8 +3,8 @@ import { icon } from './components.js';
 import { areaOf } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn } from './drawing.js';
-import { along, bounds, clearest, distance, edges, surface } from './geometry.js';
+import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
+import { along, angle as angleOf, bounds, clearest, distance, edges, surface } from './geometry.js';
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
@@ -31,7 +31,7 @@ export const contentOf = (home, level) => [
  * @param {Scene} scene
  */
 export function paint(canvas, scene) {
-  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, sketch, block } = scene;
+  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking, over, marks } = scene;
   const X = (/** @type {number} */ x) => (x - left) * scale;
   const Y = (/** @type {number} */ y) => (y - top) * scale;
   const path = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
@@ -45,10 +45,13 @@ export function paint(canvas, scene) {
   const house = level === OUTSIDE ? houseOf(home) : [];
   const items = pinned(home, level);
 
+  const chosen = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
+  const linked = chosen ? together(home, chosen) : [];
+
   const outline = (/** @type {Shape} */ shape) => draw('polygon', {
     points: path(shape.points),
-    class: `kind-${KINDS.includes(shape.kind) ? shape.kind : 'other'}${isSelected('shape', shape.id) ? ' selected' : ''}`,
-    'stroke-width': Math.max(isSelected('shape', shape.id) || shape.kind === 'room' ? 3 : 1, shape.kind === 'room' ? WALL * scale : 0),
+    class: `kind-${KINDS.includes(shape.kind) ? shape.kind : 'other'}${isSelected('shape', shape.id) ? ' selected' : linked.includes(shape) ? ' linked' : ''}`,
+    'stroke-width': Math.max(isSelected('shape', shape.id) || linked.includes(shape) || shape.kind === 'room' ? 3 : 1, shape.kind === 'room' ? WALL * scale : 0),
     ...touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`),
   });
 
@@ -58,8 +61,8 @@ export function paint(canvas, scene) {
     const text = shapeName(shape);
     const high = (box.bottom - box.top) * scale;
     if ((box.right - box.left) * scale < text.length * 7 || high < 17) return [];
-    const over = shape.kind === 'room' ? [] : [...house, ...shapes.filter((other) => other !== shape && surface(other.points) < surface(shape.points))];
-    const spot = clearest(shape.points, over.map(({ points }) => points), items.map(({ spot: { x, y } }) => [x, y]));
+    const above = shape.kind === 'room' ? [] : [...house, ...shapes.filter((other) => other !== shape && surface(other.points) < surface(shape.points))];
+    const spot = clearest(shape.points, above.map(({ points }) => points), items.map(({ spot: { x, y } }) => [x, y]));
     if (!spot) return [];
     const [x, y] = [X(spot[0]), Y(spot[1])];
     if (items.some(({ spot: at }) => Math.abs(X(at.x) - x) < 18 + text.length * 4 && Math.abs(Y(at.y) - y) < 26)) return [];
@@ -96,25 +99,38 @@ export function paint(canvas, scene) {
     (scale > 31 || big) && draw('text', { y: 34, class: 'name' }, record.name));
   };
 
+  // Turns the selected shape, with those linked to it: beside them, where nothing else is touched. Without room, zooming out shows it.
+  const turner = () => {
+    const box = bounds(linked.flatMap(({ points }) => points));
+    const [x, y] = [X((box.left + box.right) / 2), Y((box.top + box.bottom) / 2)];
+    const place = [[x, Y(box.top) - 54], [x, Y(box.bottom) + 54], [X(box.left) - 76, y], [X(box.right) + 76, y]]
+      .find(([right, down]) => right > 24 && right < width - 24 && down > 24 && down < height - 76); // the buttons are at the bottom
+    if (!place) return null;
+    const glyph = icon('turn');
+    for (const [name, value] of Object.entries({ x: -9, y: -9, width: 18, height: 18 })) glyph.setAttribute(name, String(value));
+    return draw('g', { transform: `translate(${place.join(' ')})`, class: 'turner', ...touchable('turn', '', t('drawing.turn')) }, draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: 15 }), glyph);
+  };
+
   // What the selected shape is changed with: its corners, the middle of its edges to add one, and the length of its edges.
   const handles = () => {
-    const shape = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
-    if (!shape) return [];
+    const shape = chosen;
+    if (!shape || linking) return [];
     const box = bounds(shape.points);
     const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+    const sides = edges(shape.points).map((edge, i) => ({ i, turn: angleOf(edge), long: distance(...edge), middle: along(edge, 0.5) }));
     return [
-      ...edges(shape.points).flatMap((edge, i) => {
-        const long = distance(...edge) * scale;
-        const [x, y] = along(edge, 0.5);
+      ...sides.filter(({ long }) => long * scale > 30).map(({ i, long, middle: [x, y] }) => {
         const [away, down] = [x - center[0], y - center[1]];
         const far = Math.hypot(away, down) || 1;
-        return [
-          long > 44 && draw('text', { x: X(x) + (away / far) * 26, y: Y(y) + (down / far) * 20 + 5, class: 'length' }, t('drawing.length', formatNumber(distance(...edge), 2))),
-          long > 70 && draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'middle', ...touchable('middle', String(i), t('drawing.addCorner')) }, draw('circle', { r: 18, class: 'touch' }), draw('circle', { r: 6 })),
-        ];
+        const text = t('drawing.length', formatNumber(long, 2));
+        return draw('g', { transform: `translate(${X(x) + (away / far) * 26} ${Y(y) + (down / far) * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
+          draw('rect', { x: -30, y: -16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
       }),
+      ...sides.filter(({ long }) => long * scale > 70).map(({ i, turn, middle: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${turn})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('middle', String(i), t('drawing.side', i + 1)) },
+        draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
       ...shape.points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('corner', String(i), t('drawing.corner', i + 1)) },
         draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),
+      turner(),
     ];
   };
 
@@ -140,11 +156,43 @@ export function paint(canvas, scene) {
       return spot ? [draw('text', { x: X(spot[0]), y: Y(spot[1]) + 5, class: 'name' }, name)] : [];
     }));
 
+  // Above the finger, which hides what it moves.
+  const wide = measure ? measure.text.length * 8 + 24 : 0;
+  const high = measure ? Math.max(20, Y(measure.at[1]) - 66) : 0;
+  const free = high < 170 ? 64 : 4; // beside the buttons at the top right
+  const bubble = measure && draw('g', { transform: `translate(${Math.max(wide / 2 + 4, Math.min(width - wide / 2 - free, X(measure.at[0])))} ${high})`, class: 'measure' },
+    draw('rect', { x: -wide / 2, y: -16, width: wide, height: 32, rx: 16 }), draw('text', { y: 5 }, measure.text));
+
+  canvas.classList.toggle('over-picture', over);
   canvas.replaceChildren(.../** @type {Node[]} */ ([
     ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).map(opening), ...shapes.flatMap(label),
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),
     ...guides.map(([axis, value]) => draw('path', { d: axis ? `M0 ${Y(value)}H${width}` : `M${X(value)} 0V${height}`, class: 'guide' })),
-    ...handles(), ...items.map(pin), imported,
+    ...rays.map((ray) => draw('path', { d: `M${path(ray).replace(' ', 'L')}`, class: 'guide' })),
+    ...handles(), ...items.map(pin), imported, bubble,
+    ...marks.map(([x, y]) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'target' }, draw('circle', { r: 11 }), draw('path', { d: 'M-18 0H18M0-18V18' }))),
   ].filter(Boolean)));
+}
+
+// The picture under the drawing.
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ picture: Picture, image: ImageBitmap }} shown
+ * @param {{ camera: Camera, width: number, height: number }} view
+ */
+export function paintPicture(canvas, { picture: { x, y, angle, scale, opacity, width: wide, height: high }, image }, { camera, width, height }) {
+  const ratio = Math.min(2, globalThis.devicePixelRatio || 1); // more would not be seen
+  const [right, down] = [Math.round(width * ratio), Math.round(height * ratio)];
+  if (canvas.width !== right || canvas.height !== down) Object.assign(canvas, { width: right, height: down });
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, right, down);
+  context.globalAlpha = opacity;
+  context.scale(ratio, ratio);
+  context.translate((x - camera.x) * camera.scale, (y - camera.y) * camera.scale);
+  context.rotate((angle * Math.PI) / 180);
+  context.scale(scale * camera.scale, scale * camera.scale);
+  context.drawImage(image, -wide / 2, -high / 2, wide, high);
 }

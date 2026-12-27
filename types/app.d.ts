@@ -19,8 +19,8 @@ interface Spot { levelId: string; x: number; y: number }
 /** "floor" is 0 for the ground, and null outside. "name" is empty for the first ones, until they are renamed. */
 interface Level extends Dated { name: string; floor: number | null }
 
-/** A room or a zone. Without a name, its kind is shown. */
-interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[] }
+/** A room or a zone. Without a name, its kind is shown. The shapes with the same "group" move together. */
+interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[]; group?: string }
 
 /** A door or a window: its middle, its direction in degrees and its width. */
 interface Opening extends Dated, Spot { kind: string; angle: number; width: number }
@@ -112,20 +112,40 @@ type DeviceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 /** Properties given to an element. Values are converted by the browser, as in HTML. */
 type ElementProperties = Record<string, any> & { onclick?: (event: any) => void; onchange?: (event: any) => void; onsubmit?: (event: any) => void };
 
+/** Where a picture is under the plan: its middle and its angle, the meters of one of its pixels, and its size in pixels. */
+interface Placed { x: number; y: number; angle: number; scale: number; width: number; height: number }
+/** The picture under a level. "opacity" goes from 0, hidden, to 1. */
+interface Picture extends Placed { levelId: string; blob: Blob; opacity: number }
+interface PictureStorage {
+  get(levelId: string): Promise<Picture | undefined>;
+  put(picture: Picture): Promise<void>;
+  remove(levelId: string): Promise<void>;
+}
+
 /** What is seen of a level: its top left corner, in meters, and the pixels of a meter. */
 interface Camera { x: number; y: number; scale: number }
 /** What is selected on the plan, with one of its corners or not. */
-interface Selected { hit: string; id: string; corner?: number }
+interface Selected { hit: string; id: string; corner?: number; side?: number }
 /** What is drawn on the canvas. */
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
   states: Map<string, State[]>; only: State | null;
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
   guides: [number, number][];
+  /** The sides at a right angle, while a corner is moved. */
+  rays: [Point, Point][];
+  /** What is measured, written above the finger. */
+  measure: { at: Point; text: string } | null;
   /** What is being drawn. */
   sketch: Point[] | null;
   /** What was read in a file, until it is added. */
   block: Block | null;
+  /** Whether the shape to link to the selected one is being chosen. */
+  linking: boolean;
+  /** Whether a picture is seen through the shapes. */
+  over: boolean;
+  /** The points of the picture between which the distance is about to be told. */
+  marks: Point[];
 }
 
 interface Interface {

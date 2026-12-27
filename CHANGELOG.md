@@ -5,6 +5,31 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-27
+
+### Added
+
+- A room or a zone of the plan can be turned: with a finger, by a quarter turn, or by an exact angle in its form.
+  ([#49](https://github.com/garden-home/garden-home.github.io/issues/49))
+- Shapes of the plan can be linked, such as a pool and its terrace, to move and turn together. They are separated again at any time.
+  ([#50](https://github.com/garden-home/garden-home.github.io/issues/50))
+- Touching the length of a side on the plan gives it an exact length and angle.
+  ([#51](https://github.com/garden-home/garden-home.github.io/issues/51))
+- Lengths, angles and the distance to the closest shape are shown above the finger while the plan is drawn.
+  ([#55](https://github.com/garden-home/garden-home.github.io/issues/55))
+- A picture can be put under a level of the plan, to draw over it: an aerial photo, a screenshot of a map or a scanned plan. It is measured from two points, moved, turned
+  and made lighter. It stays on the device: neither synchronized nor in the backup. ([#30](https://github.com/garden-home/garden-home.github.io/issues/30))
+
+### Changed
+
+- Dragging the middle of a side pushes the whole wall. A corner is added with a button, once the side is touched.
+  ([#52](https://github.com/garden-home/garden-home.github.io/issues/52))
+- A corner that is moved is drawn to the place where its angles are right, even on a turned shape.
+  ([#53](https://github.com/garden-home/garden-home.github.io/issues/53))
+- A shape that is moved is put in line with the others by any of its sides, and no longer only by its first corner.
+  ([#54](https://github.com/garden-home/garden-home.github.io/issues/54))
+- The kind of a zone is chosen before drawing it. ([#56](https://github.com/garden-home/garden-home.github.io/issues/56))
+
 ## 0.3.0 - 2026-12-27
 
 ### Added

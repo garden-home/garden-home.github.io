@@ -1,6 +1,6 @@
 // The plan of the home: its levels, what is drawn on them, and where the items are. Changes work as in model.js.
 import { AppError } from './errors.js';
-import { along, angle, bounds, distance, edges, project, rounded } from './geometry.js';
+import { along, angle, distance, edges, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
 import { erase, find } from './model.js';
 import { itemOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
@@ -29,6 +29,10 @@ function planOf(home) {
 // The outside first, then from the lowest floor to the highest.
 /** @param {Home} home */
 export const levels = (home) => present(home.plan?.levels ?? []).sort((x, y) => (x.floor ?? -Infinity) - (y.floor ?? -Infinity) || compare(x.id, y.id));
+
+// Those that were deleted, whose mark is kept.
+/** @type {(home: Home) => Level[]} */
+export const deletedLevels = (home) => (home.plan?.levels ?? []).filter(({ deletedAt }) => deletedAt);
 
 /** @type {(home: Home, levelId: string) => Shape[]} */
 export const shapesOn = (home, levelId) => present(home.plan?.shapes ?? []).filter((shape) => shape.levelId === levelId);
@@ -87,6 +91,12 @@ export function deleteLevel(home, id) {
   erase(level);
 }
 
+// What is typed to turn something: at most a full turn, as the calculations fail with a huge angle.
+/** @param {number} turn */
+export function checkTurn(turn) {
+  if (!(Math.abs(turn) <= 360)) throw new AppError('angleInvalid');
+}
+
 /** @type {(points: Point[]) => Point[]} */
 function outline(points) {
   if (points.length < 3 || !points.flat().every(Number.isFinite)) throw new AppError('shapeInvalid');
@@ -107,15 +117,22 @@ export function addShape(home, { levelId, kind, points, name = '' }) {
   return shape.id;
 }
 
-// The name can be empty: the kind is shown instead. The size is the one of the whole outline, which is stretched to it.
-/** @type {(home: Home, id: string, fields: { name: string, kind: string, width: number, height: number }) => void} */
-export function saveShape(home, id, { name, kind, width, height }) {
+// The name can be empty: the kind is shown instead. The size is the one of the whole outline along its sides, which is stretched to it.
+// It is then turned, in degrees, with the shapes it is linked to.
+/** @type {(home: Home, id: string, fields: { name: string, kind: string, width: number, height: number, turn?: number }) => void} */
+export function saveShape(home, id, { name, kind, width, height, turn = 0 }) {
   const shape = find(planOf(home).shapes, id);
   if (!(width >= SMALLEST && height >= SMALLEST && width <= 1000 && height <= 1000)) throw new AppError('sizeInvalid');
-  const { left, top, right, bottom } = bounds(shape.points);
+  checkTurn(turn);
+  const before = measured(shape.points);
   shape.name = spaced(name);
   shape.kind = kind;
-  reshape(home, id, shape.points.map(([x, y]) => [left + ((x - left) * width) / (right - left), top + ((y - top) * height) / (bottom - top)]));
+  if (Math.abs(width - before.width) < 0.001 && Math.abs(height - before.height) < 0.001) stamp(shape); // the outline stays exactly as it is
+  else {
+    const upright = turned(shape.points, -before.turn).map(([x, y]) => /** @type {Point} */ ([before.left + ((x - before.left) * width) / before.width, before.top + ((y - before.top) * height) / before.height]));
+    reshape(home, id, turned(upright, before.turn));
+  }
+  turnShape(home, id, turn);
 }
 
 /** @type {(shape: Shape, opening: Opening) => { i: number, at: number } | null} */
@@ -123,9 +140,9 @@ function edgeUnder({ points }, { x, y }) {
   const found = edges(points).map((edge, i) => ({ i, ...project([x, y], edge) })).sort((a, b) => a.away - b.away)[0];
   return found.away <= ON_WALL ? found : null;
 }
-// Whether an opening is on the wall of a room, other than one of the shapes.
-/** @type {(home: Home, opening: Opening, except?: string) => boolean} */
-const onRoom = (home, opening, except) => shapesOn(home, opening.levelId).some((other) => other.kind === 'room' && other.id !== except && edgeUnder(other, opening));
+// Whether an opening is on the wall of a room, other than some of the shapes.
+/** @type {(home: Home, opening: Opening, except?: string[]) => boolean} */
+const onRoom = (home, opening, except = []) => shapesOn(home, opening.levelId).some((other) => other.kind === 'room' && !except.includes(other.id) && edgeUnder(other, opening));
 
 // Where an opening goes on an edge, as close as possible to a place of it: it does not go beyond the corners, and is made narrower if it has to.
 /** @type {(edge: [Point, Point], at: number, width: number) => { x: number, y: number, width: number }} */
@@ -146,7 +163,7 @@ export function reshape(home, id, points) {
   const same = (/** @type {[Point, Point]} */ edge, /** @type {[Point, Point]} */ other) => JSON.stringify(edge) === JSON.stringify(other);
   for (const opening of openingsOn(home, shape.levelId)) {
     const wall = edgeUnder(shape, opening);
-    if (!wall || after.some((edge) => same(edge, before[wall.i])) || onRoom(home, opening, id)) continue;
+    if (!wall || after.some((edge) => same(edge, before[wall.i])) || onRoom(home, opening, [id])) continue;
     let target = after[wall.i];
     let { at } = wall;
     if (next.length !== shape.points.length) { // a corner was added or removed: the closest of the new walls replaces the one that is gone
@@ -162,6 +179,80 @@ export function reshape(home, id, points) {
   }
   shape.points = next;
   stamp(shape);
+}
+
+// The exact length of a side, in meters, and its angle with the side before it, in degrees. What is left out does not change.
+/** @type {(home: Home, id: string, side: number, fields: { length?: number, corner?: number }) => void} */
+export function saveSide(home, id, side, { length, corner }) {
+  let { points } = find(planOf(home).shapes, id);
+  if (!points[side]) throw new AppError('notFound');
+  if (length !== undefined) {
+    if (!(length >= 0.1 && length <= 1000)) throw new AppError('sizeInvalid');
+    if (sideOf(points, side).length < 0.001) throw new AppError('shapeInvalid');
+    points = withLength(points, side, length);
+  }
+  if (corner !== undefined) {
+    if (!(corner > 0 && corner < 360)) throw new AppError('angleInvalid');
+    points = withCorner(points, side, corner);
+  }
+  reshape(home, id, points);
+}
+
+// The shapes that move with one, itself included.
+/** @type {(home: Home, shape: Shape) => Shape[]} */
+export const together = (home, shape) => shapesOn(home, shape.levelId).filter(({ id, group }) => id === shape.id || (group !== undefined && group === shape.group));
+
+// Two shapes then move and turn together, with those each one was already linked to. Nothing else about them changes.
+/** @type {(home: Home, id: string, otherId: string) => void} */
+export function linkShapes(home, id, otherId) {
+  const [shape, other] = [id, otherId].map((one) => find(planOf(home).shapes, one));
+  if (shape.levelId !== other.levelId) throw new AppError('notFound');
+  const all = new Set([...together(home, shape), ...together(home, other)]);
+  const group = newId(); // a new one: a shape deleted meanwhile, or linked on another device, does not come along
+  for (const one of all) {
+    one.group = group;
+    stamp(one);
+  }
+}
+
+// The shape is on its own again. The others stay linked, if there are several.
+/** @type {(home: Home, id: string) => void} */
+export function unlinkShape(home, id) {
+  const shape = find(planOf(home).shapes, id);
+  const others = together(home, shape).filter((other) => other !== shape);
+  for (const one of others.length === 1 ? [shape, ...others] : [shape]) {
+    delete one.group;
+    stamp(one);
+  }
+}
+
+// What a shape and those linked to it turn around: it stays in place when they turn.
+/** @type {(home: Home, shape: Shape) => Point} */
+export function pivotOf(home, shape) {
+  const points = together(home, shape).flatMap((one) => one.points);
+  return [points.reduce((sum, [x]) => sum + x, 0) / points.length, points.reduce((sum, [, y]) => sum + y, 0) / points.length];
+}
+
+// Moves a shape with those linked to it, and turns them. Their doors and windows follow, unless they are also on the wall of another room.
+/** @type {(home: Home, id: string, frame: Frame) => void} */
+function carry(home, id, frame) {
+  const shape = find(planOf(home).shapes, id);
+  const shapes = together(home, shape);
+  const ids = shapes.map((one) => one.id);
+  const openings = openingsOn(home, shape.levelId).filter((opening) => shapes.some((one) => edgeUnder(one, opening)) && !onRoom(home, opening, ids));
+  const next = laid({ shapes, openings }, frame);
+  shapes.forEach((one, i) => { one.points = next.shapes[i].points; stamp(one); });
+  openings.forEach((one, i) => { const { x, y, angle: turn } = next.openings[i]; Object.assign(one, { x, y, angle: rounded(turn % 360) }); stamp(one); });
+}
+
+/** @type {(home: Home, id: string, right: number, down: number) => void} */
+export const moveShape = (home, id, right, down) => carry(home, id, { x: right, y: down, angle: 0, scale: 1 });
+
+/** @type {(home: Home, id: string, degrees: number) => void} */
+export function turnShape(home, id, degrees) {
+  if (!degrees) return;
+  const [[x, y]] = turned([[0, 0]], degrees, pivotOf(home, find(planOf(home).shapes, id)));
+  carry(home, id, { x, y, angle: degrees, scale: 1 });
 }
 
 // Its doors and windows go with it, except on a wall shared with another room.
@@ -200,9 +291,8 @@ export function addOpening(home, fields) {
 // Where a block that is not on the plan yet would be: around a point, turned and stretched.
 /** @type {(block: Block, frame: Frame) => Block} */
 export function laid({ shapes, openings }, { x, y, angle: turn, scale }) {
-  const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
   /** @type {(point: Point) => Point} */
-  const move = ([a, b]) => [rounded(x + (a * cos - b * sin) * scale), rounded(y + (a * sin + b * cos) * scale)];
+  const move = (point) => { const [[a, b]] = turned([point], turn); return [rounded(x + a * scale), rounded(y + b * scale)]; };
   return {
     shapes: shapes.map((shape) => ({ ...shape, points: shape.points.map(move) })),
     openings: openings.map((opening) => {
@@ -216,7 +306,7 @@ export function laid({ shapes, openings }, { x, y, angle: turn, scale }) {
 /** @type {(frame: Frame, before: number, width: number, turn: number) => Frame} */
 export function resized(frame, before, width, turn) {
   if (!(width >= 1 && width <= 1000)) throw new AppError('sizeInvalid');
-  if (!Number.isFinite(turn)) throw new AppError('angleInvalid');
+  checkTurn(turn);
   return { ...frame, scale: (frame.scale * width) / before, angle: (frame.angle + turn) % 360 };
 }
 
@@ -283,8 +373,8 @@ export function restore(home, text) {
       const before = wanted.lists[name].find((/** @type {Dated} */ { id }) => id === record.id);
       if (!before && !record.deletedAt) erase(record);
       if (!before || (!record.deletedAt && JSON.stringify(content(record)) === JSON.stringify(before))) continue;
+      for (const key of Object.keys(record)) if (key !== 'updatedAt' && !(key in before)) delete record[key]; // such as its deletion, or what it was linked to
       Object.assign(record, before); // without its dates
-      delete record.deletedAt;
       stamp(record);
     }
   }
@@ -292,4 +382,19 @@ export function restore(home, text) {
     const before = wanted.spots[id] ?? null;
     if (JSON.stringify(spot) !== JSON.stringify(before)) place(home, id, before);
   }
+}
+
+// The corners of a picture on the plan. "x" and "y" are its middle, "scale" the meters of a pixel.
+/** @type {(picture: Placed) => Point[]} */
+export function cornersOf({ x, y, scale, angle: turn, width, height }) {
+  const [right, down] = [(width * scale) / 2, (height * scale) / 2];
+  return turned([[-right, -down], [right, -down], [right, down], [-right, down]], turn).map(([a, b]) => [x + a, y + b]);
+}
+
+// The place of a picture once the distance between two of its points is known. The first one stays where it is.
+/** @type {(picture: Placed, from: Point, to: Point, meters: number) => { x: number, y: number, scale: number }} */
+export function scaledTo({ x, y, scale }, from, to, meters) {
+  const factor = meters / distance(from, to);
+  if (!(meters > 0 && meters <= 10000 && Number.isFinite(factor))) throw new AppError('sizeInvalid');
+  return { x: from[0] + (x - from[0]) * factor, y: from[1] + (y - from[1]) * factor, scale: scale * factor };
 }
