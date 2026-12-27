@@ -1,7 +1,7 @@
 // What each screen displays.
 import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatDay, formatMonth, shownArea, store, ui, whereabouts } from './context.js';
+import { areaName, formatDay, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
@@ -12,6 +12,8 @@ import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
 import { areas, openProblems, past, present, searchItems } from './records.js';
+import { ask } from './sheets.js';
+import { openSyncForm } from './syncdialogs.js';
 import { taskRow } from './taskdialogs.js';
 import { areasWithTemplates, openTemplates } from './templatedialog.js';
 import { VERSION } from './version.js';
@@ -99,6 +101,12 @@ function renderJournal() {
   ])];
 }
 
+/**
+ * @param {string} text
+ * @param {string} path
+ */
+const link = (text, path) => el('a', { className: 'row', href: SOURCE + path, target: '_blank', rel: 'noopener' }, rowText(text), icon('next'));
+
 function renderSettings() {
   const languages = el('select', { onchange: () => ui.changeLanguage(languages.value) },
     ...Object.entries(LANGUAGES).map(([code, name]) => el('option', { value: code, textContent: name, selected: code === language() })));
@@ -110,7 +118,10 @@ function renderSettings() {
   return [
     group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar)),
     group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages)),
-    group(row('export', t('backup.export'), exportBackup, t('backup.exportHelp')), row('import', t('backup.import'), () => file.click()), file),
+    group(
+      row('synced', t('sync.title'), openSyncForm, syncer.config?.repo ?? t('sync.off')),
+      syncer.config ? row('offline', t('sync.stop'), () => ask(t('sync.confirmStop'), t('sync.stop'), () => { syncer.stop(); ui.refresh(); })) : link(t('sync.howTo'), '/blob/main/docs/synchronization.md')),
+    group(row('export', t('backup.export'), exportBackup, syncer.config ? '' : t('backup.exportHelp')), row('import', t('backup.import'), () => file.click()), file),
     group(about),
   ];
 }
@@ -124,11 +135,6 @@ function renderAreas() {
 }
 
 function renderAbout() {
-  /**
-   * @param {string} text
-   * @param {string} path
-   */
-  const link = (text, path) => el('a', { className: 'row', href: SOURCE + path, target: '_blank', rel: 'noopener' }, rowText(text), icon('next'));
   return [
     el('p', { textContent: t('about.intro', VERSION) }),
     section(t('about.license')),

@@ -1,11 +1,12 @@
 // Starts the app: language, navigation and redrawing.
 import { icon } from './components.js';
-import { errorText, storage, store, tried, ui } from './context.js';
-import { $, $$, closeDialog } from './dom.js';
+import { errorText, formatTime, storage, store, syncer, tried, ui } from './context.js';
+import { $, $$, closeDialog, el } from './dom.js';
+import { codeOf } from './errors.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
 import { openItemForm } from './itemdialogs.js';
 import { openEntryForm } from './journaldialogs.js';
-import { openMessage } from './sheets.js';
+import { ask, openMessage } from './sheets.js';
 import { KEY } from './store.js';
 import { openTaskForm } from './taskdialogs.js';
 import { VERSION } from './version.js';
@@ -30,8 +31,12 @@ const INSIDE = { areas: 'settings', about: 'settings', draw: 'plan' };
 /** @type {Record<string, [string, () => void]>} */
 const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)], journal: ['journal.add', () => openEntryForm(null)] };
 
+let waiting = false; // whether something received is not on screen yet
 function render() {
-  const focused = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.key;
+  waiting = false;
+  const active = /** @type {any} */ (document.activeElement);
+  const focused = active?.dataset.key;
+  const typedAt = active?.selectionStart; // only in the search
   const tabShown = INSIDE[ui.view] ?? ui.view;
   document.body.dataset.view = ui.view;
   $('#back').hidden = !INSIDE[ui.view];
@@ -46,6 +51,27 @@ function render() {
   if (add) $('#add').setAttribute('aria-label', t(add[0]));
   $('main').replaceChildren(...views[ui.view]());
   if (focused) $(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+  if (focused && typeof typedAt === 'number') $(`[data-key="${CSS.escape(focused)}"]`)?.setSelectionRange?.(typedAt, typedAt);
+  renderSync();
+}
+
+const mustUpdate = () => codeOf(store.problem) === 'newerData' || codeOf(syncer.error) === 'newerShared';
+
+// At the top of every screen: a cloud, or what prevents synchronization.
+function renderSync() {
+  const node = $('#sync');
+  node.hidden = !syncer.config;
+  const [glyph, text, problem] = syncState();
+  node.className = [problem && 'problem', syncer.running && 'running'].filter(Boolean).join(' ');
+  node.replaceChildren(icon(glyph), el('span', { textContent: text }));
+}
+/** @returns {[string, string, boolean]} */
+function syncState() {
+  if (syncer.running) return ['syncing', t('sync.running'), false];
+  if (mustUpdate()) return ['problem', t('sync.update'), true];
+  if (codeOf(syncer.error) === 'unreachable') return ['offline', t('sync.offline'), true];
+  if (store.blocked || syncer.error) return ['problem', t('sync.failed'), true];
+  return ['synced', syncer.last ? t('sync.done', formatTime(syncer.last)) : t('sync.now'), false];
 }
 
 // Translates the fixed parts of index.html, marked with data-i18n attributes.
@@ -115,7 +141,32 @@ history.replaceState({ view: ui.view }, '');
 translatePage();
 render();
 
-store.subscribe(render);
+// What comes from another device waits until no finger is on the screen: drawing it again would drop what is being moved, or a tap.
+const fingers = new Set();
+addEventListener('pointerdown', ({ pointerId }) => fingers.add(pointerId), true);
+for (const type of ['pointerup', 'pointercancel']) {
+  addEventListener(type, (e) => {
+    fingers.delete(/** @type {PointerEvent} */ (e).pointerId);
+    if (waiting) setTimeout(() => { if (waiting && !fingers.size) render(); }, 300); // after the click that follows a tap
+  }, true);
+}
+store.subscribe((origin) => {
+  if (origin === 'sync' && fingers.size) waiting = true;
+  else render();
+});
+
+$('#sync').onclick = () => {
+  const problem = store.blocked ? store.problem : syncer.error;
+  if (mustUpdate()) {
+    ask(t('sync.confirmReload', errorText(problem)), t('sync.reload'), () => location.reload());
+    return;
+  }
+  if (problem) openMessage(errorText(problem));
+  syncer.run();
+};
+syncer.subscribe(renderSync);
+addEventListener('online', () => syncer.schedule());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncer.schedule(); });
 // The day can have changed since the app was last looked at.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('dialog').open) render(); });
 // Another tab has changed the data. What is open here could be about something deleted there.
@@ -125,6 +176,7 @@ addEventListener('storage', (e) => {
   store.reload();
 });
 if (store.problem) openMessage(errorText(store.problem));
+syncer.schedule();
 
 // A tap beside a dialog closes it, except a form: what has been typed would be lost.
 $('dialog').onclick = (/** @type {MouseEvent} */ e) => {

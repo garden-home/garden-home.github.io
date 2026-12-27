@@ -9,6 +9,7 @@ export function memory(initial = {}) {
     items,
     getItem: (key) => items.get(key) ?? null,
     setItem(key, value) { if (browser.full === true || browser.full === key) throw new Error('QuotaExceededError'); items.set(key, value); },
+    removeItem: (key) => { items.delete(key); },
   };
   return { browser, items, storage: deviceStorage(browser) };
 }

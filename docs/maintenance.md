@@ -9,7 +9,7 @@ version in [CONTRIBUTING.md](../.github/CONTRIBUTING.md#versions).
 |---|---|
 | `tests/*.test.js` | The logic and the services, with a fake storage, and the structure of the code. In the browser or with Node.js |
 | `tests/formats/` | Data of every format ever published must still be read |
-| `tests/e2e/` | Whole journeys in the real browsers: `servers.py` serves the app, `browsers.py` drives the browsers |
+| `tests/e2e/` | Whole journeys in the real browsers: `servers.py` serves the app and a fake GitHub, `browsers.py` drives the browsers |
 
 The screens are only checked by the end-to-end tests: a rule must not be written there, but in the logic, where a unit test can check it.
 

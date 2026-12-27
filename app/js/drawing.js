@@ -197,6 +197,36 @@ export function addOpening(home, fields) {
   return opening.id;
 }
 
+// Where a block that is not on the plan yet would be: around a point, turned and stretched.
+/** @type {(block: Block, frame: Frame) => Block} */
+export function laid({ shapes, openings }, { x, y, angle: turn, scale }) {
+  const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  /** @type {(point: Point) => Point} */
+  const move = ([a, b]) => [rounded(x + (a * cos - b * sin) * scale), rounded(y + (a * sin + b * cos) * scale)];
+  return {
+    shapes: shapes.map((shape) => ({ ...shape, points: shape.points.map(move) })),
+    openings: openings.map((opening) => {
+      const [u, v] = move([opening.x, opening.y]);
+      return { ...opening, x: u, y: v, angle: rounded(opening.angle + turn), width: rounded(opening.width * scale) };
+    }),
+  };
+}
+
+// The frame that makes a block as wide as told, then turns it.
+/** @type {(frame: Frame, before: number, width: number, turn: number) => Frame} */
+export function resized(frame, before, width, turn) {
+  if (!(width >= 1 && width <= 1000)) throw new AppError('sizeInvalid');
+  if (!Number.isFinite(turn)) throw new AppError('angleInvalid');
+  return { ...frame, scale: (frame.scale * width) / before, angle: (frame.angle + turn) % 360 };
+}
+
+// What it holds is then like what is drawn by hand.
+/** @type {(home: Home, levelId: string, block: Block) => void} */
+export function addBlock(home, levelId, { shapes, openings }) {
+  for (const shape of shapes) addShape(home, { levelId, ...shape });
+  for (const opening of openings) addOpening(home, { levelId, ...opening });
+}
+
 /** @type {(home: Home, id: string, changes: { width?: number, x?: number, y?: number, angle?: number }) => void} */
 export function changeOpening(home, id, changes) {
   const opening = find(planOf(home).openings, id);

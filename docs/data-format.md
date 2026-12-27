@@ -31,8 +31,7 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 ## Every record
 
 - Every record has an `id`, that never changes, and `updatedAt`, always later than the version it replaces, even if the clock is behind.
-- A deleted record is kept with `deletedAt`. With these three fields, two devices can later be merged record by record, without
-  converting anything: the most recent change wins.
+- A deleted record is kept with `deletedAt`. With these three fields, two devices are [merged](#merging) record by record.
 - Dates with a time are in UTC, in ISO 8601 format with milliseconds.
 
 ## Areas
@@ -89,6 +88,7 @@ app that does not know them keeps them.
   "other", so that a newer version can add some. An empty `name` shows the kind.
 - An opening is a door or a window: its middle, its direction and its width. It has a place of its own rather than an edge of a shape: a wall
   can be shared by two rooms, or come from an imported plan where rooms are not known.
+- What is imported from a file is saved as shapes and openings like the others: nothing tells where they come from.
 - Deleting a level deletes what is drawn on it, and takes its items and problems off the plan.
 
 ## Problems
@@ -121,11 +121,24 @@ app that does not know them keeps them.
 | Damaged data | Copied, then the app starts afresh. Without room for that copy, nothing is saved |
 | Unknown field or section | Kept as is |
 
+## Merging
+
+`merge.js` merges the data of the device with the [shared file](synchronization.md), which has the same format.
+
+- For each record, the most recent `updatedAt` wins, for the whole record. With the same date, every device makes the same choice.
+- The order of the records is the one of the shared file, followed by what it does not have yet.
+- Something deleted on a device comes back if another device was still using it: an item with a task to do or an open problem, an area with an item, a task
+  or an open problem, a level with something drawn on it. What is over, such as the entries, does not bring anything back.
+- If the last areas, or the last levels, were each deleted on another device, the one deleted last comes back.
+- What comes back is one millisecond more recent than its deletion, so that every device finds the same result.
+- Unknown sections, and unknown fields of the plan, come from the shared file: only a newer version changes them.
+
 ## Local storage
 
 | `localStorage` key | Content |
 |---|---|
 | `garden-home` | The data |
 | `garden-home-language` | Language chosen on this device |
+| `garden-home-sync` | Repository and token, only on this device: neither in the backup nor in the shared file |
 | `garden-home-vN` | Copy of the data in format N, before migration |
 | `garden-home-unreadable` | Copy of data the app could not read |

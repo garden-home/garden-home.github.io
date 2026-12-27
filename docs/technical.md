@@ -1,6 +1,6 @@
 # Technical documentation
 
-This page tells how the app is made and why. What the app saves is in [data-format.md](data-format.md). Tests, workflows
+This page tells how the app is made and why. What the app saves is in [data-format.md](data-format.md), and how it is shared between devices in [synchronization.md](synchronization.md). Tests, workflows
 and repository settings are in [maintenance.md](maintenance.md).
 
 ## Scope
@@ -53,6 +53,7 @@ classDiagram
     plandialogs.js
     planscreens.js
     problemdialogs.js
+    syncdialogs.js
     taskdialogs.js
     templatedialog.js
     views.js
@@ -79,6 +80,8 @@ classDiagram
     <<layer>>
     storage.js
     store.js
+    sync.js
+    syncer.js
   }
   class logic["Logic"] {
     <<layer>>
@@ -89,6 +92,8 @@ classDiagram
     problems.js
     drawing.js
     calendar.js
+    planfile.js
+    merge.js
   }
   class base["Base"] {
     <<layer>>
@@ -98,6 +103,8 @@ classDiagram
     days.js
     geometry.js
     templates.js
+    dxf.js
+    outlines.js
   }
   startup ..> screens
   startup ..> parts
@@ -127,29 +134,33 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
-| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files |
+| | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
 | | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
-| Shared by the screens | `context.js` | The store, changing the data or saying why it is not possible, the state of the interface, common texts |
+| Shared by the screens | `context.js` | The store and synchronization, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
+| | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
+| | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `planning.js` | When each task has to be done |
 | | `format.js` | Format of the saved data, migrations |
+| | `merge.js` | [Merging](data-format.md#merging) what two devices changed |
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
+| | `dxf.js`, `outlines.js` | Reading a [DXF file](#importing-a-plan); finding the rooms that lines enclose |
 | | `templates.js` | The [usual tasks](templates.md) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 
 - The logic and the services know nothing about the page, the browser's storage or the language. Storage is passed to them, which is
   what makes them testable.
-- The app does not use the network, apart from its own files.
+- Only `sync.js` uses the network, and only `api.github.com`. The rest of the app only loads its own files.
 - An expected error is an `AppError` with a code, such as `storageFull`. Only the interface turns it into a message, from the
   `error.storageFull` text.
 - Every change to the data goes through the store: it either succeeds and is saved, or changes nothing.
@@ -217,10 +228,27 @@ until the next season starts. Once done, it comes back the next year:
 - The doors and windows on a wall follow it when it moves, or when a corner is added to it or removed. They stay within its corners, and become narrower
   if the wall is too short. One that is also on the wall of another room stays there.
 - `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
-  future synchronization keeps it. What changed elsewhere, such as an imported backup, cannot be undone there.
+  synchronization keeps it. What changed elsewhere, such as an imported backup or on another device, cannot be undone there.
   Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
+
+### Importing a plan
+
+A DXF file is read on the device. Its rooms, doors and windows are shown as a block, which is moved, turned and given its real width. Nothing is
+saved until it is added: it is then like what is drawn by hand, and can be undone as a whole. The data format does not change.
+
+- `dxf.js` reads the lines, arcs, polylines, texts and blocks of a file in text. A binary file is refused, and so is one that is damaged or too large.
+  What is hidden is left out. Other things, such as hatches, ellipses and splines, are ignored.
+- `outlines.js` looks for what the lines enclose, as many files only have lines and not rooms. The inside of a wall, the outline of the whole house
+  and what stands in a room are left out. Lines that enclose nothing are lost: the plan only has closed shapes.
+- `planfile.js` uses the names of the layers and blocks, in English or French, to find the doors and windows and leave the furniture out. A wall
+  cut by a door or a window is closed again. Without such names, whatever is closed is still found, but doors and windows are not.
+- When the file does not tell its unit, a likely one is chosen, and the person is asked to check the width.
+- All the levels of a file come together, on the level that is shown.
+- The files of magicplan are not documented. One of them, of December 2026, had its walls as closed outlines cut at each opening, on the layer `walls`,
+  a block for each door and window, a text for each word of a name, and furniture with far more lines than the rest. It was read right. The
+  blocks of the furniture are therefore skipped before anything is counted, and the words of a name put together.
 
 ## Problems
 
@@ -234,7 +262,8 @@ A problem tells that something is wrong, a task what to do about it. They are no
 ## Backup
 
 A backup is the saved data as it is, including the marks of what was deleted: see the [data format](data-format.md). An imported file is
-checked and converted like the saved data, before anything is asked. It then replaces everything: nothing is merged.
+checked and converted like the saved data, before anything is asked. It then replaces everything. With synchronization, what was replaced
+would come back from the shared file: the backup is merged instead.
 
 ## Interface
 
@@ -257,6 +286,7 @@ with the same parameters. The data must never depend on the language.
 | PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared: see the backup |
 | Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
+| Synchronization through a private GitHub repository | No server to maintain, free, keeps every former state, and the data belongs to the person | A GitHub account and a token are needed, and GitHub can read the data |
 | No framework and no dependency | Small, readable, nothing to compile, less exposed to compromised packages | More code to write by hand |
 | One version of the app at a time, given as a whole | No mix of files from two versions, opens quickly on a weak connection | A new version can wait for the next opening |
 

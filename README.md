@@ -9,12 +9,13 @@ An installable web app (PWA) to look after a garden, then a house, a pool, a gar
 - **Areas and items**: the garden to start with, then any other area, with what there is to look after in each.
 - **Tasks**: once, every so often, or every year in a season, sorted by late, to do now, coming and later.
 - **Usual garden tasks**, with their period, to choose in a list.
-- **Plan** of the home, drawn in the app, with the items and what they need.
+- **Plan** of the home, drawn in the app or imported from a DXF file, with the items and what they need.
 - **Problems**, such as a leak or a crack, to repair or to watch until they are solved.
 - **Journal** of what was done, with a comment.
+- **Synchronization** between several phones, through a private GitHub repository of your own. It is optional.
 - **Calendar file**, for the reminders of the phone, and **backup** in a file.
 
-The data stays on the device: export a backup from time to time. What is planned is in the
+The data stays on the device, and in this repository if you choose one: export a backup from time to time. What is planned is in the
 [issues](https://github.com/garden-home/garden-home.github.io/issues).
 
 ## Documentation
@@ -23,6 +24,7 @@ The data stays on the device: export a backup from time to time. What is planned
 |---|---|
 | [Technical documentation](docs/technical.md) | Scope, architecture, offline use, design choices |
 | [Data format](docs/data-format.md) | Records, format history, local storage |
+| [Synchronization](docs/synchronization.md) | Sharing with another phone, what the messages mean, restoring an earlier state |
 | [Usual tasks](docs/templates.md) | The tasks the app proposes, with the sources of their periods |
 | [Maintenance](docs/maintenance.md) | Tests, workflows, repository settings |
 | [Security](.github/SECURITY.md) | Security model, accepted risks, reporting a vulnerability |

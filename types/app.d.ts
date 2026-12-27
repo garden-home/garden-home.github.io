@@ -25,6 +25,17 @@ interface Shape extends Dated { levelId: string; kind: string; name: string; poi
 /** A door or a window: its middle, its direction in degrees and its width. */
 interface Opening extends Dated, Spot { kind: string; angle: number; width: number }
 
+/** Rooms, doors and windows read from a file, that are not on the plan yet. */
+interface Block { shapes: Pick<Shape, 'kind' | 'name' | 'points'>[]; openings: Pick<Opening, 'kind' | 'x' | 'y' | 'angle' | 'width'>[] }
+/** Where a block goes: its middle, how much it is turned, in degrees, and stretched. */
+interface Frame { x: number; y: number; angle: number; scale: number }
+
+/** A line of a DXF file. "center" is the one of an arc: the hinge of a door. "name" gives the blocks it is in, with their layers, and "group" the number of the last one, or 0. */
+interface DrawnLine { layer: string; name: string; group: number; points: Point[]; center?: Point }
+interface DrawnText { layer: string; text: string; at: Point; height: number }
+/** What is read in a DXF file. "unit" is in meters, or null if the file does not tell. */
+interface Drawing { unit: number | null; lines: DrawnLine[]; texts: DrawnText[] }
+
 interface Plan { levels: Level[]; shapes: Shape[]; openings: Opening[] }
 
 /** What a task, or something done, is about. */
@@ -66,17 +77,37 @@ interface PlannedTask extends Planned { task: Task }
 /** Everything the app saves, except what is only about this device. */
 interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[] }
 
+/** Where a change comes from: the person, another device, or the data read again. */
+type ChangeOrigin = 'user' | 'sync' | 'reload';
+
 interface Store {
   state: Home;
   problem: import('../app/js/errors.js').AppError | null;
-  subscribe(listener: () => void): void;
+  readonly blocked: boolean;
+  subscribe(listener: (origin: ChangeOrigin) => void): void;
   change(action: (home: Home) => void): void;
-  replace(next: Home): void;
+  replace(next: Home, origin: ChangeOrigin): void;
   reload(): void;
 }
 
+/** The private repository, as "owner/name", and the token that opens it. */
+interface SyncConfig { repo: string; token: string }
+
+interface Syncer {
+  running: boolean;
+  error: unknown;
+  /** When it last succeeded, since the app was opened. */
+  last: Date | null;
+  readonly config: SyncConfig | null;
+  subscribe(listener: () => void): void;
+  configure(config: SyncConfig): Promise<void>;
+  stop(): void;
+  schedule(wait?: number): void;
+  run(): Promise<void>;
+}
+
 /** "setItem" throws the "storageFull" error when there is no room left: see storage.js. */
-type DeviceStorage = Pick<Storage, 'getItem' | 'setItem'>;
+type DeviceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Properties given to an element. Values are converted by the browser, as in HTML. */
 type ElementProperties = Record<string, any> & { onclick?: (event: any) => void; onchange?: (event: any) => void; onsubmit?: (event: any) => void };
@@ -93,6 +124,8 @@ interface Scene {
   guides: [number, number][];
   /** What is being drawn. */
   sketch: Point[] | null;
+  /** What was read in a file, until it is added. */
+  block: Block | null;
 }
 
 interface Interface {
