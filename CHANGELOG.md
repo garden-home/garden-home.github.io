@@ -5,13 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-27
+
 ### Added
 
 - A plan is imported from a DXF file, read on the device: its rooms with their names, its doors and its windows. It is moved, turned and given
   its real width before it is added, then changed like what is drawn by hand.
   ([#29](https://github.com/garden-home/garden-home.github.io/issues/29))
 - The data can be shared between several devices, through a private GitHub repository chosen by the person. A cloud at the top of the screen tells whether
-  it is synchronized. Without it, the app still sends nothing. See [how to set it up](docs/synchronization.md).
+  it is synchronized. Without it, the app still sends nothing. See [how to set it up](https://github.com/garden-home/garden-home.github.io/blob/main/docs/synchronization.md).
   ([#11](https://github.com/garden-home/garden-home.github.io/issues/11))
 
 ## 0.2.0 - 2026-12-27
