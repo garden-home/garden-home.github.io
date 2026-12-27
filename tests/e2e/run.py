@@ -426,17 +426,17 @@ def problems(browser):
     page, url = Page(browser), f'http://localhost:{site.port}/'
     try:
         page.open(url)
-        saved = lambda: page.js("return JSON.parse(localStorage['garden-home']).problems.filter((p) => !p.deletedAt).map((p) => [p.name, p.importance, p.solved !== null])")  # noqa: E731
+        saved = lambda: page.js("return JSON.parse(localStorage['garden-home']).problems.filter((p) => !p.deletedAt).map((p) => [p.name, p.action, p.priority, p.solved !== null])")  # noqa: E731
         # Without any task or item.
-        page.js("press('Signaler un problème', 'main'); fill('name', 'Clôture <b>'); fill('importance', 'watch'); press('Enregistrer')")
-        equal(page.js("return [$('main .section').textContent, $('main .problem .name').textContent, $('main b')]"), ['Problèmes à surveiller', 'Clôture <b>', None])
+        page.js("press('Signaler un problème', 'main'); fill('name', 'Clôture <b>'); fill('action', 'watch'); press('Enregistrer')")
+        equal(page.js("return [$('main .section').textContent, $('main .problem .name').textContent, $('main b')]"), ['Problèmes', 'Clôture <b>', None])
 
-        # About an item, from its page: the most important one comes first.
+        # About an item, from its page: the one with the highest priority comes first.
         page.js("tab('items'); $('#add').click(); fill('name', 'Pompe'); press('Enregistrer'); press('Pompe', 'main'); press('Signaler un problème')")
-        page.js("fill('name', 'Fuite'); fill('importance', 'urgent'); fill('since', '2026-01-05'); fill('notes', 'Au raccord'); press('Enregistrer')")
+        page.js("fill('name', 'Fuite'); fill('action', 'watch'); fill('priority', 'high'); fill('since', '2026-01-05'); fill('notes', 'Au raccord'); press('Enregistrer')")
         page.js("tab('tasks')")
         equal(page.js("return [...document.querySelectorAll('main .problem .name')].map((n) => n.textContent)"), ['Fuite', 'Clôture <b>'])
-        equal(page.js("return $('main .problem small').textContent.startsWith('Urgent · Pompe · Jardin · depuis le ')"), True)
+        equal(page.js("return $('main .problem small').textContent.startsWith('Priorité haute · À surveiller · Pompe · Jardin · depuis le ')"), True)
 
         # A task is made from it, with its name and its subject.
         page.js("press('Fuite', 'main'); press('Créer une tâche')")
@@ -450,7 +450,7 @@ def problems(browser):
         equal(page.js("return [Boolean($('dialog .problem')), $('dialog').textContent.includes('Problème résolu')]"), [True, False])
         page.js("$('dialog .problem .done').click(); press('Fermer'); tab('journal'); press('Fuite', 'main')")
         equal(page.js("return $('dialog dl').textContent.includes('Au raccord')"), True)
-        equal(saved(), [['Clôture <b>', 'watch', False], ['Fuite', 'urgent', True]])
+        equal(saved(), [['Clôture <b>', 'watch', 'normal', False], ['Fuite', 'watch', 'high', True]])
         page.js("press('Le problème est revenu'); tab('tasks')")
         equal(page.js("return document.querySelectorAll('main .problem').length"), 2)
 
@@ -479,7 +479,7 @@ def problems(browser):
         page.js("tab('items'); press('Pompe', 'main'); press('Supprimer')")
         equal(page.js("const text = $('dialog .message').textContent; press('Supprimer'); return text"), 'Supprimer «\u00a0Pompe\u00a0» ? Ses tâches seront aussi supprimées (1). Ses problèmes non résolus seront aussi supprimés (1).')
         page.open(url)
-        equal(saved(), [['Clôture <b>', 'watch', False], ['Fissure', 'fix', True]])
+        equal(saved(), [['Clôture <b>', 'watch', 'normal', False], ['Fissure', 'repair', 'normal', True]])
         equal(page.js("return document.querySelectorAll('main .problem').length"), 1)
     finally:
         site.close()

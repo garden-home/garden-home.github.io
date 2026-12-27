@@ -3,7 +3,7 @@ import { toast } from './dom.js';
 import { KINDS } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
-import { areaOf, areas, FIRST_AREA, IMPORTANCES, itemOf } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
 
@@ -65,8 +65,10 @@ export const shapeName = ({ name, kind }) => name || t(`drawing.kind.${KINDS.inc
 /** @type {(value: number, digits: number) => string} */
 export const formatNumber = (value, digits) => value.toLocaleString(locale(), { maximumFractionDigits: digits });
 
-/** @param {string} importance */
-export const importanceName = (importance) => t(`problem.importance.${IMPORTANCES.includes(importance) ? importance : 'fix'}`);
+/** @param {string} action */
+export const actionName = (action) => t(`problem.action.${ACTIONS.includes(action) ? action : 'repair'}`);
+/** @param {string} priority */
+export const priorityName = (priority) => t(`problem.priority.${PRIORITIES.includes(priority) ? priority : 'normal'}`);
 
 // What a record is about: "Hedge · Garden".
 /** @param {Subject} record */

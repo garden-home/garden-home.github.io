@@ -1,12 +1,12 @@
 // The dialogs about the problems and points to watch.
 import { icon, iconButton, row, rowText } from './components.js';
-import { attempt, formatDay, importanceName, store, ui, whereabouts } from './context.js';
+import { actionName, attempt, formatDay, priorityName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { place, pinOf } from './drawing.js';
 import { t } from './i18n.js';
 import { deleteProblem, saveProblem, solveProblem } from './problems.js';
-import { IMPORTANCES } from './records.js';
+import { ACTIONS, PRIORITIES } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { proposed, subject, subjectOf } from './subject.js';
 import { openTaskForm } from './taskdialogs.js';
@@ -19,12 +19,12 @@ function markSolved(problem, after = () => {}) {
   toast(t('problem.marked', problem.name), { text: t('common.undo'), run: () => { if (attempt((home) => solveProblem(home, problem.id, null))) after(); } });
 }
 
-// A problem is marked as solved from a list. The rest of the line opens it.
+// A problem is marked as solved from a list. The rest of the line opens it. Its priority is only told when it is not the usual one.
 /** @type {(problem: Problem, about?: string, after?: () => void) => HTMLElement} */
 export function problemRow(problem, about = '', after = undefined) {
   const solved = el('button', { type: 'button', className: 'done', ariaLabel: t('problem.markSolved', problem.name), onclick: () => markSolved(problem, after) }, icon('check'));
-  const line = row('', problem.name, () => openProblem(problem), [importanceName(problem.importance), about, t('problem.reported', formatDay(problem.since))].filter(Boolean).join(' · '));
-  return el('div', { className: `task problem${problem.importance === 'urgent' ? ' urgent' : ''}` }, solved, line, icon('problem'));
+  const line = row('', problem.name, () => openProblem(problem), [PRIORITIES.includes(problem.priority) && problem.priority !== 'normal' && t('problem.priorityLine', priorityName(problem.priority)), actionName(problem.action), about, t('problem.reported', formatDay(problem.since))].filter(Boolean).join(' · '));
+  return el('div', { className: `task problem${problem.priority === 'high' ? ' high' : ''}` }, solved, line, icon('problem'));
 }
 
 /** @type {(problem: Problem, about?: string) => HTMLElement} */
@@ -40,7 +40,8 @@ export function openProblem(problem) {
   showDialog(
     heading(problem.name, whereabouts(problem)),
     terms([
-      [t('problem.importance'), importanceName(problem.importance)],
+      [t('problem.action'), actionName(problem.action)],
+      [t('problem.priority'), priorityName(problem.priority)],
       [t('problem.since'), formatDay(problem.since)],
       [t('problem.solvedOn'), problem.solved ? formatDay(problem.solved) : ''],
       [t('common.notes'), problem.notes],
@@ -71,17 +72,20 @@ export function showOnPlan(id, pin) {
 /** @type {(problem: Problem | null, about?: Subject, spot?: Spot) => void} null to add one, at a spot of the plan or not */
 export function openProblemForm(problem, about = proposed(), spot = undefined) {
   const today = localDay();
-  const chosen = problem?.importance ?? 'fix';
-  const choices = IMPORTANCES.includes(chosen) ? IMPORTANCES : [...IMPORTANCES, chosen]; // the one of a newer version stays
+  /** @type {(name: string, chosen: string, known: string[], text: (value: string) => string) => HTMLElement} */
+  const choice = (name, chosen, known, text) => el('select', { name },
+    ...(known.includes(chosen) ? known : [...known, chosen]).map((value) => el('option', { value, textContent: text(value), selected: value === chosen }))); // the one of a newer version stays
   openForm(problem ? t('problem.edit') : t('problem.add'), [
     field(t('common.name'), el('input', { name: 'name', value: problem?.name ?? '', placeholder: t('problem.example'), required: true, maxLength: 80, autocomplete: 'off' })),
     field(t('task.about'), subject(problem ?? about)),
-    field(t('problem.importance'), el('select', { name: 'importance' }, ...choices.map((value) => el('option', { value, textContent: importanceName(value), selected: value === chosen })))),
+    el('div', { className: 'pair' },
+      field(t('problem.action'), choice('action', problem?.action ?? 'repair', ACTIONS, actionName)),
+      field(t('problem.priority'), choice('priority', problem?.priority ?? 'normal', PRIORITIES, priorityName))),
     field(t('problem.since'), el('input', { type: 'date', name: 'since', value: problem?.since ?? today, max: today, required: true })),
     Boolean(problem?.solved) && field(t('problem.solvedOn'), el('input', { type: 'date', name: 'solved', value: problem?.solved, max: today, required: true })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: problem?.notes ?? '', rows: 3, maxLength: 2000 })),
-  ], ({ name, importance, since, solved, notes, subject: value }) => store.change((home) => {
-    const id = saveProblem(home, problem?.id ?? null, { ...subjectOf(value), name, importance, since, solved, notes }, today);
+  ], ({ name, action, priority, since, solved, notes, subject: value }) => store.change((home) => {
+    const id = saveProblem(home, problem?.id ?? null, { ...subjectOf(value), name, action, priority, since, solved, notes }, today);
     if (spot) place(home, id, spot);
   }));
 }

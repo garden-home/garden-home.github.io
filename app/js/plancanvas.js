@@ -79,7 +79,7 @@ export function paint(canvas, scene) {
 
   // An item, with what has to be done at its top right and a problem at its top left. Or a problem that has a place of its own.
   const pin = (/** @type {(Item | Problem) & { spot: Spot }} */ record) => {
-    const alone = 'importance' in record;
+    const alone = 'since' in record;
     const found = states.get(record.id) ?? [];
     const todo = found.find((state) => state !== 'problem');
     const glyph = icon(alone ? 'problem' : areaOf(home, record).icon);

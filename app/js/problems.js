@@ -2,17 +2,17 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { checkSubject, erase, find } from './model.js';
-import { IMPORTANCES, newId, now, stamp } from './records.js';
+import { ACTIONS, newId, now, PRIORITIES, stamp } from './records.js';
 import { spaced } from './text.js';
 
 /** @type {(home: Home, id: string) => Problem} */
 const known = (home, id) => find(home.problems ?? [], id);
 
 // Without an id, adds the problem. Returns its id. "solved" only changes the day of one that is already solved.
-/** @type {(home: Home, id: string | null, fields: Subject & { name: string, notes: string, importance: string, since: string, solved?: string }, today: string) => string} */
+/** @type {(home: Home, id: string | null, fields: Subject & { name: string, notes: string, action: string, priority: string, since: string, solved?: string }, today: string) => string} */
 export function saveProblem(home, id, fields, today) {
   /** @type {Problem} */
-  const problem = id ? known(home, id) : { id: newId(), areaId: '', itemId: null, name: '', notes: '', importance: '', since: '', solved: null, createdAt: now(), updatedAt: now() };
+  const problem = id ? known(home, id) : { id: newId(), areaId: '', itemId: null, name: '', notes: '', action: '', priority: '', since: '', solved: null, createdAt: now(), updatedAt: now() };
   const name = spaced(fields.name);
   if (!name) throw new AppError('nameRequired');
   checkSubject(home, fields);
@@ -23,9 +23,10 @@ export function saveProblem(home, id, fields, today) {
     if (day > today) throw new AppError('dateFuture');
   }
   if (solved && solved < fields.since) throw new AppError('solvedBefore');
-  // The importance of a newer version stays as it is.
-  const importance = IMPORTANCES.includes(fields.importance) || fields.importance === problem.importance ? fields.importance : 'fix';
-  Object.assign(problem, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), importance, since: fields.since, solved });
+  // What comes from a newer version stays as it is.
+  const action = ACTIONS.includes(fields.action) || fields.action === problem.action ? fields.action : 'repair';
+  const priority = PRIORITIES.includes(fields.priority) || fields.priority === problem.priority ? fields.priority : 'normal';
+  Object.assign(problem, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), action, priority, since: fields.since, solved });
   if (id) stamp(problem);
   else (home.problems ??= []).push(problem);
   return problem.id;

@@ -6,7 +6,7 @@ import { createHome, openProblems, past } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
 
 const TODAY = '2026-12-20';
-const LEAK = { areaId: 'garden', itemId: null, name: 'Fuite', notes: '', importance: 'fix', since: '2026-12-18' };
+const LEAK = { areaId: 'garden', itemId: null, name: 'Fuite', notes: '', action: 'repair', priority: 'normal', since: '2026-12-18' };
 const names = (home, only) => openProblems(home, only).map(({ name }) => name);
 const add = (home, fields = {}) => saveProblem(home, null, { ...LEAK, ...fields }, TODAY);
 
@@ -16,8 +16,8 @@ await test('a problem is reported, changed, solved, open again and deleted', () 
   const id = add(home, { name: ' Petite  fuite ', notes: ' Au raccord ' });
   const { createdAt, updatedAt, ...saved } = home.problems[0];
   equal(saved, { id, ...LEAK, name: 'Petite fuite', notes: 'Au raccord', solved: null });
-  saveProblem(home, id, { ...LEAK, importance: 'urgent', solved: TODAY }, TODAY);
-  equal([home.problems[0].importance, home.problems[0].solved, home.problems[0].updatedAt > updatedAt, home.problems[0].createdAt], ['urgent', null, true, createdAt]);
+  saveProblem(home, id, { ...LEAK, priority: 'high', solved: TODAY }, TODAY);
+  equal([home.problems[0].priority, home.problems[0].solved, home.problems[0].updatedAt > updatedAt, home.problems[0].createdAt], ['high', null, true, createdAt]);
   solveProblem(home, id, TODAY);
   equal([names(home), past(home).map(({ date, problem }) => [date, problem.name])], [[], [[TODAY, 'Fuite']]]);
   saveProblem(home, id, LEAK, TODAY);
@@ -39,18 +39,19 @@ await test('a problem needs a name, a subject and dates that make sense', () => 
   solveProblem(home, id, TODAY);
   for (const [solved, code] of [['2026-12-17', 'solvedBefore'], ['2026-12-21', 'dateFuture'], ['', 'dateInvalid']]) throws(() => saveProblem(home, id, { ...LEAK, solved }, TODAY), code);
 });
-await test('the importance of a newer version stays, an unknown one is not added', () => {
+await test('the action and the priority of a newer version stay, unknown ones are not added', () => {
   const home = createHome();
-  const id = add(home, { importance: 'new' });
-  equal(home.problems[0].importance, 'fix');
-  home.problems[0].importance = 'new';
-  saveProblem(home, id, { ...LEAK, importance: 'new' }, TODAY);
-  equal(home.problems[0].importance, 'new');
+  const id = add(home, { action: 'new', priority: 'new' });
+  const chosen = () => [home.problems[0].action, home.problems[0].priority];
+  equal(chosen(), ['repair', 'normal']);
+  Object.assign(home.problems[0], { action: 'new', priority: 'new' });
+  saveProblem(home, id, { ...LEAK, action: 'new', priority: 'new' }, TODAY);
+  equal(chosen(), ['new', 'new']);
 });
-await test('the open problems are sorted by importance, then the oldest first', () => {
+await test('the open problems are sorted by priority, whatever has to be done, then the oldest first', () => {
   const home = createHome();
   const pool = saveArea(home, null, { name: 'Piscine', icon: 'pool' });
-  for (const [name, importance, since, areaId] of [['a', 'watch', '2026-01-01', 'garden'], ['b', 'fix', '2026-12-02', pool], ['c', 'fix', '2026-12-01', 'garden'], ['d', 'urgent', '2026-12-03', pool]]) add(home, { name, importance, since, areaId });
+  for (const [name, priority, since, areaId, action] of [['a', 'low', '2026-01-01', 'garden', 'repair'], ['b', 'normal', '2026-12-02', pool, 'repair'], ['c', 'normal', '2026-12-01', 'garden', 'watch'], ['d', 'high', '2026-12-03', pool, 'watch']]) add(home, { name, action, priority, since, areaId });
   equal([names(home), names(home, { areaId: pool })], [['d', 'c', 'b', 'a'], ['d', 'b']]);
 });
 await test('what is solved is in the journal, by date', () => {

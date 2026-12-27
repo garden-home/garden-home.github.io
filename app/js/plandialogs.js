@@ -67,7 +67,7 @@ export function openShape(shape, content, tell, spot) {
     heading(shapeName(shape), t('drawing.surface', formatNumber(surface(shape.points), 1))),
     ...(content.length ? [] : [el('p', { className: 'help', textContent: t('drawing.nothingHere') })]),
     group(
-      ...content.map((record) => ('importance' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(areaOf(store.state, record).icon, record.name, () => openItem(record), tell(record)))),
+      ...content.map((record) => ('since' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(areaOf(store.state, record).icon, record.name, () => openItem(record), tell(record)))),
       reportRow(undefined, spot)),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }

@@ -12,7 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - A plan of the home, seen from above, with a level for each floor and one for the outside. Rooms, zones, doors and windows are drawn in the
   app, with their real size. Items are put on it: what is late or to do is seen at a glance, and done from there.
   ([#27](https://github.com/garden-home/garden-home.github.io/issues/27))
-- Problems and points to watch, such as a leak or a crack, about an area, an item or a spot of the plan. The open ones come first on the
+- Problems, such as a leak or a crack, to repair or to watch, with a priority. They are about an area, an item or a spot of the plan. The open ones come first on the
   screen of the tasks and are marked on the plan. A task can be made from them. The solved ones stay in the journal.
   ([#28](https://github.com/garden-home/garden-home.github.io/issues/28))
 

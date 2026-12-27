@@ -91,7 +91,7 @@ export function renderPlan() {
     state === 'problem' ? icon('problem') : el('span', { className: `dot ${state}`, textContent: state === 'late' ? '!' : '•', ariaHidden: 'true' }), t('drawing.count', text, here.filter((found) => found.includes(state)).length));
   return [
     chipsNamed(t('drawing.shown'), ...levelChips(states)),
-    chipsNamed(t('drawing.only'), filter('late', t('plan.late')), filter('now', t('drawing.toDo')), filter('problem', t('problem.many'))),
+    chipsNamed(t('drawing.only'), filter('late', t('plan.late')), filter('now', t('drawing.toDo')), filter('problem', t('problem.title'))),
     stage(false, states, el('button', { type: 'button', className: 'tonal edit', onclick: () => { selected = null; ui.go('draw'); } }, icon('edit'), t('common.edit'))),
   ];
 }
@@ -205,7 +205,7 @@ function stage(editing, states, ...over) {
     if (found) {
       const scale = Math.max(35, camera().scale);
       cameras.set(level, { scale, x: found.spot.x - size.width / 2 / scale, y: found.spot.y - size.height / 2 / scale });
-      selected = { hit: 'importance' in found ? 'problem' : 'item', id: found.id };
+      selected = { hit: 'since' in found ? 'problem' : 'item', id: found.id };
     }
     ui.found = null;
     const { activeElement } = document;

@@ -99,7 +99,7 @@ app that does not know them keeps them.
 {
   "problems": [
     {
-      "id": "p1", "areaId": "garden", "itemId": "i1", "name": "Leak", "notes": "", "importance": "fix", "since": "2026-12-18", "solved": null,
+      "id": "p1", "areaId": "garden", "itemId": "i1", "name": "Leak", "notes": "", "action": "repair", "priority": "normal", "since": "2026-12-18", "solved": null,
       "spot": { "levelId": "outside", "x": 6, "y": 0.6 }, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z"
     }
   ]
@@ -107,7 +107,8 @@ app that does not know them keeps them.
 ```
 
 - A problem is about an area or an item, like a task. `since` is the day it was noticed, and `solved` the day it was solved, or `null` while it is open.
-- `importance` is one of `IMPORTANCES` in `app/js/records.js`. An unknown one is accepted and shown as "to repair".
+- `action` is what to do about it, one of `ACTIONS` in `app/js/records.js`, and `priority` how much it matters, one of `PRIORITIES`. They do not depend on
+  each other. Unknown ones are accepted, and shown as "to repair" and "normal".
 - `spot` is missing when the problem has no place of its own on the plan. It is not used while its item is on the plan: the item shows the problem.
 - The solved ones remain when their item or area is deleted, like the entries.
 

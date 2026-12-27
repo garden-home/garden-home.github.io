@@ -38,9 +38,9 @@ const isPlan = (p) => ['levels', 'shapes', 'openings'].every((key) => Array.isAr
     && s.points.every((/** @type {any} */ point) => Array.isArray(point) && point.length === 2 && point.every(isNumber)))
   && p.openings.every((/** @type {any} */ o) => isRecord({ name: '', ...o }) && isSpot(o) && isId(o.kind) && isNumber(o.angle) && isNumber(o.width) && o.width > 0);
 
-// An unknown importance is accepted too.
+// An unknown action or priority is accepted too.
 /** @param {any} p */
-const isProblem = (p) => isRecord(p) && isPlaced(p) && isText(p.notes) && isId(p.importance) && isDay(p.since) && (p.solved === null || isDay(p.solved))
+const isProblem = (p) => isRecord(p) && isPlaced(p) && isText(p.notes) && isId(p.action) && isId(p.priority) && isDay(p.since) && (p.solved === null || isDay(p.solved))
   && isDate(p.createdAt) && (p.spot === undefined || isSpot(p.spot));
 
 // Validates saved or imported data before it is used. What this version does not know is kept.
