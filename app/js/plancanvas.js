@@ -4,7 +4,7 @@ import { areaOf } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
 import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
-import { along, bounds, clearest, distance, edges, surface } from './geometry.js';
+import { along, angle as angleOf, bounds, clearest, distance, edges, surface } from './geometry.js';
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
@@ -31,7 +31,7 @@ export const contentOf = (home, level) => [
  * @param {Scene} scene
  */
 export function paint(canvas, scene) {
-  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, sketch, block, linking } = scene;
+  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking } = scene;
   const X = (/** @type {number} */ x) => (x - left) * scale;
   const Y = (/** @type {number} */ y) => (y - top) * scale;
   const path = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
@@ -117,7 +117,7 @@ export function paint(canvas, scene) {
     if (!shape || linking) return [];
     const box = bounds(shape.points);
     const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
-    const sides = edges(shape.points).map((edge, i) => ({ i, long: distance(...edge), middle: along(edge, 0.5) }));
+    const sides = edges(shape.points).map((edge, i) => ({ i, turn: angleOf(edge), long: distance(...edge), middle: along(edge, 0.5) }));
     return [
       ...sides.filter(({ long }) => long * scale > 30).map(({ i, long, middle: [x, y] }) => {
         const [away, down] = [x - center[0], y - center[1]];
@@ -126,8 +126,8 @@ export function paint(canvas, scene) {
         return draw('g', { transform: `translate(${X(x) + (away / far) * 26} ${Y(y) + (down / far) * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
           draw('rect', { x: -30, y: -16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
       }),
-      ...sides.filter(({ long }) => long * scale > 70).map(({ i, middle: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'middle', ...touchable('middle', String(i), t('drawing.addCorner')) },
-        draw('circle', { r: 18, class: 'touch' }), draw('circle', { r: 6 }))),
+      ...sides.filter(({ long }) => long * scale > 70).map(({ i, turn, middle: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${turn})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('middle', String(i), t('drawing.side', i + 1)) },
+        draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
       ...shape.points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('corner', String(i), t('drawing.corner', i + 1)) },
         draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),
       turner(),
@@ -156,11 +156,17 @@ export function paint(canvas, scene) {
       return spot ? [draw('text', { x: X(spot[0]), y: Y(spot[1]) + 5, class: 'name' }, name)] : [];
     }));
 
+  // Above the finger, which hides what it moves.
+  const wide = measure ? measure.text.length * 8 + 24 : 0;
+  const bubble = measure && draw('g', { transform: `translate(${Math.min(width - wide / 2 - 4, Math.max(wide / 2 + 4, X(measure.at[0])))} ${Math.max(20, Y(measure.at[1]) - 66)})`, class: 'measure' },
+    draw('rect', { x: -wide / 2, y: -16, width: wide, height: 32, rx: 16 }), draw('text', { y: 5 }, measure.text));
+
   canvas.replaceChildren(.../** @type {Node[]} */ ([
     ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).map(opening), ...shapes.flatMap(label),
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),
     ...guides.map(([axis, value]) => draw('path', { d: axis ? `M0 ${Y(value)}H${width}` : `M${X(value)} 0V${height}`, class: 'guide' })),
-    ...handles(), ...items.map(pin), imported,
+    ...rays.map((ray) => draw('path', { d: `M${path(ray).replace(' ', 'L')}`, class: 'guide' })),
+    ...handles(), ...items.map(pin), imported, bubble,
   ].filter(Boolean)));
 }

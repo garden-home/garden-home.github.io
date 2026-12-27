@@ -115,13 +115,17 @@ type ElementProperties = Record<string, any> & { onclick?: (event: any) => void;
 /** What is seen of a level: its top left corner, in meters, and the pixels of a meter. */
 interface Camera { x: number; y: number; scale: number }
 /** What is selected on the plan, with one of its corners or not. */
-interface Selected { hit: string; id: string; corner?: number }
+interface Selected { hit: string; id: string; corner?: number; side?: number }
 /** What is drawn on the canvas. */
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
   states: Map<string, State[]>; only: State | null;
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
   guides: [number, number][];
+  /** The sides at a right angle, while a corner is moved. */
+  rays: [Point, Point][];
+  /** What is measured, written above the finger. */
+  measure: { at: Point; text: string } | null;
   /** What is being drawn. */
   sketch: Point[] | null;
   /** What was read in a file, until it is added. */

@@ -369,7 +369,16 @@ def drawing(browser):
         act("tool('select').click(); tap(middle('[data-hit=shape]'))")
         act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
         equal(act("return [wide(shapes()[0].points) > 5, plan().openings[0].x > window.before.x, document.querySelectorAll('[data-hit=corner]').length]"), [True, True, 4])
-        act("const [x, y] = middle('[data-key=middle-0]'); tap([x + 6, y + 10])")  # beside the middle: the wall stays straight
+        # A whole wall is pushed: its length does not change, and it is measured above the finger meanwhile.
+        act("window.before = JSON.stringify(shapes()[0].points); const [x, y] = middle('[data-key=middle-2]'); finger('pointerdown', [x, y], 1); finger('pointermove', [x + 4, y - 20], 1); finger('pointermove', [x + 4, y - 30], 1)")
+        equal(act("return / m$/.test($('.measure').textContent.replaceAll('\\u00a0', ' '))"), True)
+        act("const [x, y] = middle('[data-key=middle-2]'); finger('pointerup', [x, y], 1)")
+        equal(act("const was = JSON.parse(window.before), { points } = shapes()[0]; return [points.length, points[2][1] < was[2][1], points[2][0] - was[2][0], $('.measure')]"), [4, True, 0, None])
+        act("tool('undo').click()")
+        equal(act("return JSON.stringify(shapes()[0].points) === window.before"), True)
+        act("const [x, y] = middle('[data-key=middle-0]'); tap([x + 6, y + 10])")
+        equal(act("return [shapes()[0].points.length, $('.status strong').textContent]"), [4, 'Côté 1'])
+        act("press('Ajouter un coin', 'main')")  # in the middle: the wall stays straight
         equal(act("return [shapes()[0].points.length, shapes()[0].points[1][1] - shapes()[0].points[0][1], $('.status').textContent]"), [5, 0, 'Coin 2Retirer ce coin'])
         act("press('Retirer ce coin', 'main')")
         equal(act("return shapes()[0].points.length"), 4)
@@ -536,7 +545,8 @@ def linked_shapes(browser):
         page.open(url)
         page.js("tab('plan'); press('Commencer le plan', 'main')")
         browser.wait("document.querySelector('.canvas')?.childNodes.length", 'the plan to be drawn')
-        act("$('[data-key=tool-zone]').click(); key($('.canvas'), 'Enter'); fill('name', 'Piscine'); fill('width', '4'); fill('height', '2'); press('Enregistrer')")
+        act("$('[data-key=tool-zone]').click(); press('Piscine', 'main'); key($('.canvas'), 'Enter'); fill('name', 'Piscine'); fill('width', '4'); fill('height', '2'); press('Enregistrer')")
+        equal(act("return shapes()[0].kind"), 'pool')  # chosen before drawing
         # Alone, there is nothing to link it to.
         equal(act("return [...document.querySelectorAll('.over button')].map((b) => b.textContent)"), ['Tourner'])
         act("press('Tourner', 'main')")

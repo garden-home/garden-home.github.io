@@ -35,6 +35,7 @@
   "js/problems.js",
   "js/records.js",
   "js/sheets.js",
+  "js/snapping.js",
   "js/storage.js",
   "js/store.js",
   "js/subject.js",

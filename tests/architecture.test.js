@@ -17,7 +17,7 @@ await test('no import escapes these checks', () => {
 
 // From the lowest layer to the highest, as in the table of docs/technical.md. A module only uses its own layer and those below.
 const LAYERS = {
-  base: ['errors', 'version', 'text', 'days', 'geometry', 'templates', 'dxf', 'outlines'],
+  base: ['errors', 'version', 'text', 'days', 'geometry', 'templates', 'dxf', 'outlines', 'snapping'],
   logic: ['records', 'planning', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge'],
   services: ['storage', 'store', 'sync', 'syncer'],
   tools: ['dom', 'i18n', 'components', 'download'],
@@ -46,7 +46,7 @@ await test('the diagram of the layers in docs/technical.md is the one of the cod
 });
 await test('the logic knows nothing about the interface or the language', () => {
   const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'],
-    geometry: [], dxf: ['errors'], outlines: ['errors', 'geometry'], planfile: ['dxf', 'errors', 'geometry', 'outlines', 'text'], drawing: ['errors', 'geometry', 'model', 'records', 'text'],
+    geometry: [], snapping: ['geometry'], dxf: ['errors'], outlines: ['errors', 'geometry'], planfile: ['dxf', 'errors', 'geometry', 'outlines', 'text'], drawing: ['errors', 'geometry', 'model', 'records', 'text'],
     problems: ['days', 'errors', 'model', 'records', 'text'],
     templates: [], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
     merge: ['records', 'text'], sync: ['errors', 'format', 'merge'], syncer: ['errors', 'merge', 'sync'] };
