@@ -272,6 +272,7 @@ saved until it is added: it is then like what is drawn by hand, and can be undon
   cut by a door or a window is closed again. Without such names, whatever is closed is still found, but doors and windows are not.
 - When the file does not tell its unit, a likely one is chosen, and the person is asked to check the width.
 - All the levels of a file come together, on the level that is shown.
+- Until it is added, one finger moves it, and two turn it and change its size, with the same limits as the [picture](#background-picture). Its size is told meanwhile.
 - The files of magicplan are not documented. One of them, of December 2026, had its walls as closed outlines cut at each opening, on the layer `walls`,
   a block for each door and window, a text for each word of a name, and furniture with far more lines than the rest. It was read right. The
   blocks of the furniture are therefore skipped before anything is counted, and the words of a name put together.

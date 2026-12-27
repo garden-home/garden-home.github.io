@@ -336,6 +336,9 @@ await test('two fingers move, turn and zoom a picture, with the marks on it', ()
   // Twice as far apart, less the 4%.
   const larger = pinched(picture, [[6, 0]], [[0, 0], [10, 0]], [[-5, 0], [15, 0]]);
   close([larger.place.angle, larger.place.scale, larger.marks], [350, 0.192, [[6.922, 0]]]);
+  // An imported plan is not as wide. One that already was keeps its size, instead of jumping.
+  const apart = [[-1e6, 0], [1e6, 0]];
+  equal([1, 10].map((scale) => Math.round(pinched({ ...picture, scale }, [], [[0, 0], [10, 0]], apart, 1000).place.scale * picture.width)), [1000, 2000]);
   // Never lost: neither too small nor too large, even with both fingers on the same point.
   equal([[[5, 0], [5, 0]], [[-1e9, 0], [1e9, 0]]].map((to) => Math.round(pinched(picture, [], [[0, 0], [10, 0]], to).place.scale * picture.width)), [1, 10000]);
   equal(Number.isFinite(pinched(picture, [], [[0, 0], [0, 0]], [[0, 0], [1, 0]]).place.scale), true);

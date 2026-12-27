@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Fixed
+
+- Two fingers turn an imported plan and change its size before it is added, instead of zooming the whole view.
+  ([#64](https://github.com/garden-home/garden-home.github.io/issues/64))
+
 ## 0.4.1 - 2026-12-27
 
 ### Fixed

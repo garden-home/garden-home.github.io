@@ -504,6 +504,18 @@ def imported_plan(browser):
         # A second finger puts it back where it was.
         act("window.before = box().left; const { left, top, width, height } = box(); const [x, y] = [left + width / 4, top + height / 2]; finger('pointerdown', x, y); finger('pointermove', x + 60, y); finger('pointerdown', x + 90, y, 2); finger('pointerup', x + 90, y, 2); finger('pointerup', x + 60, y)")
         equal(act("return Math.abs(box().left - window.before) < 1"), True)
+        # Two fingers turn it and make it larger, but not the view. Its size is told once they are lifted. An interrupted gesture changes nothing.
+        two = "const { left, top } = $('.canvas').getBoundingClientRect(); const at = (type, pointerId, x, y) => $('.canvas').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); const scale = () => $('.scale').textContent + $('.scale i').style.width; "
+        act(two + "window.view = scale(); at('pointerdown', 1, 100, 150); at('pointerdown', 2, 200, 150); at('pointermove', 1, 50, 150); at('pointermove', 2, 250, 150)")
+        equal(act("return $('.measure text').textContent.startsWith('26,9')"), True)  # twice as large, less the 4% that are ignored
+        act(two + "at('pointerup', 2, 250, 150); at('pointermove', 1, 20, 20); at('pointerup', 1, 20, 20)")
+        equal(act(two + "return [size(), $('.measure'), scale() === window.view, shapes().length]"), ['26,9 × 11,53', None, True, 0])
+        act(two + "at('pointerdown', 1, 100, 150); at('pointerdown', 2, 200, 150); at('pointermove', 2, 100, 250); at('pointercancel', 1, 100, 150); at('pointercancel', 2, 100, 250)")
+        equal(act("return size()"), '26,9 × 11,53')
+        act(two + "at('pointerdown', 1, 100, 150); at('pointerdown', 2, 200, 150); at('pointermove', 2, 100, 250); at('pointerup', 1, 100, 150); at('pointerup', 2, 100, 250)")
+        equal(act("return size() === '26,9 × 11,53'"), False)
+        act("press('Dimensions', 'main'); fill('angle', '-87'); press('Enregistrer'); press('Dimensions', 'main'); fill('width', '14'); press('Enregistrer')")
+        equal(act("return size()"), '14 × 6')
         act("window.before = box().left; $('[data-hit=block]').focus(); for (let i = 0; i < 10; i++) key('ArrowRight')")
         equal(act("return [box().left > window.before + 5, document.activeElement.dataset.hit]"), [True, 'block'])
 
