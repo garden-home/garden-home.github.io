@@ -112,6 +112,15 @@ export function openShape(shape, content, tell, spot) {
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
 
+// Those that are too close to be shown apart.
+/** @type {(content: (Item | Problem)[], tell: (record: Item | Problem) => string, choose: (record: Item | Problem) => void) => void} */
+export function openNear(content, tell, choose) {
+  showDialog(
+    heading(t('drawing.near', content.length)),
+    group(...content.map((record) => row('since' in record ? 'problem' : iconOf(store.state, record), record.name, () => { closeDialog(); choose(record); }, tell(record)))),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
+}
+
 // What can be added to the plan by hand.
 /** @type {(choose: (tool: string) => void, item: () => void) => void} */
 export function openAdd(choose, item) {

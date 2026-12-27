@@ -514,19 +514,34 @@ def readable_plan(browser):
           localStorage['garden-home'] = JSON.stringify(home);""")
         page.open(url)
         page.js("tab('plan'); press('Rez-de-chaussée1', 'main')")
-        browser.wait("document.querySelectorAll('.pin').length === 4", 'the items to be drawn')
-        # From afar, only what has to be done keeps its icon and nothing is named but the rooms.
+        browser.wait("document.querySelector('.pin')", 'the items to be drawn')
+        # From afar, they are a single number, with what is the most urgent. It lists them.
         page.js("for (let i = 0; i < 12; i++) $('[aria-label=Réduire]').click()")
-        equal(page.js(names + "return [discs().sort((a, b) => a - b), document.querySelectorAll('.pin .name').length]"), [[6, 6, 6, 16], 0])
-        # Closer, no name covers another one, at any size.
+        equal(page.js("return [...document.querySelectorAll('.pin')].map((p) => [p.ariaLabel, p.textContent, p.getAttribute('class')])"), [['4 éléments proches, À faire maintenant', '4', 'pin group now']])
+        enter = "dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))"
+        page.js(f"$('.pin.group').{enter}")
+        equal(page.js("return [$('dialog h2').textContent, [...document.querySelectorAll('dialog .row .name')].map((n) => n.textContent).sort(), $('dialog small').textContent]"), ['4 éléments proches', ['Aspirateur', 'Chaudière', 'Lampe', 'Radiateur'], 'À faire maintenant'])
+        page.js("press('Lampe')")
+        equal(page.js("return $('dialog h2').textContent"), 'Lampe')
+        page.js("$('dialog').close()")
+        # Closer, no name covers another one, at any size, and they come apart. What is alone is a dot, then its icon and its name.
+        seen = []
         for _ in range(15):
             page.js("$('[aria-label=Agrandir]').click()")
             equal(page.js(names + "return clashes"), [])
-        equal(page.js(names + "return discs()"), [16, 16, 16, 16])
-        page.js("$('.stage [aria-label^=Tout]').click()")
-        # A dot is reached like the others.
-        page.js("for (let i = 0; i < 12; i++) $('[aria-label=Réduire]').click(); [...document.querySelectorAll('.pin')].find((p) => p.ariaLabel === 'Lampe').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
-        equal(page.js("return $('dialog h2').textContent"), 'Lampe')
+            seen.append(page.js("return document.querySelectorAll('.pin.dot').length"))
+        equal(any(seen), True)
+        equal(page.js(names + "return [discs(), document.querySelectorAll('.pin.group').length]"), [[16, 16, 16, 16], 0])
+
+        # At the same place, they never come apart by themselves: one is chosen in the list, then moved.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items.forEach((i) => { i.spot.x = 2; i.spot.y = 2; }); localStorage['garden-home'] = JSON.stringify(home)")
+        page.open(url)
+        page.js("tab('plan'); press('Rez-de-chaussée1', 'main'); $('.edit').click()")
+        browser.wait("document.querySelector('.pin.group')", 'the number to be drawn')
+        page.js(f"$('.pin.group').{enter}; press('Radiateur')")
+        equal(page.js("return [[...document.querySelectorAll('.pin')].map((p) => p.ariaLabel), $('.status strong').textContent, $('.pin.selected .name').textContent]"), [['3 éléments proches, À faire maintenant', 'Radiateur'], 'Radiateur', 'Radiateur'])
+        page.js("for (let i = 0; i < 15; i++) $('.pin.selected').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
+        equal(page.js("return [JSON.parse(localStorage['garden-home']).items.find((i) => i.name === 'Radiateur').spot.x, $('.pin.group').textContent]"), [3.5, '3'])
     finally:
         site.close()
 

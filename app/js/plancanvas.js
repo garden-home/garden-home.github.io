@@ -4,12 +4,12 @@ import { iconOf } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
 import { freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
-import { along, angle as angleOf, bounds, clearest, crossed, distance, edges, inside, overlap, surface } from './geometry.js';
+import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
 const NEAR = 30; // pixels of a meter: from further away, the items are only dots
-const APART = 34; // pixels: two items that are closer are only dots too
+const [APART, DOTS_APART] = [34, 24]; // pixels: items that are closer are shown as a single number
 
 /** @type {Record<State, () => string>} */
 export const STATES = { late: () => t('plan.late'), now: () => t('plan.now'), problem: () => t('problem.one') };
@@ -94,18 +94,29 @@ export function paint(canvas, scene) {
 
   const foundOf = (/** @type {Item | Problem} */ record) => states.get(record.id) ?? [];
   const isBig = (/** @type {Item | Problem} */ record) => isSelected('since' in record ? 'problem' : 'item', record.id);
-  // Only a dot, from afar or among others. What is selected, or has something to tell, always has its icon.
+  // Only a dot from afar. What is selected, or has something to tell, always has its icon.
   const isDot = (/** @type {(Item | Problem) & { spot: Spot }} */ record) => !('since' in record) && !isBig(record) && !foundOf(record).length
-    && (scale < NEAR || items.some((other) => other !== record && Math.hypot(other.spot.x - record.spot.x, other.spot.y - record.spot.y) * scale < APART));
+    && scale < NEAR;
+
+  // Those that are too close are together, except the one that is selected: it can then be moved away.
+  const others = items.filter((record) => !isBig(record));
+  const groups = clustered(others.map((record) => ({ at: [X(record.spot.x), Y(record.spot.y)], small: isDot(record) })), APART, DOTS_APART).map((all) => all.map((i) => others[i]));
+  const near = groups.filter((all) => all.length > 1).map((all) => ({
+    all,
+    x: all.reduce((sum, { spot }) => sum + X(spot.x), 0) / all.length,
+    y: all.reduce((sum, { spot }) => sum + Y(spot.y), 0) / all.length,
+  }));
+  const single = [...groups.filter((all) => all.length === 1).flat(), ...items.filter(isBig)];
 
   // Where each name is written: under its icon, or else over it or beside it. Left out when there is no room, except the one that is selected.
   const nameSpots = () => {
     /** @type {Map<string, Point>} */
     const found = new Map();
     const walls = rooms.flatMap(({ points }) => edges(points)).map(([[x, y], [u, v]]) => /** @type {[Point, Point]} */ ([[X(x), Y(y)], [X(u), Y(v)]]));
-    const icons = items.map((record) => ({ record, box: around(X(record.spot.x), Y(record.spot.y), isDot(record) ? 14 : 36, isDot(record) ? 14 : 36) }));
+    const icons = [...single.map((record) => ({ record, box: around(X(record.spot.x), Y(record.spot.y), isDot(record) ? 14 : 36, isDot(record) ? 14 : 36) })),
+      ...near.map(({ x, y }) => ({ record: null, box: around(x, y, 36, 36) }))];
     const order = (/** @type {Item | Problem} */ record) => (isBig(record) ? 0 : foundOf(record).length ? 1 : 2);
-    for (const record of [...items].sort((a, b) => order(a) - order(b))) {
+    for (const record of [...single].sort((a, b) => order(a) - order(b))) {
       if (isDot(record) || (scale < NEAR && !isBig(record))) continue;
       const [x, y, wide] = [X(record.spot.x), Y(record.spot.y), record.name.length * 7.4 + 4];
       const spots = /** @type {Point[]} */ ([[x, y + 29], [x, y - 32], [x + 22 + wide / 2, y], [x - 22 - wide / 2, y],
@@ -122,24 +133,40 @@ export function paint(canvas, scene) {
     return found;
   };
 
-  // An item, with what has to be done at its top right and a problem at its top left. Or a problem that has a place of its own.
+  // Over an icon: what has to be done at its top right, and a problem at its top left.
+  const marksOf = (/** @type {State[]} */ found) => {
+    const todo = found.includes('late') ? 'late' : found.find((state) => state !== 'problem');
+    return [
+      todo && draw('circle', { cx: 13, cy: -13, r: 8.5, class: 'mark' }),
+      todo && draw('path', { d: todo === 'late' ? 'M13-17V-12.500M13-9.500v.1' : 'M13-13h.01', class: 'sign' }),
+      found.includes('problem') && draw('path', { d: 'M-13-23-23-5H-3z', class: 'warning' }),
+      found.includes('problem') && draw('path', { d: 'M-13-16.500V-12M-13-8.500v.1', class: 'warning-sign' }),
+    ];
+  };
+
+  // How many are together, and the most urgent of what they have to tell.
+  const group = (/** @type {typeof near[number]} */ { all, x, y }) => {
+    const told = new Set(all.flatMap((record) => ['since' in record ? /** @type {State} */ ('problem') : [], foundOf(record)].flat()));
+    const found = /** @type {State[]} */ (['late', 'now', 'problem']).filter((state) => told.has(state) && !(state === 'now' && told.has('late')));
+    return draw('g', { transform: `translate(${x} ${y})`, class: `pin group ${found.join(' ')}${only && !told.has(only) ? ' dimmed' : ''}`,
+      ...touchable('group', JSON.stringify(all.map(({ id }) => id)), [t('drawing.near', all.length), ...found.map((state) => STATES[state]())].join(', ')) },
+    draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: 16, class: 'disc' }), draw('text', { y: 5, class: 'count' }, String(all.length)), ...marksOf(found));
+  };
+
+  // An item. Or a problem that has a place of its own.
   const pin = (/** @type {(Item | Problem) & { spot: Spot }} */ record) => {
     const alone = 'since' in record;
     const found = foundOf(record);
     const dot = isDot(record);
-    const todo = found.find((state) => state !== 'problem');
     const glyph = icon(alone ? 'problem' : iconOf(home, record));
     for (const [name, value] of Object.entries({ x: -9, y: alone ? -10 : -9, width: 18, height: 18 })) glyph.setAttribute(name, String(value));
     const hit = alone ? 'problem' : 'item';
     const big = isBig(record);
     const named = names.get(record.id);
-    return draw('g', { transform: `translate(${X(record.spot.x)} ${Y(record.spot.y)})`, class: `pin ${alone ? 'alone' : found.join(' ')}${dot ? 'dot' : ''}${only && !found.includes(only) ? ' dimmed' : ''}${big ? ' selected' : ''}`,
+    return draw('g', { transform: `translate(${X(record.spot.x)} ${Y(record.spot.y)})`, class: `pin ${alone ? 'alone' : found.join(' ')}${dot ? ' dot' : ''}${only && !found.includes(only) ? ' dimmed' : ''}${big ? ' selected' : ''}`,
       ...touchable(hit, record.id, [record.name, ...found.map((state) => STATES[state]())].join(', ')) },
     draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: dot ? 6 : big ? 19 : 16, class: 'disc' }), !dot && glyph,
-    todo && draw('circle', { cx: 13, cy: -13, r: 8.5, class: 'mark' }),
-    todo && draw('path', { d: todo === 'late' ? 'M13-17V-12.500M13-9.500v.1' : 'M13-13h.01', class: 'sign' }),
-    !alone && found.includes('problem') && draw('path', { d: 'M-13-23-23-5H-3z', class: 'warning' }),
-    !alone && found.includes('problem') && draw('path', { d: 'M-13-16.500V-12M-13-8.500v.1', class: 'warning-sign' }),
+    ...(alone ? [] : marksOf(found)),
     named && draw('text', { x: named[0], y: named[1], class: 'name' }, record.name));
   };
 
@@ -217,7 +244,7 @@ export function paint(canvas, scene) {
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),
     ...guides.map(([axis, value]) => draw('path', { d: axis ? `M0 ${Y(value)}H${width}` : `M${X(value)} 0V${height}`, class: 'guide' })),
     ...rays.map((ray) => draw('path', { d: `M${path(ray).replace(' ', 'L')}`, class: 'guide' })),
-    ...handles(), ...items.map(pin), imported, bubble,
+    ...handles(), ...near.map(group), ...single.map(pin), imported, bubble,
     ...marks.map(([x, y]) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'target' }, draw('circle', { r: 11 }), draw('path', { d: 'M-18 0H18M0-18V18' }))),
   ].filter(Boolean)));
 }

@@ -12,7 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
-- The plan is easier to read: seen from afar, items are dots, and their names never cover each other, the walls or the names of the rooms. What is late, to do or has a
+- The plan is easier to read: seen from afar, items are dots. Those that are close to each other are a number, which lists them. Their names never cover each other, the walls or the names of the rooms. What is late, to do or has a
   problem keeps its icon. ([#67](https://github.com/garden-home/garden-home.github.io/issues/67))
 - The drawing tools of the plan are three buttons, always visible: *Select*, *Add* and *Import*. *Add* lists what can be added, with an explanation, and gives way to *Select*
   once it is done. ([#68](https://github.com/garden-home/garden-home.github.io/issues/68))
