@@ -369,8 +369,8 @@ def drawing(browser):
         act("tool('select').click(); tap(middle('[data-hit=shape]'))")
         act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
         equal(act("return [wide(shapes()[0].points) > 5, plan().openings[0].x > window.before.x, document.querySelectorAll('[data-hit=corner]').length]"), [True, True, 4])
-        act("tap(middle('[data-key=middle-0]'))")
-        equal(act("return [shapes()[0].points.length, $('.status').textContent]"), [5, 'Coin 2Retirer ce coin'])
+        act("const [x, y] = middle('[data-key=middle-0]'); tap([x + 6, y + 10])")  # beside the middle: the wall stays straight
+        equal(act("return [shapes()[0].points.length, shapes()[0].points[1][1] - shapes()[0].points[0][1], $('.status').textContent]"), [5, 0, 'Coin 2Retirer ce coin'])
         act("press('Retirer ce coin', 'main')")
         equal(act("return shapes()[0].points.length"), 4)
         # A corner dragged onto the next one is no longer there.

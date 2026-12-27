@@ -6,7 +6,7 @@ import { $, button, draw, el, toast } from './dom.js';
 import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, levels, openingsOn, OUTSIDE, place, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
-import { bounds, inside, rectangle, surface } from './geometry.js';
+import { along, bounds, edges, inside, rectangle, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { contentOf, houseOf, paint, pinned, STATES } from './plancanvas.js';
@@ -299,13 +299,15 @@ function stage(editing, states, ...over) {
       if (wall) tried(() => change((home) => { addOpening(home, { levelId: level, kind: tool, ...wall }); }));
       else toast(t('drawing.noWall'));
     } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
-    else if (hit === 'middle') addCorner(Number(id), point);
+    else if (hit === 'middle') addCorner(Number(id));
     else select(hit && (hit === 'shape' || hit === 'opening' || isPin(hit)) ? { hit, id } : null);
   }
-  /** @type {(after: number, point: Point) => void} */
-  const addCorner = (after, point) => {
+  // In the exact middle of an edge, wherever its handle was touched: the wall stays straight.
+  /** @param {number} after */
+  const addCorner = (after) => {
     const shape = chosenOne()?.shape;
-    if (shape) tried(() => change((home) => { reshape(home, shape.id, [...shape.points.slice(0, after + 1), point, ...shape.points.slice(after + 1)]); selected = { hit: 'shape', id: shape.id, corner: after + 1 }; }));
+    const point = shape && along(edges(shape.points)[after], 0.5);
+    if (shape && point) tried(() => change((home) => { reshape(home, shape.id, [...shape.points.slice(0, after + 1), point, ...shape.points.slice(after + 1)]); selected = { hit: 'shape', id: shape.id, corner: after + 1 }; }));
   };
 
   // What moving a finger over something would change. Without an answer, it moves the view.
@@ -316,7 +318,7 @@ function stage(editing, states, ...over) {
     if (hit === 'opening') {
       const opening = openingsOn(store.state, level).find((other) => other.id === id);
       const wall = opening && wallAt(store.state, level, to, 1, opening.width);
-      return (home) => { if (wall) changeOpening(home, id, { ...wall, width: opening.width }); };
+      return (home) => { if (wall) changeOpening(home, id, wall); };
     }
     const shape = chosenOne()?.shape;
     if (!shape) return null;
@@ -423,9 +425,7 @@ function stage(editing, states, ...over) {
     const arrow = ARROWS[event.key];
     const middle = /** @type {Point} */ ([camera().x + size.width / 2 / camera().scale, camera().y + size.height / 2 / camera().scale]);
     if (event.key === 'Enter' || event.key === ' ') {
-      const edge = hit === 'middle' && chosenOne()?.shape?.points;
-      const next = edge && edge[(Number(id) + 1) % edge.length];
-      touch(hit, id, edge && next ? [(edge[Number(id)][0] + next[0]) / 2, (edge[Number(id)][1] + next[1]) / 2] : middle);
+      touch(hit, id, middle);
     } else if (arrow && editing && tool === 'select' && hit && hit !== 'middle' && hit !== 'house') nudge(hit, id, arrow);
     else if (arrow) { pan(-arrow[0] * 40, -arrow[1] * 40); show(); }
     else if (event.key === 'Escape' && editing) { tool = 'select'; ui.placing = null; select(null); }
@@ -447,7 +447,7 @@ function stage(editing, states, ...over) {
       if (hit === 'corner' && shape) reshape(home, shape.id, shape.points.map((point, i) => (i === Number(id) ? next(point) : point)));
       else if (shape) reshape(home, id, shape.points.map(next));
       else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); place(home, id, { levelId: level, x, y }); }
-      else if (opening) { const [x, y] = next([opening.x, opening.y]); changeOpening(home, id, { ...(wallAt(home, level, [x, y], 1, opening.width) ?? {}), width: opening.width }); }
+      else if (opening) { const [x, y] = next([opening.x, opening.y]); const wall = wallAt(home, level, [x, y], 1, opening.width); if (wall) changeOpening(home, id, wall); }
       if (hit !== 'corner') selected = { hit, id };
     }));
   }

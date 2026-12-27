@@ -214,7 +214,8 @@ until the next season starts. Once done, it comes back the next year:
 - While a finger moves, the change is made on a copy of the data, which is what the canvas shows. It is only saved when the finger is lifted.
 - A corner is put in line with those that are close, otherwise to the nearest 10 cm. An exact size is typed in the form of the room.
   A corner put on the next one is removed: a wall always has a length, and so does a door.
-- The doors and windows on a wall follow it when it moves. A door on a wall shared by two rooms follows the one that is moved.
+- The doors and windows on a wall follow it when it moves, or when a corner is added to it or removed. They stay within its corners, and become narrower
+  if the wall is too short. One that is also on the wall of another room stays there.
 - `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
   future synchronization keeps it. What changed elsewhere, such as an imported backup, cannot be undone there.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
