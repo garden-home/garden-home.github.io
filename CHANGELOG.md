@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-27
+
 ### Added
 
 - A plan of the home, seen from above, with a level for each floor and one for the outside. Rooms, zones, doors and windows are drawn in the
