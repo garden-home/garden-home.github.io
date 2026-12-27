@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- A plan is imported from a DXF file, read on the device: its rooms with their names, its doors and its windows. It is moved, turned and given
+  its real width before it is added, then changed like what is drawn by hand.
+  ([#29](https://github.com/garden-home/garden-home.github.io/issues/29))
+
 ## 0.2.0 - 2026-12-27
 
 ### Added

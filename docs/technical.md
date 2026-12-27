@@ -89,6 +89,7 @@ classDiagram
     problems.js
     drawing.js
     calendar.js
+    planfile.js
   }
   class base["Base"] {
     <<layer>>
@@ -98,6 +99,8 @@ classDiagram
     days.js
     geometry.js
     templates.js
+    dxf.js
+    outlines.js
   }
   startup ..> screens
   startup ..> parts
@@ -139,10 +142,12 @@ classDiagram
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
+| | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `planning.js` | When each task has to be done |
 | | `format.js` | Format of the saved data, migrations |
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
+| | `dxf.js`, `outlines.js` | Reading a [DXF file](#importing-a-plan); finding the rooms that lines enclose |
 | | `templates.js` | The [usual tasks](templates.md) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
@@ -221,6 +226,20 @@ until the next season starts. Once done, it comes back the next year:
   Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
+
+### Importing a plan
+
+A DXF file is read on the device. Its rooms, doors and windows are shown as a block, which is moved, turned and given its real width. Nothing is
+saved until it is added: it is then like what is drawn by hand, and can be undone as a whole. The data format does not change.
+
+- `dxf.js` reads the lines, arcs, polylines, texts and blocks of a file in text. A binary file is refused, and so is one that is damaged or too large.
+  What is hidden is left out. Other things, such as hatches, ellipses and splines, are ignored.
+- `outlines.js` looks for what the lines enclose, as many files only have lines and not rooms. The inside of a wall, the outline of the whole house
+  and what stands in a room are left out. Lines that enclose nothing are lost: the plan only has closed shapes.
+- `planfile.js` uses the names of the layers and blocks, in English or French, to find the doors and windows and leave the furniture out. A wall
+  cut by a door or a window is closed again. Without such names, whatever is closed is still found, but doors and windows are not.
+- When the file does not tell its unit, a likely one is chosen, and the person is asked to check the width.
+- All the levels of a file come together, on the level that is shown. **To check with a real export of magicplan**, whose layers are not documented.
 
 ## Problems
 

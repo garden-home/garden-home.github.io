@@ -30,6 +30,7 @@ const PATHS = {
   minus: 'M5 12h14',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   undo: 'M9 5 4 10l5 5M4 10h11a5 5 0 0 1 0 10h-3',
+  turn: 'M19 12a7 7 0 1 1-2.500-5.300M17 2.500v4.500h-4.500',
   redo: 'M15 5l5 5-5 5M20 10H9a5 5 0 0 0 0 10h3',
   select: 'M6 3l12 9-5.500 1L10 19z',
   room: 'M4 5h16v14H4z',

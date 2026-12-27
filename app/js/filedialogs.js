@@ -4,9 +4,11 @@ import { errorText, store, tried, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { download } from './download.js';
+import { decode } from './dxf.js';
 import { AppError } from './errors.js';
 import { parseHome } from './format.js';
 import { t } from './i18n.js';
+import { readPlan } from './planfile.js';
 import { present } from './records.js';
 import { ask, heading } from './sheets.js';
 
@@ -24,6 +26,20 @@ export function openCalendar() {
     el('p', { textContent: t('calendar.again') }),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet'), button(t('calendar.export'), give, 'primary')),
   );
+}
+
+const LARGEST = 20_000_000; // bytes: reading more could freeze a phone
+
+// The rooms, doors and windows of a DXF file, or null after saying why it cannot be read.
+/** @param {File} file */
+export async function readPlanFile(file) {
+  try {
+    if (file.size > LARGEST) throw new AppError('planTooLarge');
+    return readPlan(decode(await file.arrayBuffer()));
+  } catch (error) {
+    toast(errorText(error));
+    return null;
+  }
 }
 
 export const exportBackup = () => download(`garden-home-${localDay()}.json`, 'application/json', JSON.stringify(store.state, null, 2));

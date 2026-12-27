@@ -25,6 +25,16 @@ interface Shape extends Dated { levelId: string; kind: string; name: string; poi
 /** A door or a window: its middle, its direction in degrees and its width. */
 interface Opening extends Dated, Spot { kind: string; angle: number; width: number }
 
+/** Rooms, doors and windows read from a file, that are not on the plan yet. */
+interface Block { shapes: Pick<Shape, 'kind' | 'name' | 'points'>[]; openings: Pick<Opening, 'kind' | 'x' | 'y' | 'angle' | 'width'>[] }
+/** Where a block goes: its middle, how much it is turned, in degrees, and stretched. */
+interface Frame { x: number; y: number; angle: number; scale: number }
+
+/** A line of a DXF file. "center" is the one of an arc: the hinge of a door. "name" gives the blocks it is in, with their layers, and "group" the number of the last one, or 0. */
+interface DrawnLine { layer: string; name: string; group: number; points: Point[]; center?: Point }
+/** What is read in a DXF file. "unit" is in meters, or null if the file does not tell. */
+interface Drawing { unit: number | null; lines: DrawnLine[]; texts: { layer: string; text: string; at: Point }[] }
+
 interface Plan { levels: Level[]; shapes: Shape[]; openings: Opening[] }
 
 /** What a task, or something done, is about. */
@@ -93,6 +103,8 @@ interface Scene {
   guides: [number, number][];
   /** What is being drawn. */
   sketch: Point[] | null;
+  /** What was read in a file, until it is added. */
+  block: Block | null;
 }
 
 interface Interface {
