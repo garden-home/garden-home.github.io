@@ -111,3 +111,28 @@ export function openShape(shape, content, tell, spot) {
       reportRow(undefined, spot)),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
+
+// What can be put on the plan from a file.
+/** @type {(actions: { plan: () => void, picture: () => void, adjust: (() => void) | null }) => void} */
+export function openImport({ plan, picture, adjust }) {
+  const then = (/** @type {() => void} */ work) => () => { closeDialog(); work(); };
+  showDialog(
+    heading(t('import.tool')),
+    group(...[row('import', t('import.plan'), then(plan), t('import.planDetail')),
+      row('picture', adjust ? t('picture.replace') : t('picture.add'), then(picture), t('picture.detail')),
+      adjust && row('edit', t('picture.adjust'), then(adjust))].filter((line) => line !== null)),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
+}
+
+// The distance between two points of a picture, which gives its size.
+/** @param {(meters: number) => void} save */
+export const openDistanceForm = (save) => openForm(t('picture.measure'), [
+  field(t('picture.distance'), el('input', { name: 'distance', inputMode: 'decimal', autocomplete: 'off', required: true })),
+], ({ distance }) => save(numberOf(distance)));
+
+/** @type {(picture: Picture, save: (fields: { turn: number, opacity: number }) => void) => void} */
+export const openPictureForm = ({ opacity }, save) => openForm(t('picture.adjust'), [
+  turnField(),
+  field(t('picture.opacity'), el('input', { type: 'range', name: 'opacity', min: 0, max: 100, step: 5, value: Math.round(opacity * 100) })),
+  el('p', { className: 'help', textContent: t('picture.opacityHelp') }),
+], ({ angle, opacity: chosen }) => save({ turn: numberOf(angle), opacity: Number(chosen) / 100 }));

@@ -3,6 +3,7 @@ import { toast } from './dom.js';
 import { KINDS } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
+import { pictureStorage } from './pictures.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -11,6 +12,7 @@ import { createSyncer } from './syncer.js';
 
 export const storage = deviceStorage(localStorage);
 export const store = createStore(storage);
+export const pictures = pictureStorage(indexedDB);
 export const syncer = createSyncer({ store, storage, synchronize });
 
 /** @type {Interface} */

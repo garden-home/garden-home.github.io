@@ -16,6 +16,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - Lengths, angles and the distance to the closest shape are shown above the finger while the plan is drawn.
   ([#55](https://github.com/garden-home/garden-home.github.io/issues/55))
 
+- A picture can be put under a level of the plan, to draw over it: an aerial photo, a screenshot of a map or a scanned plan. It is measured from two points, moved, turned
+  and made lighter. It stays on the device: neither synchronized nor in the backup. ([#30](https://github.com/garden-home/garden-home.github.io/issues/30))
+
 ### Changed
 
 - Dragging the middle of a side pushes the whole wall. A corner is added with a button, once the side is touched.

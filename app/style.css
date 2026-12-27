@@ -190,6 +190,11 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .canvas .name { fill: var(--ink); font-size: 14px; font-weight: 600; }
 .canvas [data-hit] { cursor: pointer; outline: none; }
 .canvas .touch { fill: transparent; stroke: none; }
+.picture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.over-picture polygon { fill-opacity: .45; }
+.target circle { fill: none; stroke: var(--card); stroke-width: 6; }
+.target path { stroke: var(--bad); stroke-width: 2; }
+.target { pointer-events: none; }
 .kind-room { fill: var(--room); stroke: var(--wall); }
 .kind-lawn { fill: var(--lawn); }
 .kind-bed { fill: var(--bed); }

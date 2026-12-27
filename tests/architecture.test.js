@@ -19,7 +19,7 @@ await test('no import escapes these checks', () => {
 const LAYERS = {
   base: ['errors', 'version', 'text', 'days', 'geometry', 'templates', 'dxf', 'outlines', 'snapping'],
   logic: ['records', 'planning', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge'],
-  services: ['storage', 'store', 'sync', 'syncer'],
+  services: ['storage', 'store', 'sync', 'syncer', 'pictures'],
   tools: ['dom', 'i18n', 'components', 'download'],
   shared: ['context'],
   parts: ['sheets', 'subject', 'edits', 'plancanvas'],
@@ -45,7 +45,7 @@ await test('the diagram of the layers in docs/technical.md is the one of the cod
   equal([...diagram.matchAll(/\w+ \.\.> \w+/g)].map(([arrow]) => arrow).sort(), [...used].sort());
 });
 await test('the logic knows nothing about the interface or the language', () => {
-  const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'],
+  const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'], pictures: ['errors'],
     geometry: [], snapping: ['geometry'], dxf: ['errors'], outlines: ['errors', 'geometry'], planfile: ['dxf', 'errors', 'geometry', 'outlines', 'text'], drawing: ['errors', 'geometry', 'model', 'records', 'text'],
     problems: ['days', 'errors', 'model', 'records', 'text'],
     templates: [], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],

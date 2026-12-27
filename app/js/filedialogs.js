@@ -29,9 +29,30 @@ export function openCalendar() {
   );
 }
 
+const LARGEST_PICTURE = 40_000_000;
+const WIDEST = 2048; // pixels
 const LARGEST = 20_000_000; // bytes: reading more could freeze a phone
 
 // The rooms, doors and windows of a DXF file, or null after saying why it cannot be read.
+// A picture, reduced: the one of a recent phone would fill its memory. Written again, it also loses the place where it was taken.
+/** @type {(file: File) => Promise<{ blob: Blob, width: number, height: number } | null>} */
+export async function readPicture(file) {
+  try {
+    if (file.size > LARGEST_PICTURE) throw new AppError('pictureTooLarge');
+    const image = await globalThis.createImageBitmap(file).catch(() => { throw new AppError('pictureInvalid'); });
+    const ratio = Math.min(1, WIDEST / Math.max(image.width, image.height));
+    const canvas = el('canvas', { width: Math.max(1, Math.round(image.width * ratio)), height: Math.max(1, Math.round(image.height * ratio)) });
+    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
+    if (!blob) throw new AppError('pictureInvalid');
+    return { blob, width: canvas.width, height: canvas.height };
+  } catch (error) {
+    toast(errorText(error));
+    return null;
+  }
+}
+
 /** @param {File} file */
 export async function readPlanFile(file) {
   try {
