@@ -325,7 +325,7 @@ def drawing(browser):
     fingers = """
       Element.prototype.setPointerCapture = () => {};
       const canvas = () => $('.canvas');
-      const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); (document.elementFromPoint(left + x, top + y) ?? canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
+      const finger = (type, [x, y], pointerId = 1) => { const { left, top } = canvas().getBoundingClientRect(); ((type === 'pointerdown' && document.elementFromPoint(left + x, top + y)) || canvas()).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: left + x, clientY: top + y })); };
       const drag = (from, to) => { finger('pointerdown', from); const on = canvas(); finger('pointermove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]); finger('pointermove', to); finger('pointerup', to); return on; };
       const tap = (at) => { finger('pointerdown', at); finger('pointerup', at); };
       const middle = (selector) => { const { left, top, width, height } = $(selector).getBoundingClientRect(); const box = canvas().getBoundingClientRect(); return [left + width / 2 - box.left, top + height / 2 - box.top]; };
@@ -369,11 +369,11 @@ def drawing(browser):
         act("tool('select').click(); tap(middle('[data-hit=shape]'))")
         act("window.before = plan().openings[0]; const from = middle('[data-key=corner-1]'); drag(from, [from[0] + 60, from[1]])")
         equal(act("return [wide(shapes()[0].points) > 5, plan().openings[0].x > window.before.x, document.querySelectorAll('[data-hit=corner]').length]"), [True, True, 4])
-        # A whole wall is pushed: its length does not change, and it is measured above the finger meanwhile.
-        act("window.before = JSON.stringify(shapes()[0].points); const [x, y] = middle('[data-key=middle-2]'); finger('pointerdown', [x, y], 1); finger('pointermove', [x + 4, y - 20], 1); finger('pointermove', [x + 4, y - 30], 1)")
-        equal(act("return / m$/.test($('.measure').textContent.replaceAll('\\u00a0', ' '))"), True)
-        act("const [x, y] = middle('[data-key=middle-2]'); finger('pointerup', [x, y], 1)")
-        equal(act("const was = JSON.parse(window.before), { points } = shapes()[0]; return [points.length, points[2][1] < was[2][1], points[2][0] - was[2][0], $('.measure')]"), [4, True, 0, None])
+        # A whole wall is pushed: its length does not change, and the sides beside it are measured above the finger meanwhile.
+        act("window.before = JSON.stringify(shapes()[0].points); window.at = middle('[data-key=middle-0]'); const [x, y] = window.at; finger('pointerdown', [x, y], 1); finger('pointermove', [x + 4, y - 20], 1); finger('pointermove', [x + 4, y - 30], 1)")
+        equal(act("return / m/.test($('.measure').textContent.replaceAll('\\u00a0', ' '))"), True)
+        act("const [x, y] = window.at; finger('pointerup', [x + 4, y - 30], 1)")
+        equal(act("const was = JSON.parse(window.before), { points } = shapes()[0]; return [points.length, points[0][1] < was[0][1], points[0][1] === points[1][1], points[0][0] - was[0][0], $('.measure')]"), [4, True, True, 0, None])
         act("tool('undo').click()")
         equal(act("return JSON.stringify(shapes()[0].points) === window.before"), True)
         act("const [x, y] = middle('[data-key=middle-0]'); tap([x + 6, y + 10])")

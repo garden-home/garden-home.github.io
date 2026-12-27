@@ -479,8 +479,9 @@ function stage(editing, states, ...over) {
     const found = aligned([...points, ...all.filter((one) => one !== shape).flatMap((one) => one.points)], [to[0] - from[0], to[1] - from[1]], around.map((other) => other.points), reach());
     const [right, down] = found.move;
     guides = found.guides;
+    // How far the closest shape is, or how far this one went if they touch.
     const [near] = around.map((other) => ({ other, gap: Math.min(...all.map((one) => between(one.points.map(([a, b]) => [a + right, b + down]), other.points))) })).sort((a, b) => a.gap - b.gap);
-    measure = { at: to, text: near ? t('drawing.gap', shapeName(near.other), formatNumber(near.gap, 2)) : meters(Math.hypot(right, down)) };
+    measure = { at: to, text: near?.gap ? t('drawing.gap', shapeName(near.other), formatNumber(near.gap, 2)) : meters(Math.hypot(right, down)) };
     return (home) => moveShape(home, shape.id, right, down);
   }
 

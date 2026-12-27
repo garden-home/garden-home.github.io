@@ -158,7 +158,9 @@ export function paint(canvas, scene) {
 
   // Above the finger, which hides what it moves.
   const wide = measure ? measure.text.length * 8 + 24 : 0;
-  const bubble = measure && draw('g', { transform: `translate(${Math.min(width - wide / 2 - 4, Math.max(wide / 2 + 4, X(measure.at[0])))} ${Math.max(20, Y(measure.at[1]) - 66)})`, class: 'measure' },
+  const high = measure ? Math.max(20, Y(measure.at[1]) - 66) : 0;
+  const free = high < 170 ? 64 : 4; // beside the buttons at the top right
+  const bubble = measure && draw('g', { transform: `translate(${Math.max(wide / 2 + 4, Math.min(width - wide / 2 - free, X(measure.at[0])))} ${high})`, class: 'measure' },
     draw('rect', { x: -wide / 2, y: -16, width: wide, height: 32, rx: 16 }), draw('text', { y: 5 }, measure.text));
 
   canvas.replaceChildren(.../** @type {Node[]} */ ([
