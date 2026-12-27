@@ -2,7 +2,7 @@
 import { AppError } from './errors.js';
 import { along, angle, bounds, edges, project, rounded } from './geometry.js';
 import { erase, find } from './model.js';
-import { newId, now, present, stamp } from './records.js';
+import { itemOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
 
 export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
@@ -35,10 +35,27 @@ export const shapesOn = (home, levelId) => present(home.plan?.shapes ?? []).filt
 export const openingsOn = (home, levelId) => present(home.plan?.openings ?? []).filter((opening) => opening.levelId === levelId);
 
 // Where an item is on the plan, unless its level was deleted.
-/** @type {(home: Home, item: Item) => Spot | null} */
+/** @type {(home: Home, record: Item | Problem) => Spot | null} */
 export const spotOf = (home, { spot }) => (spot && levels(home).some(({ id }) => id === spot.levelId) ? spot : null);
 /** @type {(home: Home, levelId: string) => (Item & { spot: Spot })[]} */
 export const itemsOn = (home, levelId) => /** @type {any[]} */ (present(home.items).filter((item) => spotOf(home, item)?.levelId === levelId));
+
+// What shows a problem on the plan: the item it is about if it is there, otherwise the problem itself, if it has a place.
+/** @type {(home: Home, problem: Problem) => { id: string, spot: Spot } | null} */
+export function pinOf(home, problem) {
+  const item = itemOf(home, problem);
+  for (const record of item && !item.deletedAt ? [item, problem] : [problem]) {
+    const spot = spotOf(home, record);
+    if (spot) return { id: record.id, spot };
+  }
+  return null;
+}
+// The open problems with a place of their own.
+/** @type {(home: Home, levelId: string) => (Problem & { spot: Spot })[]} */
+export const problemsOn = (home, levelId) => /** @type {any[]} */ (openProblems(home).filter((problem) => {
+  const pin = pinOf(home, problem);
+  return pin?.id === problem.id && pin.spot.levelId === levelId;
+}));
 
 // Without an id, adds a level, above the others or below. Returns its id.
 /** @type {(home: Home, id: string | null, fields: { name: string, below?: boolean }) => string} */
@@ -59,13 +76,13 @@ export function saveLevel(home, id, { name, below = false }) {
   return level.id;
 }
 
-// The items stay: they are only no longer on the plan.
+// The items and the problems stay: they are only no longer on the plan.
 /** @type {(home: Home, id: string) => void} */
 export function deleteLevel(home, id) {
   const level = find(planOf(home).levels, id);
   if (levels(home).length === 1) throw new AppError('lastLevel');
   [...shapesOn(home, id), ...openingsOn(home, id)].forEach(erase);
-  itemsOn(home, id).forEach((item) => placeItem(home, item.id, null));
+  placeable(home).filter(({ spot }) => spot?.levelId === id).forEach((record) => place(home, record.id, null));
   erase(level);
 }
 
@@ -162,15 +179,18 @@ export function changeOpening(home, id, changes) {
 /** @type {(home: Home, id: string) => void} */
 export const deleteOpening = (home, id) => erase(find(planOf(home).openings, id));
 
-// Puts an item on the plan, moves it there, or takes it off with null.
+/** @type {(home: Home) => (Item | Problem)[]} */
+const placeable = (home) => [...present(home.items), ...present(home.problems ?? [])];
+
+// Puts an item or a problem on the plan, moves it there, or takes it off with null.
 /** @type {(home: Home, id: string, spot: Spot | null) => void} */
-export function placeItem(home, id, spot) {
-  const item = find(home.items, id);
+export function place(home, id, spot) {
+  const record = find(placeable(home), id);
   if (spot) {
     find(planOf(home).levels, spot.levelId);
-    item.spot = { levelId: spot.levelId, x: rounded(spot.x), y: rounded(spot.y) };
-  } else delete item.spot;
-  stamp(item);
+    record.spot = { levelId: spot.levelId, x: rounded(spot.x), y: rounded(spot.y) };
+  } else delete record.spot;
+  stamp(record);
 }
 
 /** @type {(home: Home) => Record<'levels' | 'shapes' | 'openings', any[]>} */
@@ -182,7 +202,7 @@ const content = (record) => ({ ...record, updatedAt: undefined, deletedAt: undef
 /** @param {Home} home */
 export const snapshot = (home) => JSON.stringify({
   lists: Object.fromEntries(Object.entries(lists(home)).map(([name, records]) => [name, present(records).map(content)])),
-  spots: present(home.items).map(({ id, spot }) => [id, spot ?? null]),
+  spots: placeable(home).map(({ id, spot }) => [id, spot ?? null]),
 });
 
 // Only what differs is changed, as a new change: another device must see it as the most recent one.
@@ -200,7 +220,7 @@ export function restore(home, text) {
     }
   }
   for (const [id, spot] of wanted.spots) {
-    const item = present(home.items).find((other) => other.id === id);
-    if (item && JSON.stringify(item.spot ?? null) !== JSON.stringify(spot)) placeItem(home, id, spot);
+    const record = placeable(home).find((other) => other.id === id);
+    if (record && JSON.stringify(record.spot ?? null) !== JSON.stringify(spot)) place(home, id, spot);
   }
 }

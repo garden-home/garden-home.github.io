@@ -61,8 +61,9 @@ function openPostpone(task) {
 /**
  * @param {Task | null} task null to add one
  * @param {Subject} about
+ * @param {string} proposal its name, proposed for a new one
  */
-export function openTaskForm(task, about = proposed()) {
+export function openTaskForm(task, about = proposed(), proposal = '') {
   const chosen = task?.season ? 'season' : task?.repeat?.unit ?? '';
   const unit = el('select', { name: 'unit', onchange: () => show() },
     ...['', ...UNITS, 'season'].map((value) => el('option', { value, textContent: value ? t(`unit.${value}`) : t('task.once'), selected: value === chosen })));
@@ -78,7 +79,7 @@ export function openTaskForm(task, about = proposed()) {
   };
   show();
   openForm(task ? t('task.edit') : t('task.add'), [
-    field(t('common.name'), el('input', { name: 'name', value: task?.name ?? '', placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
+    field(t('common.name'), el('input', { name: 'name', value: task?.name ?? proposal, placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
     field(t('task.about'), subject(task ?? about)),
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
     season,

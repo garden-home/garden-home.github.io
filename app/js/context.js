@@ -3,7 +3,7 @@ import { toast } from './dom.js';
 import { KINDS } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
-import { areaOf, areas, FIRST_AREA, itemOf } from './records.js';
+import { areaOf, areas, FIRST_AREA, IMPORTANCES, itemOf } from './records.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
 
@@ -17,8 +17,8 @@ export const ui = {
   later: false, // whether the tasks of a distant date are shown
   query: '', // what is searched among the items
   level: null, // id of the level of the plan that is shown
-  found: null, // id of an item to show on the plan
-  placing: null, // id of the item being put on the plan
+  found: null, // id of an item or a problem to show on the plan
+  placing: null, // id of the item or the problem being put on the plan
   // All are set by main.js.
   go: () => {},
   refresh: () => {},
@@ -64,6 +64,9 @@ export const levelName = (level) => level.name || (level.floor === null ? t('dra
 export const shapeName = ({ name, kind }) => name || t(`drawing.kind.${KINDS.includes(kind) ? kind : 'other'}`);
 /** @type {(value: number, digits: number) => string} */
 export const formatNumber = (value, digits) => value.toLocaleString(locale(), { maximumFractionDigits: digits });
+
+/** @param {string} importance */
+export const importanceName = (importance) => t(`problem.importance.${IMPORTANCES.includes(importance) ? importance : 'fix'}`);
 
 // What a record is about: "Hedge · Garden".
 /** @param {Subject} record */

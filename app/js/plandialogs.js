@@ -7,6 +7,7 @@ import { change } from './edits.js';
 import { bounds, rounded, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
+import { openProblem, reportRow } from './problemdialogs.js';
 import { areaOf, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 
@@ -59,12 +60,14 @@ export function openUnplaced(choose) {
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }
 
-// What is in a room.
-/** @type {(shape: Shape, items: Item[], states: Map<string, string>) => void} */
-export function openShape(shape, items, states) {
-  const state = (/** @type {Item} */ { id }) => (states.has(id) ? t(states.get(id) === 'late' ? 'plan.late' : 'plan.now') : '');
+// What is in a room. A problem can be reported at the spot that was touched.
+/** @type {(shape: Shape, content: (Item | Problem)[], tell: (record: Item | Problem) => string, spot: Spot) => void} */
+export function openShape(shape, content, tell, spot) {
   showDialog(
     heading(shapeName(shape), t('drawing.surface', formatNumber(surface(shape.points), 1))),
-    items.length ? group(...items.map((item) => row(areaOf(store.state, item).icon, item.name, () => openItem(item), state(item)))) : el('p', { className: 'help', textContent: t('drawing.nothingHere') }),
+    ...(content.length ? [] : [el('p', { className: 'help', textContent: t('drawing.nothingHere') })]),
+    group(
+      ...content.map((record) => ('importance' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(areaOf(store.state, record).icon, record.name, () => openItem(record), tell(record)))),
+      reportRow(undefined, spot)),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }

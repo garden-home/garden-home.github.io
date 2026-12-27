@@ -52,13 +52,19 @@ interface Task extends Dated, Subject {
 /** Something that was done, for a task or not. */
 interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string }
 
+/** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
+interface Problem extends Dated, Subject { name: string; notes: string; importance: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
+
+/** What a pin of the plan tells. */
+type State = 'late' | 'now' | 'problem';
+
 type PlanGroup = 'late' | 'now' | 'coming' | 'later' | 'done';
 /** "bound" tells that "day" is the first or the last day of a season. */
 interface Planned { group: PlanGroup; day: string | null; bound?: 'from' | 'until' }
 interface PlannedTask extends Planned { task: Task }
 
 /** Everything the app saves, except what is only about this device. */
-interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan }
+interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[] }
 
 interface Store {
   state: Home;
@@ -82,7 +88,7 @@ interface Selected { hit: string; id: string; corner?: number }
 /** What is drawn on the canvas. */
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
-  states: Map<string, 'late' | 'now'>; only: string | null;
+  states: Map<string, State[]>; only: State | null;
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
   guides: [number, number][];
   /** What is being drawn. */

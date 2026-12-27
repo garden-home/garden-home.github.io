@@ -1,0 +1,90 @@
+// The dialogs about the problems and points to watch.
+import { icon, iconButton, row, rowText } from './components.js';
+import { attempt, formatDay, importanceName, store, ui, whereabouts } from './context.js';
+import { localDay } from './days.js';
+import { button, closeDialog, el, showDialog, toast } from './dom.js';
+import { place, pinOf } from './drawing.js';
+import { t } from './i18n.js';
+import { deleteProblem, saveProblem, solveProblem } from './problems.js';
+import { IMPORTANCES } from './records.js';
+import { ask, field, heading, openForm, terms } from './sheets.js';
+import { proposed, subject, subjectOf } from './subject.js';
+import { openTaskForm } from './taskdialogs.js';
+
+// "after" shows again what is on screen, if it is a dialog.
+/** @type {(problem: Problem, after?: () => void) => void} */
+function markSolved(problem, after = () => {}) {
+  if (!attempt((home) => solveProblem(home, problem.id, localDay()))) return;
+  after();
+  toast(t('problem.marked', problem.name), { text: t('common.undo'), run: () => { if (attempt((home) => solveProblem(home, problem.id, null))) after(); } });
+}
+
+// A problem is marked as solved from a list. The rest of the line opens it.
+/** @type {(problem: Problem, about?: string, after?: () => void) => HTMLElement} */
+export function problemRow(problem, about = '', after = undefined) {
+  const solved = el('button', { type: 'button', className: 'done', ariaLabel: t('problem.markSolved', problem.name), onclick: () => markSolved(problem, after) }, icon('check'));
+  const line = row('', problem.name, () => openProblem(problem), [importanceName(problem.importance), about, t('problem.reported', formatDay(problem.since))].filter(Boolean).join(' · '));
+  return el('div', { className: `task problem${problem.importance === 'urgent' ? ' urgent' : ''}` }, solved, line, icon('problem'));
+}
+
+/** @type {(problem: Problem, about?: string) => HTMLElement} */
+export const solvedRow = (problem, about = '') => row('problem', problem.name, () => openProblem(problem), [t('problem.solvedLine'), about, formatDay(problem.solved ?? problem.since)].filter(Boolean).join(' · '));
+
+// The line of a list that reports a problem.
+/** @type {(about?: Subject, spot?: Spot) => HTMLElement} */
+export const reportRow = (about, spot) => el('button', { type: 'button', className: 'row', onclick: () => openProblemForm(null, about, spot) }, icon('problem'), rowText(t('problem.add')));
+
+/** @param {Problem} problem */
+export function openProblem(problem) {
+  const pin = pinOf(store.state, problem);
+  showDialog(
+    heading(problem.name, whereabouts(problem)),
+    terms([
+      [t('problem.importance'), importanceName(problem.importance)],
+      [t('problem.since'), formatDay(problem.since)],
+      [t('problem.solvedOn'), problem.solved ? formatDay(problem.solved) : ''],
+      [t('common.notes'), problem.notes],
+    ]),
+    problem.solved
+      ? button(t('problem.reopen'), () => { closeDialog(); attempt((home) => solveProblem(home, problem.id, null)); }, 'tonal wide')
+      : button(t('problem.solve'), () => { closeDialog(); markSolved(problem); }, 'primary wide'),
+    el('div', { className: 'tools' },
+      !problem.solved && iconButton('tasks', t('problem.toTask'), () => openTaskForm(null, { areaId: problem.areaId, itemId: problem.itemId }, problem.name)),
+      !problem.solved && store.state.plan && iconButton('pin', pin ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(problem.id, pin)),
+      iconButton('edit', t('common.edit'), () => openProblemForm(problem)),
+      iconButton('remove', t('common.delete'), () => confirmDelete(problem), 'danger-text')),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'quiet')),
+  );
+}
+
+// Where something is on the plan, or the choice of its place.
+/** @type {(id: string, pin: { id: string, spot: Spot } | null) => void} */
+export function showOnPlan(id, pin) {
+  closeDialog();
+  if (pin) {
+    ui.level = pin.spot.levelId;
+    ui.found = pin.id;
+  } else ui.placing = id;
+  ui.go(pin ? 'plan' : 'draw');
+}
+
+/** @type {(problem: Problem | null, about?: Subject, spot?: Spot) => void} null to add one, at a spot of the plan or not */
+export function openProblemForm(problem, about = proposed(), spot = undefined) {
+  const today = localDay();
+  const chosen = problem?.importance ?? 'fix';
+  const choices = IMPORTANCES.includes(chosen) ? IMPORTANCES : [...IMPORTANCES, chosen]; // the one of a newer version stays
+  openForm(problem ? t('problem.edit') : t('problem.add'), [
+    field(t('common.name'), el('input', { name: 'name', value: problem?.name ?? '', placeholder: t('problem.example'), required: true, maxLength: 80, autocomplete: 'off' })),
+    field(t('task.about'), subject(problem ?? about)),
+    field(t('problem.importance'), el('select', { name: 'importance' }, ...choices.map((value) => el('option', { value, textContent: importanceName(value), selected: value === chosen })))),
+    field(t('problem.since'), el('input', { type: 'date', name: 'since', value: problem?.since ?? today, max: today, required: true })),
+    Boolean(problem?.solved) && field(t('problem.solvedOn'), el('input', { type: 'date', name: 'solved', value: problem?.solved, max: today, required: true })),
+    field(t('common.notes'), el('textarea', { name: 'notes', value: problem?.notes ?? '', rows: 3, maxLength: 2000 })),
+  ], ({ name, importance, since, solved, notes, subject: value }) => store.change((home) => {
+    const id = saveProblem(home, problem?.id ?? null, { ...subjectOf(value), name, importance, since, solved, notes }, today);
+    if (spot) place(home, id, spot);
+  }));
+}
+
+/** @param {Problem} problem */
+const confirmDelete = (problem) => ask(t('problem.confirmDelete', problem.name), t('common.delete'), () => attempt((home) => deleteProblem(home, problem.id)));

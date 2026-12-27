@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, openingsOn, OUTSIDE, placeItem, reshape, restore, saveLevel, saveShape, shapesOn, snapshot, spotOf, startPlan, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, deleteLevel, deleteOpening, deleteShape, GROUND, itemsOn, levels, openingsOn, OUTSIDE, place, reshape, restore, saveLevel, saveShape, shapesOn, snapshot, spotOf, startPlan, wallAt } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -48,7 +48,7 @@ await test('deleting a level takes its drawing and keeps its items', () => {
   room(home, 0, 0, 4, 3);
   door(home, [2, 0]);
   const id = item(home, 'Chaudière');
-  placeItem(home, id, { levelId: GROUND, x: 1, y: 1 });
+  place(home, id, { levelId: GROUND, x: 1, y: 1 });
   deleteLevel(home, GROUND);
   equal([shapesOn(home, GROUND), openingsOn(home, GROUND), itemsOn(home, GROUND), home.items[0].deletedAt, 'spot' in home.items[0]], [[], [], [], undefined, false]);
   throws(() => deleteLevel(home, OUTSIDE), 'lastLevel');
@@ -101,16 +101,16 @@ await test('a deleted room takes its doors, except those of a shared wall', () =
 await test('an item is placed, moved and taken off, and keeps its place when it is edited', () => {
   const home = started();
   const id = item(home, 'Haie');
-  placeItem(home, id, { levelId: OUTSIDE, x: 1.23456, y: 2 });
+  place(home, id, { levelId: OUTSIDE, x: 1.23456, y: 2 });
   saveItem(home, id, { areaId: 'garden', name: 'Haie nord', place: '', notes: '' });
   equal([home.items[0].spot, itemsOn(home, OUTSIDE).length, itemsOn(home, GROUND).length], [{ levelId: OUTSIDE, x: 1.235, y: 2 }, 1, 0]);
-  placeItem(home, id, null);
+  place(home, id, null);
   equal([spotOf(home, home.items[0]), 'spot' in home.items[0]], [null, false]);
-  throws(() => placeItem(home, id, { levelId: 'gone', x: 0, y: 0 }), 'notFound');
+  throws(() => place(home, id, { levelId: 'gone', x: 0, y: 0 }), 'notFound');
   // Its level was deleted on another device meanwhile.
   home.items[0].spot = { levelId: 'gone', x: 0, y: 0 };
   equal(spotOf(home, home.items[0]), null);
-  placeItem(home, id, { levelId: OUTSIDE, x: 0, y: 0 });
+  place(home, id, { levelId: OUTSIDE, x: 0, y: 0 });
   deleteItem(home, id);
   equal(itemsOn(home, OUTSIDE), []);
 });
@@ -125,7 +125,7 @@ await test('undoing brings the plan back, as a new change', () => {
   reshape(home, gone, rectangle(5, 0, 4, 3));
   deleteShape(home, gone);
   const added = room(home, 9, 9, 1, 1);
-  placeItem(home, id, { levelId: GROUND, x: 1, y: 1 });
+  place(home, id, { levelId: GROUND, x: 1, y: 1 });
   const after = snapshot(home);
   restore(home, before);
   equal(snapshot(home), before);

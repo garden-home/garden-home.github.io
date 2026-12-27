@@ -27,6 +27,8 @@
   "js/plandialogs.js",
   "js/planning.js",
   "js/planscreens.js",
+  "js/problemdialogs.js",
+  "js/problems.js",
   "js/records.js",
   "js/sheets.js",
   "js/storage.js",

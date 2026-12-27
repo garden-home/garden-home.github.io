@@ -3,11 +3,18 @@ import { icon } from './components.js';
 import { areaOf } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, shapesOn } from './drawing.js';
+import { GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn } from './drawing.js';
 import { along, bounds, clearest, distance, edges, surface } from './geometry.js';
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
+
+/** @type {Record<State, () => string>} */
+export const STATES = { late: () => t('plan.late'), now: () => t('plan.now'), problem: () => t('problem.one') };
+
+// What is shown by a pin.
+/** @type {(home: Home, level: string) => ((Item | Problem) & { spot: Spot })[]} */
+export const pinned = (home, level) => [...itemsOn(home, level), ...problemsOn(home, level)];
 
 // The outline of the house, shown outside: what is drawn on the ground floor.
 /** @param {Home} home */
@@ -16,7 +23,7 @@ export const houseOf = (home) => shapesOn(home, GROUND).filter(({ kind }) => kin
 /** @type {(home: Home, level: string) => Point[]} */
 export const contentOf = (home, level) => [
   ...[...shapesOn(home, level), ...(level === OUTSIDE ? houseOf(home) : [])].flatMap(({ points }) => points),
-  ...itemsOn(home, level).map(({ spot }) => /** @type {Point} */ ([spot.x, spot.y])),
+  ...pinned(home, level).map(({ spot }) => /** @type {Point} */ ([spot.x, spot.y])),
 ];
 
 /**
@@ -36,7 +43,7 @@ export function paint(canvas, scene) {
   const zones = shapes.filter(({ kind }) => kind !== 'room');
   const rooms = shapes.filter(({ kind }) => kind === 'room').sort((a, b) => Number(isSelected('shape', a.id)) - Number(isSelected('shape', b.id)));
   const house = level === OUTSIDE ? houseOf(home) : [];
-  const items = itemsOn(home, level);
+  const items = pinned(home, level);
 
   const outline = (/** @type {Shape} */ shape) => draw('polygon', {
     points: path(shape.points),
@@ -70,17 +77,23 @@ export function paint(canvas, scene) {
       editing && draw('rect', { x: -Math.max(long, 32) / 2, y: -16, width: Math.max(long, 32), height: 32, class: 'touch' }));
   };
 
-  const pin = (/** @type {Item & { spot: Spot }} */ item) => {
-    const state = states.get(item.id);
-    const glyph = icon(areaOf(home, item).icon);
-    for (const [name, value] of Object.entries({ x: -9, y: -9, width: 18, height: 18 })) glyph.setAttribute(name, String(value));
-    const big = isSelected('item', item.id);
-    return draw('g', { transform: `translate(${X(item.spot.x)} ${Y(item.spot.y)})`, class: `pin ${state ?? ''}${only && state !== only ? ' dimmed' : ''}${big ? ' selected' : ''}`,
-      ...touchable('item', item.id, [item.name, state && t(state === 'late' ? 'plan.late' : 'plan.now')].filter(Boolean).join(', ')) },
+  // An item, with what has to be done at its top right and a problem at its top left. Or a problem that has a place of its own.
+  const pin = (/** @type {(Item | Problem) & { spot: Spot }} */ record) => {
+    const alone = 'importance' in record;
+    const found = states.get(record.id) ?? [];
+    const todo = found.find((state) => state !== 'problem');
+    const glyph = icon(alone ? 'problem' : areaOf(home, record).icon);
+    for (const [name, value] of Object.entries({ x: -9, y: alone ? -10 : -9, width: 18, height: 18 })) glyph.setAttribute(name, String(value));
+    const hit = alone ? 'problem' : 'item';
+    const big = isSelected(hit, record.id);
+    return draw('g', { transform: `translate(${X(record.spot.x)} ${Y(record.spot.y)})`, class: `pin ${alone ? 'alone' : found.join(' ')}${only && !found.includes(only) ? ' dimmed' : ''}${big ? ' selected' : ''}`,
+      ...touchable(hit, record.id, [record.name, ...found.map((state) => STATES[state]())].join(', ')) },
     draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: big ? 19 : 16, class: 'disc' }), glyph,
-    state && draw('circle', { cx: 13, cy: -13, r: 8.5, class: 'mark' }),
-    state && draw('path', { d: state === 'late' ? 'M13-17V-12.500M13-9.500v.1' : 'M13-13h.01', class: 'sign' }),
-    (scale > 31 || big) && draw('text', { y: 34, class: 'name' }, item.name));
+    todo && draw('circle', { cx: 13, cy: -13, r: 8.5, class: 'mark' }),
+    todo && draw('path', { d: todo === 'late' ? 'M13-17V-12.500M13-9.500v.1' : 'M13-13h.01', class: 'sign' }),
+    !alone && found.includes('problem') && draw('path', { d: 'M-13-23-23-5H-3z', class: 'warning' }),
+    !alone && found.includes('problem') && draw('path', { d: 'M-13-16.500V-12M-13-8.500v.1', class: 'warning-sign' }),
+    (scale > 31 || big) && draw('text', { y: 34, class: 'name' }, record.name));
   };
 
   // What the selected shape is changed with: its corners, the middle of its edges to add one, and the length of its edges.

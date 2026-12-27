@@ -3,15 +3,16 @@ import { group, icon, iconButton } from './components.js';
 import { attempt, formatNumber, levelName, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, itemsOn, levels, openingsOn, OUTSIDE, placeItem, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
+import { addOpening, addShape, changeOpening, deleteOpening, deleteShape, GROUND, levels, openingsOn, OUTSIDE, place, reshape, saveShape, shapesOn, startPlan, wallAt } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { bounds, inside, rectangle, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
-import { contentOf, houseOf, paint } from './plancanvas.js';
+import { contentOf, houseOf, paint, pinned, STATES } from './plancanvas.js';
 import { openLevels, openOpeningForm, openShape, openShapeForm, openUnplaced } from './plandialogs.js';
 import { plan } from './planning.js';
-import { itemOf } from './records.js';
+import { openProblem } from './problemdialogs.js';
+import { itemOf, openProblems, problemOf } from './records.js';
 
 /** @type {Map<string, Camera>} What is seen of each level, as long as the app is open. */
 const cameras = new Map();
@@ -19,7 +20,7 @@ let size = { width: 0, height: 0 };
 /** @type {Selected | null} */
 let selected = null;
 let tool = 'select';
-/** @type {'late' | 'now' | null} */
+/** @type {State | null} */
 let only = null;
 
 // The level shown. It can have been deleted since it was chosen.
@@ -29,15 +30,24 @@ function shownLevel() {
   return ui.level ?? '';
 }
 
-// The items that have something to do, with the most urgent.
+// What each pin of the plan tells: a task to do, the most urgent one, and a problem.
 function statesOf() {
   const { late, now } = plan(store.state, localDay());
-  /** @type {Map<string, 'late' | 'now'>} */
+  /** @type {Map<string, State[]>} */
   const states = new Map();
-  for (const { task: { itemId } } of now) if (itemId) states.set(itemId, 'now');
-  for (const { task: { itemId } } of late) if (itemId) states.set(itemId, 'late');
+  for (const { task: { itemId } } of now) if (itemId) states.set(itemId, ['now']);
+  for (const { task: { itemId } } of late) if (itemId) states.set(itemId, ['late']);
+  for (const { id, itemId } of openProblems(store.state)) {
+    states.set(id, ['problem']);
+    if (itemId) states.set(itemId, [...(states.get(itemId) ?? []).filter((state) => state !== 'problem'), 'problem']);
+  }
   return states;
 }
+
+// An item or a problem.
+/** @param {string} id */
+const recordOf = (id) => itemOf(store.state, { itemId: id }) ?? problemOf(store.state, id);
+const isPin = (/** @type {string | undefined} */ hit) => hit === 'item' || hit === 'problem';
 
 /** @type {(home: Home, level: string) => void} */
 function fit(home, level) {
@@ -61,9 +71,9 @@ const chip = (key, pressed, onclick, ...content) => {
   return node;
 };
 
-/** @param {Map<string, string> | null} states to count what has something to do */
+/** @param {Map<string, State[]> | null} states to count what has something to do */
 const levelChips = (states) => levels(store.state).map((level) => {
-  const count = states ? itemsOn(store.state, level.id).filter(({ id }) => states.has(id)).length : 0;
+  const count = states ? pinned(store.state, level.id).filter(({ id }) => states.has(id)).length : 0;
   return chip(`level-${level.id}`, level.id === shownLevel(), () => { ui.level = level.id; selected = null; ui.refresh(); }, levelName(level), count > 0 && el('span', { className: 'count', textContent: String(count) }));
 });
 
@@ -73,15 +83,15 @@ export function renderPlan() {
   }
   tool = 'select';
   ui.placing = null;
-  if (selected?.hit !== 'item') selected = null;
+  if (!isPin(selected?.hit)) selected = null;
   const states = statesOf();
   const level = shownLevel();
-  const here = itemsOn(store.state, level).map(({ id }) => states.get(id));
-  const filter = (/** @type {'late' | 'now'} */ state, /** @type {string} */ text) => chip(`only-${state}`, only === state, () => { only = only === state ? null : state; ui.refresh(); },
-    el('span', { className: `dot ${state}`, textContent: state === 'late' ? '!' : '•', ariaHidden: 'true' }), t('drawing.count', text, here.filter((other) => other === state).length));
+  const here = pinned(store.state, level).map(({ id }) => states.get(id) ?? []);
+  const filter = (/** @type {State} */ state, /** @type {string} */ text) => chip(`only-${state}`, only === state, () => { only = only === state ? null : state; ui.refresh(); },
+    state === 'problem' ? icon('problem') : el('span', { className: `dot ${state}`, textContent: state === 'late' ? '!' : '•', ariaHidden: 'true' }), t('drawing.count', text, here.filter((found) => found.includes(state)).length));
   return [
     chipsNamed(t('drawing.shown'), ...levelChips(states)),
-    chipsNamed(t('drawing.only'), filter('late', t('plan.late')), filter('now', t('drawing.toDo'))),
+    chipsNamed(t('drawing.only'), filter('late', t('plan.late')), filter('now', t('drawing.toDo')), filter('problem', t('problem.many'))),
     stage(false, states, el('button', { type: 'button', className: 'tonal edit', onclick: () => { selected = null; ui.go('draw'); } }, icon('edit'), t('common.edit'))),
   ];
 }
@@ -95,7 +105,7 @@ function select(next) {
 
 export function renderDraw() {
   if (!levels(store.state).length) return renderPlan();
-  const placing = ui.placing ? itemOf(store.state, { itemId: ui.placing }) : undefined;
+  const placing = ui.placing ? recordOf(ui.placing) : undefined;
   const choose = (/** @type {string} */ name) => { tool = name; ui.placing = null; select(null); };
   const toolButton = (/** @type {string} */ name, /** @type {string} */ glyph, /** @type {string} */ text, onclick = () => choose(name)) => {
     const node = iconButton(glyph, text, onclick);
@@ -119,7 +129,7 @@ export function renderDraw() {
 }
 
 // Under the canvas: what is selected and what can be done with it, or what the chosen tool does.
-/** @param {Item | undefined} placing */
+/** @param {Item | Problem | undefined} placing */
 function statusBar(placing) {
   /** @type {(text: string, detail: string, ...actions: Node[]) => HTMLElement} */
   const bar = (text, detail, ...actions) => {
@@ -153,7 +163,7 @@ function chosenOne() {
   const level = shownLevel();
   if (hit === 'shape') { const shape = shapesOn(store.state, level).find((other) => other.id === id); return shape ? { shape } : null; }
   if (hit === 'opening') { const opening = openingsOn(store.state, level).find((other) => other.id === id); return opening ? { opening } : null; }
-  const item = itemsOn(store.state, level).find((other) => other.id === id);
+  const item = pinned(store.state, level).find((other) => other.id === id);
   return item ? { item } : null;
 }
 
@@ -167,7 +177,7 @@ function removeSelected() {
   if (!chosen) return;
   const corner = selected?.corner;
   tried(() => change((home) => {
-    if (chosen.item) placeItem(home, chosen.item.id, null);
+    if (chosen.item) place(home, chosen.item.id, null);
     else if (chosen.opening) deleteOpening(home, chosen.opening.id);
     else if (corner === undefined) deleteShape(home, chosen.shape.id);
     else if (chosen.shape.points.length > 3) reshape(home, chosen.shape.id, chosen.shape.points.filter((_, i) => i !== corner));
@@ -175,7 +185,7 @@ function removeSelected() {
   }));
 }
 
-/** @type {(editing: boolean, states: Map<string, 'late' | 'now'>, ...over: Node[]) => HTMLElement} */
+/** @type {(editing: boolean, states: Map<string, State[]>, ...over: Node[]) => HTMLElement} */
 function stage(editing, states, ...over) {
   const level = shownLevel();
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas', tabindex: 0, role: 'group', 'aria-label': t('drawing.canvas'), 'data-key': 'canvas' }));
@@ -191,11 +201,11 @@ function stage(editing, states, ...over) {
   function show() {
     if (!size.width || !size.height) return; // not on screen yet: see the observer below
     if (!cameras.has(level)) fit(store.state, level);
-    const found = ui.found ? itemsOn(store.state, level).find(({ id }) => id === ui.found) : undefined;
+    const found = ui.found ? pinned(store.state, level).find(({ id }) => id === ui.found) : undefined;
     if (found) {
       const scale = Math.max(35, camera().scale);
       cameras.set(level, { scale, x: found.spot.x - size.width / 2 / scale, y: found.spot.y - size.height / 2 / scale });
-      selected = { hit: 'item', id: found.id };
+      selected = { hit: 'importance' in found ? 'problem' : 'item', id: found.id };
     }
     ui.found = null;
     const { activeElement } = document;
@@ -262,19 +272,22 @@ function stage(editing, states, ...over) {
     if (!editing) {
       const item = hit === 'item' && itemOf(state, { itemId: id });
       const shape = hit === 'shape' && shapesOn(state, level).find((other) => other.id === id);
+      const problem = hit === 'problem' && problemOf(state, id);
       if (item) openItem(item);
-      else if (shape) openShape(shape, itemsOn(state, level).filter(({ spot }) => inside([spot.x, spot.y], shape.points)), states);
+      else if (problem) openProblem(problem);
+      else if (shape) openShape(shape, pinned(state, level).filter(({ spot }) => inside([spot.x, spot.y], shape.points)), (record) => (states.get(record.id) ?? []).map((name) => STATES[name]()).join(' · '), { levelId: level, x: point[0], y: point[1] });
       else if (hit === 'house') { ui.level = GROUND; ui.refresh(); }
       else if (selected) select(null);
       return;
     }
     if (ui.placing) {
       const placing = ui.placing;
+      const kind = itemOf(state, { itemId: placing }) ? 'item' : 'problem';
       tried(() => change((home) => {
-        placeItem(home, placing, { levelId: level, x: point[0], y: point[1] });
+        place(home, placing, { levelId: level, x: point[0], y: point[1] });
         ui.placing = null;
         tool = 'select';
-        selected = { hit: 'item', id: placing };
+        selected = { hit: kind, id: placing };
       }));
     } else if (tool === 'room' || tool === 'zone') {
       const [x, y] = snapped([point[0] - 2, point[1] - 1.5]);
@@ -286,7 +299,7 @@ function stage(editing, states, ...over) {
       else toast(t('drawing.noWall'));
     } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
     else if (hit === 'middle') addCorner(Number(id), point);
-    else select(hit === 'shape' || hit === 'opening' || hit === 'item' ? { hit, id } : null);
+    else select(hit && (hit === 'shape' || hit === 'opening' || isPin(hit)) ? { hit, id } : null);
   }
   /** @type {(after: number, point: Point) => void} */
   const addCorner = (after, point) => {
@@ -298,7 +311,7 @@ function stage(editing, states, ...over) {
   /** @type {(hit: string | undefined, id: string, from: Point, to: Point) => ((home: Home) => void) | null} */
   function drag(hit, id, from, to) {
     if (!editing || tool !== 'select' || ui.placing) return null;
-    if (hit === 'item') return (home) => placeItem(home, id, { levelId: level, x: to[0], y: to[1] });
+    if (isPin(hit)) return (home) => place(home, id, { levelId: level, x: to[0], y: to[1] });
     if (hit === 'opening') {
       const opening = openingsOn(store.state, level).find((other) => other.id === id);
       const wall = opening && wallAt(store.state, level, to, 1, opening.width);
@@ -358,7 +371,7 @@ function stage(editing, states, ...over) {
     } else {
       gesture.action = drag(gesture.hit, gesture.id, gesture.from, pointOf(event));
       if (gesture.action) {
-        trial = { ...store.state, items: structuredClone(store.state.items), plan: structuredClone(store.state.plan) };
+        trial = { ...store.state, items: structuredClone(store.state.items), problems: structuredClone(store.state.problems), plan: structuredClone(store.state.plan) };
         gesture.action(trial);
       } else pan(event.clientX - gesture.last.clientX, event.clientY - gesture.last.clientY);
     }
@@ -421,12 +434,12 @@ function stage(editing, states, ...over) {
     /** @type {(point: Point) => Point} */
     const next = ([x, y]) => [x + arrow[0] / 10, y + arrow[1] / 10];
     const shape = hit === 'corner' ? chosenOne()?.shape : shapesOn(state, level).find((other) => other.id === id);
-    const item = itemsOn(state, level).find((other) => other.id === id);
+    const item = pinned(state, level).find((other) => other.id === id);
     const opening = openingsOn(state, level).find((other) => other.id === id);
     tried(() => change((home) => {
       if (hit === 'corner' && shape) reshape(home, shape.id, shape.points.map((point, i) => (i === Number(id) ? next(point) : point)));
       else if (shape) reshape(home, id, shape.points.map(next));
-      else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); placeItem(home, id, { levelId: level, x, y }); }
+      else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); place(home, id, { levelId: level, x, y }); }
       else if (opening) { const [x, y] = next([opening.x, opening.y]); changeOpening(home, id, { ...(wallAt(home, level, [x, y], 1, opening.width) ?? {}), width: opening.width }); }
       if (hit !== 'corner') selected = { hit, id };
     }));
