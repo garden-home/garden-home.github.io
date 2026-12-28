@@ -240,9 +240,9 @@ A room, such as the garage or the pool room, is an item that contains others. It
 plan. A version that does not know the rooms shows them as ordinary items, and loses nothing.
 
 - A room is in an area, and never in another room.
-- What it contains follows it to another area, and stays in the area when it is deleted.
+- What it contains follows it to another area, even what another device changed meanwhile, and stays in the area when it is deleted.
 - `ROOMS` in `guide.js` has the usual ones. The name of a new item tells one only when it is the whole name: the door of the garage is not a room.
-- It can be a room drawn on the plan. It is then always in it: at the place chosen there with a finger, or else in its middle. Only a drawn room can be chosen, not a zone, and only one that is not
+- It can be a room drawn on the plan. It is then always in it: at the place chosen there with a finger, which moves and turns with the drawing, or else in its middle. A place out of it is refused. Only a drawn room can be chosen, not a zone, and only one that is not
   another item yet. Two devices can still each choose the same one: both items are then shown in it.
 - Taking it off the plan ends the link. Deleting the drawing does not: undoing brings both back.
 

@@ -69,7 +69,7 @@ export function openItemForm(item, start = {}) {
   const chosen = item?.areaId ?? start.areaId ?? ui.area ?? all[0].id;
   const icons = el('div', { className: 'choices' }, iconChoice('', !item?.icon, t('item.sameIcon')), ...ITEM_ICONS.map((name) => iconChoice(name, name === item?.icon, icon(name))));
   // The icon follows the entry of the guide or the usual room, which follow the name, until the person chooses another one.
-  let [ownIcon, ownEntry, ownKind] = [false, false, Boolean(start.holds)];
+  let [ownIcon, ownEntry, ownKind] = [false, false, Boolean(start.holds || start.insideId)]; // what is added in a room stays in it, whatever its name
   icons.addEventListener('change', () => { ownIcon = true; });
   const showIcon = (/** @type {string} */ name) => {
     const input = ownIcon ? null : /** @type {HTMLInputElement | null} */ (icons.querySelector(`[value="${name}"]`));
@@ -84,8 +84,10 @@ export function openItemForm(item, start = {}) {
   const rooms = el('select', { name: 'insideId' });
   const roomField = field(t('room.inside'), rooms);
   // The room of the plan that it is, if there is a plan.
-  const shapes = freeShapes(store.state, item?.id ?? null);
-  const linked = (item ? shapeOf(store.state, item)?.id : start.shapeId) ?? '';
+  const own = item && shapeOf(store.state, item);
+  const free = freeShapes(store.state, item?.id ?? null);
+  const shapes = own && !free.includes(own) ? [own, ...free] : free; // the one it is stays, even if it became a zone or is also another item
+  const linked = (item ? own?.id : start.shapeId) ?? '';
   const shapeField = field(t('room.shape'), el('select', { name: 'shapeId' }, el('option', { value: '', textContent: t('room.noShape') }),
     ...shapes.map((shape) => el('option', { value: shape.id, textContent: shapeLabel(shape), selected: shape.id === linked }))));
   const fillRooms = () => {
@@ -122,7 +124,7 @@ export function openItemForm(item, start = {}) {
   ], (values) => change((home) => { // the link with the plan can be undone there
     const { areaId, place, notes, icon: glyph, guide, insideId } = values;
     const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId });
-    if (values.holds) linkRoom(home, id, values.shapeId || null);
+    if (values.holds && (!item || values.shapeId !== linked)) linkRoom(home, id, values.shapeId || null);
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
   }));
 }

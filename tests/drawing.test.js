@@ -373,7 +373,7 @@ await test('an item is a room of the plan, and follows it', () => {
   place(home, id, { levelId: GROUND, x: 11, y: 1 });
   equal([spotOf(home, it()).x, it().shapeId], [11, shape]);
   moveShape(home, shape, 10, 0);
-  equal(spotOf(home, it()).x, 22);
+  equal(spotOf(home, it()).x, 21);
   const { updatedAt } = it();
   linkRoom(home, id, shape);
   equal(it().updatedAt, updatedAt);
@@ -411,4 +411,35 @@ await test('undoing takes off the link made since', () => {
   linkRoom(home, id, shape);
   restore(home, before);
   equal([it().shapeId, snapshot(home) === before], [undefined, true]);
+});
+await test('the place chosen in a room of the plan moves and turns with it', () => {
+  const { home, shape, id, it } = garage();
+  const pool = room(home, 10, 0, 2, 2);
+  linkShapes(home, shape, pool);
+  place(home, id, { levelId: GROUND, x: 1, y: 1 });
+  moveShape(home, shape, 0.5, 0);
+  equal(spotOf(home, it()), { levelId: GROUND, x: 1.5, y: 1 });
+  moveShape(home, pool, 20, 1); // those linked to it too
+  equal(spotOf(home, it()), { levelId: GROUND, x: 21.5, y: 2 });
+  unlinkShape(home, shape);
+  turnShape(home, shape, 180);
+  equal(spotOf(home, it()), { levelId: GROUND, x: 23.5, y: 3 });
+  // A wall that goes past it: the middle, and the former place does not come back.
+  reshape(home, shape, rectangle(20.5, 1, 1, 3));
+  equal(['spot' in it(), spotOf(home, it()).x], [false, 21]);
+});
+await test('a place out of its room is refused', () => {
+  const { home, shape, id, it } = garage();
+  place(home, id, { levelId: GROUND, x: 1, y: 1 });
+  const before = JSON.stringify(it());
+  place(home, id, { levelId: GROUND, x: 10, y: 10 });
+  place(home, id, { levelId: OUTSIDE, x: 1, y: 1 });
+  equal(JSON.stringify(it()), before);
+  // Undoing a link gives back the place it had, wherever it was.
+  linkRoom(home, id, null);
+  place(home, id, { levelId: GROUND, x: 10, y: 10 });
+  const apart = snapshot(home);
+  linkRoom(home, id, shape);
+  restore(home, apart);
+  equal([snapshot(home) === apart, spotOf(home, it()).x], [true, 10]);
 });

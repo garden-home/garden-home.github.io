@@ -207,8 +207,16 @@ def rooms(browser):
         browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
         act(enter)
         equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Garage', 'Vélo', 'Signaler un problème'])
+        # What is added in a room stays in it, even with the name of a usual one.
+        act("press('Garage'); press('Ajouter un élément ici'); type('Sauna')")
+        equal(act("return [kind()[0], $('dialog [name=insideId]').selectedOptions[0].textContent]"), [False, 'Garage'])
+        act("press('Annuler')")
+        # Changing something else keeps the link, even when the drawing became a zone.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.plan.shapes[0].kind = 'terrace'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("tab('items'); press('Garage', 'main'); press('Modifier'); fill('notes', 'Clé sous le pot'); press('Enregistrer'); press('Garage', 'main')")
+        equal(act("const room = data().items.find((x) => x.name === 'Garage'); return [room.notes, room.shapeId]"), ['Clé sous le pot', 's1'])
         # From its form, it is another room of the plan, then none.
-        act("press('Garage'); press('Modifier'); fill('shapeId', 's2'); press('Enregistrer')")
+        act("press('Modifier'); fill('shapeId', 's2'); press('Enregistrer')")
         equal(act("const [room] = data().items.filter((x) => x.name === 'Garage'); return [room.shapeId, 'spot' in room]"), ['s2', False])
         act("tab('items'); press('Garage', 'main'); press('Modifier'); fill('shapeId', ''); press('Enregistrer'); press('Garage', 'main')")
         equal(act("return ['shapeId' in data().items.find((x) => x.name === 'Garage'), $('dialog dl') !== null && $('dialog dl').textContent.includes('Pièce du plan')]"), [False, False])

@@ -173,6 +173,7 @@ app that does not know them keeps them.
 - An item, a problem or an entry also comes back if a photo was added to it after its deletion. The older photos are deleted with it, even when the version that deleted it
   did not know them.
 - If the last areas, or the last levels, were each deleted on another device, the one deleted last comes back.
+- An item in a [room](#rooms) takes the area of this room, if one of them was moved on another device. It is then one millisecond more recent too.
 - What comes back is one millisecond more recent than its deletion, so that every device finds the same result.
 - Unknown sections, and unknown fields of the plan, come from the shared file: only a newer version changes them.
 

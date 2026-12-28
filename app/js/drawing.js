@@ -50,12 +50,18 @@ export const roomAt = (home, shapeId) => present(home.items).find((item) => shap
 /** @type {(home: Home, id: string | null) => Shape[]} */
 export const freeShapes = (home, id) => levels(home).flatMap((level) => shapesOn(home, level.id)).filter((shape) => shape.kind === 'room' && [undefined, id].includes(roomAt(home, shape.id)?.id));
 
+/** @type {(shape: Shape, spot: Spot | undefined) => boolean} */
+const isIn = (shape, spot) => spot?.levelId === shape.levelId && inside([spot.x, spot.y], shape.points);
+// The items that are one of these rooms, with a place chosen in it.
+/** @type {(home: Home, shapes: Shape[]) => (Item & { spot: Spot })[]} */
+const placedIn = (home, shapes) => /** @type {any[]} */ (present(home.items).filter((item) => { const shape = shapeOf(home, item); return shape && shapes.includes(shape) && item.spot; }));
+
 // Where an item is on the plan, unless its level was deleted. What is a room of the plan is always in it, and follows it.
 /** @type {(home: Home, record: Item | Problem) => Spot | null} */
 export function spotOf(home, record) {
   const { spot } = record;
   const shape = shapeOf(home, record);
-  if (shape && !(spot?.levelId === shape.levelId && inside([spot.x, spot.y], shape.points))) {
+  if (shape && !isIn(shape, spot)) {
     const [x, y] = heart(shape.points);
     return { levelId: shape.levelId, x, y };
   }
@@ -215,6 +221,12 @@ export function reshape(home, id, points) {
   }
   shape.points = next;
   stamp(shape);
+  // A place that is no longer in the room is forgotten: it must not come back later.
+  for (const item of placedIn(home, [shape])) {
+    if (isIn(shape, item.spot)) continue;
+    delete (/** @type {Item} */ (item)).spot;
+    stamp(item);
+  }
 }
 
 // The exact length of a side, in meters, and its angle with the side before it, in degrees. What is left out does not change.
@@ -276,9 +288,11 @@ function carry(home, id, frame) {
   const shapes = together(home, shape);
   const ids = shapes.map((one) => one.id);
   const openings = openingsOn(home, shape.levelId).filter((opening) => shapes.some((one) => edgeUnder(one, opening)) && !onRoom(home, opening, ids));
-  const next = laid({ shapes, openings }, frame);
+  const items = placedIn(home, shapes);
+  const next = laid({ shapes, openings: [...openings, ...items.map(({ spot: { x, y } }) => ({ kind: '', x, y, angle: 0, width: 1 }))] }, frame);
   shapes.forEach((one, i) => { one.points = next.shapes[i].points; stamp(one); });
   openings.forEach((one, i) => { const { x, y, angle: turn } = next.openings[i]; Object.assign(one, { x, y, angle: rounded(turn % 360) }); stamp(one); });
+  items.forEach((item, i) => { const { x, y } = next.openings[openings.length + i]; item.spot = { ...item.spot, x: rounded(x), y: rounded(y) }; stamp(item); });
 }
 
 /** @type {(home: Home, id: string, right: number, down: number) => void} */
@@ -377,11 +391,14 @@ export const deleteOpening = (home, id) => erase(find(planOf(home).openings, id)
 const placeable = (home) => [...present(home.items), ...present(home.problems ?? [])];
 
 // Puts an item or a problem on the plan, moves it there, or takes it off with null: it is then no longer a room of the plan.
+// What is a room of the plan stays in it: a place elsewhere changes nothing.
 /** @type {(home: Home, id: string, spot: Spot | null) => void} */
 export function place(home, id, spot) {
   const record = find(placeable(home), id);
   if (spot) {
     find(planOf(home).levels, spot.levelId);
+    const shape = shapeOf(home, record);
+    if (shape && !isIn(shape, spot)) return;
     record.spot = { levelId: spot.levelId, x: rounded(spot.x), y: rounded(spot.y) };
   } else {
     delete record.spot;
@@ -432,9 +449,12 @@ export function restore(home, text) {
       stamp(record);
     }
   }
-  for (const { id, spot = null } of placeable(home)) {
-    const before = wanted.spots[id] ?? null;
-    if (JSON.stringify(spot) !== JSON.stringify(before)) place(home, id, before);
+  for (const record of placeable(home)) {
+    const before = wanted.spots[record.id];
+    if (JSON.stringify(record.spot) === JSON.stringify(before)) continue;
+    if (before) record.spot = before;
+    else delete record.spot;
+    stamp(record);
   }
   for (const item of present(home.items)) {
     const before = item.holds ? wanted.rooms[item.id] : undefined;
