@@ -13,6 +13,8 @@ const MARKS = /** @type {const} */ (['late', 'problems', 'noticed', 'todo', 'exp
 /** @type {Record<typeof MARKS[number], (count: number) => string>} */
 const COUNTS = { late: (n) => t('agenda.late', n), problems: (n) => t('agenda.problems', n), noticed: (n) => t('agenda.noticed', n), todo: (n) => t('agenda.todo', n), expected: (n) => t('agenda.expectedCount', n), over: (n) => t('agenda.over', n) };
 
+const SWIPE = 45; // pixels: from there, a finger was not only touching a day
+
 /** @param {string} title */
 const section = (title, className = '') => el('h3', { className: `section ${className}`, textContent: title });
 
@@ -29,6 +31,22 @@ function choose(day) {
 // What is only expected opens its task, and cannot be marked as done.
 /** @param {PlannedTask} line */
 const expectedRow = ({ task }) => row('later', task.name, () => openTask(task), [t('agenda.expected'), whereabouts(task), formatRepeat(task)].filter(Boolean).join(' · '));
+
+// What a finger does when it goes to one side: -1 to the right, for what comes before, and 1 to the left, as if a page was pushed. The browser keeps
+// what goes up or down, to scroll. A mouse has the arrows.
+/** @type {(node: HTMLElement, turn: (count: number) => void) => void} */
+function swiped(node, turn) {
+  /** @type {PointerEvent | null} */
+  let start = null;
+  node.addEventListener('pointerdown', (e) => { start = e.isPrimary && e.pointerType !== 'mouse' ? e : null; }); // a second finger zooms the page
+  node.addEventListener('pointercancel', () => { start = null; });
+  node.addEventListener('pointerup', (e) => {
+    if (!start || e.pointerId !== start.pointerId) return;
+    const [right, down] = [e.clientX - start.clientX, e.clientY - start.clientY];
+    start = null;
+    if (Math.abs(right) >= SWIPE && Math.abs(right) > 2 * Math.abs(down)) turn(right > 0 ? -1 : 1);
+  });
+}
 
 /** @returns {Node[]} */
 export function renderAgenda() {
@@ -74,9 +92,11 @@ export function renderAgenda() {
   const { late, problems, noticed, todo, expected, over } = lines;
   const nothing = !MARKS.some((mark) => lines[mark].length);
   const title = el('h2', { className: 'section', textContent: chosen === today ? t('agenda.today', formatDay(today)) : formatDay(chosen) });
+  const pages = el('div', { className: 'pages' },
+    el('div', { className: 'months' }, turner('before', 'previous', t('agenda.before'), -1), el('h2', { textContent: formatMonth(month) }), turner('after', 'next', t('agenda.after'), 1)), grid);
+  swiped(pages, turn);
   return [
-    el('div', { className: 'months' }, turner('before', 'previous', t('agenda.before'), -1), el('h2', { textContent: formatMonth(month) }), turner('after', 'next', t('agenda.after'), 1)),
-    grid,
+    pages,
     ...(chosen === today ? [] : [button(t('agenda.back'), () => choose(today), 'quiet wide')]),
     title,
     ...(nothing ? [el('p', { className: 'help', textContent: t('agenda.nothing') })] : []),

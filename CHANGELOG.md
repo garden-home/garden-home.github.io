@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Changed
+
+- The month of the agenda also changes with a swipe. ([#112](https://github.com/garden-home/garden-home.github.io/issues/112))
+
 ## 0.7.0 - 2026-12-28
 
 ### Added
