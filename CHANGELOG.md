@@ -13,7 +13,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   the others. The identical tasks that the items already have can be joined into one. ([#90](https://github.com/garden-home/garden-home.github.io/issues/90))
 - Touch a wall, a door or a window of the plan to note a problem or a task on it, and see what was done there. A type tells what it is about, such as a shutter, the plumbing or the electricity.
   A problem anywhere else can have a type too, such as the roof. ([#93](https://github.com/garden-home/garden-home.github.io/issues/93))
-- Nine more entries in the maintenance guide: toilet, shower, bath, washbasin, kitchen sink, tap, oven, freezer and tumble dryer.
+- Twelve more entries in the maintenance guide: toilet, shower, bath, washbasin, toothbrush, bath towels, bed, kitchen sink, tap, oven, freezer and tumble dryer.
   ([#88](https://github.com/garden-home/garden-home.github.io/issues/88))
 - An agenda in the *Journal* tab: a month with what is to do, what should come after it and what was done. What is late and the open problems stay on today. A problem is also on the day it
   was noticed. ([#91](https://github.com/garden-home/garden-home.github.io/issues/91))
