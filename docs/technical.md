@@ -1,6 +1,6 @@
 # Technical documentation
 
-This page tells how the app is made and why. What the app saves is in [data-format.md](data-format.md), and how it is shared between devices in [synchronization.md](synchronization.md). Tests, workflows
+This page tells how the app is made and why. How to use it is in the [user guide](user-guide.md). What the app saves is in [data-format.md](data-format.md), and how it is shared between devices in [synchronization.md](synchronization.md). Tests, workflows
 and repository settings are in [maintenance.md](maintenance.md).
 
 ## Scope
@@ -172,7 +172,7 @@ classDiagram
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
 | | `dxf.js`, `outlines.js` | Reading a [DXF file](#importing-a-plan); finding the rooms that lines enclose |
 | | `snapping.js` | Where what is moved with a finger is put: in line, or at a right angle |
-| | `templates.js`, `guide.js` | The [usual tasks](templates.md) of an area; the maintenance guide |
+| | `templates.js`, `guide.js` | The [usual tasks](templates.md#garden) of an area; the [maintenance guide](#maintenance-guide) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 
@@ -225,6 +225,15 @@ until the next season starts. Once done, it comes back the next year:
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
 - When it is put off, the date chosen replaces the season until the task is done.
 
+## Maintenance guide
+
+`guide.js` holds the entries, their icon and their tasks, and `i18n.js` their names and the words they are found by. The [list and its sources](templates.md#maintenance-guide) are in a page of their own, compared with the code by a test.
+
+- The entry is found from the name of a new item: whole words, in the language of the app, with or without a plural, the longest words first, so that "Cypress hedge" is not only a hedge. It follows the name until the person chooses another one.
+- The tasks are saved like any others, with the text of the language used that day: a later change of the guide has no effect on them.
+- What the item already has is not proposed again. What its area already has is shown, but not ticked.
+- An entry that only a newer version knows is kept.
+
 ## Climate and weather
 
 Off until the person gives the position of the device, in the settings. It works without: the guide then proposes its usual dates.
@@ -234,8 +243,7 @@ Off until the person gives the position of the device, in the settings. It works
   non-commercial app, with less than 10,000 requests a day for each address, and it must be named where its data is shown.
 - Erasing it in the app, or withdrawing the permission in the browser, erases everything at once. Not every browser tells that the permission was withdrawn: **to check on an iPhone.**
 - The daily lows of the last five whole years give the latest frost before the summer and the earliest one after it. They move the tasks that depend on frost, see `MARGIN` in `climate.js`.
-  Months are whole: what has to wait for the last frost never
-  starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
+  Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
 - A task that protects from frost is not ticked where none was recorded.
 - The forecast is asked for when the app opens or comes back, at most every 3 hours. A failure is silent and tried again after 10 minutes.
 - The tasks show a frost forecast within 7 days if an item is tender, and a dry spell if an item is thirsty: less than 5 mm over the last 7 days and the next 3, with 20 °C or more. These
@@ -358,6 +366,8 @@ with the same parameters. The data must never depend on the language.
 |---|---|---|
 | A single repository and app for every area | The areas share the same items, tasks and journal: one version, one list of what to do | An area with needs of its own must stay in a module of its own |
 | PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared: see the backup |
+| Tasks proposed by the app rather than by a service | Works offline, and each piece of advice can be checked | A new entry needs a new version |
+| Weather from Open-Meteo, only by choice | No key, no account and no server of ours. Without it, the app works as before | A second service to trust, with a rounded position |
 | Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
 | Synchronization through a private GitHub repository | No server to maintain, free, keeps every former state, and the data belongs to the person | A GitHub account and a token are needed, and GitHub can read the data |

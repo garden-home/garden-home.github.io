@@ -23,7 +23,7 @@ await test('every entry can be used, and its tasks added to an item', () => {
 await test('every task has its source in docs/templates.md, with the same dates', async () => {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const lines = (await read('../docs/templates.md')).matchAll(/^\|[^|]*\| `(\w+)` \| ([^|]+) \| .*\]\(https:\/\/[^)]+\).*\|$/gm);
-  equal([...lines].map(([, id, when]) => [id, when]), Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id, repeat, season }) => [id, repeat ? `every ${repeat.every} ${repeat.unit}` : `${MONTHS[season.from - 1]} to ${MONTHS[season.to - 1]}`])));
+  equal([...lines].map(([, id, when]) => [id, when]), Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id, repeat, season }) => [id, repeat ? `every ${repeat.every === 1 ? repeat.unit : `${repeat.every} ${repeat.unit}s`}` : `${MONTHS[season.from - 1]} to ${MONTHS[season.to - 1]}`])));
 });
 await test('an entry is found from a name, whole words only, the most precise one first', () => {
   setLanguage('en');

@@ -163,6 +163,14 @@ app that does not know them keeps them.
 |---|---|
 | `garden-home` | The data |
 | `garden-home-language` | Language chosen on this device |
+| `garden-home-weather` | Rounded position, its usual frosts and its forecast, only on this device: neither in the backup nor in the shared file |
 | `garden-home-sync` | Repository and token, only on this device: neither in the backup nor in the shared file |
 | `garden-home-vN` | Copy of the data in format N, before migration |
 | `garden-home-unreadable` | Copy of data the app could not read |
+
+The pictures are too large for it. They are in IndexedDB, in two databases:
+
+| Database | Content |
+|---|---|
+| `garden-home-pictures` | The [picture under each level](technical.md#background-picture) of the plan, only on this device |
+| `garden-home-photos` | The [photos](#photos) added or opened on this device |

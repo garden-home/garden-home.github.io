@@ -1,33 +1,41 @@
 # Garden & Home
 
-[![Chrome](https://github.com/garden-home/garden-home.github.io/actions/workflows/chrome.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/chrome.yml?query=branch%3Amain)
-[![Firefox](https://github.com/garden-home/garden-home.github.io/actions/workflows/firefox.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/firefox.yml?query=branch%3Amain)
-[![Safari](https://github.com/garden-home/garden-home.github.io/actions/workflows/safari.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/safari.yml?query=branch%3Amain)
+**A home asks for a hundred small things a year. This app remembers them for you.**
 
-An installable web app (PWA) to look after a garden, then a house, a pool, a garage… It works offline, with no account.
+Prune the roses at the right time. Have the boiler serviced before the winter. Keep an eye on that crack in the wall. See what needs you today, on your phone, and forget the rest.
 
-- **Areas and items**: the garden to start with, then any other area, with what there is to look after in each.
-- **Tasks**: once, every so often, or every year in a season, sorted by late, to do now, coming and later.
-- **Maintenance guide** of common appliances, trees and plants, that proposes their tasks, and usual tasks of the garden.
+### [Open the app](https://garden-home.github.io/) · [User guide](docs/user-guide.md)
+
+![Three screens of the app: what to do today with a frost warning, the plan of a home, and the tasks proposed for a dahlia](docs/images/app.png)
+
+- **Free, without an account or advertising.** It is a web app: open it, add it to the home screen, and it works offline.
+- **Yours.** What you write stays on your phone, and in a private repository of your own if you want to share it with the family.
+- **Easy to start.** Type "Rose" or "Boiler": the app proposes what to do, and when.
+- **In French and in English.**
+
+## What it does
+
+- **Tasks**, once, every so often, or every year in a season, sorted by late, to do now, coming and later.
+- **Maintenance guide** of more than 50 appliances, trees and plants. Every piece of advice links to the [page it comes from](docs/templates.md#maintenance-guide).
 - **Climate and weather**, if you give your position: dates adapted to your frosts, and a warning before a frost or during a dry spell.
-- **Plan** of the home, drawn in the app or imported from a DXF file, with the items and what they need.
+- **Plan** of the home, drawn with a finger or imported from a DXF file, that shows where something needs you.
 - **Problems**, such as a leak or a crack, to repair or to watch until they are solved.
-- **Journal** of what was done, with a comment.
-- **Photos** of the items, the problems and what was done, compressed. They are shared with the other phones, but not in the backup.
-- **Synchronization** between several phones, through a private GitHub repository of your own. It is optional.
-- **Calendar file**, for the reminders of the phone, and **backup** in a file.
+- **Journal** of what was done, and **photos** to remember what it looked like.
+- **Areas**: the garden to start with, then the house, the pool, the garage…
+- **Sharing** between several phones, **calendar file** for the reminders, and **backup** in a file.
 
-The data stays on the device, and in this repository if you choose one: export a backup from time to time. What is planned is in the
-[issues](https://github.com/garden-home/garden-home.github.io/issues).
+Without synchronization, your data is only on your phone: export a backup from time to time. What is planned is in the
+[issues](https://github.com/garden-home/garden-home.github.io/issues), and ideas are welcome there.
 
 ## Documentation
 
 | Document | Content |
 |---|---|
+| [User guide](docs/user-guide.md) | Installing the app and using it, screen by screen |
 | [Technical documentation](docs/technical.md) | Scope, architecture, offline use, design choices |
 | [Data format](docs/data-format.md) | Records, format history, local storage |
 | [Synchronization](docs/synchronization.md) | Sharing with another phone, what the messages mean, restoring an earlier state |
-| [Usual tasks](docs/templates.md) | The tasks the app proposes, with the sources of their periods |
+| [Maintenance guide and usual tasks](docs/templates.md) | The tasks the app proposes, with their dates and sources |
 | [Maintenance](docs/maintenance.md) | Tests, workflows, repository settings |
 | [Security](.github/SECURITY.md) | Security model, accepted risks, reporting a vulnerability |
 | [Contributing](.github/CONTRIBUTING.md) | Submitting a change, publishing a release |
@@ -35,6 +43,11 @@ The data stays on the device, and in this repository if you choose one: export a
 
 ## Running locally
 
+[![Chrome](https://github.com/garden-home/garden-home.github.io/actions/workflows/chrome.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/chrome.yml?query=branch%3Amain)
+[![Firefox](https://github.com/garden-home/garden-home.github.io/actions/workflows/firefox.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/firefox.yml?query=branch%3Amain)
+[![Safari](https://github.com/garden-home/garden-home.github.io/actions/workflows/safari.yml/badge.svg?branch=main)](https://github.com/garden-home/garden-home.github.io/actions/workflows/safari.yml?query=branch%3Amain)
+
+The app is plain HTML, CSS and JavaScript: no framework, no dependency, nothing to compile. What you read is what runs.
 Python 3 is enough:
 
     python3 -m http.server 8000 --bind 127.0.0.1
