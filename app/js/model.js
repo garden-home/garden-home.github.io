@@ -145,9 +145,10 @@ const together = (notes) => notes.reduce((all, one) => (all.includes(one) ? all 
 /** @type {(when: Planned, today: string) => string} */
 const dayOf = ({ day, bound }, today) => (!day || (bound === 'until' && day > today) ? today : day);
 
-// Makes a single task of the group of these ones, for the earliest of their dates. What was done stays in the journal.
-/** @type {(home: Home, groupId: string, keys: string[], today: string) => void} */
-export function joinTasks(home, groupId, keys, today) {
+// Makes a single task of the group of these ones, for the earliest of their dates. What was done stays in the journal. "fresh" are the tasks that were
+// only just added with the group: they have no date of their own yet.
+/** @type {(home: Home, groupId: string, keys: string[], today: string, fresh?: string[]) => void} */
+export function joinTasks(home, groupId, keys, today, fresh = []) {
   const group = find(home.items, groupId);
   const last = lastEntries(home);
   for (const { key } of sharedTasks(home, groupId).filter((shared) => keys.includes(shared.key))) {
@@ -160,7 +161,7 @@ export function joinTasks(home, groupId, keys, today) {
     const task = find(home.tasks, id);
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
     const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
-    if (!last.has(id) && task.due === null) {
+    if (!known || fresh.includes(id)) {
       const dues = tasks.map((one) => nextDue(one, last.get(one.id)));
       const when = tasks.map((one) => planned(one, last.get(one.id), today));
       setDue(home, task, dues.includes(null) ? null : dues.sort()[0]); // without a date, it is to do now

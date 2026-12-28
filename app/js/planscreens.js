@@ -7,7 +7,7 @@ import { addBlock, addOpening, addShape, changeOpening, checkTurn, cornersOf, de
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
-import { along, angle, bounds, clearest, direction, distance, edges, inside, project, rectangle, sideOf, surface } from './geometry.js';
+import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { contentOf, hitOf, houseOf, paint, paintPicture, partsOn, pinned, STATES } from './plancanvas.js';
@@ -49,15 +49,19 @@ function statesOf() {
   const { late, now } = plan(store.state, localDay());
   /** @type {Map<string, State[]>} */
   const states = new Map();
-  // The task of a group is also the one of the items it is still to do for.
+  // What is about a part of the plan is told there only. The task of a group is also the one of the items it is still to do for.
+  /** @type {(part: Part | undefined) => string | null} */
+  const keyOf = (part) => (part && partOf(store.state, part) ? partKey(part) : null);
   for (const [state, lines] of /** @type {[State, PlannedTask[]][]} */ ([['now', now], ['late', late]])) {
-    for (const { task } of lines) for (const id of [task.itemId, ...leftOf(store.state, task, localDay()).map((item) => item.id)]) if (id) states.set(id, [state]);
+    for (const { task } of lines) {
+      const key = keyOf(task.part);
+      for (const id of key ? [key] : [task.itemId, ...leftOf(store.state, task, localDay()).map((item) => item.id)]) if (id) states.set(id, [state]);
+    }
   }
-  for (const [state, lines] of /** @type {[State, PlannedTask[]][]} */ ([['now', now], ['late', late]])) for (const { task: { part } } of lines) if (part) states.set(partKey(part), [state]);
   for (const { id, itemId, part } of openProblems(store.state)) {
-    if (part) states.set(partKey(part), [...(states.get(partKey(part)) ?? []).filter((state) => state !== 'problem'), 'problem']);
     states.set(id, ['problem']);
-    if (itemId) states.set(itemId, [...(states.get(itemId) ?? []).filter((state) => state !== 'problem'), 'problem']);
+    const shown = keyOf(part) ?? itemId;
+    if (shown) states.set(shown, [...(states.get(shown) ?? []).filter((state) => state !== 'problem'), 'problem']);
   }
   return states;
 }
@@ -131,10 +135,6 @@ export function renderPlan() {
     stage(false, states, el('button', { type: 'button', className: 'tonal edit', onclick: () => { selected = null; ui.go('draw'); } }, icon('edit'), t('common.edit'))),
   ];
 }
-
-// The smallest side of what a shape takes: its walls must not hide its middle.
-/** @param {Shape} shape */
-const narrow = ({ points }) => { const { left, top, right, bottom } = bounds(points); return Math.min(right - left, bottom - top); };
 
 // Selecting something, or choosing a tool, draws the screen again.
 /** @param {Selected | null} next */
@@ -539,7 +539,7 @@ function stage(editing, states, ...over) {
       const problem = hit === 'problem' && problemOf(state, id);
       const wall = shape && shape.kind === 'room' ? wallOf(shape, point) : null;
       const part = hit === 'opening' ? { id } : hit === 'part' ? shownOn(level, states).flatMap((record) => ('onPart' in record && record.id === id ? [record.onPart] : []))[0]
-        : wall && wall.away * camera().scale < Math.min(12, narrow(/** @type {Shape} */ (shape)) * camera().scale / 5) ? wall.part : undefined;
+        : wall && wall.away * camera().scale < Math.min(12, narrow(/** @type {Shape} */ (shape).points) * camera().scale / 5) ? wall.part : undefined;
       if (part) openPart(part);
       else if (item) openItem(item);
       else if (problem) openProblem(problem);

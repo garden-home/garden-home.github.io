@@ -75,14 +75,14 @@ const iconChoice = (name, checked, shown) => {
 };
 
 // The tasks that several items of a group have. Nothing is changed without asking.
-/** @type {(groupId: string, after?: () => void) => void} */
-function openJoin(groupId, after = () => {}) {
+/** @type {(groupId: string, after?: () => void, fresh?: string[]) => void} */
+function openJoin(groupId, after = () => {}, fresh = []) {
   const shared = sharedTasks(store.state, groupId);
   if (!shared.length) return;
   openForm(t('group.join'), [
     el('p', { className: 'help', textContent: t('group.joinHelp') }),
     group(...shared.map(({ task, count }, i) => el('label', { className: 'row' }, el('input', { type: 'checkbox', name: `task-${i}`, checked: true }), rowText(task.name, [formatRepeat(task), t('group.count', count)].filter(Boolean).join(' · '))))),
-  ], (values) => store.change((home) => joinTasks(home, groupId, shared.filter((_, i) => values[`task-${i}`]).map(({ key }) => key), localDay())), after);
+  ], (values) => store.change((home) => joinTasks(home, groupId, shared.filter((_, i) => values[`task-${i}`]).map(({ key }) => key), localDay(), fresh)), after);
 }
 
 // "start" is what is already chosen for a new one: a room, a group, or something in one of them.
@@ -166,6 +166,8 @@ export function openItemForm(item, start = {}) {
   if (start.name) follow();
   const usual = Object.keys(ROOMS).map((room) => button(t(`room.${room}`), () => { name.value = t(`room.${room}`); follow(); }, 'chip'));
   let saved = '';
+  /** @type {string[]} */
+  let fresh = [];
   openForm(gathers ? (item ? t('group.edit') : t('group.add')) : item ? t('item.edit') : start.holds ? t('room.add') : t('item.add'), [
     start.holds ? el('div', { className: 'choices usual' }, ...usual) : null,
     field(t('common.name'), name),
@@ -191,7 +193,8 @@ export function openItemForm(item, start = {}) {
     } else saved = !values.holds && values.groupId !== formerGroup ? values.groupId : '';
     if (values.holds && (!item || values.shapeId !== linked)) linkRoom(home, id, values.shapeId || null);
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
-  }), () => { if (saved) openJoin(saved); });
+    fresh = gathers && !item ? tasksAbout(home, id).map((task) => task.id) : [];
+  }), () => { if (saved) openJoin(saved, undefined, fresh); });
 }
 
 /** @param {Item} item */

@@ -23,6 +23,10 @@ export function bounds(points) {
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
+// The smallest side of what an outline takes.
+/** @param {Point[]} points */
+export const narrow = (points) => { const { left, top, right, bottom } = bounds(points); return Math.min(right - left, bottom - top); };
+
 /** @type {(x: number, y: number, width: number, height: number) => Point[]} */
 export const rectangle = (x, y, width, height) => [[x, y], [x + width, y], [x + width, y + height], [x, y + height]];
 

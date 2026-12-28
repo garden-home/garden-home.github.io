@@ -4,7 +4,7 @@ import { iconOf, openProblems, present } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
 import { freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, partKey, partOf, problemsOn, shapesOn, together } from './drawing.js';
-import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, overlap, surface } from './geometry.js';
+import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
@@ -136,10 +136,12 @@ export function paint(canvas, scene) {
     const long = meters * scale;
     const thick = Math.max(5, WALL * scale * 1.2);
     const window = kind === 'window';
+    // Easy to touch, but never up to the middle of a small room, which opens the room.
+    const deep = editing ? 16 : Math.min(16, ...(partOf(home, { id })?.rooms ?? []).map(({ points }) => Math.max(thick / 2, (narrow(points) * scale) / 5)));
     return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, t(window ? 'drawing.window' : 'drawing.door')) },
       draw('rect', { x: -long / 2, y: -thick / 2, width: long, height: thick, class: window ? 'gap framed' : 'gap' }),
       draw('path', { d: window ? `M${-long / 2} 0H${long / 2}` : `M${-long / 2} 0V${long}A${long} ${long} 0 0 0 ${long / 2} 0` }),
-      draw('rect', { x: -Math.max(long, 32) / 2, y: -16, width: Math.max(long, 32), height: 32, class: 'touch' }));
+      draw('rect', { x: -Math.max(long, 32) / 2, y: -deep, width: Math.max(long, 32), height: deep * 2, class: 'touch' }));
   };
 
   // Where each name is written: under its icon, or else over it or beside it. Left out when there is no room, except the one that is selected.

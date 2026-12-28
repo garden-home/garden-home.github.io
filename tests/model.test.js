@@ -452,3 +452,24 @@ await test('joining tasks keeps the earliest date and the notes, whatever the gr
   equal(joined(season, () => {})[0], 'now 2026-03-20');
   equal(joined(season, (home, id) => completeTask(home, id, '2026-03-01'))[0], 'later 2027-02-01');
 });
+await test('a task done for a part of a group, then moved to another group, is to do for all of it', () => {
+  const { home, group, ids } = roses();
+  const other = saveItem(home, null, { ...HEDGE, name: 'Hedges', gathers: true });
+  const hedge = saveItem(home, null, { ...HEDGE, groupId: other });
+  const once = { ...PRUNE, repeat: null, itemId: group };
+  const id = saveTask(home, null, once, '2026-03-01');
+  completeTask(home, id, '2026-03-01', [ids[0]]);
+  saveTask(home, id, { ...once, itemId: other }, '2026-03-02');
+  equal([when(home, '2026-03-02'), left(home, id, '2026-03-02')], ['now null', ['Haie']]);
+  completeTask(home, id, '2026-03-02', [hedge]);
+  equal(when(home, '2026-03-02'), 'done null');
+});
+await test('joining tasks does not put off the one that the group already has', () => {
+  const { home, group, ids } = roses();
+  const own = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-05-01');
+  const add = () => { for (const id of ids.slice(0, 2)) saveTask(home, null, { ...PRUNE, itemId: id, due: '2026-12-01' }, '2026-05-01'); };
+  const join = (fresh) => { add(); joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-05-01', fresh); return when(home, '2026-05-01'); };
+  equal(join(), 'now null');
+  // One that was only just added with the group takes the dates of its items.
+  equal(join([own]), 'later 2026-12-01');
+});

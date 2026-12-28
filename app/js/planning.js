@@ -33,10 +33,11 @@ function progress(home) {
     const within = (/** @type {number} */ round) => entries.filter((entry) => entry.round === round);
     const doneIn = (/** @type {number} */ round) => new Set(within(round).flatMap(({ doneIds = [] }) => doneIds));
     // Every item it was for is done, even those of an entry that was deleted since. An item added to the group afterwards waits for the next round.
+    // When none of them is there any more, such as a task that is now about another group, only what was done as a whole counts.
     const isOver = (/** @type {number} */ round) => {
       const done = doneIn(round);
       const meant = new Set(known.filter((entry) => entry.round === round).flatMap(({ doneIds = [], leftIds = [] }) => [...doneIds, ...leftIds]));
-      const whole = items.length ? items.every((item) => done.has(item.id) || !meant.has(item.id)) : within(round).some(({ taskId }) => taskId);
+      const whole = items.some((item) => meant.has(item.id)) ? items.every((item) => done.has(item.id) || !meant.has(item.id)) : within(round).some(({ taskId }) => taskId);
       return whole || entries.some((entry) => entry.round === undefined && later(entry, within(round)[0]) > 0);
     };
     const over = current < 0 || isOver(current);

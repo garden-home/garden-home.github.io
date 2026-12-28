@@ -362,7 +362,8 @@ A problem or a task can be about a part of the plan: a door, a window or a wall 
   when the room is moved on another device.
 - `keepWalls` keeps the wall when corners are added, removed or undone: the closest one. If two devices do both at the same time, it can be another wall of the same room.
 - When the drawing is deleted, the problem or the task stays, with its type.
-- A part with a problem or something to do now has a pin on the plan, which opens the part. A wall is touched within 12 pixels, less in a small room: its middle always opens the room. The walls are also in
+- A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door or a window within 16,
+  less in a small room: its middle always opens the room. The walls are also in
   a list, for the keyboard and the small screens.
 - The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
 
