@@ -4,7 +4,8 @@ import { addShape, deleteLevel, GROUND, levels, OUTSIDE, place, saveLevel, shape
 import { canonical, merge } from '../app/js/merge.js';
 import { completeTask, deleteArea, deleteItem, deleteTask, postponeTask, saveArea, saveItem, saveTask } from '../app/js/model.js';
 import { deleteProblem, saveProblem } from '../app/js/problems.js';
-import { areas, createHome, journal, openProblems, present } from '../app/js/records.js';
+import { addPhoto } from '../app/js/photos.js';
+import { areas, createHome, journal, openProblems, photosAbout, present } from '../app/js/records.js';
 import { equal, test } from './harness.js';
 
 const TODAY = '2026-12-20';
@@ -95,13 +96,13 @@ await test('a deleted problem does not come back', () => {
   equal(openProblems(home), []);
 });
 await test('what a newer app added is kept', () => {
-  const shared = { ...createHome(), photos: [{ id: 'x' }], plan: { levels: [], shapes: [], openings: [], walls: [1] } };
+  const shared = { ...createHome(), weather: [{ id: 'x' }], plan: { levels: [], shapes: [], openings: [], walls: [1] } };
   startPlan(shared);
   shared.plan.levels.push({ id: 'l', name: 'L', floor: 1, updatedAt: '2026-12-01T10:00:00.000Z' });
   const own = createHome();
   startPlan(own);
-  const { photos, plan } = merge(own, shared);
-  equal([photos, plan.walls, plan.levels.length], [[{ id: 'x' }], [1], 3]);
+  const { weather, plan } = merge(own, shared);
+  equal([weather, plan.walls, plan.levels.length], [[{ id: 'x' }], [1], 3]);
 });
 await test('merging changes neither of the two', () => {
   const [a, b] = [createHome(), createHome()];
@@ -112,4 +113,19 @@ await test('merging changes neither of the two', () => {
 });
 await test('the same content is recognized whatever the order of its keys', () => {
   equal([canonical({ a: 1, b: [{ d: null, c: 'x' }] }) === canonical({ b: [{ c: 'x', d: null, e: undefined }], a: 1 }), canonical([1, 2]) === canonical([2, 1])], [true, false]);
+});
+await test('photos added on two devices are both kept', () => {
+  const prepare = (home) => saveItem(home, null, { areaId: 'garden', name: 'Hedge', place: '', notes: '' });
+  const add = (id) => (home, about) => addPhoto(home, { id, about, width: 4, height: 3 });
+  const both = separately(prepare, add('a'), add('b'));
+  equal(photosAbout(both, both.items[0].id).map(({ id }) => id).sort(), ['a', 'b']);
+});
+await test('an item comes back with a photo added after its deletion, and an older photo goes with it', () => {
+  const prepare = (home) => { const id = saveItem(home, null, { areaId: 'garden', name: 'Hedge', place: '', notes: '' }); addPhoto(home, { id: 'old', about: id, width: 4, height: 3 }); return id; };
+  // An older version of the app deletes the item, but not its photo.
+  const erased = (home) => { const [item] = home.items; item.updatedAt = '2098-01-01T00:00:00.000Z'; item.deletedAt = item.updatedAt; };
+  const gone = separately(prepare, erased, () => {});
+  equal([names(gone.items), present(gone.photos).length], [[], 0]);
+  const back = separately(prepare, erased, (home, about) => { addPhoto(home, { id: 'new', about, width: 4, height: 3 }); later(home.photos[1]); home.photos[1].createdAt = home.photos[1].updatedAt; });
+  equal([names(back.items), present(back.photos).map(({ id }) => id).sort()], [['Hedge'], ['new', 'old']]);
 });

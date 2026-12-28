@@ -18,12 +18,12 @@ await test('no import escapes these checks', () => {
 // From the lowest layer to the highest, as in the table of docs/technical.md. A module only uses its own layer and those below.
 const LAYERS = {
   base: ['errors', 'version', 'text', 'days', 'geometry', 'templates', 'dxf', 'outlines', 'snapping'],
-  logic: ['records', 'planning', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge'],
+  logic: ['records', 'planning', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge', 'photos'],
   services: ['storage', 'store', 'sync', 'syncer', 'pictures'],
   tools: ['dom', 'i18n', 'components', 'download'],
   shared: ['context'],
   parts: ['sheets', 'subject', 'edits', 'plancanvas'],
-  screens: ['areadialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views'],
+  screens: ['areadialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views'],
   startup: ['main'],
 };
 // The layers that know nothing about the page.
@@ -47,7 +47,7 @@ await test('the diagram of the layers in docs/technical.md is the one of the cod
 await test('the logic knows nothing about the interface or the language', () => {
   const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'], pictures: ['errors'],
     geometry: [], snapping: ['geometry'], dxf: ['errors'], outlines: ['errors', 'geometry'], planfile: ['dxf', 'errors', 'geometry', 'outlines', 'text'], drawing: ['errors', 'geometry', 'model', 'records', 'text'],
-    problems: ['days', 'errors', 'model', 'records', 'text'],
+    problems: ['days', 'errors', 'model', 'records', 'text'], photos: ['errors', 'model', 'records'],
     templates: [], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
     merge: ['records', 'text'], sync: ['errors', 'format', 'merge'], syncer: ['errors', 'merge', 'sync'] };
   for (const [module, imports] of Object.entries(allowed)) equal([module, graph.get(`js/${module}.js`).map(name).sort()], [module, imports]);

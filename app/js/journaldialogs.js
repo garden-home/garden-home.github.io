@@ -5,6 +5,7 @@ import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { deleteEntry, saveEntry } from './model.js';
+import { photoSection } from './photodialogs.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { proposed, subject, subjectOf } from './subject.js';
 
@@ -13,6 +14,7 @@ export function openEntry(entry) {
   showDialog(
     heading(entry.name, whereabouts(entry)),
     terms([[t('journal.date'), formatDay(entry.date)], [t('journal.comment'), entry.comment]]),
+    ...photoSection(entry, () => openEntry(entry)),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openEntryForm(entry)),
       iconButton('remove', t('common.delete'), () => confirmDelete(entry), 'danger-text')),

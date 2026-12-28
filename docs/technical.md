@@ -50,6 +50,7 @@ classDiagram
     filedialogs.js
     itemdialogs.js
     journaldialogs.js
+    photodialogs.js
     plandialogs.js
     planscreens.js
     problemdialogs.js
@@ -95,6 +96,7 @@ classDiagram
     calendar.js
     planfile.js
     merge.js
+    photos.js
   }
   class base["Base"] {
     <<layer>>
@@ -137,6 +139,7 @@ classDiagram
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
+| | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
@@ -145,10 +148,11 @@ classDiagram
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
-| | `pictures.js` | The [pictures](#background-picture) under the plan, kept on this device |
+| | `pictures.js` | The [pictures](#background-picture) under the plan and the [photos](#photos), kept on this device |
 | | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `problems.js` | The changes made to the [problems](#problems) |
+| | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `calendar.js` | The [calendar file](#calendar-file) |
@@ -289,6 +293,18 @@ A problem tells that something is wrong, a task what to do about it. They are no
   looking for them.
 - The solved ones are in the journal, on the day they were solved, and on the page of their item.
 - On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.
+
+## Photos
+
+An item, a problem or something done can have up to 10 photos. The data only tells what each of them is about: the pictures are kept in IndexedDB, and shared as
+[files of their own](synchronization.md#photos).
+
+- A photo is reduced to 1600 pixels and written again as a JPEG of about 300 KB or less, which also removes the place and date a camera writes in it. It is made lighter first, then smaller.
+- The picture is kept before the data changes: a photo of the data always has its picture on the device that added it.
+- A photo of another device is only received when it is opened, then kept. Until then, its place shows an icon.
+- They are drawn on a `canvas`: an `img` element would need a looser Content-Security-Policy.
+- What is deleted is erased from the device at once, or the next time the app is opened. Deleting an item, a problem or an entry deletes its photos.
+- They are not in the backup, which would become much larger. The app says it below the photos.
 
 ## Backup
 

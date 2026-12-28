@@ -11,10 +11,11 @@ const DELAY_AFTER_CHANGE = 3000; // ms
  * @param {Store} options.store
  * @param {DeviceStorage} options.storage
  * @param {(home: Home, config: SyncConfig) => Promise<Home>} options.synchronize
+ * @param {(home: Home, config: SyncConfig) => Promise<void>} [options.synchronizePhotos]
  * @param {number} [options.delay]
  * @returns {Syncer}
  */
-export function createSyncer({ store, storage, synchronize, delay = DELAY_AFTER_CHANGE }) {
+export function createSyncer({ store, storage, synchronize, synchronizePhotos = async () => {}, delay = DELAY_AFTER_CHANGE }) {
   /** @type {(() => void)[]} */
   const listeners = [];
   const notify = () => listeners.forEach((listener) => listener());
@@ -65,6 +66,8 @@ export function createSyncer({ store, storage, synchronize, delay = DELAY_AFTER_
         if (syncer.config && !store.blocked) {
           const next = merge(store.state, result);
           if (canonical(next) !== canonical(store.state)) store.replace(next, 'sync');
+          // Once the data is safe: a photo that fails is sent the next time.
+          await synchronizePhotos(store.state, config);
         }
       } catch (caught) {
         error = caught;

@@ -46,7 +46,7 @@ def static(folder, before=lambda path: None):
 
 class FakeGitHub:
     def __init__(self):
-        self.private, self.content, self.sha, self.uploads, self.tokens, self.port = True, None, 0, 0, set(), 0
+        self.private, self.content, self.sha, self.uploads, self.tokens, self.port, self.photos = True, None, 0, 0, set(), 0, {}
         self.start()
 
     def start(self):
@@ -61,7 +61,7 @@ class FakeGitHub:
                 self.send_response(status)
                 self.send_header('Access-Control-Allow-Origin', '*')
                 self.send_header('Access-Control-Allow-Headers', 'authorization, content-type')
-                self.send_header('Access-Control-Allow-Methods', 'GET, PUT')
+                self.send_header('Access-Control-Allow-Methods', 'GET, PUT, DELETE')
                 self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
@@ -75,11 +75,30 @@ class FakeGitHub:
                     self.reply(200, {'private': hub.private})
                 elif self.path.endswith('/contents/garden-home.json') and hub.content:
                     self.reply(200, {'content': hub.content, 'sha': str(hub.sha)})
+                elif self.path == '/repos/example/home-data/git/trees/HEAD:photos' and hub.photos:
+                    self.reply(200, {'tree': [{'path': name, 'sha': f'sha-{name}'} for name in hub.photos]})
+                elif self.photo in hub.photos:
+                    self.reply(200, {'content': hub.photos[self.photo]})
                 else:
                     self.reply(404)
 
+            @property
+            def photo(self):
+                return self.path.partition('/contents/photos/')[2]
+
+            def do_DELETE(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                found = self.photo in hub.photos and body['sha'] == f'sha-{self.photo}'
+                if found:
+                    del hub.photos[self.photo]
+                self.reply(200 if found else 404)
+
             def do_PUT(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                if self.photo:
+                    hub.photos[self.photo] = body['content']
+                    self.reply(201)
+                    return
                 if hub.content and body.get('sha') != str(hub.sha):
                     self.reply(409)
                     return

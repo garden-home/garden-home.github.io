@@ -7,6 +7,7 @@ import { openEntry } from './journaldialogs.js';
 import { spotOf } from './drawing.js';
 import { deleteItem, saveItem } from './model.js';
 import { localDay } from './days.js';
+import { photoSection } from './photodialogs.js';
 import { plan } from './planning.js';
 import { problemRow, reportRow, showOnPlan, solvedRow } from './problemdialogs.js';
 import { areaOf, areas, ITEM_ICONS, openProblems, past, tasksAbout } from './records.js';
@@ -31,6 +32,7 @@ export function openItem(item) {
       el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add'))),
       reportRow({ areaId: item.areaId, itemId: item.id })),
     ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [])))] : []),
+    ...photoSection(item, again),
     el('div', { className: 'tools' },
       store.state.plan && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot })),
       iconButton('edit', t('common.edit'), () => openItemForm(item)),

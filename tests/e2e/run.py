@@ -896,9 +896,8 @@ def problems(browser):
         site.close()
 
 
-def two_phones(browser):
-    """The app talking to a fake GitHub, at two addresses. Two origins have separate storage, like two phones."""
-    hub, page = FakeGitHub(), Page(browser)
+def redirected_app(hub):
+    """A copy of the app that talks to the fake GitHub."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-sync-'))
     shutil.copytree(ROOT / 'app', folder / 'app')
     for name in ('index.html', 'js/sync.js'):
@@ -907,6 +906,94 @@ def two_phones(browser):
         redirected = source.replace('https://api.github.com', f'http://127.0.0.1:{hub.port}')
         assert redirected != source
         path.write_text(redirected)
+    return folder
+
+
+def photos(browser):
+    """Photos of an item: added, kept without what the camera wrote, shared, received when opened, then deleted everywhere."""
+    hub, page = FakeGitHub(), Page(browser)
+    folder = redirected_app(hub)
+    site = static(folder / 'app')
+    first, second = (f'http://{host}:{site.port}/' for host in ('localhost', '127.0.0.1'))
+    set_up = "tab('settings'); press('Synchronisation', 'main'); fill('repo', 'example/home-data'); fill('token', 'fake-token'); press('Enregistrer');"
+    status = lambda text, what: browser.wait(f"document.querySelector('#sync').textContent.includes({json.dumps(text)})", what)  # noqa: E731
+    helpers = """
+      const data = () => JSON.parse(localStorage['garden-home']);
+      const give = (...files) => { const input = $('dialog input[type=file]'); const all = new DataTransfer(); files.forEach((file) => all.items.add(file)); input.files = all.files; input.dispatchEvent(new Event('change')); };
+      const color = (canvas) => [...canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data].map((v) => (v > 128 ? 1 : 0)).slice(0, 3).join('');
+      const page = (name) => { tab('items'); press(name, 'main'); };
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    try:
+        page.open(first)
+        act("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer'); page('Haie')")
+        equal(act("return [$('.photos'), $('dialog').textContent.includes('Ajouter une photo')]"), [None, True])
+        # Noise, much heavier than what is shared, with a red middle. A note is written in the file, like the place where a photo is taken.
+        act("""const c = document.createElement('canvas'); c.width = 2400; c.height = 1800; const g = c.getContext('2d'); const all = g.createImageData(2400, 1800);
+          for (let i = 0; i < all.data.length; i++) all.data[i] = i % 4 === 3 ? 255 : Math.random() * 255; g.putImageData(all, 0, 0); g.fillStyle = '#f00'; g.fillRect(900, 600, 600, 600);
+          c.toBlob((blob) => { window.photo = new File([blob, 'SECRET-PLACE'], 'a.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', 0.95);""")
+        browser.wait('window.photo', 'the photo to be made')
+        act("give(window.photo)")
+        browser.wait("document.querySelector('.photo.shown')", 'the photo to be shown')
+        [kept] = act("return data().photos")
+        equal([max(kept['width'], kept['height']) <= 1600, act("return color($('.photo canvas'))"), act("return $('dialog .help').textContent.startsWith('Seulement sur cet appareil')")], [True, '100', True])
+        size, clean = page.browser.js_async("""const done = arguments[0]; const open = indexedDB.open('garden-home-photos', 1);
+          open.onsuccess = () => { const all = open.result.transaction('pictures').objectStore('pictures').getAll(); all.onsuccess = async () => { open.result.close(); done([all.result[0].blob.size, !(await all.result[0].blob.text()).includes('SECRET')]); }; };""")
+        equal([size <= 300_000, clean], [True, True])
+        # What is not a picture is refused, and the page stays.
+        act("give(new File(['hello'], 'x.jpg'))")
+        browser.wait("document.querySelector('#toast')", 'the reason')
+        equal(act("return [$('#toast').textContent.startsWith('Cette image ne peut pas'), document.querySelectorAll('.photo').length]"), [True, 1])
+        act("$('.photo').click()")
+        browser.wait("document.querySelector('canvas.large')?.hidden === false", 'the large photo')
+        equal(act("return [color($('canvas.large')), $('canvas.large').width]"), ['100', kept['width']])
+
+        # Shared once synchronization is on, each in a file of its own.
+        act("press('Fermer'); $('dialog').close(); " + set_up)
+        status('Synchronisé', 'the first upload')
+        equal([list(hub.photos), len(hub.photos[f"{kept['id']}.jpg"]) < 410_000, 'photos' in hub.data], [[f"{kept['id']}.jpg"], True, True])
+
+        # The other phone only receives it when it is opened, then keeps it.
+        page.open(second)
+        act(set_up)
+        status('Synchronisé', 'the data to arrive')
+        act("page('Haie')")
+        equal(act("return [document.querySelectorAll('.photo').length, $('.photo.shown'), $('dialog .help').textContent.startsWith('Partagées')]"), [1, None, True])
+        hub.stop()
+        act("$('.photo').click()")
+        browser.wait("document.querySelector('dialog [role=status]')?.textContent.startsWith('GitHub est injoignable') || document.querySelector('dialog [role=status]')?.textContent.includes('connexion')", 'the lack of connection to be told')
+        hub.start()
+        act("press('Fermer'); $('.photo').click()")
+        browser.wait("document.querySelector('canvas.large')?.hidden === false", 'the photo to be received')
+        equal(act("return color($('canvas.large'))"), '100')
+        act("press('Fermer')")
+        browser.wait("document.querySelector('.photo.shown')", 'the photo to be kept')
+
+        # Deleted there, it leaves the repository, then the first phone.
+        act("$('.photo').click(); press('Supprimer')")
+        equal(act("return $('dialog .message').textContent.includes('historique')"), True)
+        act("press('Supprimer')")
+        equal(act("return [$('dialog h2').textContent, $('.photos')]"), ['Haie', None])
+        deadline = time.time() + 12
+        while hub.photos:
+            assert time.time() < deadline, 'the photo stayed in the repository'
+            time.sleep(.1)
+        page.open(first)
+        browser.wait("JSON.parse(localStorage['garden-home']).photos[0].deletedAt", 'the deletion to arrive')
+        page.open(first)
+        left = """window.left = -1; const open = indexedDB.open('garden-home-photos', 1); open.onsuccess = () => { const all = open.result.transaction('pictures').objectStore('pictures').count(); all.onsuccess = () => { open.result.close(); window.left = all.result; }; };"""
+        page.js(f"setInterval(() => {{ {left} }}, 200)")
+        browser.wait('window.left === 0', 'the photo to be erased from the first phone')
+    finally:
+        hub.stop()
+        site.close()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def two_phones(browser):
+    """The app talking to a fake GitHub, at two addresses. Two origins have separate storage, like two phones."""
+    hub, page = FakeGitHub(), Page(browser)
+    folder = redirected_app(hub)
     site = static(folder / 'app')
     first, second = (f'http://{host}:{site.port}/' for host in ('localhost', '127.0.0.1'))
     set_up = "tab('settings'); press('Synchronisation', 'main'); fill('repo', 'example/home-data'); fill('token', 'fake-token'); press('Enregistrer');"
@@ -1119,7 +1206,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
 
 
 def main(names):

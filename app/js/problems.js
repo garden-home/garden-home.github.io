@@ -1,7 +1,7 @@
 // The changes made to the problems and points to watch. They work as in model.js.
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
-import { checkSubject, erase, find } from './model.js';
+import { checkSubject, eraseWhole, find } from './model.js';
 import { ACTIONS, newId, now, PRIORITIES, stamp } from './records.js';
 import { spaced } from './text.js';
 
@@ -41,4 +41,4 @@ export function solveProblem(home, id, day) {
 }
 
 /** @type {(home: Home, id: string) => void} */
-export const deleteProblem = (home, id) => erase(known(home, id));
+export const deleteProblem = (home, id) => eraseWhole(home, known(home, id));
