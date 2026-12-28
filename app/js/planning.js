@@ -1,20 +1,53 @@
 // When each task has to be done. Nothing is saved here: it all comes from the task and from the last time it was done, so that
 // undoing or correcting what was done always gives the right date.
 import { addTo } from './days.js';
-import { areaOf, present } from './records.js';
+import { areaOf, itemOf, membersOf, present } from './records.js';
 import { compare, fold } from './text.js';
+
+// The items of the group that a task is about, or none.
+/** @type {(home: Home, task: Task) => Item[]} */
+export function gathered(home, task) {
+  const item = itemOf(home, task);
+  return item && !item.deletedAt ? membersOf(home, item) : [];
+}
+
+// Where each task is, by its id: the last time it was done, and the items of its group that were done since, with the season it was for.
+// A task done in several times is over once every item was done, even if two devices each did a part of them.
+/** @param {Home} home */
+function progress(home) {
+  const tasks = new Map(home.tasks.map((task) => [task.id, task]));
+  /** @type {Map<string, { last?: Entry, done: Set<string>, round: number }>} */
+  const all = new Map();
+  const entries = present(home.entries).filter(({ taskId, partOf }) => taskId || partOf);
+  for (const { taskId, partOf } of entries) all.set(/** @type {string} */ (taskId ?? partOf), { done: new Set(), round: 0 });
+  for (const entry of entries.sort((x, y) => compare(x.date, y.date) || compare(x.createdAt, y.createdAt) || compare(x.id, y.id))) {
+    const id = /** @type {string} */ (entry.taskId ?? entry.partOf);
+    const state = /** @type {{ last?: Entry, done: Set<string>, round: number }} */ (all.get(id));
+    const task = tasks.get(id);
+    if (!entry.taskId) {
+      const round = roundOf(task, entry.date);
+      if (round !== state.round) state.done = new Set(); // what was left of a former season is not
+      state.round = round;
+      for (const one of entry.doneIds ?? []) state.done.add(one);
+      const items = task ? gathered(home, task) : [];
+      if (!items.length || !items.every((item) => state.done.has(item.id))) continue;
+    }
+    state.last = entry;
+    state.done = new Set();
+  }
+  return all;
+}
 
 // The last time each task was done, by id of the task.
 /** @param {Home} home */
-export function lastEntries(home) {
-  /** @type {Map<string, Entry>} */
-  const last = new Map();
-  for (const entry of present(home.entries)) {
-    if (!entry.taskId) continue;
-    const known = last.get(entry.taskId);
-    if (!known || (compare(entry.date, known.date) || compare(entry.createdAt, known.createdAt) || compare(entry.id, known.id)) > 0) last.set(entry.taskId, entry);
-  }
-  return last;
+export const lastEntries = (home) => new Map([...progress(home)].flatMap(([id, { last }]) => (last ? [[id, last]] : [])));
+
+// The items of its group for which a task is still to do.
+/** @type {(home: Home, task: Task, today: string) => Item[]} */
+export function leftOf(home, task, today) {
+  const items = gathered(home, task);
+  const state = items.length ? progress(home).get(task.id) : undefined;
+  return state && state.round === roundOf(task, today) ? items.filter(({ id }) => !state.done.has(id)) : items;
 }
 
 // The date chosen by the person counts until the task is done once more. A repeated task is then counted from the day it was done.
@@ -40,6 +73,15 @@ function seasonOf({ from, to }, year) {
   const start = first(year, from);
   const [monthBefore, afterLast] = [addTo(start, -1, 'month'), addTo(end(year - 1), 1, 'day')];
   return { start, end: end(year), early: monthBefore > afterLast ? monthBefore : afterLast };
+}
+
+// The year of the season that a day counts for. Always 0 without a season.
+/** @type {(task: Task | undefined, day: string) => number} */
+function roundOf(task, day) {
+  if (!task?.season) return 0;
+  const { season } = task;
+  const year = Number(day.slice(0, 4));
+  return [year + 1, year, year - 1].find((y) => seasonOf(season, y).early <= day) ?? year - 2;
 }
 
 /**

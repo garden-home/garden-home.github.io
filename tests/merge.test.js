@@ -2,7 +2,8 @@
 import { parseHome } from '../app/js/format.js';
 import { addShape, deleteLevel, GROUND, levels, OUTSIDE, place, saveLevel, shapesOn, startPlan } from '../app/js/drawing.js';
 import { canonical, merge } from '../app/js/merge.js';
-import { completeTask, deleteArea, deleteItem, deleteTask, postponeTask, saveArea, saveItem, saveTask } from '../app/js/model.js';
+import { completeTask, deleteArea, deleteItem, deleteTask, postponeTask, saveArea, saveItem, saveMembers, saveTask } from '../app/js/model.js';
+import { leftOf, plan as planOf } from '../app/js/planning.js';
 import { deleteProblem, saveProblem } from '../app/js/problems.js';
 import { addPhoto } from '../app/js/photos.js';
 import { areas, createHome, journal, openProblems, photosAbout, present, roomOf } from '../app/js/records.js';
@@ -153,4 +154,23 @@ await test('what is in a room follows it to another area, even if another device
   const home = separately(prepare, move, edit);
   equal(home.items.map((item) => [item.name, item.areaId === home.areas[1].id, roomOf(home, item)?.name ?? null]), [['Shed', true, null], ['Mower', true, 'Shed'], ['Rake', true, 'Shed']]);
   equal([home.items[1].notes, canonical(merge(home, home)) === canonical(home)], ['Blue', true]);
+});
+await test('two devices each do a part of the task of a group: it is over once every item is done', () => {
+  const fields = { areaId: 'garden', place: '', notes: '' };
+  const prepare = (home) => {
+    const ids = ['A', 'B', 'C'].map((name) => saveItem(home, null, { ...fields, name }));
+    const group = saveItem(home, null, { ...fields, name: 'Roses', gathers: true });
+    saveMembers(home, group, ids);
+    return { ids, group, id: saveTask(home, null, { ...task('Prune'), itemId: group }, TODAY) };
+  };
+  const some = (...which) => (home, { id, ids }) => completeTask(home, id, TODAY, which.map((i) => ids[i]));
+  const part = separately(prepare, some(0), some(1));
+  equal(leftOf(part, part.tasks[0], TODAY).map(({ name }) => name), ['C']);
+  const whole = separately(prepare, some(0, 1), some(2));
+  equal([planOf(whole, TODAY).now.length, planOf(whole, TODAY).late.length], [0, 0]);
+  // Moved on one device, while something is changed on the other.
+  const moved = separately((home) => ({ ...prepare(home), house: saveArea(home, null, { name: 'House', icon: 'house' }) }),
+    (home, { group, house }) => saveItem(home, group, { ...fields, areaId: house, name: 'Roses' }),
+    (home, { ids }) => { saveItem(home, ids[0], { ...fields, name: 'A', notes: 'Red' }); later(home.items[0]); });
+  equal([moved.items.map(({ areaId }) => areaId === moved.areas[1].id), moved.items[0].notes, canonical(merge(moved, moved)) === canonical(moved)], [[true, true, true, true], 'Red', true]);
 });

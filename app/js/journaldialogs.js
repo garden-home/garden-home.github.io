@@ -6,14 +6,19 @@ import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { deleteEntry, saveEntry } from './model.js';
 import { photoSection } from './photodialogs.js';
+import { itemOf } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { proposed, subject, subjectOf } from './subject.js';
+
+// The items of a group that something was done for, even if they were deleted since.
+/** @param {Entry} entry */
+const doneFor = ({ doneIds = [] }) => doneIds.flatMap((id) => itemOf(store.state, { itemId: id })?.name ?? []).join(', ');
 
 /** @param {Entry} entry */
 export function openEntry(entry) {
   showDialog(
     heading(entry.name, whereabouts(entry)),
-    terms([[t('journal.date'), formatDay(entry.date)], [t('journal.comment'), entry.comment]]),
+    terms([[t('journal.date'), formatDay(entry.date)], [t('group.doneFor'), doneFor(entry)], [t('journal.comment'), entry.comment]]),
     ...photoSection(entry, () => openEntry(entry)),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openEntryForm(entry)),
@@ -25,7 +30,7 @@ export function openEntry(entry) {
 // What comes from a task keeps its name and what it is about: only the date and the comment are changed.
 /** @param {Entry | null} entry null to add something done without a task */
 export function openEntryForm(entry) {
-  const free = !entry?.taskId;
+  const free = !entry?.taskId && !entry?.partOf;
   const today = localDay();
   openForm(entry ? t('journal.edit') : t('journal.add'), [
     free && field(t('common.name'), el('input', { name: 'name', value: entry?.name ?? '', placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
@@ -39,4 +44,4 @@ export function openEntryForm(entry) {
 }
 
 /** @param {Entry} entry */
-const confirmDelete = (entry) => ask(entry.taskId ? t('journal.confirmUndo', entry.name) : t('journal.confirmDelete', entry.name), t('common.delete'), () => attempt((home) => deleteEntry(home, entry.id)));
+const confirmDelete = (entry) => ask(entry.taskId || entry.partOf ? t('journal.confirmUndo', entry.name) : t('journal.confirmDelete', entry.name), t('common.delete'), () => attempt((home) => deleteEntry(home, entry.id)));

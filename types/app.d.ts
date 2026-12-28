@@ -6,8 +6,9 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 /** A part of the household. "name" is empty for the first one, until it is renamed. */
 interface Area extends Dated { name: string; icon: string }
 
-/** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. "shapeId" is the room of the plan it is. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string }
+/** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. "shapeId" is the room of the plan it is.
+ * With "gathers", it is a group, such as all the roses: "groupId" is the id of theirs. */
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];
@@ -52,7 +53,7 @@ interface Template { id: string; repeat?: Repeat; season?: Season }
 interface Care extends Template { noted?: true; later?: true; frost?: 'last' | 'after' | 'later' | 'before' | 'first' }
 
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
-interface CareFields { nodes: HTMLElement[]; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
+interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
 
 /** Something to do, about an area or one of its items. */
 interface Task extends Dated, Subject {
@@ -65,8 +66,9 @@ interface Task extends Dated, Subject {
   due: string | null; dueFrom: string | null;
 }
 
-/** Something that was done, for a task or not. */
-interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string }
+/** Something that was done, for a task or not. "doneIds" are the items of the group it was done for. When some are left, the task is not over:
+ * its id is in "partOf", and not in "taskId". */
+interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[] }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
 interface Problem extends Dated, Subject { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }

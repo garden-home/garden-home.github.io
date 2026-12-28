@@ -224,6 +224,55 @@ def rooms(browser):
         site.close()
 
 
+def groups(browser):
+    """Similar items, such as the roses: grouped, with a single task that is done for some of them, then for the others."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); }; const data = () => JSON.parse(localStorage['garden-home']); const boxes = () => [...document.querySelectorAll('dialog .group label')].map((r) => [r.querySelector('.name').textContent, r.querySelector('input').checked, r.querySelector('input').disabled]); const tick = (text) => [...document.querySelectorAll('dialog .group label')].find((r) => r.querySelector('.name').textContent === text).querySelector('input').click(); const details = () => [...document.querySelectorAll('main .group .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? '']); const open = () => data().tasks.filter((x) => !x.deletedAt); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); for (const name of ['Rosier blanc', 'Rosier rouge', 'Haie']) { $('#add').click(); type(name); fill('guide', ''); press('Enregistrer'); }")
+        act("for (const name of ['Rosier blanc', 'Rosier rouge']) { press(name, 'main'); press('Ajouter une tâche'); fill('name', 'Arroser'); press('Enregistrer'); }")
+        # The items like the name are ticked. The guide proposes the tasks of the group: none here.
+        act("press('Regrouper des éléments', 'main'); type('Rosiers')")
+        equal(act("return [$('dialog [name=guide]').value, $('dialog [name=holds]').closest('label').hidden, [...document.querySelectorAll('dialog [name^=member-]')].map((x) => x.checked)]"), ['rose', True, [False, True, True]])
+        act("for (const box of document.querySelectorAll('dialog [name^=care-]')) box.click(); press('Enregistrer')")
+        # The tasks that both have are joined, once it is accepted.
+        equal(act("return [$('dialog h2').textContent, boxes(), open().length]"), ['Réunir les tâches identiques', [['Arroser', True, False]], 2])
+        act("press('Enregistrer')")
+        equal(act("return [open().map((x) => x.name), details()]"), [['Arroser'], [['Haie', ''], ['Rosiers', '2 éléments']]])
+        equal(act("$('main .search').value = 'rouge'; $('main .search').dispatchEvent(new Event('input')); const found = details(); $('main .search').value = ''; $('main .search').dispatchEvent(new Event('input')); return found"), [['Rosier rouge', 'Rosiers']])
+        # Done for one of them: a line in the journal, and the task stays for the other.
+        act("tab('tasks'); $('main .task .done').click()")
+        equal(act("return boxes()"), [['Rosier blanc', True, False], ['Rosier rouge', True, False]])
+        act("press('Tout cocher ou décocher'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, 'Choisissez au moins un élément.'])
+        act("tick('Rosier blanc'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, $('#toast').textContent.includes('reste 1'), details()[0][0], details()[0][1].includes('reste 1 sur 2')]"), [False, True, 'Arroser', True])
+        act("tab('journal'); press('Arroser', 'main')")
+        equal(act("return $('dialog dl').textContent.includes('Fait pourRosier blanc')"), True)
+        act("press('Modifier')")
+        equal(act("return $('dialog [name=name]')"), None)
+        act("press('Annuler'); tab('items'); press('Rosiers', 'main'); press('Rosier blanc')")
+        equal(act("return [$('dialog hgroup p').textContent, document.querySelectorAll('dialog .task').length]"), ['Rosiers · Jardin', 0])
+        # From the page of an item, only this one is ticked.
+        act("press('Fermer'); press('Rosiers', 'main'); press('Rosier rouge'); $('dialog .task .done').click()")
+        equal(act("return boxes()"), [['Rosier rouge', True, False], ['Rosier blanc', True, True]])
+        act("press('Enregistrer')")
+        equal(act("return [$('dialog h2').textContent, document.querySelectorAll('dialog .task').length, data().entries.length]"), ['Rosier rouge', 0, 2])
+        # Undone, it is to do again for this one only.
+        act("press('Annuler', '#toast')")
+        equal(act("return [document.querySelectorAll('dialog .task').length, data().entries.filter((x) => !x.deletedAt).length]"), [1, 1])
+        # Something added in the group is in it. Deleting the group keeps what it contains.
+        act("press('Fermer'); press('Rosiers', 'main'); press('Ajouter un élément ici'); type('Rosier jaune'); press('Enregistrer')")
+        equal(act("return details()"), [['Haie', ''], ['Rosiers', '3 éléments']])
+        act("press('Rosiers', 'main'); press('Supprimer'); press('Supprimer')")
+        equal(act("return names()"), ['Haie', 'Rosier blanc', 'Rosier jaune', 'Rosier rouge'])
+    finally:
+        site.close()
+
+
 def tasks(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -1370,7 +1419,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
 
 
 def main(names):

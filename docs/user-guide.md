@@ -53,6 +53,17 @@ If it is drawn on the plan, choose it in **Room of the plan**, or touch it in **
 A room also has its own tasks, problems and photos, like any item. An item that already exists becomes one with **Edit**, then **It is a room**. Deleting a room keeps what it contains.
 A garage that you had added as an area still works, and can stay as it is.
 
+### Groups
+
+Ten roses, and one task to prune them all: put similar items in a **group**.
+
+1. In **Items**, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
+2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
+3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
+
+Each item keeps its own page, photos, problems, tasks and place on the plan. The items of a group are in the same area. In the list, a group is a single line: open it, or search, to find what it
+contains. Deleting a group deletes its tasks and keeps its items.
+
 ## Maintenance guide
 
 The guide knows the usual appliances, trees and plants, and tells what they need and when. It finds the right entry from the name you type. For an item that already exists,

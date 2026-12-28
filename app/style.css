@@ -61,7 +61,7 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .row .name { display: block; }
 .row.inside { padding-left: 2.5rem; }
 label.row.holds { border: 0; margin-bottom: 1rem; padding-inline: 0; }
-.usual { margin-bottom: 1rem; }
+.usual, .members { margin-bottom: 1rem; }
 .task { display: flex; align-items: center; }
 .task:not(:first-child) { border-top: 1px solid var(--line); }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }

@@ -12,7 +12,7 @@ import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { contentOf, houseOf, paint, paintPicture, pinned, STATES } from './plancanvas.js';
 import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPictureForm, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
-import { plan } from './planning.js';
+import { leftOf, plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
 import { itemOf, openProblems, problemOf } from './records.js';
 import { ask } from './sheets.js';
@@ -49,8 +49,10 @@ function statesOf() {
   const { late, now } = plan(store.state, localDay());
   /** @type {Map<string, State[]>} */
   const states = new Map();
-  for (const { task: { itemId } } of now) if (itemId) states.set(itemId, ['now']);
-  for (const { task: { itemId } } of late) if (itemId) states.set(itemId, ['late']);
+  // The task of a group is also the one of the items it is still to do for.
+  for (const [state, lines] of /** @type {[State, PlannedTask[]][]} */ ([['now', now], ['late', late]])) {
+    for (const { task } of lines) for (const id of [task.itemId, ...leftOf(store.state, task, localDay()).map((item) => item.id)]) if (id) states.set(id, [state]);
+  }
   for (const { id, itemId } of openProblems(store.state)) {
     states.set(id, ['problem']);
     if (itemId) states.set(itemId, [...(states.get(itemId) ?? []).filter((state) => state !== 'problem'), 'problem']);
