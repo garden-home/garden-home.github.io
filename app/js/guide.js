@@ -54,6 +54,20 @@ export const GUIDE = {
   washbasin: { icon: 'tap', tasks: [
     { id: 'basinTrap', repeat: { every: 1, unit: 'year' } },
   ] },
+  toothbrush: { icon: 'toothbrush', tasks: [
+    { id: 'toothbrushReplace', repeat: { every: 3, unit: 'month' }, later: true },
+  ] },
+  towels: { icon: 'towel', noted: true, tasks: [
+    { id: 'towelsChange', repeat: { every: 1, unit: 'week' } },
+  ] },
+  bed: { icon: 'bed', tasks: [
+    { id: 'bedSheets', repeat: { every: 1, unit: 'week' } },
+    { id: 'bedVacuum', repeat: { every: 1, unit: 'month' } },
+    { id: 'bedProtector', repeat: { every: 2, unit: 'month' } },
+    { id: 'bedPillows', repeat: { every: 6, unit: 'month' } },
+    { id: 'bedDuvet', repeat: { every: 6, unit: 'month' } },
+    { id: 'bedRotate', repeat: { every: 6, unit: 'month' } },
+  ] },
   sink: { icon: 'tap', tasks: [
     { id: 'sinkTrap', repeat: { every: 1, unit: 'year' } },
   ] },
