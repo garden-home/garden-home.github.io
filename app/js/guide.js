@@ -245,3 +245,16 @@ export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 
 
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;
+
+// Where each entry is in the list, in the order of the sections. Their names are in i18n.js, as "care.section.<section>".
+/** @type {Record<string, string[]>} */
+export const SECTIONS = {
+  bathroom: ['toilet', 'shower', 'bath', 'washbasin'],
+  kitchen: ['sink', 'tap', 'oven', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
+  heating: ['boiler', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
+  house: ['smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  outdoors: ['lawn', 'pool', 'deck', 'irrigation', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw'],
+  trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
+  shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
+  flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],
+};

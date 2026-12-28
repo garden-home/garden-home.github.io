@@ -1,6 +1,6 @@
 // The maintenance guide.
 import { parseHome } from '../app/js/format.js';
-import { entryFor, GUIDE, roomFor, ROOMS } from '../app/js/guide.js';
+import { entryFor, GUIDE, roomFor, ROOMS, SECTIONS } from '../app/js/guide.js';
 import { MESSAGES, setLanguage, t } from '../app/js/i18n.js';
 import { addTasks, saveItem } from '../app/js/model.js';
 import { createHome, ITEM_ICONS, tasksAbout } from '../app/js/records.js';
@@ -52,4 +52,7 @@ await test('only the whole name tells a usual room', () => {
   equal(['GARAGE', 'Abri de jardin', ' local  piscine', 'Sauna', 'Porte de garage', 'Piscine', ''].map(room('fr')), ['garage', 'shed', 'poolRoom', 'sauna', null, null, null]);
   equal(['Garage', 'Shed', 'pool house', 'Garage door'].map(room('en')), ['garage', 'shed', 'poolRoom', null]);
   for (const icon of Object.values(ROOMS)) equal(ITEM_ICONS.includes(icon), true);
+});
+await test('every entry is in one section of the list', () => {
+  equal(Object.values(SECTIONS).flat().sort(), Object.keys(GUIDE).sort());
 });
