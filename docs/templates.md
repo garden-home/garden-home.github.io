@@ -1,15 +1,17 @@
-# Usual tasks
+# Maintenance guide and usual tasks
 
-The app proposes a list of usual tasks, in `app/js/templates.js`. Once added, a task is like any other: its name, period and repetition
-can be changed, and a later change of the list has no effect on it.
+What the app proposes, when, and where it comes from. Two lists:
 
-The periods are a starting point for a temperate climate, such as most of France. Months are whole: a source that says "mid-February to
-mid-March" gives February to March. **The list has to be checked by the maintainer.**
+- the [maintenance guide](#maintenance-guide): what an appliance, a tree or a plant needs. Each task was checked against a page that was read;
+- the [usual tasks](#garden) of a whole area, in `app/js/templates.js`, which are older and still have to be checked.
+
+Once added, a task is like any other: its name, period and repetition can be changed, and a later change of these lists has no effect on it. The periods are a starting point for a temperate climate, such as
+most of France. Months are whole: a source that says "mid-February to mid-March" gives February to March.
 
 ## Garden
 
 The periods come from summaries given by a search engine in December 2026: the pages below could not be opened. Which page says what
-remains to be confirmed.
+remains to be confirmed. **This list has to be checked by the maintainer.**
 
 | Task | Proposed | Source |
 |---|---|---|
@@ -36,19 +38,19 @@ The months are those proposed without a position. With one, the tasks that have 
 
 | Entry | Task | When | What the source says |
 |---|---|---|---|
-| Boiler | `boilerService` | every 1 year | [Ministry of ecology](https://www.ecologie.gouv.fr/politiques-publiques/entretien-inspection-systemes-chauffage-climatisation): **law** in France, by a professional, from 4 to 400 kW |
-| Fireplace or wood stove | `sweep` | every 1 year | [Ministry of health](https://sante.gouv.fr/sante-et-environnement/batiments/article/intoxications-au-monoxyde-de-carbone): **law** in France, at least once a year. Local rules can ask for more: not checked |
-| Heat pump or air conditioning | `heatPumpService` | every 2 year | [Ministry of ecology](https://www.ecologie.gouv.fr/politiques-publiques/entretien-inspection-systemes-chauffage-climatisation): **law** in France, by a professional, from 4 to 70 kW |
-| Smoke detector | `smokeTest` | every 1 month | [Ministry of ecology](https://www.ecologie.gouv.fr/sites/default/files/documents/DGALN_CITIZENbrochure_incendie_web-1.pdf): test and dust it every month |
-|  | `smokeReplace` | every 10 year | [Firefighters](https://www.pompiers.fr/detecteurs-fumee-daaf/): it lasts about 10 years |
-| Mechanical ventilation | `ventOutlets` | every 3 month | [Hello Watt](https://www.hellowatt.fr/isolation/installation-ventilation-vmc/entretien) |
-|  | `ventInlets` | every 6 month | [Hello Watt](https://www.hellowatt.fr/isolation/installation-ventilation-vmc/entretien) |
-| Electric water heater | `safetyGroup` | every 1 month | [Thermor](https://www.thermor.fr/nos-conseils/comment-entretenir-un-chauffe-eau-electrique-thermor), a manufacturer: once or twice a month |
-|  | `heaterDescale` | every 2 year | [Thermor](https://www.thermor.fr/nos-conseils/comment-entretenir-un-chauffe-eau-electrique-thermor), a manufacturer: every 2 to 3 years with hard water |
-| Washing machine | `washerClean` | every 2 month | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
-|  | `washerDescale` | every 6 month | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
-| Dishwasher | `dishwasherClean` | every 6 month | [Miele](https://media.miele.com/ex/fr/autres/EXE6-GUIDE-A5-16P.pdf), a manufacturer: 2 to 3 times a year |
-| Refrigerator | `fridgeClean` | every 1 month | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
+| Boiler | `boilerService` | every year | [Ministry of ecology](https://www.ecologie.gouv.fr/politiques-publiques/entretien-inspection-systemes-chauffage-climatisation): **law** in France, by a professional, from 4 to 400 kW |
+| Fireplace or wood stove | `sweep` | every year | [Ministry of health](https://sante.gouv.fr/sante-et-environnement/batiments/article/intoxications-au-monoxyde-de-carbone): **law** in France, at least once a year. Local rules can ask for more: not checked |
+| Heat pump or air conditioning | `heatPumpService` | every 2 years | [Ministry of ecology](https://www.ecologie.gouv.fr/politiques-publiques/entretien-inspection-systemes-chauffage-climatisation): **law** in France, by a professional, from 4 to 70 kW |
+| Smoke detector | `smokeTest` | every month | [Ministry of ecology](https://www.ecologie.gouv.fr/sites/default/files/documents/DGALN_CITIZENbrochure_incendie_web-1.pdf): test and dust it every month |
+|  | `smokeReplace` | every 10 years | [Firefighters](https://www.pompiers.fr/detecteurs-fumee-daaf/): it lasts about 10 years |
+| Mechanical ventilation | `ventOutlets` | every 3 months | [Hello Watt](https://www.hellowatt.fr/isolation/installation-ventilation-vmc/entretien) |
+|  | `ventInlets` | every 6 months | [Hello Watt](https://www.hellowatt.fr/isolation/installation-ventilation-vmc/entretien) |
+| Electric water heater | `safetyGroup` | every month | [Thermor](https://www.thermor.fr/nos-conseils/comment-entretenir-un-chauffe-eau-electrique-thermor), a manufacturer: once or twice a month |
+|  | `heaterDescale` | every 2 years | [Thermor](https://www.thermor.fr/nos-conseils/comment-entretenir-un-chauffe-eau-electrique-thermor), a manufacturer: every 2 to 3 years with hard water |
+| Washing machine | `washerClean` | every 2 months | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
+|  | `washerDescale` | every 6 months | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
+| Dishwasher | `dishwasherClean` | every 6 months | [Miele](https://media.miele.com/ex/fr/autres/EXE6-GUIDE-A5-16P.pdf), a manufacturer: 2 to 3 times a year |
+| Refrigerator | `fridgeClean` | every month | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
 | Mower | `mower` | Nov to Dec | [Gardening Know How](https://www.gardeningknowhow.com/lawn-care/how-to-winterize-a-lawn-mower): fuel, oil, blade and cleaning, after the last cut of the year |
 | Fir | `firWater` | Jun to Aug | [RHS](https://www.rhs.org.uk/plants/types/conifers/growing-guide): regular watering for two years, mostly in dry and hot spells. A conifer needs very little pruning, so none is proposed |
 | Cypress hedge | `cypress` | Aug to Aug | [RHS](https://www.rhs.org.uk/plants/leylandii/pruning-guide): from April to the end of August, never in the old wood. The last month, because birds nest until then |
@@ -66,7 +68,7 @@ The months are those proposed without a position. With one, the tasks that have 
 |  | `rosesDeadhead` | Jun to Sep | [RHS](https://www.rhs.org.uk/advice/profile?pID=129&cID=1106): as soon as the flowers fade. The months are those of the flowers |
 | Crape myrtle | `crapeMyrtle` | Feb to Mar | [NC State](https://plants.ces.ncsu.edu/plants/lagerstroemia-indica/): late winter or spring, before the new growth |
 | Palm | `palmCut` | Nov to Feb | [Royan](https://ville-royan.fr/documents/d/royan-1/papillon_palmivore-pdf): not from May to September. [INRAE](https://jardin-thuret.hub.inrae.fr/media/files/affiche-lutte-au-jardin-vt): the weevil flies from March to October |
-|  | `palmPests` | every 1 month | [Royan](https://ville-royan.fr/documents/d/royan-1/papillon_palmivore-pdf) and [INRAE](https://jardin-thuret.hub.inrae.fr/media/files/affiche-lutte-au-jardin-vt). How often is a choice of ours |
+|  | `palmPests` | every month | [Royan](https://ville-royan.fr/documents/d/royan-1/papillon_palmivore-pdf) and [INRAE](https://jardin-thuret.hub.inrae.fr/media/files/affiche-lutte-au-jardin-vt). How often is a choice of ours |
 | Silk tree | `silkPrune` | Mar to Mar | [RHS](https://www.rhs.org.uk/plants/26447/albizia-julibrissin/details): pruning group 1. [RHS](https://www.rhs.org.uk/plants/types/trees/trees-shrubs-light-pruning): lightly, in late winter or early spring |
 | Maple | `maplePrune` | Nov to Dec | [RHS](https://www.rhs.org.uk/pruning/bleeding-from-cuts): a Japanese maple after its leaves fall and before January, or its sap bleeds. Snakebark maples are pruned in late summer |
 |  | `mapleMulch` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/acer/japanese-maples/growing-guide): in spring |
@@ -80,25 +82,25 @@ The months are those proposed without a position. With one, the tasks that have 
 | Apple or pear tree | `fruit` | Nov to Feb | [RHS](https://www.rhs.org.uk/fruit/apples/winter-pruning): from November to early March |
 | Hydrangea | `hydrangeas` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/hydrangea/shrubby/growing-guide): middle of the spring for the common ones, early spring for the others |
 | Lavender | `lavender` | Aug to Sep | [RHS](https://www.rhs.org.uk/plants/lavender/growing-guide): late summer, just after the flowers, never in the old wood |
-| Pellet stove | `pelletService` | every 1 year | [Ministry of health](https://sante.gouv.fr/sante-et-environnement/batiments/article/intoxications-au-monoxyde-de-carbone): **law** in France for every stove that burns something, by a professional |
-| Gutters | `guttersClean` | every 6 month | [Quebec](https://www.quebec.ca/habitation-territoire/espace-partenaires-informations-habitation/expertise-technique-habitation/fiches-dinformation-technique/lentretien-et-le-nettoyage-des-gouttieres-un-mal-necessaire-partenaires-en-habitation): at least twice a year, in spring and autumn, more often under trees |
-| Water softener | `softenerSalt` | every 1 month | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: at least once a month |
-|  | `softenerFilter` | every 6 month | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: every 6 months |
-|  | `softenerService` | every 1 year | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: at least once a year |
-| Septic tank | `septicEmpty` | every 4 year | [Prefecture of Vaucluse](https://www.vaucluse.gouv.fr/Actions-de-l-Etat/Transition-ecologique-et-prevention-des-risques/Eau-et-milieux-aquatiques/Qualite-des-eaux-Pollution-Eaux-pluviales-et-assainissement-des-eaux-usees/Eaux-usees-Assainissement/Agrements-des-vidangeurs): **law** in France, at half of the useful volume, about every 4 years |
-| Solar panels | `solarCheck` | every 1 year | [Les énergies renouvelables](https://www.les-energies-renouvelables.eu/conseils/photovoltaique/maintenance-depannage-dinstallations-solaires/maintenance-photovoltaique-panneau-solaire/): once a year, with clear water and no pressure |
-| Cooker hood | `hoodClean` | every 1 month | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every month |
-|  | `hoodCharcoal` | every 6 month | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every 6 months for a usual one |
+| Pellet stove | `pelletService` | every year | [Ministry of health](https://sante.gouv.fr/sante-et-environnement/batiments/article/intoxications-au-monoxyde-de-carbone): **law** in France for every stove that burns something, by a professional |
+| Gutters | `guttersClean` | every 6 months | [Quebec](https://www.quebec.ca/habitation-territoire/espace-partenaires-informations-habitation/expertise-technique-habitation/fiches-dinformation-technique/lentretien-et-le-nettoyage-des-gouttieres-un-mal-necessaire-partenaires-en-habitation): at least twice a year, in spring and autumn, more often under trees |
+| Water softener | `softenerSalt` | every month | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: at least once a month |
+|  | `softenerFilter` | every 6 months | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: every 6 months |
+|  | `softenerService` | every year | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: at least once a year |
+| Septic tank | `septicEmpty` | every 4 years | [Prefecture of Vaucluse](https://www.vaucluse.gouv.fr/Actions-de-l-Etat/Transition-ecologique-et-prevention-des-risques/Eau-et-milieux-aquatiques/Qualite-des-eaux-Pollution-Eaux-pluviales-et-assainissement-des-eaux-usees/Eaux-usees-Assainissement/Agrements-des-vidangeurs): **law** in France, at half of the useful volume, about every 4 years |
+| Solar panels | `solarCheck` | every year | [Les énergies renouvelables](https://www.les-energies-renouvelables.eu/conseils/photovoltaique/maintenance-depannage-dinstallations-solaires/maintenance-photovoltaique-panneau-solaire/): once a year, with clear water and no pressure |
+| Cooker hood | `hoodClean` | every month | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every month |
+|  | `hoodCharcoal` | every 6 months | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every 6 months for a usual one |
 | Lawn | `lawnFeed` | Mar to Mar | [RHS](https://www.rhs.org.uk/advice/in-month/march/lawns): in late March, only if it grows poorly |
 |  | `lawnScarify` | Oct to Oct | [RHS](https://www.rhs.org.uk/advice/in-month/october/lawns): October, and [RHS](https://www.rhs.org.uk/advice/in-month/september/lawns): September where it is colder |
 | Swimming pool | `poolStart` | Apr to May | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is above 12 °C. The months are a choice of ours |
 |  | `poolWinter` | Oct to Nov | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is below 12 °C, and before it freezes. The months are a choice of ours |
-| Wooden terrace | `deckClean` | every 6 month | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): twice a year, in spring and autumn |
-|  | `deckOil` | every 1 year | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): once or twice a year. Only for the look |
+| Wooden terrace | `deckClean` | every 6 months | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): twice a year, in spring and autumn |
+|  | `deckOil` | every year | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): once or twice a year. Only for the look |
 | Automatic watering | `irrigationDrain` | Oct to Nov | [Gardening Know How](https://www.gardeningknowhow.com/garden-how-to/watering/how-to-winterize-sprinklers): before the first hard freeze. The months are a choice of ours |
 | Outdoor tap | `tapDrain` | Oct to Nov | [Gardening Know How](https://www.gardeningknowhow.com/garden-how-to/watering/how-to-winterize-an-outdoor-faucet): before the first hard freeze. The months are a choice of ours |
 | Hedge trimmer | `trimmerStore` | Nov to Nov | [Stihl](https://www.stihl.com.au/en/work-technique-power-tool-maintenance/work-technology-tool-maintenance/hedge-trimmer-tips/hedge-trimmer-maintenance), a manufacturer: before a long storage, and empty the tank beyond 3 months. The months are a choice of ours |
-| Chainsaw | `chainsawCheck` | every 1 month | [Husqvarna](https://www.husqvarna.com/uk/support/husqvarna-self-service/chainsaw-maintenance-ka-01541/), a manufacturer: lists of what to check every month, every week and before each use |
+| Chainsaw | `chainsawCheck` | every month | [Husqvarna](https://www.husqvarna.com/uk/support/husqvarna-self-service/chainsaw-maintenance-ka-01541/), a manufacturer: lists of what to check every month, every week and before each use |
 | Wisteria | `wisteriaSummer` | Jul to Aug | [RHS](https://www.rhs.org.uk/plants/wisteria/pruning-guide): to five or six leaves, in July or August |
 |  | `wisteriaWinter` | Jan to Feb | [RHS](https://www.rhs.org.uk/plants/wisteria/pruning-guide): the same shoots, in January or February |
 | Camellia | `camelliaFeed` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/camellia/growing-guide): in spring |

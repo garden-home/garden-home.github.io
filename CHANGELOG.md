@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- A [user guide](docs/user-guide.md): installing the app, and using it screen by screen. ([#84](https://github.com/garden-home/garden-home.github.io/issues/84))
 - A maintenance guide of 54 common appliances, trees and plants. The app finds the entry from the name of a new item, chooses its icon and proposes its tasks. The page of an item
   proposes them too. ([#73](https://github.com/garden-home/garden-home.github.io/issues/73), [#81](https://github.com/garden-home/garden-home.github.io/issues/81))
 - The dates of the guide that depend on frost can follow the climate of your region. The app asks for the position only if you choose it, rounds it, keeps it on the device and erases it
