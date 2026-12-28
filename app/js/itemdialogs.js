@@ -1,10 +1,10 @@
 // The dialogs about the items.
 import { addCare, careFields, openCare, suggested, suggestedRoom } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { areaName, attempt, formatDay, formatRepeat, itemPlace, levelName, shapeName, store, ui } from './context.js';
+import { areaName, attempt, formatRepeat, itemPlace, levelName, shapeName, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
-import { openEntry } from './journaldialogs.js';
+import { entryRow } from './journaldialogs.js';
 import { freeShapes, levels, linkRoom, shapeOf, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { GUIDE, ROOMS } from './guide.js';
@@ -58,7 +58,7 @@ export function openItem(item) {
         el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { areaId: item.areaId, groupId: item.id }) }, icon('add'), rowText(t('room.addInside'))),
         ...(sharedTasks(store.state, item.id).length ? [el('button', { type: 'button', className: 'row', onclick: () => openJoin(item.id, again) }, icon('link'), rowText(t('group.join')))] : [])),
     ] : []),
-    ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [])))] : []),
+    ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : [])))] : []),
     ...photoSection(item, again),
     el('div', { className: 'tools' },
       store.state.plan && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot })),

@@ -361,6 +361,61 @@ def journal(browser):
         site.close()
 
 
+def agenda(browser):
+    """The other view of the journal: a month, the day that is chosen, what is late on today, and a task that is given up."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const data = () => JSON.parse(localStorage['garden-home']); const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); }; const cell = (n) => $(`[data-key=day-${day(n)}]`); const marks = (n) => [...cell(n).querySelectorAll('i')].map((i) => i.className); const titles = () => [...document.querySelectorAll('main h3')].map((h) => h.textContent); const goTo = (n) => { const target = day(n).slice(0, 7); while ($('.month .day').dataset.key.slice(4, 11) !== target) $(`[data-key=agenda-${$('.month .day').dataset.key.slice(4, 11) < target ? 'after' : 'before'}]`).click(); cell(n).click(); }; "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("const plant = (name, due, unit) => { $('#add').click(); fill('name', name); if (unit) { fill('unit', unit); fill('every', '40'); } fill('due', due); press('Enregistrer'); }; plant('Tailler', day(-60), 'day'); plant('Peindre', day(-5)); plant('Semer', day(35))")
+        act("tab('journal')")
+        equal(act("return [$('main .empty') !== null, $('.month')]"), [True, None])
+        act("press('Agenda', 'main')")
+        # Late: on today, and nowhere else.
+        equal(act("return [marks(0), titles(), names(), cell(0).getAttribute('aria-current'), cell(0).getAttribute('aria-label').endsWith('2 en retard')]"), [['mark-late'], ['En retard'], ['Tailler', 'Peindre'], 'date', True])
+        act("goTo(-60)")
+        equal(act("return [marks(0 - 60), $('main .help').textContent]"), [[], 'Rien ce jour-là.'])
+        # A problem is on the day it was noticed, and on today while it is open.
+        act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Fissure'); fill('since', day(-3)); press('Enregistrer'); tab('journal'); goTo(-3)")
+        equal(act("return [marks(-3), titles(), $('main .problem small').textContent.includes('depuis le')]"), [['mark-noticed'], ['Constaté ce jour-là'], True])
+        act("press(\"Revenir à aujourd'hui\", 'main')")
+        equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-problems'], ['En retard', 'Problèmes']])
+        act("$('main .problem .done').click()")
+        equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-over'], ['En retard', 'Déjà fait']])
+        act("goTo(-3)")
+        equal(act("return [marks(-3), titles()]"), [['mark-noticed'], ['Constaté ce jour-là']])
+        act("tab('journal'); press('Fissure', 'main'); press('Supprimer'); press('Supprimer')")
+        # Today follows the clock: the next day, it is another one.
+        act("press(\"Revenir à aujourd'hui\", 'main'); cell(0).click()")
+        equal(act("const real = Date; const next = real.now() + 86400000; window.Date = class extends real { constructor(...args) { super(...(args.length ? args : [next])); } }; document.dispatchEvent(new Event('visibilitychange')); const found = [$('.day[aria-current]').getAttribute('aria-pressed'), titles()]; window.Date = real; document.dispatchEvent(new Event('visibilitychange')); return found"), ['true', ['En retard']])
+        # Later, and what is only expected cannot be marked as done.
+        act("goTo(35)")
+        equal(act("return [marks(35), names(), $('main .done') !== null]"), [['mark-todo'], ['Semer'], True])
+        act("goTo(40)")
+        equal(act("return [marks(40), titles(), names(), $('main .done')]"), [['mark-expected'], ['Prévu'], ['Tailler'], None])
+        # With the keyboard, over the end of a month too.
+        act("goTo(40); cell(40).focus(); for (let i = 0; i < 40; i++) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))")
+        equal(act("return [document.activeElement === cell(0), cell(0).getAttribute('aria-pressed'), document.querySelectorAll('.day[tabindex=\"0\"]').length]"), [True, 'true', 1])
+        # Given up this time: no longer late, in the journal, and back the next time. It can be undone.
+        act("press('Tailler', 'main'); press('Abandonner cette fois')")
+        equal(act("return [titles(), names(), document.querySelector('main .group:last-of-type small').textContent]"), [['En retard', 'Déjà fait'], ['Peindre', 'Tailler'], 'Abandonnée · Jardin'])
+        act("press('Annuler', '#toast')")
+        equal(act("return names()"), ['Tailler', 'Peindre'])
+        act("press('Tailler', 'main'); press('Abandonner cette fois'); press('Peindre', 'main'); press('Abandonner cette fois')")
+        equal(act("return [marks(0), titles(), data().entries.filter((x) => !x.deletedAt).map((x) => x.skipped)]"), [['mark-over'], ['Déjà fait'], [True, True]])
+        equal(act("const mark = cell(0).querySelector('i').getBoundingClientRect(); const box = cell(0).getBoundingClientRect(); return mark.width > 0 && mark.left > box.left && mark.right < box.right && mark.bottom < box.bottom"), True)
+        act("goTo(40)")
+        equal(act("return [marks(40), $('main .done') !== null]"), [['mark-todo'], True])
+        act("press('Tailler', 'main')")
+        equal(act("return $('dialog').textContent.includes('Abandonner')"), False)  # it is not to do yet
+        act("press('Fermer'); press(\"Revenir à aujourd'hui\", 'main'); press('Journal', 'main')")
+        equal(act("return [$('.month'), names().sort()]"), [None, ['Peindre', 'Tailler']])
+    finally:
+        site.close()
+
+
 def seasons(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -1507,7 +1562,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, photos, two_phones, updates)
 
 
 def main(names):

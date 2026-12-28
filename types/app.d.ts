@@ -76,8 +76,10 @@ interface Task extends Dated, Subject, Located {
 }
 
 /** Something that was done, for a task or not. "doneIds" are the items of the group it was done for. When some are left, the task is not over:
- * its id is in "partOf", and not in "taskId", and "leftIds" are these items. "round" is the number of times the task was over before, from 0. */
-interface Entry extends Dated, Subject, Located { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number }
+ * its id is in "partOf", and not in "taskId", and "leftIds" are these items. "round" is the number of times the task was over before, from 0.
+ * With "skipped", it was given up this time and not done: "season" is
+ * then the year of the last season that this counts for. */
+interface Entry extends Dated, Subject, Located { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number; skipped?: boolean; season?: number }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
 interface Problem extends Dated, Subject, Located { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
@@ -92,6 +94,9 @@ type PlanGroup = 'late' | 'now' | 'coming' | 'later' | 'done';
 /** "bound" tells that "day" is the first or the last day of a season. */
 interface Planned { group: PlanGroup; day: string | null; bound?: 'from' | 'until' }
 interface PlannedTask extends Planned { task: Task }
+/** What the agenda has on a day. "expected" is what should be repeated then, "problems" those that are open today, and
+ * "noticed" those that were noticed on another day. */
+interface AgendaDay { late: PlannedTask[]; problems: Problem[]; noticed: Problem[]; todo: PlannedTask[]; expected: PlannedTask[]; over: { date: string; entry?: Entry; problem?: Problem }[] }
 
 /** Everything the app saves, except what is only about this device. */
 interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[] }
@@ -201,6 +206,8 @@ interface Interface {
   level: string | null;
   found: string | null;
   placing: string | null;
+  agenda: boolean;
+  day: string | null;
   refresh(): void;
   go(view: string): void;
   changeLanguage(code: string): void;

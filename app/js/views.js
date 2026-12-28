@@ -1,13 +1,14 @@
 // What each screen displays.
+import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatDay, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
+import { areaName, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
-import { openEntry } from './journaldialogs.js';
+import { entryRow } from './journaldialogs.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
@@ -99,7 +100,21 @@ function renderItems() {
   return [search, ...areaChips(), list, button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide'), addRoom];
 }
 
+// The same tab shows what was done, or a month with what is to do too.
 function renderJournal() {
+  const choice = (/** @type {boolean} */ agenda, /** @type {string} */ text) => {
+    const node = button(text, () => { ui.agenda = agenda; ui.day = null; ui.refresh(); }, 'chip');
+    node.setAttribute('aria-pressed', String(ui.agenda === agenda));
+    node.dataset.key = `journal-${agenda ? 'agenda' : 'list'}`;
+    return node;
+  };
+  const choices = el('div', { className: 'choices filter' }, choice(false, t('agenda.list')), choice(true, t('agenda.title')));
+  choices.setAttribute('role', 'group');
+  choices.setAttribute('aria-label', t('agenda.view'));
+  return [choices, ...(ui.agenda ? [...areaChips(), ...renderAgenda()] : renderPast())];
+}
+
+function renderPast() {
   const shown = shownArea();
   const lines = past(store.state, { areaId: shown });
   if (!lines.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
@@ -108,7 +123,7 @@ function renderJournal() {
     section(formatMonth(`${month}-01`)),
     group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
       if (problem) return [solvedRow(problem, whereabouts(problem))];
-      return entry ? [row('check', entry.name, () => openEntry(entry), [whereabouts(entry), formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [];
+      return entry ? [entryRow(entry, whereabouts(entry))] : [];
     })),
   ])];
 }

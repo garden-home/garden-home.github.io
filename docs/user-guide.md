@@ -35,7 +35,7 @@ The first screen answers one question: what needs me today?
 
 - A task is done **once**, **every so often** (every 6 months) or **every year in a season** (from February to March).
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
-- Not today? Open the task and choose **Put off**.
+- Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
 - A mistake is undone at once with **Undo**, or later in the journal.
 
 ## Areas and items
@@ -104,6 +104,18 @@ was done. If a wall is too thin to touch, touch the room, then **Choose a wall**
 ## Journal and photos
 
 The **Journal** keeps what was done and the problems that were solved. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
+
+At the top, **Agenda** shows a month instead. Touch a day to see what is on it:
+
+| Mark | What it is |
+|---|---|
+| Red square | Late: it stays on today until it is done, put off or skipped |
+| Triangle | A problem: on the day it was noticed, and on today as long as it is open |
+| Full dot | To do that day |
+| Empty dot | Expected: when a repeated task should come back. The real date depends on the day it is done |
+| Line | What was done, skipped or solved |
+
+A task in a season has no day of its own: it is listed below, in the months of its season. The agenda only shows what is in this app, and not the calendar of the phone.
 
 An item, a problem or something done can have up to 10 photos. They are made lighter, and lose the place and date the camera writes in them.
 

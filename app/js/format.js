@@ -75,7 +75,7 @@ export function parseHome(text) {
     && (x.due === null || isDay(x.due)) && isIdOrNull(x.dueFrom))) fail();
   if (!Array.isArray(data.entries) || !data.entries.every((/** @type {any} */ e) => isRecord(e) && isPlaced(e) && isIdOrNull(e.taskId)
     && isDay(e.date) && isText(e.comment) && isDate(e.createdAt)
-    && (e.partOf === undefined || isId(e.partOf)) && (e.round === undefined || (Number.isInteger(e.round) && e.round >= 0))
+    && (e.partOf === undefined || isId(e.partOf)) && (e.round === undefined || (Number.isInteger(e.round) && e.round >= 0)) && [undefined, true, false].includes(e.skipped) && (e.season === undefined || Number.isInteger(e.season))
     && [e.doneIds, e.leftIds].every((ids) => ids === undefined || (Array.isArray(ids) && ids.every(isId))))) fail();
   if (data.plan !== undefined && !isPlan(data.plan)) fail();
   if (data.problems !== undefined && !(Array.isArray(data.problems) && data.problems.every(isProblem))) fail();

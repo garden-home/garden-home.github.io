@@ -154,6 +154,23 @@ legend { padding: 0 0 .4rem .25rem; font-size: .85rem; color: var(--soft); }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chip:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 1px; }
 
+/* Agenda */
+.months { display: flex; align-items: center; margin: .5rem 0; }
+.months h2 { flex: 1; text-align: center; font-size: 1.1rem; }
+.months h2::first-letter { text-transform: uppercase; }
+.turn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); gap: .15rem; max-width: 32rem; margin: 0 auto; padding: .6rem .5rem; border-radius: 1.25rem; background: var(--card); }
+.weekday { text-align: center; font-size: .8rem; color: var(--soft); }
+.day { display: grid; justify-items: center; align-content: center; gap: .2rem; height: 3rem; border-radius: .75rem; }
+.day.today { font-weight: 800; color: var(--accent); }
+.day[aria-pressed="true"] { background: var(--tint); }
+.marks { display: flex; gap: .2rem; height: .45rem; }
+.marks i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--accent); }
+.marks .mark-late { border-radius: 0; background: var(--bad); }
+.marks :is(.mark-problems, .mark-noticed) { border-radius: 0; background: var(--warn); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.marks .mark-expected { border: 1.5px solid var(--accent); background: none; }
+.marks .mark-over { height: .2rem; align-self: center; border-radius: .1rem; background: var(--soft); }
+
 #toast {
   display: flex; align-items: center; gap: 1rem;
   position: fixed; z-index: 4; left: 50%; bottom: calc(6rem + env(safe-area-inset-bottom)); width: max-content; max-width: min(30rem, calc(100% - 2rem)); padding: .9rem 1.2rem;

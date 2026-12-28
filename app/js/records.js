@@ -151,7 +151,7 @@ export function openProblems(home, only = {}) {
 export const photosAbout = (home, id) => present(home.photos ?? []).filter(({ about }) => about === id).sort((x, y) => compare(x.createdAt, y.createdAt) || compare(x.id, y.id));
 
 /** @type {(home: Home, only: { areaId?: string | null, itemId?: string | null }) => Problem[]} */
-const problemsAbout = (home, { areaId = null, itemId = null }) => present(home.problems ?? [])
+export const problemsAbout = (home, { areaId = null, itemId = null }) => present(home.problems ?? [])
   .filter((problem) => (!areaId || areaOf(home, problem).id === areaId) && (!itemId || problem.itemId === itemId));
 
 /**
