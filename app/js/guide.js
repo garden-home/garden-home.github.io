@@ -38,6 +38,51 @@ export const GUIDE = {
   fridge: { icon: 'appliance', tasks: [
     { id: 'fridgeClean', repeat: { every: 1, unit: 'month' } },
   ] },
+  toilet: { icon: 'toilet', noted: true, tasks: [
+    { id: 'toiletDescale', repeat: { every: 3, unit: 'month' }, noted: true },
+    { id: 'toiletBrush', repeat: { every: 6, unit: 'month' }, later: true },
+  ] },
+  shower: { icon: 'shower', tasks: [
+    { id: 'showerHead', repeat: { every: 1, unit: 'month' } },
+    { id: 'showerDrain', repeat: { every: 1, unit: 'month' } },
+    { id: 'showerSealant', repeat: { every: 5, unit: 'year' }, later: true },
+  ] },
+  bath: { icon: 'bath', tasks: [
+    { id: 'bathDrain', repeat: { every: 1, unit: 'month' } },
+    { id: 'bathSealant', repeat: { every: 5, unit: 'year' }, later: true },
+  ] },
+  washbasin: { icon: 'tap', tasks: [
+    { id: 'basinTrap', repeat: { every: 1, unit: 'year' } },
+  ] },
+  toothbrush: { icon: 'toothbrush', tasks: [
+    { id: 'toothbrushReplace', repeat: { every: 3, unit: 'month' }, later: true },
+  ] },
+  towels: { icon: 'towel', noted: true, tasks: [
+    { id: 'towelsChange', repeat: { every: 1, unit: 'week' } },
+  ] },
+  bed: { icon: 'bed', noted: true, tasks: [
+    { id: 'bedSheets', repeat: { every: 1, unit: 'week' } },
+    { id: 'bedVacuum', repeat: { every: 1, unit: 'month' } },
+    { id: 'bedProtector', repeat: { every: 2, unit: 'month' } },
+    { id: 'bedPillows', repeat: { every: 6, unit: 'month' } },
+    { id: 'bedDuvet', repeat: { every: 6, unit: 'month' } },
+    { id: 'bedRotate', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  sink: { icon: 'tap', tasks: [
+    { id: 'sinkTrap', repeat: { every: 1, unit: 'year' } },
+  ] },
+  tap: { icon: 'tap', tasks: [
+    { id: 'tapAerator', repeat: { every: 6, unit: 'month' } },
+  ] },
+  oven: { icon: 'appliance', tasks: [
+    { id: 'ovenClean', repeat: { every: 3, unit: 'month' } },
+  ] },
+  freezer: { icon: 'appliance', noted: true, tasks: [
+    { id: 'freezerDefrost', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  dryer: { icon: 'appliance', noted: true, tasks: [
+    { id: 'dryerCondenser', repeat: { every: 3, unit: 'month' }, noted: true },
+  ] },
   mower: { icon: 'mower', tasks: [
     { id: 'mower', season: { from: 11, to: 12 } },
   ] },
