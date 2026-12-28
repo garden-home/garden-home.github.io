@@ -227,11 +227,12 @@ until the next season starts. Once done, it comes back the next year:
 
 - Doing it during the month before a season counts for that season.
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
-- When it is planned on a day, this date replaces the season. Another season forgets it. If it goes by without the task being done, the season counts again: the task is to do until its end, then late. A date that is out of any season
+- When it is planned on a day, this date replaces the season. Another season forgets it. If it goes by without the task being done, the season counts again: the task is to do until its end, even if it has not started yet, then late. A date that is out of any season
   is a firm one: the task is late the day after.
 
 - A task that is skipped has an entry too, with `skipped`: it counts like the last time it was done. For a season, the entry tells the one that was given up, in `season`: giving up what is late in January
   does not skip February, and what was already done for a part of a group keeps its own season.
+  When the season of the task changes, `season` becomes the one of the same time of the year.
 
 ## Agenda
 
@@ -378,7 +379,7 @@ A problem or a task can be about a part of the plan: a door, a window or a wall 
 
 - `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
   when the room is moved on another device.
-- `keepWalls` keeps the wall when corners are added, removed or undone: the closest one. If two devices do both at the same time, it can be another wall of the same room.
+- `keepWalls` keeps the wall when corners are added or removed: the closest one. Undoing takes the one there was before, from `partsOn`, unless the record was taken off the wall meanwhile. If two devices do both at the same time, it can be another wall of the same room.
 - When the drawing is deleted, the problem or the task stays, with its type.
 - A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door or a window within 16,
   less in a small room: its middle always opens the room. The walls are also in

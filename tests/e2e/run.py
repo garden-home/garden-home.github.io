@@ -1238,6 +1238,11 @@ def parts(browser):
         browser.wait("document.querySelector('[data-key=corner-0]')", 'the corners')
         act("const [from, to] = [middle('[data-key=corner-0]'), middle('[data-key=corner-1]')]; finger('pointerdown', from); finger('pointermove', [(from[0] + to[0]) / 2, from[1]]); finger('pointermove', to); finger('pointermove', [from[0] + 40, from[1]]); finger('pointerup', [from[0] + 40, from[1]])")
         equal(act("return [shapes()[0].points.length, JSON.stringify(data().entries.map((x) => x.part)) === window.before]"), [4, True])
+        # Without a corner, it goes to another wall. Undoing brings it back where it was.
+        act("enter('[data-key=corner-2]'); press('Retirer ce coin', 'main')")
+        equal(act("return [shapes()[0].points.length, JSON.stringify(data().entries.map((x) => x.part)) === window.before]"), [3, False])
+        act("document.querySelector('[data-key=tool-undo]').click()")
+        equal(act("return [shapes()[0].points.length, JSON.stringify(data().entries.map((x) => x.part)) === window.before]"), [4, True])
         act("$('#back').click()")
         ready()
         # A door that is also about the item of its room is a single problem on the plan. In a small room, the middle is still the room.

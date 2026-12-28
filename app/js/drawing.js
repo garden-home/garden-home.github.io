@@ -97,11 +97,19 @@ export function wallOf(shape, point) {
   return { part: { id: shape.id, side, at: rounded(at) }, away };
 }
 
-// Does something that can add or remove corners: what is about a wall stays on the closest one.
-/** @type {(home: Home, work: () => void) => void} */
-function keepWalls(home, work) {
+// All that can be about a wall.
+/** @param {Home} home */
+const located = (home) => [...home.tasks, ...(home.problems ?? []), ...home.entries];
+
+// The wall that each record is about, by id of the record, to come back to it later with "restore".
+/** @type {(home: Home) => Record<string, Part>} */
+export const partsOn = (home) => Object.fromEntries(present(located(home)).flatMap(({ id, part }) => (part?.side === undefined ? [] : [[id, structuredClone(part)]])));
+
+// Does something that can add or remove corners: what is about a wall stays on the one it had in "former", or else on the closest one.
+/** @type {(home: Home, work: () => void, former?: Record<string, Part>) => void} */
+function keepWalls(home, work, former = {}) {
   const shapeOn = (/** @type {Part} */ { id }) => present(home.plan?.shapes ?? []).find((shape) => shape.id === id);
-  const before = [...home.tasks, ...(home.problems ?? []), ...home.entries].flatMap((record) => {
+  const before = located(home).flatMap((record) => {
     const spot = !record.deletedAt && record.part?.side !== undefined && partOf(home, record.part)?.spot;
     return spot && record.part ? [{ record, spot, count: shapeOn(record.part)?.points.length }] : [];
   });
@@ -109,7 +117,8 @@ function keepWalls(home, work) {
   for (const { record, spot, count } of before) {
     const shape = record.part && shapeOn(record.part);
     if (!shape || shape.points.length === count) continue;
-    record.part = wallOf(shape, [spot.x, spot.y]).part;
+    const known = former[record.id];
+    record.part = known?.id === shape.id ? structuredClone(known) : wallOf(shape, [spot.x, spot.y]).part;
     stamp(record);
   }
 }
@@ -481,9 +490,9 @@ export const snapshot = (home) => JSON.stringify({
   rooms: Object.fromEntries(present(home.items).flatMap(({ id, shapeId }) => (shapeId ? [[id, shapeId]] : []))),
 });
 
-// Only what differs is changed, as a new change: another device must see it as the most recent one.
-/** @type {(home: Home, text: string) => void} */
-export const restore = (home, text) => keepWalls(home, () => comeBack(home, JSON.parse(text)));
+// Only what differs is changed, as a new change: another device must see it as the most recent one. "parts" comes from "partsOn", at the same time as the plan.
+/** @type {(home: Home, text: string, parts?: Record<string, Part>) => void} */
+export const restore = (home, text, parts) => keepWalls(home, () => comeBack(home, JSON.parse(text)), parts);
 
 /** @type {(home: Home, wanted: { lists: Record<string, Dated[]>, spots: Record<string, Spot>, rooms: Record<string, string> }) => void} */
 function comeBack(home, wanted) {

@@ -2,7 +2,7 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
-import { gathered, lastEntries, nextDue, planned, roundOf, skippedSeason } from './planning.js';
+import { gathered, lastEntries, nextDue, planned, roundOf, seasonInstead, skippedSeason } from './planning.js';
 import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
 import { compare, fold, spaced } from './text.js';
 
@@ -159,9 +159,10 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
     const [first] = tasks;
     const known = tasksAbout(home, groupId).find((task) => sameness(task) === key && (task.repeat || task.season || !last.has(task.id)));
     const id = known?.id ?? saveTask(home, null, {
-      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, due: null, kind: first.kind, part: first.part,
+      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, due: null,
     }, today);
     const task = find(home.tasks, id);
+    if (!known) Object.assign(task, located(first));
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
     const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
     if (!known || fresh.includes(id)) {
@@ -214,6 +215,21 @@ export function locate(record, { kind, part }) {
   else if (part) record.part = part;
 }
 
+// The same trade and part of the plan, for another record. Unlike what a person chooses, a trade of a newer version is copied too.
+/** @type {(record: Located) => Located} */
+const located = ({ kind, part }) => structuredClone({ ...(kind && { kind }), ...(part && { part }) });
+
+// What was skipped tells for which season: it follows the task to another one. Without a season, only its day counts.
+/** @type {(home: Home, id: string, former: Season, season: Season | null) => void} */
+function moveSkipped(home, id, former, season) {
+  for (const entry of present(home.entries)) {
+    if (entry.taskId !== id || entry.season === undefined) continue;
+    if (season) entry.season = seasonInstead(former, { ...entry, season: entry.season }, season);
+    else delete entry.season;
+    stamp(entry);
+  }
+}
+
 // The date chosen counts until the task is done once more: see nextDue in planning.js.
 /**
  * @param {Home} home
@@ -242,6 +258,7 @@ export function saveTask(home, id, fields, today) {
   checkRepeat(fields.repeat);
   const { season } = fields;
   let { due } = fields;
+  if (id && task.season && (season?.from !== task.season.from || season.to !== task.season.to)) moveSkipped(home, id, task.season, season);
   if (!season) task.season = null;
   else if (season.from !== task.season?.from || season.to !== task.season.to) {
     if (task.season) due = null; // planned for the former season
@@ -300,7 +317,7 @@ export function completeTask(home, id, date, ids = null) {
   if (planned(task, lastEntries(home).get(id), date).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
   /** @type {Entry} */
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
-  locate(entry, structuredClone({ kind: task.kind, part: task.part }));
+  Object.assign(entry, located(task));
   if (gathered(home, task).length) {
     const { left, round } = roundOf(home, task, date);
     entry.doneIds = left.map((item) => item.id).filter((one) => !ids || ids.includes(one));
