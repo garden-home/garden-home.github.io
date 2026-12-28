@@ -157,6 +157,10 @@ class NotStarted(Exception):
     """The program that drives the browser stopped at once, or never answered."""
 
 
+class DamagedCommand(Exception):
+    """The browser received something else than what was sent."""
+
+
 class WebDriver(Browser):
     """A browser driven by a program of its own, over HTTP."""
 
@@ -282,6 +286,9 @@ class Safari(WebDriver):
     # What Safari answers to a message it cannot read. safaridriver ignores this answer, and waits for another one for ever.
     unreadable = re.compile(r'^\S+ \S+ +AutomationProtocol: RECV \{"error":\{"code":-32700,', re.M)
 
+    # What it answers when the damaged part is the script itself: this one then has a null character that nobody wrote.
+    damaged = r"Invalid character: '\0'"
+
     @staticmethod
     def missing():
         return None if shutil.which('safaridriver') else 'Safari only exists on macOS'
@@ -307,6 +314,14 @@ class Safari(WebDriver):
         said.append('end of the log of safaridriver:')
         said += [line[:300] for line in self._log().splitlines()[-40:]]
         return '\n'.join(said)
+
+    def execute(self, kind, script, args):
+        try:
+            return super().execute(kind, script, args)
+        except RuntimeError as error:
+            if str(error).endswith(self.damaged) and '\0' not in script:
+                raise DamagedCommand(str(error)) from error
+            raise
 
     def lost_command(self):
         return bool(self.unreadable.search(self._log()))
