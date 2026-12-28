@@ -60,13 +60,13 @@ export const GUIDE = {
   towels: { icon: 'towel', noted: true, tasks: [
     { id: 'towelsChange', repeat: { every: 1, unit: 'week' } },
   ] },
-  bed: { icon: 'bed', tasks: [
+  bed: { icon: 'bed', noted: true, tasks: [
     { id: 'bedSheets', repeat: { every: 1, unit: 'week' } },
     { id: 'bedVacuum', repeat: { every: 1, unit: 'month' } },
     { id: 'bedProtector', repeat: { every: 2, unit: 'month' } },
     { id: 'bedPillows', repeat: { every: 6, unit: 'month' } },
     { id: 'bedDuvet', repeat: { every: 6, unit: 'month' } },
-    { id: 'bedRotate', repeat: { every: 6, unit: 'month' } },
+    { id: 'bedRotate', repeat: { every: 6, unit: 'month' }, noted: true },
   ] },
   sink: { icon: 'tap', tasks: [
     { id: 'sinkTrap', repeat: { every: 1, unit: 'year' } },
