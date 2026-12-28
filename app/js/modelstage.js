@@ -17,12 +17,12 @@ const FIRST = { turn: 330, tilt: 45 }; // degrees
 let size = { width: 0, height: 0 };
 
 /**
- * @param {{ floors: Floor[], states: Map<string, State[]>, only: State | null, selected: Selected | null, found: string | null }} shown "found" is the id of a pin to come close to
+ * @param {{ floors: Floor[], states: Map<string, State[]>, only: State | null, selected: Selected | null, found: string | null, named: boolean }} shown "found" is the id of a pin to come close to
  * @param {(hit: string | undefined, id: string, pointOn: (level: string) => Point, part?: Part) => void} touch "part" is the wall that was touched
  * @param {Node} switcher goes back to the plan seen from above
  * @param {...Node} over
  */
-export function modelStage({ floors, states, only, selected, found }, touch, switcher, ...over) {
+export function modelStage({ floors, states, only, selected, found, named }, touch, switcher, ...over) {
   const key = floors.length > 1 ? 'whole' : floors[0].level;
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas model', tabindex: 0, role: 'group', 'aria-label': t('drawing.modelCanvas'), 'data-key': 'canvas' }));
   let sought = found;
@@ -53,7 +53,7 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
     sought = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paintModel(canvas, { home: store.state, floors, camera: camera(), ...size, selected, states, only });
+    paintModel(canvas, { home: store.state, floors, camera: camera(), ...size, selected, states, only, named });
     if (focused) /** @type {SVGElement | null} */ (canvas.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
   }
   /** @param {ModelCamera} next */

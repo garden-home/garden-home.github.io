@@ -199,6 +199,11 @@ dialog:has(form) #toast { top: calc(1rem + env(safe-area-inset-top)); bottom: au
 @media (prefers-color-scheme: dark) { :root { --ground: #151d14; --room: #262c25; --wall: #c5cfc2; --lawn: #2c4a2a; --bed: #3c6b3c; --terrace: #4a4133; --path: #3d3f3c; --pool: #1f4f60; --other: #413c4d; --side: #4a5548; --end: #5b6858; --glass: #7fb6c9; } }
 body:is([data-view="plan"], [data-view="draw"]):has(.stage) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); overflow: hidden; }
 body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 -1rem; }
+.finder { flex: none; padding: .3rem 1rem .6rem; }
+.finder .search { height: 2.75rem; }
+.results { flex: none; max-height: 32dvh; margin: 0 1rem .6rem; overflow-y: auto; border-radius: 1.25rem; overscroll-behavior: contain; }
+.results .row { min-height: 3rem; padding-block: .35rem; }
+.results .help { padding: .25rem 1rem; }
 .bar { flex: none; flex-wrap: nowrap; overflow-x: auto; padding: .2rem 1rem .6rem; scrollbar-width: none; }
 .count, .dot { display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: .7rem; background: var(--line); font-size: .8rem; font-weight: 700; line-height: 1; }
 .dot { width: 1.35rem; background: var(--accent); color: var(--on-accent); }

@@ -188,6 +188,8 @@ interface Selected { hit: string; id: string; corner?: number; side?: number }
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
   states: Map<string, State[]>; only: State | null; parts: PartPin[];
+  /** The items that are searched, or null for all of them. */
+  wanted: Set<string> | null;
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
   guides: [number, number][];
   /** The sides at a right angle, while a corner is moved. */

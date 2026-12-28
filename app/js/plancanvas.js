@@ -93,7 +93,7 @@ export function pinNode(home, record, states, only, { x, y, big, dot, named }) {
  * @param {Scene} scene
  */
 export function paint(canvas, scene) {
-  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking, over, marks, parts } = scene;
+  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking, over, marks, parts, wanted } = scene;
   const X = (/** @type {number} */ x) => (x - left) * scale;
   const Y = (/** @type {number} */ y) => (y - top) * scale;
   const path = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
@@ -103,7 +103,8 @@ export function paint(canvas, scene) {
   const zones = shapes.filter(({ kind }) => kind !== 'room');
   const rooms = shapes.filter(({ kind }) => kind === 'room').sort((a, b) => Number(isSelected('shape', a.id)) - Number(isSelected('shape', b.id)));
   const house = level === OUTSIDE ? houseOf(home) : [];
-  const items = [.../** @type {Pin[]} */ (pinned(home, level)), ...parts];
+  const items = [.../** @type {Pin[]} */ (pinned(home, level)), ...parts].filter(({ id }) => !wanted || wanted.has(id));
+  const close = scale >= NEAR || Boolean(wanted); // what is searched is always shown with its icon and its name
 
   const chosen = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
   const linked = chosen ? together(home, chosen) : [];
@@ -118,7 +119,7 @@ export function paint(canvas, scene) {
   const foundOf = (/** @type {Pin} */ record) => states.get(record.id) ?? [];
   const isBig = (/** @type {Pin} */ record) => isSelected(hitOf(record), record.id);
   // Only a dot from afar. What is selected, or has something to tell, always has its icon.
-  const isDot = (/** @type {Pin} */ record) => !('since' in record) && !isBig(record) && !foundOf(record).length && scale < NEAR;
+  const isDot = (/** @type {Pin} */ record) => !('since' in record) && !isBig(record) && !foundOf(record).length && !close;
 
   const walls = rooms.flatMap(({ points }) => edges(points)).map(([[x, y], [u, v]]) => /** @type {[Point, Point]} */ ([[X(x), Y(y)], [X(u), Y(v)]]));
   /** @type {(x: number, y: number, wide: number, high: number) => Box} around a point */
@@ -190,7 +191,7 @@ export function paint(canvas, scene) {
     const icons = pins.map(({ some, x, y }) => ({ some, box: around(x, y, some.length === 1 && isDot(some[0]) ? 14 : 36, some.length === 1 && isDot(some[0]) ? 14 : 36) }));
     const order = (/** @type {Pin} */ record) => (isBig(record) ? 0 : foundOf(record).length ? 1 : 2);
     for (const { record, x, y } of single.sort((a, b) => order(a.record) - order(b.record))) {
-      if (isDot(record) || (scale < NEAR && !isBig(record))) continue;
+      if (isDot(record) || (!close && !isBig(record))) continue;
       const wide = record.name.length * 7.4 + 4;
       const spots = /** @type {Point[]} */ ([[x, y + 29], [x, y - 32], [x + 22 + wide / 2, y], [x - 22 - wide / 2, y],
         ...[29, -32].flatMap((down) => [0.2, -0.2, 0.4, -0.4].map((part) => [x + part * wide, y + down]))]);

@@ -9,11 +9,12 @@ import { hides, lens, ordered, wallsOf, WALL_HEIGHT } from './solid.js';
 
 /**
  * @param {SVGSVGElement} canvas
- * @param {{ home: Home, floors: Floor[], camera: ModelCamera, width: number, height: number, selected: Selected | null, states: Map<string, State[]>, only: State | null }} scene
+ * @param {{ home: Home, floors: Floor[], camera: ModelCamera, width: number, height: number, selected: Selected | null, states: Map<string, State[]>, only: State | null, named: boolean }} scene "named" when the pins are few, and all have their icon and their name
  */
-export function paintModel(canvas, { home, floors, camera, width, height, selected, states, only }) {
+export function paintModel(canvas, { home, floors, camera, width, height, selected, states, only, named: few }) {
   const view = lens(camera, { width, height });
   const { scale } = camera;
+  const close = few || scale >= NEAR;
   const line = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
   /** @type {Set<string>} A door between two rooms is on two walls: both are touched, and one is reached with the keyboard. */
@@ -61,7 +62,7 @@ export function paintModel(canvas, { home, floors, camera, width, height, select
 
   const pins = floors.flatMap(({ pins: all, z }) => all.map((record) => ({ record, at: view.at([record.spot.x, record.spot.y], z) })));
   const isBig = (/** @type {Pin} */ record) => selected?.hit === hitOf(record) && selected.id === record.id;
-  const isDot = (/** @type {Pin} */ record) => !('since' in record) && !isBig(record) && !states.get(record.id)?.length && scale < NEAR;
+  const isDot = (/** @type {Pin} */ record) => !('since' in record) && !isBig(record) && !states.get(record.id)?.length && !close;
   // The one that is selected stays apart, over the others.
   const others = pins.filter(({ record }) => !isBig(record));
   const found = [...clustered(others.map(({ record, at }) => ({ at, small: isDot(record) })), APART, DOTS_APART).map((all) => all.map((i) => others[i])), ...pins.filter(({ record }) => isBig(record)).map((one) => [one])]
@@ -89,7 +90,7 @@ export function paintModel(canvas, { home, floors, camera, width, height, select
     const [record] = some;
     const big = isBig(record);
     const box = around(x, y + 29, record.name.length * 7.4 + 4, 17);
-    const named = big || (scale >= NEAR && !taken.some((other) => overlap(box, other)));
+    const named = big || (close && !taken.some((other) => overlap(box, other)));
     if (named) taken.push(box);
     return pinNode(home, record, states, only, { x, y, big, dot: isDot(record), named: named ? [0, 34] : undefined });
   }));

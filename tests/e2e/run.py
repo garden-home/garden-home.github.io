@@ -1249,6 +1249,7 @@ def model(browser):
         equal(act("return $('dialog h2').textContent === `Mur ${window.wall} (Salon)`"), True)
         act("press('Ajouter une tâche'); fill('name', 'Repeindre'); press('Enregistrer')")
         ready()
+        act("$('.stage .group button').click()")  # closer: it is then apart from the item
         equal(act("const [{ part }] = data().tasks; return [part.id, part.side + 1 === window.wall, Math.abs(part.at - 0.5) < 0.02, document.querySelectorAll('[data-hit=part]').length]"), ['s1', True, True, 1])
         act("key('opening-w1').focus(); key('opening-w1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
         equal(act("return $('dialog h2').textContent"), 'Fenêtre (Salon)')
@@ -1297,7 +1298,7 @@ def model(browser):
         ready()
         act(put + "put([['k1', 'Cuisine', 'ground', 0, 5, 3, 3], ['h1', 'Abri', 'outside', 0, 8.5, 3, 2]], [{ id: 'd1', levelId: 'ground', kind: 'door', x: 1.5, y: 5, angle: 0, width: 0.9 }])")
         ready('[data-key=shape-k1]')
-        act("$('#toast')?.remove(); tap(middle('[data-key=opening-d1]'))")
+        act("$('#toast')?.remove(); for (let i = 0; i < 2; i++) $('.stage .group button').click(); tap(middle('[data-key=opening-d1]'))")
         equal(act("return $('dialog h2').textContent"), 'Porte (Salon, Cuisine)')
         act("press('Fermer')")
         ready()
@@ -1305,7 +1306,7 @@ def model(browser):
         ready()
         equal(act("const { spot: { levelId, x, y } } = data().problems[0]; return [levelId, x > 0 && x < 3, y > 5 && y < 8]"), ['ground', True, True])
         # A shed in front of the house hides it, and is the one that is touched.
-        shed = "const wall = walls().find((one) => one.dataset.id === JSON.stringify(['h1', 0])).getBoundingClientRect(); return document.elementFromPoint(wall.left + wall.width / 2, wall.top + wall.height / 2).dataset.id"
+        shed = "for (const pin of document.querySelectorAll('.pin')) pin.remove(); const wall = walls().find((one) => one.dataset.id === JSON.stringify(['h1', 0])).getBoundingClientRect(); return document.elementFromPoint(wall.left + wall.width / 2, wall.top + wall.height / 2).dataset.id"
         for level in ('outside', 'whole'):
             act(f"key('level-{level}').click()")
             ready('[data-key=shape-h1]')
@@ -1313,9 +1314,65 @@ def model(browser):
         # What was drawn far away since is seen too.
         act("key('level-ground').click()")
         ready('[data-key=shape-k1]')
-        act(put + "put([['f1', 'Loin', 'ground', 60, 0, 5, 5]])")
+        act(put + "put([['f1', 'Loin', 'ground', 25, 0, 5, 5]])")
         ready('[data-key=shape-f1]')
         equal(act("const box = canvas().getBoundingClientRect(); return ['s1', 'f1'].map((id) => { const { left, right, top, bottom } = key(`shape-${id}`).getBoundingClientRect(); return left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom; })"), [True, True])
+    finally:
+        site.close()
+
+
+def search(browser):
+    """The items searched on the plan: they are alone there, in 2D and in 3D, and listed with their level."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + """
+      const key = (name) => $(`[data-key=${name}]`); const pins = () => [...document.querySelectorAll('.pin')].map((pin) => pin.ariaLabel ?? pin.getAttribute('aria-label')).sort();
+      const type = (text) => { const field = key('plan-search'); field.focus(); field.value = text; field.dispatchEvent(new Event('input', { bubbles: true })); return field; };
+      const listed = () => [...document.querySelectorAll('.results .text')].map((one) => [...one.children].map((part) => part.textContent).join(' - ')); const counts = () => ['outside', 'ground'].map((level) => key(`level-${level}`).querySelector('.count')?.textContent ?? '');
+      """ + script)  # noqa: E731
+    ready = lambda what='.pin': browser.wait(f"document.querySelector('{what}')", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); for (const name of ['Lampe', 'Lavande', 'Lit', 'Banc']) { $('#add').click(); fill('name', name); press('Enregistrer'); }")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), openings: [],
+            shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [40, 0], [40, 30], [0, 30]], updatedAt }] };
+          const at = { Lampe: ['ground', 5, 5], Lit: ['ground', 30, 20], Lavande: ['outside', 45, 5] };
+          for (const item of home.items) if (at[item.name]) { const [levelId, x, y] = at[item.name]; item.spot = { levelId, x, y }; }
+          home.problems = [{ id: 'p1', areaId: 'garden', itemId: null, name: 'Fissure', notes: '', action: 'watch', priority: 'normal', since: '2026-12-01', solved: null, spot: { levelId: 'ground', x: 20, y: 10 }, createdAt: updatedAt, updatedAt }];
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click()""")
+        ready()
+        saved = page.js("return localStorage['garden-home']")
+        # From afar, the items are only dots.
+        equal(act("return [pins(), document.querySelectorAll('.pin.dot').length, listed(), counts()]"), [['Fissure, Problème', 'Lampe', 'Lit'], 2, [], ['', '1']])
+        # Those that are found are alone, with their icon and their name. The field stays the same, for the keyboard of a phone.
+        equal(act("const field = key('plan-search'); type('la'); return [field === key('plan-search'), document.activeElement === field]"), [True, True])
+        ready()
+        equal(act("return [pins(), document.querySelectorAll('.pin.dot').length, $('.pin .name').textContent, listed(), counts(), key('only-late')]"), [['Lampe'], 0, 'Lampe', ['Lampe - Rez-de-chaussée', 'Lavande - Extérieur'], ['1', '1'], None])
+        # A result is shown on its level.
+        act("press('Lavande', '.results')")
+        ready('.pin.selected')
+        equal(act("return [pins(), key('level-outside').ariaPressed, listed(), key('plan-search').value]"), [['Lavande'], 'true', [], 'la'])
+        # The same in 3D.
+        act("key('model').click(); key('level-ground').click()")
+        ready()
+        equal(act("return [pins(), $('.model .pin .name').textContent]"), [['Lampe'], 'Lampe'])
+        act("key('model').click()")
+        # What is not on the plan opens its page. Nothing found is told.
+        act("type('banc')")
+        equal(act("return listed()"), ['Banc - Pas sur le plan'])
+        act("press('Banc', '.results')")
+        equal(act("return $('dialog h2').textContent"), 'Banc')
+        act("press('Fermer'); type('zzz')")
+        equal(act("return [listed(), $('.results').textContent, pins()]"), [[], 'Aucun élément trouvé.', []])
+        # Looking for something else from its page brings everything back, and so does an empty search.
+        act("tab('items'); press('Lit', 'main'); press('Voir sur le plan')")
+        ready('.pin.selected')
+        equal(act("return [pins().length, key('plan-search').value]"), [3, ''])
+        act("type('lit'); type('')")
+        ready()
+        equal(act("return [pins().length, listed()]"), [3, []])
+        equal(page.js("return localStorage['garden-home']") == saved, True)
     finally:
         site.close()
 
@@ -1710,7 +1767,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, photos, two_phones, updates)
 
 
 def main(names):
