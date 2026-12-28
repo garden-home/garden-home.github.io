@@ -156,6 +156,8 @@ function showModel(states, over) {
   const floors = stacked(shown).map(({ level, z }) => ({ level, z: whole ? z : 0, pins: shownOn(level, states) }));
   const { found } = ui;
   ui.found = null;
+  const pin = floors.flatMap(({ pins }) => pins).find(({ id }) => id === found);
+  if (pin) selected = { hit: hitOf(pin), id: pin.id };
   return modelStage({ floors, states, only, selected, found }, (hit, id, pointOn, part) => {
     const level = shapesOn(store.state, shownLevel()).some((shape) => shape.id === id) ? shownLevel() : floors.find((floor) => shapesOn(store.state, floor.level).some((shape) => shape.id === id))?.level ?? shownLevel();
     look(hit, id, floors.map((floor) => floor.level), states, { levelId: level, point: pointOn(level) }, part);

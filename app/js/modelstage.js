@@ -3,14 +3,16 @@ import { group, icon } from './components.js';
 import { store } from './context.js';
 import { draw, el } from './dom.js';
 import { OUTSIDE, shapesOn } from './drawing.js';
-import { edges } from './geometry.js';
+import { bounds, clearest, edges } from './geometry.js';
 import { t } from './i18n.js';
 import { paintModel } from './modelcanvas.js';
-import { contentOf, hitOf, houseOf } from './plancanvas.js';
+import { contentOf, houseOf } from './plancanvas.js';
 import { alongAt, fitted, lens, shifted, swung, WALL_HEIGHT, zoomed } from './solid.js';
 
 /** @type {Map<string, ModelCamera>} From where each level is seen, and the whole home, as long as the app is open. */
 const cameras = new Map();
+/** @type {Map<string, string>} What each of them was made to see: once the plan is larger or smaller, it is seen as a whole again. */
+const contents = new Map();
 const FIRST = { turn: 330, tilt: 45 }; // degrees
 let size = { width: 0, height: 0 };
 
@@ -24,23 +26,29 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
   const key = floors.length > 1 ? 'whole' : floors[0].level;
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas model', tabindex: 0, role: 'group', 'aria-label': t('drawing.modelCanvas'), 'data-key': 'canvas' }));
   let sought = found;
+  let checked = false;
 
   const camera = () => /** @type {ModelCamera} */ (cameras.get(key));
-  function fit() {
+  const content = () => {
     const { state } = store;
-    cameras.set(key, fitted(cameras.get(key) ?? FIRST, size, floors.flatMap(({ level, z }) => [
+    return floors.flatMap(({ level, z }) => [
       ...contentOf(state, level).map((point) => /** @type {[Point, number]} */ ([point, z])),
       ...[...shapesOn(state, level).filter(({ kind }) => kind === 'room'), ...(level === OUTSIDE ? houseOf(state) : [])].flatMap(({ points }) => points.map((point) => /** @type {[Point, number]} */ ([point, z + WALL_HEIGHT]))),
-    ])));
-  }
+    ]);
+  };
+  const fit = () => { cameras.set(key, fitted(cameras.get(key) ?? FIRST, size, content())); };
   function show() {
     if (!size.width || !size.height) return; // not on screen yet: see the observer below
-    if (!cameras.has(key)) fit();
+    if (!checked) {
+      checked = true;
+      const now = JSON.stringify(bounds(content().map(([point]) => point)));
+      if (contents.get(key) !== now) fit();
+      contents.set(key, now);
+    }
     for (const { pins, z } of floors) {
       const pin = pins.find(({ id }) => id === sought);
       if (!pin) continue;
       cameras.set(key, { ...camera(), scale: Math.max(35, camera().scale), x: pin.spot.x, y: pin.spot.y, z });
-      selected = { hit: hitOf(pin), id: pin.id };
     }
     sought = null;
     const { activeElement } = document;
@@ -53,10 +61,10 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
   const middle = () => /** @type {Point} */ ([size.width / 2, size.height / 2]);
   /** @type {(event: { clientX: number, clientY: number }) => Point} */
   const placeOf = ({ clientX, clientY }) => { const { left, top } = canvas.getBoundingClientRect(); return [clientX - left, clientY - top]; };
-  /** @type {(hit: string | undefined, id: string, place: Point) => void} */
-  const touched = (hit, id, place) => {
+  /** @type {(hit: string | undefined, id: string, place: Point, point?: Point | null) => void} "point" replaces the one that is at this place */
+  const touched = (hit, id, place, point = null) => {
     const view = lens(camera(), size);
-    const pointOn = (/** @type {string} */ level) => view.ground(place, floors.find((floor) => floor.level === level)?.z ?? 0);
+    const pointOn = (/** @type {string} */ level) => point ?? view.ground(place, floors.find((floor) => floor.level === level)?.z ?? 0);
     if (hit !== 'wall') { touch(hit, id, pointOn); return; }
     const [shapeId, side] = JSON.parse(id);
     const shape = floors.flatMap(({ level }) => shapesOn(store.state, level)).find((other) => other.id === shapeId);
@@ -115,7 +123,11 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
     const arrow = ARROWS[event.key];
     const [x, y] = middle();
     if (arrow) see(event.shiftKey ? shifted(camera(), size, [x, y], [x - arrow[0] * 40, y - arrow[1] * 40]) : swung(camera(), -arrow[0] * 10, arrow[1] * 10));
-    else if (event.key === 'Enter' || event.key === ' ') touched(hit, id, [x, y]);
+    else if (event.key === 'Enter' || event.key === ' ') {
+      // What is reported in a shape that has the focus is inside it.
+      const [inside] = hit === 'shape' ? floors.flatMap(({ level, pins }) => shapesOn(store.state, level).filter((shape) => shape.id === id).map((shape) => clearest(shape.points, [], pins.map(({ spot }) => [spot.x, spot.y])))) : [];
+      touched(hit, id, [x, y], inside);
+    }
     else return;
     event.preventDefault();
   });

@@ -347,8 +347,10 @@ The plan can also be seen in 3D, as a model that is turned with a finger, moved 
 - `solid.js` finds where each point is on the screen, without any page. There is no perspective: a wall is always a flat shape, drawn in SVG like the plan. Neither a library nor WebGL is needed.
 - The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window. Nothing about them is saved.
 - What is far is drawn first. Two walls are compared where one is in front of the other, as the middle of a long one tells nothing. Rooms that are drawn one over the other can be in the wrong order.
+  What is at the same height is compared together, such as the house and a shed in the garden.
 - A wall that hides its room is seen through, and touched through. The pins are over everything.
 - *The whole house* puts the levels on top of each other. A level then hides a part of those under it, and the garden hides the cellar: each level is still seen alone.
+- The model is turned as it was left, and seen as a whole again once the plan has another size.
 - With the keyboard, the arrows turn the model, and move it with Shift. A wall is reached from its room, as on the plan.
 
 ### Background picture

@@ -16,7 +16,7 @@ export function paintModel(canvas, { home, floors, camera, width, height, select
   const { scale } = camera;
   const line = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
-  /** @type {Set<string>} A door between two rooms is on two walls. */
+  /** @type {Set<string>} A door between two rooms is on two walls: both are touched, and one is reached with the keyboard. */
   const told = new Set();
   /** @type {(wall: Wall, z: number, house: boolean) => Node[]} */
   const wallNodes = (wall, z, house) => {
@@ -28,32 +28,34 @@ export function paintModel(canvas, { home, floors, camera, width, height, select
     // The light always comes from the same side of the home.
     const shade = Math.abs(inward[0]) > Math.abs(inward[1]) ? 'side-wall' : 'end-wall';
     /** @type {Record<string, string>} */
-    const hit = house ? { 'data-hit': 'house' } : { 'data-hit': 'wall', 'data-id': JSON.stringify([shape.id, side]) }; // with the keyboard, a wall is reached from its room
+    const hit = house ? { 'data-hit': 'house', 'data-id': '' } : { 'data-hit': 'wall', 'data-id': JSON.stringify([shape.id, side]) }; // with the keyboard, a wall is reached from its room
     return [
       draw('path', { d, 'fill-rule': 'evenodd', class: `wall ${shade}${front ? ' front' : ''}`, ...(front ? {} : hit) }),
       ...holes.map(({ opening: { id, kind }, from, to, bottom, top }) => {
         const window = kind === 'window';
         const first = !house && !told.has(id);
         told.add(id);
-        return draw('polygon', { points: line(face(from, to, bottom, top)), class: `${window ? 'glass' : 'leaf'}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, t(window ? 'drawing.window' : 'drawing.door')) : front ? { 'pointer-events': 'none' } : hit) });
+        return draw('polygon', { points: line(face(from, to, bottom, top)), class: `${window ? 'glass' : 'leaf'}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, t(window ? 'drawing.window' : 'drawing.door')) : !house ? { 'data-hit': 'opening', 'data-id': id } : front ? { 'pointer-events': 'none' } : hit) });
       }),
     ];
   };
 
-  /** @type {(floor: Floor) => Node[]} */
-  const floorNodes = ({ level, z }) => {
-    const shapes = shapesOn(home, level).sort((a, b) => surface(b.points) - surface(a.points));
-    const ground = (/** @type {Shape} */ shape) => draw('polygon', { points: line(shape.points.map((point) => view.at(point, z))), class: `kind-${KINDS.includes(shape.kind) ? shape.kind : 'other'}`,
-      ...touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`) });
-    const rooms = shapes.filter(({ kind }) => kind === 'room');
+  // What is at the same height is drawn together: a shed can be in front of the house, or behind it.
+  /** @type {(z: number) => Node[]} */
+  const storeyNodes = (z) => {
+    const here = floors.filter((floor) => floor.z === z).map(({ level }) => ({ level, shapes: shapesOn(home, level).sort((a, b) => surface(b.points) - surface(a.points)) }));
+    const flat = (/** @type {Shape} */ { points, kind }, attributes = {}) => draw('polygon', { points: line(points.map((point) => view.at(point, z))), class: `kind-${KINDS.includes(kind) ? kind : 'other'}`, ...attributes });
+    const ground = (/** @type {Shape} */ shape) => flat(shape, touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`));
+    const all = here.flatMap(({ shapes }) => shapes);
+    const isRoom = (/** @type {Shape} */ { kind }) => kind === 'room';
     // From the outside alone, the house is one thing.
-    const house = level === OUTSIDE && floors.length === 1 ? houseOf(home) : [];
+    const house = floors.length === 1 && floors[0].level === OUTSIDE ? houseOf(home) : [];
+    const houseWalls = new Set(house.length ? wallsOf(house, openingsOn(home, house[0].levelId)) : []);
+    const walls = here.flatMap(({ level, shapes }) => wallsOf(shapes.filter(isRoom), openingsOn(home, level)));
     return /** @type {Node[]} */ ([
-      ...shapes.filter(({ kind }) => kind !== 'room').map(ground), ...rooms.map(ground),
-      ...ordered(wallsOf(rooms, openingsOn(home, level)), view).flatMap((wall) => wallNodes(wall, z, false)),
-      house.length > 0 && draw('g', touchable('house', '', t('drawing.house')),
-        ...house.map(({ points }) => draw('polygon', { points: line(points.map((point) => view.at(point, z))), class: 'kind-room' })),
-        ...ordered(wallsOf(house, openingsOn(home, house[0].levelId)), view).flatMap((wall) => wallNodes(wall, z, true))),
+      ...all.filter((shape) => !isRoom(shape)).map(ground), ...all.filter(isRoom).map(ground),
+      house.length > 0 && draw('g', touchable('house', '', t('drawing.house')), ...house.map((shape) => flat(shape))),
+      ...ordered([...walls, ...houseWalls], view).flatMap((wall) => wallNodes(wall, z, houseWalls.has(wall))),
     ].filter(Boolean));
   };
 
@@ -82,7 +84,7 @@ export function paintModel(canvas, { home, floors, camera, width, height, select
     return [draw('text', { x, y: y + 5, class: 'name' }, text)];
   }));
 
-  canvas.replaceChildren(...floors.flatMap(floorNodes), ...names, ...found.map(({ some, x, y }) => {
+  canvas.replaceChildren(...[...new Set(floors.map(({ z }) => z))].flatMap(storeyNodes), ...names, ...found.map(({ some, x, y }) => {
     if (some.length > 1) return groupNode(some, states, only, x, y);
     const [record] = some;
     const big = isBig(record);
