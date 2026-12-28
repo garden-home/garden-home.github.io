@@ -29,8 +29,8 @@ await test('an entry is found from a name, whole words only, the most precise on
   setLanguage('en');
   equal(['Old boiler', 'Roses', "Four o'clocks", 'Four o’clock by the gate', 'Smoke detector', 'Primrose', 'Bench', ''].map((name) => entryFor(name, words)), ['boiler', 'rose', 'fourOClock', 'fourOClock', 'smokeDetector', null, null, null]);
   setLanguage('fr');
-  equal(['Chaudière du garage', 'Haie de cyprès', 'Haie', 'Lauriers roses', 'Laurier-rose', 'ROSIER grimpant', 'Papirus', 'Lagerstromia', 'Sapins', 'Chauffe-eau', 'PAC', 'Pack de piles', 'Belles de nuit', 'Vache'].map((name) => entryFor(name, words)),
-    ['boiler', 'cypress', 'hedge', 'oleander', 'oleander', 'rose', 'papyrus', 'crapeMyrtle', 'fir', 'waterHeater', 'heatPump', null, 'fourOClock', null]);
+  equal(['Chaudière du garage', 'Haie de cyprès', 'Haie', 'Lauriers roses', 'Laurier-rose', 'ROSIER grimpant', 'Papirus', 'Lagerstromia', 'Sapins', 'Chauffe-eau', 'PAC', 'Pack de piles', 'Belles de nuit', 'Vache', 'Taille-haie', 'Haie de buis', 'Tondeuse à gazon', 'Poêle à granulés', 'Robinet de la cuisine', 'Géraniums'].map((name) => entryFor(name, words)),
+    ['boiler', 'cypress', 'hedge', 'oleander', 'oleander', 'rose', 'papyrus', 'crapeMyrtle', 'fir', 'waterHeater', 'heatPump', null, 'fourOClock', null, 'hedgeTrimmer', 'boxwood', 'mower', 'pelletStove', null, 'pelargonium']);
   for (const entry of Object.keys(GUIDE)) equal([entry, entryFor(t(`guide.${entry}`), words)], [entry, entry]);
 });
 await test('the entry of an item is kept until another one is chosen, even if it is not known', () => {
