@@ -4,7 +4,7 @@ import { compare, fold } from './text.js';
 
 export const ICONS = ['garden', 'house', 'pool', 'garage', 'tools', 'vehicle', 'animal', 'other']; // stored values
 // Of an item, stored too: it has the one of its area without any.
-export const ITEM_ICONS = ['tree', 'hedge', 'flower', 'watering', 'mower', 'tap', 'pool', 'boiler', 'radiator', 'stove', 'fan', 'lamp', 'socket', 'alarm', 'appliance', 'garage', 'shed', 'sauna', 'tools', 'vehicle', 'animal'];
+export const ITEM_ICONS = ['tree', 'hedge', 'flower', 'watering', 'mower', 'tap', 'pool', 'boiler', 'radiator', 'stove', 'fan', 'lamp', 'socket', 'alarm', 'toilet', 'shower', 'bath', 'appliance', 'garage', 'shed', 'sauna', 'tools', 'vehicle', 'animal'];
 
 // Of a problem: what to do about it, and how much it matters, the most important first.
 export const ACTIONS = ['repair', 'watch'];
