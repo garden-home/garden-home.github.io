@@ -263,10 +263,11 @@ export function deleteTask(home, id) {
   erase(find(home.tasks, id));
 }
 
+// Gives another date to a task, or none with null: a task in a season is then only in its season.
 /**
  * @param {Home} home
  * @param {string} id
- * @param {string} due
+ * @param {string | null} due
  */
 export function postponeTask(home, id, due) {
   const task = find(home.tasks, id);

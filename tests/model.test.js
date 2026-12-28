@@ -492,3 +492,14 @@ await test('joining the tasks of a season keeps the date that one was put off to
   };
   equal([joined('2026-06-01'), joined('2028-06-01')], ['coming 2026-06-01', 'later 2027-03-01']);
 });
+await test('a task of a season is planned on a day, or no longer', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...PRUNE, repeat: null, season: { from: 2, to: 3 } }, '2026-01-01');
+  postponeTask(home, id, '2026-02-20');
+  equal([when(home, '2026-02-05'), when(home, '2026-02-21')], ['coming 2026-02-20', 'now 2026-03-31']);
+  postponeTask(home, id, null);
+  equal(when(home, '2026-02-05'), 'now 2026-03-31');
+  postponeTask(home, id, '2026-02-20');
+  completeTask(home, id, '2026-02-20');
+  equal(when(home, '2026-02-21'), 'later 2027-02-01');
+});

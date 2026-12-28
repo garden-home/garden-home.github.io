@@ -1,6 +1,6 @@
 // The dialogs about the tasks.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { attempt, formatPlanned, formatRepeat, monthName, store, whereabouts } from './context.js';
+import { attempt, formatPlanned, formatRepeat, monthName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
@@ -94,12 +94,26 @@ export function openTask(task) {
     button(t('task.done'), () => { closeDialog(); markDone(task); }, 'primary wide'),
     ...(when.group === 'late' || when.group === 'now' ? [button(t('task.skip'), () => { closeDialog(); skip(task); }, 'quiet wide')] : []),
     el('div', { className: 'tools' },
-      iconButton('later', t('task.postpone'), () => openPostpone(task)),
+      task.season ? iconButton('calendar', t('task.plan'), () => openPlan(task)) : iconButton('later', t('task.postpone'), () => openPostpone(task)),
       pin && task.part && iconButton('pin', t('item.onPlan'), () => showPin({ id: partKey(/** @type {Part} */ (task.part)), spot: pin.spot })),
       iconButton('edit', t('common.edit'), () => openTaskForm(task)),
       iconButton('remove', t('common.delete'), () => confirmDelete(task), 'danger-text')),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'quiet')),
   );
+}
+
+// The day when a task in a season will be done. The one chosen in the agenda is proposed.
+/** @param {Task} task */
+function openPlan(task) {
+  const today = localDay();
+  const day = dueOf(task);
+  const isPlanned = Boolean(day && day >= today);
+  const seen = ui.agenda && ui.day && ui.day > today ? ui.day : today;
+  openForm(t('task.plan'), [
+    el('p', { className: 'help', textContent: `${formatRepeat(task)}. ${t('task.planHelp')}` }),
+    field(t('task.planDay'), el('input', { type: 'date', name: 'due', value: isPlanned ? day : seen, min: today, required: true })),
+    isPlanned && button(t('task.unplan'), () => { if (attempt((home) => postponeTask(home, task.id, null))) closeDialog(); }, 'quiet'),
+  ], ({ due }) => store.change((home) => postponeTask(home, task.id, due)));
 }
 
 /** @param {Task} task */

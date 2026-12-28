@@ -117,6 +117,10 @@ function plannedSeason(season, last, today) {
   return { group: start <= addTo(today, 1, 'month') ? 'coming' : 'later', day: start, bound: 'from' };
 }
 
+// Whether a day counts for a season. One that was planned there and went by leaves the task to do until the end of the season.
+/** @type {(season: Season, day: string) => boolean} */
+const isInSeason = (season, day) => [-1, 0, 1].map((years) => seasonOf(season, Number(day.slice(0, 4)) + years)).some(({ early, end }) => early <= day && day <= end);
+
 /**
  * @param {Task} task
  * @param {Entry | undefined} last
@@ -126,7 +130,7 @@ function plannedSeason(season, last, today) {
 export function planned(task, last, today) {
   if (last && !task.repeat && !task.season) return { group: 'done', day: null };
   const day = nextDue(task, last);
-  if (!day && task.season) return plannedSeason(task.season, last, today);
+  if (task.season && (!day || (day < today && isInSeason(task.season, day)))) return plannedSeason(task.season, last, today);
   if (!day || day === today) return { group: 'now', day };
   if (day < today) return { group: 'late', day };
   return { group: day <= addTo(today, 1, 'month') ? 'coming' : 'later', day };
