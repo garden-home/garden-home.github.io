@@ -43,6 +43,14 @@ interface Plan { levels: Level[]; shapes: Shape[]; openings: Opening[] }
 /** What a task, or something done, is about. */
 interface Subject { areaId: string; itemId: string | null }
 
+/** A door, a window or a wall of the plan: the id of the opening, or the one of the room with one of its sides and how far along it, from 0 to 1. */
+interface Part { id: string; side?: number; at?: number }
+/** What it is about in the building: a trade such as plumbing, and a part of the plan. */
+interface Located { kind?: string; part?: Part }
+/** A part of the plan with something to tell. "id" is the key of the part, and not the one of a record. */
+interface PartPin { id: string; onPart: Part; name: string; spot: Spot }
+type Pin = (Item | Problem | PartPin) & { spot: Spot };
+
 interface Repeat { every: number; unit: string }
 
 /** Months from 1 to 12. */
@@ -57,7 +65,7 @@ interface Care extends Template { noted?: true; later?: true; frost?: 'last' | '
 interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
 
 /** Something to do, about an area or one of its items. */
-interface Task extends Dated, Subject {
+interface Task extends Dated, Subject, Located {
   name: string; notes: string; createdAt: string;
   /** Without any of the two, the task is only done once. A task never has both. */
   repeat: Repeat | null;
@@ -69,10 +77,10 @@ interface Task extends Dated, Subject {
 
 /** Something that was done, for a task or not. "doneIds" are the items of the group it was done for. When some are left, the task is not over:
  * its id is in "partOf", and not in "taskId", and "leftIds" are these items. "round" is the number of times the task was over before, from 0. */
-interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number }
+interface Entry extends Dated, Subject, Located { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
-interface Problem extends Dated, Subject { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
+interface Problem extends Dated, Subject, Located { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
 
 /** A photo of an item, a problem or something done: "about" is its id. The picture itself is a file of its own. */
 interface Photo extends Dated { about: string; width: number; height: number; createdAt: string }
@@ -166,7 +174,7 @@ interface Selected { hit: string; id: string; corner?: number; side?: number }
 /** What is drawn on the canvas. */
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
-  states: Map<string, State[]>; only: State | null;
+  states: Map<string, State[]>; only: State | null; parts: PartPin[];
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
   guides: [number, number][];
   /** The sides at a right angle, while a corner is moved. */

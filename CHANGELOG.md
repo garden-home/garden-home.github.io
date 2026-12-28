@@ -11,6 +11,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   the plan. It can be a room drawn on the plan: it then follows it, and touching the room shows what it contains. ([#89](https://github.com/garden-home/garden-home.github.io/issues/89))
 - Similar items, such as all the roses, can be grouped with *Group items*. A task of the group is there once: when it is done, you tick the items it was done for, and it stays to do for
   the others. The identical tasks that the items already have can be joined into one. ([#90](https://github.com/garden-home/garden-home.github.io/issues/90))
+- Touch a wall, a door or a window of the plan to note a problem or a task on it, and see what was done there. A type tells what it is about, such as a shutter, the plumbing or the electricity.
+  A problem anywhere else can have a type too, such as the roof. ([#93](https://github.com/garden-home/garden-home.github.io/issues/93))
 
 ## 0.6.0 - 2026-12-28
 

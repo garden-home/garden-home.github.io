@@ -161,6 +161,19 @@ app that does not know them keeps them.
 - `spot` is missing when the problem has no place of its own on the plan. It is not used while its item is on the plan: the item shows the problem.
 - The solved ones remain when their item or area is deleted, like the entries.
 
+## Types and parts of the plan
+
+A problem, a task and an entry have two optional fields:
+
+```json
+{ "kind": "plumbing", "part": { "id": "s1", "side": 2, "at": 0.25 } }
+```
+
+- `kind` is one of `TRADES` in `app/js/records.js`. An unknown one is accepted, kept and not shown.
+- `part` is a door or a window, with the `id` of the opening alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
+  deleted, or if the side does not exist.
+- An entry has those its task had.
+
 ## Photos
 
 `photos` is optional: it is missing until a photo is added. A version of the app that does not know it keeps it. The pictures are not in it.

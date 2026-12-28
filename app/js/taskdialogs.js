@@ -3,13 +3,14 @@ import { group, icon, iconButton, row, rowText } from './components.js';
 import { attempt, formatPlanned, formatRepeat, monthName, store, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
+import { partKey, partOf as whereIs } from './drawing.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
 import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask } from './model.js';
 import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
 import { UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
-import { proposed, subject, subjectOf } from './subject.js';
+import { locatedFields, locatedOf, proposed, showPin, subject, subjectOf } from './subject.js';
 
 // "after" shows again what is on screen, if it is a dialog. For a group, the person tells for which items: "only" is the one that is on screen.
 /** @type {(task: Task, after?: () => void, only?: string) => void} */
@@ -75,6 +76,7 @@ const dueOf = (task) => nextDue(task, lastEntries(store.state).get(task.id));
 export function openTask(task) {
   const when = planned(task, lastEntries(store.state).get(task.id), localDay());
   const part = partOf(task);
+  const pin = whereIs(store.state, task.part);
   showDialog(
     heading(task.name, whereabouts(task)),
     terms([
@@ -86,6 +88,7 @@ export function openTask(task) {
     button(t('task.done'), () => { closeDialog(); markDone(task); }, 'primary wide'),
     el('div', { className: 'tools' },
       iconButton('later', t('task.postpone'), () => openPostpone(task)),
+      pin && task.part && iconButton('pin', t('item.onPlan'), () => showPin({ id: partKey(/** @type {Part} */ (task.part)), spot: pin.spot })),
       iconButton('edit', t('common.edit'), () => openTaskForm(task)),
       iconButton('remove', t('common.delete'), () => confirmDelete(task), 'danger-text')),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'quiet')),
@@ -105,8 +108,10 @@ function openPostpone(task) {
  * @param {Task | null} task null to add one
  * @param {Subject} about
  * @param {string} proposal its name, proposed for a new one
+ * @param {Located} located its trade and its part of the plan, for a new one
  */
-export function openTaskForm(task, about = proposed(), proposal = '') {
+export function openTaskForm(task, about = proposed(), proposal = '', located = {}) {
+  const where = task ?? located;
   const chosen = task?.season ? 'season' : task?.repeat?.unit ?? '';
   const unit = el('select', { name: 'unit', onchange: () => show() },
     ...['', ...UNITS, 'season'].map((value) => el('option', { value, textContent: value ? t(`unit.${value}`) : t('task.once'), selected: value === chosen })));
@@ -124,6 +129,7 @@ export function openTaskForm(task, about = proposed(), proposal = '') {
   openForm(task ? t('task.edit') : t('task.add'), [
     field(t('common.name'), el('input', { name: 'name', value: task?.name ?? proposal, placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
     field(t('task.about'), subject(task ?? about)),
+    ...(where.kind || where.part ? locatedFields(where) : []), // of no use in the garden
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
     season,
     due,
@@ -132,7 +138,7 @@ export function openTaskForm(task, about = proposed(), proposal = '') {
     const seasonal = values.unit === 'season';
     const repeat = values.unit && !seasonal ? { every: Number(values.every), unit: values.unit } : null;
     store.change((home) => { saveTask(home, task?.id ?? null, {
-      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat,
+      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, ...(where.kind || where.part ? locatedOf(values, where) : {}),
       season: seasonal ? { from: Number(values.from), to: Number(values.to) } : null,
       // The date is hidden for a season: only the one of a seasonal task that was put off is kept.
       due: (!seasonal || task?.season) && values.due ? values.due : null,

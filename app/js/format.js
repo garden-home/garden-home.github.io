@@ -21,8 +21,12 @@ const isDate = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\
 const isMonth = (v) => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 12;
 /** @param {unknown} v */
 const isIdOrNull = (v) => v === null || isId(v);
+// A door, a window or a wall. An unknown kind is accepted.
 /** @param {any} r */
-const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId);
+const isLocated = ({ kind, part }) => (kind === undefined || isId(kind))
+  && (part === undefined || (isId(part?.id) && (part.side === undefined ? part.at === undefined : Number.isInteger(part.side) && part.side >= 0 && isNumber(part.at) && part.at >= 0 && part.at <= 1)));
+/** @param {any} r */
+const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId) && isLocated(r);
 /** @param {any} r */
 const isRecord = (r) => isId(r?.id) && isDate(r.updatedAt) && (r.deletedAt === undefined || isDate(r.deletedAt)) && isText(r.name);
 

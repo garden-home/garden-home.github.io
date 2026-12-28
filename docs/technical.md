@@ -354,6 +354,18 @@ A problem tells that something is wrong, a task what to do about it. They are no
 - The solved ones are in the journal, on the day they were solved, and on the page of their item.
 - On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.
 
+### Walls, doors and windows
+
+A problem or a task can be about a part of the plan: a door, a window or a wall of a room. It also has an area or an item, as any other, so that it is never out of reach.
+
+- `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
+  when the room is moved on another device.
+- `keepWalls` keeps the wall when corners are added, removed or undone: the closest one. If two devices do both at the same time, it can be another wall of the same room.
+- When the drawing is deleted, the problem or the task stays, with its type.
+- A part with a problem or something to do now has a pin on the plan, which opens the part. A wall is touched within 12 pixels, less in a small room: its middle always opens the room. The walls are also in
+  a list, for the keyboard and the small screens.
+- The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
+
 ## Photos
 
 An item, a problem or something done can have up to 10 photos. The data only tells what each of them is about: the pictures are kept in IndexedDB, and shared as

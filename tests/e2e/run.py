@@ -206,7 +206,7 @@ def rooms(browser):
         act("tab('items'); press('Garage', 'main'); press('Ajouter un élément ici'); type('Vélo'); press('Enregistrer'); tab('plan')")
         browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
         act(enter)
-        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Garage', 'Vélo', 'Signaler un problème'])
+        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Garage', 'Vélo', 'Choisir un mur', 'Signaler un problème'])
         # What is added in a room stays in it, even with the name of a usual one.
         act("press('Garage'); press('Ajouter un élément ici'); type('Sauna')")
         equal(act("return [kind()[0], $('dialog [name=insideId]').selectedOptions[0].textContent]"), [False, 'Garage'])
@@ -1122,6 +1122,68 @@ def problems(browser):
         site.close()
 
 
+def parts(browser):
+    """A wall, a door and a window of the plan: touched to note a problem or a task, with its trade."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = FINGERS + "const data = () => JSON.parse(localStorage['garden-home']); const kinds = () => [...$('dialog [name=kind]').options].map((o) => o.textContent); const enter = (selector) => { $(selector).focus(); $(selector).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }; const pins = () => [...document.querySelectorAll('[data-hit=part]')].map((x) => x.getAttribute('aria-label')); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    ready = lambda: browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Maison'); press('Enregistrer'); const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt }], shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [6, 0], [6, 5], [0, 5]], updatedAt }], openings: [{ id: 'w1', levelId: 'ground', kind: 'window', x: 3, y: 0, angle: 0, width: 1.4, updatedAt }, { id: 'd1', levelId: 'ground', kind: 'door', x: 6, y: 2.5, angle: 90, width: 0.9, updatedAt }] }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan')")
+        ready()
+        # A window: a shutter that is stuck. It is about the house, without any item.
+        act("tap(middle('[data-key=opening-w1] .touch'))")
+        equal(act("return [$('dialog h2').textContent, $('dialog hgroup p').textContent.replace('\u00a0', ' ')]"), ['Fenêtre (Salon)', '1,4 m'])
+        act("press('Signaler un problème')")
+        equal(act("return [kinds(), $('dialog [name=kind]').value, $('dialog [name=subject]').selectedOptions[0].textContent, $('dialog [name=part]').selectedOptions[0].textContent]"), [['Non précisé', 'Fenêtre', 'Volet ou portail', 'Serrure'], 'window', 'Maison', 'Fenêtre (Salon)'])
+        act("fill('name', 'Volet coincé'); fill('kind', 'shutter'); press('Enregistrer')")
+        ready()
+        equal(act("return [data().problems[0].kind, data().problems[0].part, pins()]"), ['shutter', {'id': 'w1'}, ['Volet coincé, Problème']])
+        # A wall: a task about the plumbing. The middle of the room still opens the room.
+        act("const [x, y] = middle('[data-key=shape-s1]'); const { height } = $('[data-key=shape-s1]').getBoundingClientRect(); tap([x, y + height / 2 - 6])")
+        equal(act("return $('dialog h2').textContent"), 'Mur 3 (Salon)')
+        act("press('Ajouter une tâche')")
+        equal(act("return [kinds(), $('dialog [name=kind]').value]"), [['Non précisé', 'Mur, sol ou plafond', 'Plomberie', 'Électricité', 'Chauffage'], 'wall'])
+        act("fill('name', 'Purger le tuyau'); fill('kind', 'plumbing'); press('Enregistrer')")
+        ready()
+        equal(act("const [{ kind, part }] = data().tasks; return [kind, part.id, part.side, Math.abs(part.at - 0.5) < 0.05, pins().length]"), ['plumbing', 's1', 2, True, 2])
+        act("enter('[data-key=shape-s1]')")
+        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Volet coincé', 'Purger le tuyau', 'Choisir un mur', 'En faire un local', 'Signaler un problème'])
+        # Without touching the walls, from the list.
+        act("press('Choisir un mur'); press('Mur 3')")
+        equal(act("return document.querySelectorAll('dialog .task').length"), 1)
+        # It is told in the lists, and found again on the plan.
+        act("press('Fermer'); tab('tasks')")
+        equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent.split(' · depuis')[0])"), ['À réparer · Volet ou portail · Fenêtre (Salon) · Maison', 'Plomberie · Mur 3 (Salon) · Maison'])
+        act("press('Volet coincé', 'main'); press('Voir sur le plan')")
+        ready()
+        equal(act("return $('.pin.selected').getAttribute('aria-label')"), 'Volet coincé, Problème')
+        # Done: it is in the history of the wall, and no longer on the plan.
+        act("tab('tasks'); press('Purger le tuyau', 'main'); press(\"C'est fait\"); tab('plan')")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 3')")
+        equal(act("return [document.querySelectorAll('dialog .task').length, [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)]"), [0, ['Ajouter une tâche', 'Signaler un problème', 'Purger le tuyau']])
+        # Trying a corner on the next one, then coming back, changes nothing: neither the walls nor what is about them.
+        act("press('Fermer'); $('[data-key=shape-s1]').focus(); press('Modifier', 'main')")
+        browser.wait("document.querySelector('[data-key=tool-select]')", 'the plan to be changed')
+        ready()
+        act("window.before = JSON.stringify(data().entries.map((x) => x.part)); $('#toast')?.remove(); enter('[data-key=shape-s1]')")
+        browser.wait("document.querySelector('[data-key=corner-0]')", 'the corners')
+        act("const [from, to] = [middle('[data-key=corner-0]'), middle('[data-key=corner-1]')]; finger('pointerdown', from); finger('pointermove', [(from[0] + to[0]) / 2, from[1]]); finger('pointermove', to); finger('pointermove', [from[0] + 40, from[1]]); finger('pointerup', [from[0] + 40, from[1]])")
+        equal(act("return [shapes()[0].points.length, JSON.stringify(data().entries.map((x) => x.part)) === window.before]"), [4, True])
+        act("$('#back').click()")
+        ready()
+        # Anywhere else, the trade is chosen without any plan, and the window can be deleted: the problem stays.
+        act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Tuile cassée')")
+        equal(act("return [kinds().length, $('dialog [name=part]')]"), [10, None])
+        act("fill('kind', 'roof'); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent.split(' · depuis')[0])"), ['À réparer · Volet ou portail · Maison', 'À réparer · Toiture · Jardin'])
+    finally:
+        site.close()
+
+
 def redirected_app(hub):
     """A copy of the app that talks to the fake GitHub."""
     folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-sync-'))
@@ -1432,7 +1494,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, photos, two_phones, updates)
 
 
 def main(names):

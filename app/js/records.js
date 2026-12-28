@@ -10,6 +10,11 @@ export const ITEM_ICONS = ['tree', 'hedge', 'flower', 'watering', 'mower', 'tap'
 export const ACTIONS = ['repair', 'watch'];
 export const PRIORITIES = ['high', 'normal', 'low'];
 
+// What a problem or a task is about in the building, and what can be told about each part of the plan: the usual one first.
+export const TRADES = ['door', 'window', 'lock', 'shutter', 'wall', 'plumbing', 'electricity', 'heating', 'roof'];
+/** @type {Record<string, string[]>} */
+export const PART_TRADES = { door: ['door', 'lock', 'shutter', 'electricity'], window: ['window', 'shutter', 'lock'], wall: ['wall', 'plumbing', 'electricity', 'heating'] };
+
 export const UNITS = ['day', 'week', 'month', 'year']; // of a repetition
 
 // The area every device starts with. It has the same id and date everywhere: two phones share it once they are synchronized.

@@ -1,10 +1,10 @@
 // What the screens share: the storage, the state of the interface and common texts.
 import { toast } from './dom.js';
-import { KINDS } from './drawing.js';
+import { KINDS, partOf } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
-import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -104,11 +104,23 @@ export const priorityName = (priority) => t(`problem.priority.${PRIORITIES.inclu
 // Where an item is: "Roses · Greenhouse · Garden".
 /** @param {Item} item */
 export const itemPlace = (item) => [groupOf(store.state, item)?.name, roomOf(store.state, item)?.name, areaName(areaOf(store.state, item))].filter(Boolean).join(' · ');
-// What a record is about: "Hedge · Garden".
-/** @param {Subject} record */
+// A trade that only a newer version knows is not shown.
+/** @param {string | undefined} kind */
+export const tradeName = (kind) => (kind && TRADES.includes(kind) ? t(`trade.${kind}`) : '');
+// A door, a window or a wall, with its rooms: "Window (Kitchen)". Empty once it was deleted.
+/** @param {Part | undefined} part */
+export function partName(part) {
+  const found = partOf(store.state, part);
+  if (!found) return '';
+  const name = found.kind === 'wall' ? t('part.wall', (part?.side ?? 0) + 1) : t(`drawing.${found.kind}`);
+  return found.rooms.length ? `${name} (${found.rooms.map(shapeName).join(', ')})` : name;
+}
+// What a record is about: "Shutter · Window (Kitchen) · House", or "Hedge · Garden".
+/** @param {Subject & Located} record */
 export function whereabouts(record) {
   const item = itemOf(store.state, record);
-  return item ? `${item.name} · ${itemPlace(item)}` : areaName(areaOf(store.state, record));
+  const part = partName(record.part);
+  return [part && record.kind === partOf(store.state, record.part)?.kind ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 }
 
 // The year is only useful when it is another one.

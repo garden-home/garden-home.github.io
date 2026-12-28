@@ -365,6 +365,13 @@ await test('the identical tasks of a group are joined, only those chosen', () =>
   joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-05');
   equal([tasksAbout(home, group).map(({ name, due }) => [name, due]), ids.map((id) => tasksAbout(home, id).length)], [[['Prune', '2026-03-05'], ['Feed', '2026-04-01']], [0, 0, 1]]);
 });
+await test('joining tasks keeps their trade and their part of the plan apart', () => {
+  const { home, group, ids } = roses();
+  for (const [i, kind] of ['plumbing', 'plumbing', 'heating'].entries()) saveTask(home, null, { ...PRUNE, itemId: ids[i], kind }, '2026-03-01');
+  equal(sharedTasks(home, group).map(({ count }) => count), [2]);
+  joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-01');
+  equal([tasksAbout(home, group)[0].kind, tasksAbout(home, ids[2]).length], ['plumbing', 1]);
+});
 await test('joined tasks of a season wait for the next one only if all were done', () => {
   for (const [count, expected] of [[3, 'later 2027-02-01'], [2, 'now 2026-03-31']]) {
     const { home, group, ids } = roses();

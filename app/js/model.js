@@ -3,7 +3,7 @@ import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
 import { gathered, lastEntries, nextDue, planned, roundOf } from './planning.js';
-import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
+import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
 import { fold, spaced } from './text.js';
 
 /**
@@ -121,9 +121,9 @@ export function saveMembers(home, groupId, ids, shown = null) {
   for (const item of members) if (item.groupId !== groupId) { item.groupId = groupId; hold(home, item); stamp(item); }
 }
 
-// What makes two tasks the same one: their name and when they are repeated.
+// What makes two tasks the same one: their name, when they are repeated and what they are about.
 /** @param {Task} task */
-const sameness = ({ name, repeat, season }) => JSON.stringify([fold(name), repeat && [repeat.every, repeat.unit], season && [season.from, season.to]]);
+const sameness = ({ name, repeat, season, kind, part }) => JSON.stringify([fold(name), repeat && [repeat.every, repeat.unit], season && [season.from, season.to], kind, part && [part.id, part.side]]);
 
 // The tasks that several items of a group each have, or that one of them has like the group itself. "count" is the number of these items.
 /** @type {(home: Home, groupId: string) => { key: string, task: Task, count: number }[]} */
@@ -155,7 +155,7 @@ export function joinTasks(home, groupId, keys, today) {
     const [first] = tasks;
     const known = tasksAbout(home, groupId).find((task) => sameness(task) === key && (task.repeat || task.season || !last.has(task.id)));
     const id = known?.id ?? saveTask(home, null, {
-      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, due: null,
+      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, due: null, kind: first.kind, part: first.part,
     }, today);
     const task = find(home.tasks, id);
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
@@ -197,6 +197,15 @@ function checkRepeat(repeat) {
   if (repeat && !(UNITS.includes(repeat.unit) && Number.isInteger(repeat.every) && repeat.every >= 1 && repeat.every <= 999)) throw new AppError('repeatInvalid');
 }
 
+// Changes the trade and the part of the plan of a problem or a task. What is not told stays as it is, and so does the trade of a newer version.
+/** @type {(record: Located, fields: { kind?: string, part?: Part | null }) => void} */
+export function locate(record, { kind, part }) {
+  if (kind === '') delete record.kind;
+  else if (kind && TRADES.includes(kind)) record.kind = kind;
+  if (part === null) delete record.part;
+  else if (part) record.part = part;
+}
+
 // The date chosen counts until the task is done once more: see nextDue in planning.js.
 /**
  * @param {Home} home
@@ -213,7 +222,7 @@ function setDue(home, task, due) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null }} fields
  * @param {string} today
  */
 export function saveTask(home, id, fields, today) {
@@ -228,6 +237,7 @@ export function saveTask(home, id, fields, today) {
   else if (season.from !== task.season?.from || season.to !== task.season.to) task.season = { from: season.from, to: season.to, since: today };
   if (fields.due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, fields.due);
   Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: season ? null : fields.repeat });
+  locate(task, fields);
   if (id) stamp(task);
   else home.tasks.push(task);
   return task.id;
@@ -277,6 +287,7 @@ export function completeTask(home, id, date, ids = null) {
   if (planned(task, lastEntries(home).get(id), date).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
   /** @type {Entry} */
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
+  locate(entry, structuredClone({ kind: task.kind, part: task.part }));
   if (gathered(home, task).length) {
     const { left, round } = roundOf(home, task, date);
     entry.doneIds = left.map((item) => item.id).filter((one) => !ids || ids.includes(one));
