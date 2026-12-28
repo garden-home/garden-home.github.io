@@ -24,7 +24,7 @@ export const GUIDE = {
   ] },
   waterHeater: { icon: 'tap', tasks: [
     { id: 'safetyGroup', repeat: { every: 1, unit: 'month' } },
-    { id: 'heaterDescale', repeat: { every: 1, unit: 'year' } },
+    { id: 'heaterDescale', repeat: { every: 2, unit: 'year' } },
   ] },
   washer: { icon: 'appliance', tasks: [
     { id: 'washerClean', repeat: { every: 2, unit: 'month' } },
@@ -86,7 +86,7 @@ export const GUIDE = {
     { id: 'mapleMulch', season: { from: 4, to: 4 } },
   ] },
   oleander: { icon: 'flower', noted: true, tasks: [
-    { id: 'oleanderPrune', season: { from: 3, to: 3 }, noted: true },
+    { id: 'oleanderPrune', season: { from: 10, to: 11 }, noted: true },
     { id: 'oleanderProtect', season: { from: 11, to: 11 } },
   ] },
   trumpetVine: { icon: 'flower', tasks: [
