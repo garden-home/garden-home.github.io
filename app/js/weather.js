@@ -25,12 +25,13 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
   let queue = Promise.resolve();
   let tried = 0;
 
+  // Whether a place is still the one of the person: it can be erased or changed at any time.
+  /** @type {(place: Position) => boolean} */
+  const current = ({ latitude, longitude }) => watch.place?.latitude === latitude && watch.place.longitude === longitude;
+
   // Keeps what was received, unless the place was erased or changed meanwhile.
   /** @type {(place: Place, more: Partial<Place>) => void} */
-  const keep = ({ latitude, longitude }, more) => {
-    const { place } = watch;
-    if (place?.latitude === latitude && place.longitude === longitude) storage.setItem(KEY, JSON.stringify({ ...place, ...more }));
-  };
+  const keep = (place, more) => { if (current(place)) storage.setItem(KEY, JSON.stringify({ ...watch.place, ...more })); };
 
   /** @type {WeatherWatch} */
   const watch = {
@@ -69,6 +70,7 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
     const { place } = watch;
     if (!place) return;
     if (await refused()) { watch.stop(); return; }
+    if (!current(place)) return;
     const time = now();
     const year = Number(localDay(time).slice(0, 4));
     const old = !place.at || !(time.getTime() - place.at < FRESH) || place.at > time.getTime();
@@ -80,9 +82,9 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
     const failed = (/** @type {unknown} */ error) => { failure = error; };
     // One can succeed without the other.
     if (old) await receiveForecast(place).then((forecast) => keep(place, { forecast, at: time.getTime() })).catch(failed);
-    if (place.year !== year) await receiveFrosts(place, year).then((frosts) => keep(place, { frosts, year })).catch(failed);
+    if (place.year !== year && current(place)) await receiveFrosts(place, year).then((frosts) => keep(place, { frosts, year })).catch(failed);
     // What failed for a place that was erased or changed no longer matters.
-    if (watch.place?.latitude === place.latitude && watch.place.longitude === place.longitude) watch.error = failure;
+    if (current(place)) watch.error = failure;
     notify();
   }
   return watch;

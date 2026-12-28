@@ -79,7 +79,7 @@ await test('withdrawing the permission or erasing the place leaves nothing, even
   equal([one.weather.place, one.storage.all.size], [null, 0]);
   const other = fake({ receiveForecast: async () => { other.weather.stop(); return []; } });
   await other.weather.start(); await other.weather.refresh();
-  equal(other.storage.all.size, 0);
+  equal([other.storage.all.size, other.seen], [0, []]); // the frosts are not even asked for
 });
 await test('a choice cancelled while the device looks for its position keeps and sends nothing', async () => {
   const { weather, seen, storage } = fake();
