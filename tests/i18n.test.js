@@ -2,6 +2,7 @@
 import { LANGUAGES, MESSAGES, preferredLanguage, setLanguage, t } from '../app/js/i18n.js';
 import { KINDS } from '../app/js/drawing.js';
 import { ACTIONS, ICONS, ITEM_ICONS, PRIORITIES, UNITS } from '../app/js/records.js';
+import { GUIDE } from '../app/js/guide.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, read, test } from './harness.js';
 import { modules } from './modules.js';
@@ -18,6 +19,11 @@ await test('every message used exists, and every message is used', async () => {
   for (const [, code] of sources.matchAll(/new AppError\('(\w+)'/g)) used.add(`error.${code}`);
   for (const icon of [...ICONS, ...ITEM_ICONS]) used.add(`icon.${icon}`);
   for (const { id } of Object.values(TEMPLATES).flat()) used.add(`template.${id}`);
+  for (const [entry, { noted, tasks }] of Object.entries(GUIDE)) {
+    used.add(`guide.${entry}`).add(`guide.${entry}.words`);
+    if (noted) used.add(`guide.${entry}.note`);
+    for (const { id } of tasks) used.add(`care.${id}`);
+  }
   for (const kind of KINDS) used.add(`drawing.kind.${kind}`);
   for (const action of ACTIONS) used.add(`problem.action.${action}`);
   for (const priority of PRIORITIES) used.add(`problem.priority.${priority}`);

@@ -1,0 +1,49 @@
+// The maintenance guide.
+import { parseHome } from '../app/js/format.js';
+import { entryFor, GUIDE } from '../app/js/guide.js';
+import { setLanguage, t } from '../app/js/i18n.js';
+import { addTasks, saveItem } from '../app/js/model.js';
+import { createHome, ITEM_ICONS, tasksAbout } from '../app/js/records.js';
+import { equal, read, test } from './harness.js';
+
+const words = (entry) => t(`guide.${entry}.words`);
+
+await test('every entry can be used, and its tasks added to an item', () => {
+  const ids = Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id }) => id));
+  equal(new Set(ids).size, ids.length);
+  for (const [guide, { icon, tasks }] of Object.entries(GUIDE)) {
+    equal([guide, ITEM_ICONS.includes(icon), tasks.length > 0], [guide, true, true]);
+    const home = createHome();
+    const itemId = saveItem(home, null, { areaId: 'garden', name: guide, place: '', notes: '', icon, guide });
+    addTasks(home, 'garden', tasks.map(({ id, repeat = null, season = null }) => ({ itemId, name: id, repeat, season })), '2026-05-01');
+    for (const task of tasksAbout(home, itemId)) equal([task.name, Boolean(task.repeat) !== Boolean(task.season)], [task.name, true]);
+    equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+  }
+});
+await test('every task has its source in docs/templates.md, with the same dates', async () => {
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const lines = (await read('../docs/templates.md')).matchAll(/^\|[^|]*\| `(\w+)` \| ([^|]+) \| .*\]\(https:\/\/[^)]+\).*\|$/gm);
+  equal([...lines].map(([, id, when]) => [id, when]), Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id, repeat, season }) => [id, repeat ? `every ${repeat.every} ${repeat.unit}` : `${MONTHS[season.from - 1]} to ${MONTHS[season.to - 1]}`])));
+});
+await test('an entry is found from a name, whole words only, the most precise one first', () => {
+  setLanguage('en');
+  equal(['Old boiler', 'Roses', "Four o'clocks", 'Four o’clock by the gate', 'Smoke detector', 'Primrose', 'Bench', ''].map((name) => entryFor(name, words)), ['boiler', 'rose', 'fourOClock', 'fourOClock', 'smokeDetector', null, null, null]);
+  setLanguage('fr');
+  equal(['Chaudière du garage', 'Haie de cyprès', 'Haie', 'Lauriers roses', 'Laurier-rose', 'ROSIER grimpant', 'Papirus', 'Lagerstromia', 'Sapins', 'Chauffe-eau', 'PAC', 'Pack de piles', 'Belles de nuit', 'Vache'].map((name) => entryFor(name, words)),
+    ['boiler', 'cypress', 'hedge', 'oleander', 'oleander', 'rose', 'papyrus', 'crapeMyrtle', 'fir', 'waterHeater', 'heatPump', null, 'fourOClock', null]);
+  for (const entry of Object.keys(GUIDE)) equal([entry, entryFor(t(`guide.${entry}`), words)], [entry, entry]);
+});
+await test('the entry of an item is kept until another one is chosen, even if it is not known', () => {
+  const home = createHome();
+  const fields = { areaId: 'garden', name: 'Boiler', place: '', notes: '' };
+  const id = saveItem(home, null, { ...fields, guide: 'boiler' });
+  const [item] = home.items;
+  saveItem(home, id, fields);
+  saveItem(home, id, { ...fields, guide: 'toString' });
+  equal(item.guide, 'boiler');
+  item.guide = 'robot';
+  saveItem(home, id, fields);
+  equal(item.guide, 'robot');
+  saveItem(home, id, { ...fields, guide: '' });
+  equal('guide' in item, false);
+});

@@ -5,6 +5,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- A maintenance guide of 28 common appliances, trees and plants. The app finds the entry from the name of a new item, chooses its icon and proposes its tasks. The page of an item
+  proposes them too. ([#73](https://github.com/garden-home/garden-home.github.io/issues/73))
+
+### Changed
+
+- The usual tasks about a plant or a tool, such as pruning the roses, are no longer among those of the garden: they are in the maintenance guide. The tasks already added do not
+  change. ([#73](https://github.com/garden-home/garden-home.github.io/issues/73))
+
 ## 0.5.0 - 2026-12-28
 
 ### Added
