@@ -17,6 +17,7 @@ import { openSyncForm } from './syncdialogs.js';
 import { taskRow } from './taskdialogs.js';
 import { areasWithTemplates, openTemplates } from './templatedialog.js';
 import { VERSION } from './version.js';
+import { openWeather, weatherAdvice, weatherState } from './weatherdialogs.js';
 
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
 
@@ -35,7 +36,7 @@ function renderTasks() {
   const problems = openProblems(store.state, { areaId: shownArea() });
   const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
-  if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? areaChips() : []), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
+  if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? areaChips() : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   const parts = [];
   if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskLine)));
   if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskLine)));
@@ -46,7 +47,7 @@ function renderTasks() {
       el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskLine)));
     parts.push(more);
   }
-  return [...areaChips(), ...watched, ...parts, report];
+  return [...areaChips(), ...weatherAdvice(shownArea()), ...watched, ...parts, report];
 }
 
 // The choice of an area. Useless with a single one.
@@ -116,7 +117,7 @@ function renderSettings() {
   const areaList = row('house', t('area.title'), () => ui.go('areas'), areas(store.state).map(areaName).join(', '));
   areaList.dataset.view = 'areas';
   return [
-    group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar)),
+    group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar), row('weather', t('weather.title'), openWeather, weatherState())),
     group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages)),
     group(
       row('synced', t('sync.title'), openSyncForm, syncer.config?.repo ?? t('sync.off')),

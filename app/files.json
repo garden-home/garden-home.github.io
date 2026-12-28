@@ -7,6 +7,8 @@
   "icon-512.png",
   "js/areadialogs.js",
   "js/calendar.js",
+  "js/caredialogs.js",
+  "js/climate.js",
   "js/components.js",
   "js/context.js",
   "js/days.js",
@@ -19,12 +21,14 @@
   "js/filedialogs.js",
   "js/format.js",
   "js/geometry.js",
+  "js/guide.js",
   "js/i18n.js",
   "js/itemdialogs.js",
   "js/journaldialogs.js",
   "js/main.js",
   "js/merge.js",
   "js/model.js",
+  "js/openmeteo.js",
   "js/outlines.js",
   "js/photodialogs.js",
   "js/photos.js",
@@ -50,5 +54,7 @@
   "js/templates.js",
   "js/text.js",
   "js/version.js",
-  "js/views.js"
+  "js/views.js",
+  "js/weather.js",
+  "js/weatherdialogs.js"
 ]

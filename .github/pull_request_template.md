@@ -2,7 +2,8 @@
 
 <!-- What, and why? -->
 
-Closes #
+<!-- "Issue #N" towards a release branch, "Closes #N" towards main. -->
+Issue #
 
 ## Checklist
 

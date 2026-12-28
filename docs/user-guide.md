@@ -1,0 +1,111 @@
+# User guide
+
+A hedge to trim, a boiler to service, a leak to keep an eye on: this guide shows how to stop carrying all of it in your head. The app is in French and
+in English, and follows the language of the phone. You can start with a single task and never use the rest.
+
+## Installing the app
+
+Open <https://garden-home.github.io/> on the phone. There is no store and no account.
+
+- **Android, with Chrome**: open the menu ⋮, then *Add to home screen* or *Install app*.
+- **iPhone, with Safari**: touch *Share*, then *Add to Home Screen*.
+- **Computer**: use it in the browser, or install it from the address bar when the browser offers it.
+
+Always open it from the same place: on an iPhone, the installed app and the page in Safari do not share their data. Once opened, it works without a connection.
+
+## The first five minutes
+
+1. In **Items**, touch **+** and type what you look after, such as "Boiler" or "Climbing rose".
+2. If the app knows it, its tasks appear, already ticked. Untick what you do not want, then save.
+3. In **To do**, touch the circle beside a task when it is done. The next date is found on its own.
+
+That is enough. Everything below can wait until you need it.
+
+## To do
+
+The first screen answers one question: what needs me today?
+
+| Group | What is in it |
+|---|---|
+| Problems | What is broken or watched |
+| Late | The date, or the season, is over |
+| To do now | Today, in its season, or without a date |
+| Coming | Within a month |
+| Later | The rest, folded |
+
+- A task is done **once**, **every so often** (every 6 months) or **every year in a season** (from February to March).
+- Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
+- Not today? Open the task and choose **Put off**.
+- A mistake is undone at once with **Undo**, or later in the journal.
+
+## Areas and items
+
+An **area** is a part of the home: the garden to start with, then the house, the pool or the garage, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
+it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
+
+## Maintenance guide
+
+The guide knows the usual appliances, trees and plants, and tells what they need and when. It finds the right entry from the name you type. For an item that already exists,
+open its page and touch **Propose tasks**.
+
+Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. The [list and its sources](templates.md#maintenance-guide) are public.
+
+## Climate and weather
+
+Roses do not wait for the same day in the mountains and by the sea. In *Settings > Climate and weather*, **Use my position** lets the app:
+
+- move the tasks that depend on frost to the usual frosts of your region, when you add them;
+- tell you above the tasks when a frost is forecast, with what to protect, or when it has been dry, with what to water.
+
+It is off until you choose it. The position is rounded to about 10 km, stays on the phone and is only sent to the weather service [Open-Meteo](https://open-meteo.com/). **Erase my position** ends it. In the mountains, check the
+dates: a few kilometers can change the altitude a lot.
+
+## Plan
+
+Draw your home, and see at a glance where something needs you.
+
+1. In **Plan**, touch **Start the plan**, choose a level, then **Edit**.
+2. **Add** a room, a zone such as a lawn or a pool, a door or a window. Drag the corners and the walls. Touch the length of a side to type the exact one.
+3. On the page of an item, **Put on the plan** gives it its place: it then shows whether it is late, to do or has a problem.
+
+To save time, **Import** brings a plan in DXF, a format many measuring apps and architects can export, or puts a picture under your drawing, such as a map or an old plan, to draw over it. That picture stays on this device.
+
+## Problems
+
+A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**. It can have
+photos, a place on the plan and, with **Create a task**, something to do about it.
+
+## Journal and photos
+
+The **Journal** keeps what was done and the problems that were solved. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
+
+An item, a problem or something done can have up to 10 photos. They are made lighter, and lose the place and date the camera writes in them.
+
+## Reminders
+
+*Settings > Add to the calendar* gives a file with the next date of each task and a reminder in the morning. Open it with the calendar of the phone. Export it again from time to time: the calendar does not follow what changes afterwards.
+
+## Sharing with the family
+
+Several phones can share the same home, through a private GitHub repository that belongs to you. It takes about ten minutes, once: see [Synchronization](synchronization.md). Whoever does a task, everyone sees it.
+
+## Keeping your data safe
+
+Your data is yours, which also means that nobody else keeps a copy of it.
+
+| | Backup file | Synchronization |
+|---|---|---|
+| Tasks, items, journal, problems, plan | Yes | Yes |
+| Photos | No | Yes |
+| Picture under the plan | No | No |
+| Position | No | No |
+
+- Without synchronization, **export a backup** from time to time in *Settings*, and keep it somewhere other than on the phone. Clearing the data of the browser erases everything.
+- *Import a backup* replaces what is on the device. With synchronization, it is added to it instead.
+- To change phones: export on the old one, install the app and import on the new one. The photos only follow with synchronization.
+
+## Something wrong?
+
+- **A new version does not show up**: close the app and open it again, with a connection.
+- **A message about synchronization**: its meaning is in [this table](synchronization.md#what-the-messages-mean).
+- **Anything else, or an idea**: open an [issue](https://github.com/garden-home/garden-home.github.io/issues/new/choose). It is public: no personal data in it.

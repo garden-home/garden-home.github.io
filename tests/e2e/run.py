@@ -8,6 +8,7 @@ No external network access.
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -18,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from browsers import BROWSERS, DamagedCommand
-from servers import FakeGitHub, static
+from servers import FakeGitHub, FakeWeather, static
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / 'package.json').read_text())['version']
@@ -261,15 +262,113 @@ def templates(browser):
         page.open(url)
         page.js("press('Choisir parmi les tâches courantes', 'main'); press('Enregistrer')")
         equal(page.js("return [$('dialog').open, $('dialog #toast').textContent]"), [True, 'Choisissez au moins une tâche.'])
-        page.js("$('dialog [name=mow]').click(); $('dialog [name=roses]').click(); press('Enregistrer'); tab('items'); tab('tasks')")
-        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.map((x) => [x.name, x.repeat?.unit ?? null, x.season?.from ?? null])"), [['Tondre la pelouse', 'week', None], ['Tailler les rosiers', None, 2]])
+        page.js("$('dialog [name=mow]').click(); $('dialog [name=scarify]').click(); press('Enregistrer'); tab('items'); tab('tasks')")
+        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.map((x) => [x.name, x.repeat?.unit ?? null, x.season?.from ?? null])"), [['Tondre la pelouse', 'week', None], ['Scarifier la pelouse', None, 3]])
         # What the area already has is not proposed twice.
         page.js("tab('settings'); press('Tâches courantes', 'main')")
-        equal(page.js("return [$('dialog [name=mow]').disabled, $('dialog [name=hedge]').disabled]"), [True, False])
-        page.js("$('dialog [name=hedge]').click(); press('Enregistrer')")
+        equal(page.js("return [$('dialog [name=mow]').disabled, $('dialog [name=leaves]').disabled]"), [True, False])
+        page.js("$('dialog [name=leaves]').click(); press('Enregistrer')")
         equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.length"), 3)
     finally:
         site.close()
+
+
+def guide(browser):
+    """The maintenance guide: found from the name of a new item, or proposed on the page of one that exists."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    name = "const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); }; const data = () => JSON.parse(localStorage['garden-home']); const chosen = () => [$('dialog [name=guide]').value, $('dialog [name=icon]:checked').value, document.querySelectorAll('dialog [name^=care-]').length]; "
+    act = lambda script: page.js(name + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); $('#add').click()")
+        equal(act("return [chosen(), document.querySelectorAll('dialog .help:not([hidden])').length]"), [['', '', 0], 0])
+        # It follows the name, and the icon follows it.
+        equal(act("type('Détecteur du couloir'); const one = chosen(); type('Laurier-rose'); return [one, chosen(), $('dialog .help').textContent.includes('toxique')]"), [['smokeDetector', 'alarm', 2], ['oleander', 'flower', 2], True])
+        # One task is left out.
+        act("$('dialog [name=care-oleanderProtect]').click(); press('Enregistrer')")
+        equal(act("const { items: [item], tasks } = data(); return [item.guide, item.icon, tasks.map((x) => [x.name, x.itemId === item.id, x.season.from, x.notes.includes('gants')])]"), ['oleander', 'flower', [['Tailler le laurier rose, après les fortes gelées', True, 3, True]]])
+        # What the person chose stays, whatever is typed next. Without any entry, nothing is added.
+        act("$('#add').click(); type('Rosier'); fill('guide', ''); type('Rosier rouge'); press('Enregistrer')")
+        equal(act("const { items, tasks } = data(); return ['guide' in items[1], 'icon' in items[1], tasks.length]"), [False, False, 1])
+        # Later, from its page. What it already has is not proposed twice.
+        act("press('Rosier rouge', 'main'); press('Proposer des tâches')")
+        equal(act("return [$('dialog [name=guide]').value, document.querySelectorAll('dialog [name^=care-]:checked').length]"), ['rose', 3])
+        act("press('Enregistrer'); press('Laurier-rose', 'main'); press('Proposer des tâches')")
+        equal(act("return [data().tasks.length, data().items[1].guide, [...document.querySelectorAll('dialog [name^=care-]')].map((x) => x.disabled)]"), [4, 'rose', [True, False]])
+        act("press('Enregistrer')")
+        equal(act("return data().tasks.length"), 5)
+        # What was unticked stays so while the name goes on, and a task of the whole area is not added twice.
+        act("$('#add').click(); type('Glycine'); $('dialog [name=care-wisteriaSummer]').click(); type('Glycine du mur')")
+        equal(act("return ['wisteriaSummer', 'wisteriaWinter'].map((id) => $(`dialog [name=care-${id}]`).checked)"), [False, True])
+        act("press('Annuler'); tab('tasks'); $('#add').click(); fill('name', 'Tailler la lavande'); press('Enregistrer'); tab('items'); $('#add').click(); type('Lavande')")
+        equal(act("return $('dialog [name=care-lavender]').checked"), False)
+        act("press('Annuler')")
+        # An entry of a newer version stays, and so does what another device changed since the page was opened.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items[0].guide = 'robot'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("press('Laurier-rose', 'main'); press('Proposer des tâches')")
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items[0].notes = 'Changed elsewhere'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("press('Enregistrer')")
+        equal(act("const [item] = data().items; return [item.guide, item.notes]"), ['robot', 'Changed elsewhere'])
+        # A detector is not to replace on the first day.
+        act("$('#add').click(); type('Détecteur'); press('Enregistrer')")
+        equal(act("const year = (task) => task.due && Number(task.due.slice(0, 4)) - new Date().getFullYear(); return data().tasks.slice(-2).map(year)"), [None, 10])
+    finally:
+        site.close()
+
+
+def weather(browser):
+    """The climate and the weather: off until the position is given, then followed by the guide, told above the tasks, and erased."""
+    service, page = FakeWeather(), Page(browser)
+    folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-weather-'))
+    shutil.copytree(ROOT / 'app', folder / 'app')
+    for name in ('index.html', 'js/openmeteo.js'):
+        path = folder / 'app' / name
+        path.write_text(re.sub(r'https://(archive-)?api\.open-meteo\.com', f'http://127.0.0.1:{service.port}', path.read_text()))
+    site = static(folder / 'app')
+    helpers = """
+      const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); };
+      const data = () => JSON.parse(localStorage['garden-home']);
+      const give = (answer) => { navigator.geolocation.getCurrentPosition = answer; };
+      const months = () => data().tasks.map((x) => x.season.from);
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    try:
+        page.open(f'http://localhost:{site.port}/')
+        act("tab('items'); $('#add').click(); type('Dahlia'); press('Enregistrer'); tab('settings'); press('Climat et météo', 'main')")
+        equal([service.asked, act("return [months(), $('dialog').textContent.includes('10 km')]")], [[], [[5, 10], True]])
+        # Cancelled while the device looks for the position: nothing is kept nor sent, and what is typed meanwhile stays.
+        act("give((yes) => { window.found = () => yes({ coords: { latitude: 48.87654, longitude: 2.41234 } }); }); press('Utiliser ma position'); press('Annuler'); tab('items'); $('#add').click(); type('Brouette')")
+        page.browser.js_async("window.found(); setTimeout(arguments[0], 300)")
+        equal([service.asked, act("return [localStorage['garden-home-weather'] ?? null, $('dialog [name=name]')?.value]")], [[], [None, 'Brouette']])
+        act("press('Annuler'); tab('settings'); press('Climat et météo', 'main')")
+        # Refused: it is said, and nothing is sent.
+        act("give((yes, no) => no({ code: 1 })); press('Utiliser ma position')")
+        browser.wait("document.querySelector('#toast')", 'the reason')
+        equal([service.asked, act("return [localStorage['garden-home-weather'] ?? null, $('#toast').textContent.includes('autorisée')]")], [[], [None, True]])
+        act("give((yes) => yes({ coords: { latitude: 48.87654, longitude: 2.41234 } })); press('Utiliser ma position')")
+        browser.wait("JSON.parse(localStorage['garden-home-weather'] ?? '{}').frosts", 'the weather to arrive')
+        equal(sorted(service.asked), [('/v1/archive', '48.9', '2.4'), ('/v1/forecast', '48.9', '2.4')])
+        equal(act("tab('tasks'); return [$('.advice .name').textContent.includes('(-3'), $('.advice small').textContent.includes('Dahlia'), document.querySelectorAll('.advice').length, JSON.stringify(data()).includes('48.9')]"), [True, True, 1, False])
+        # The new tasks follow the frosts. Those already there have not moved.
+        act("tab('items'); $('#add').click(); type('Géranium')")
+        equal(act("return $('dialog form').textContent.includes('14 avril')"), True)
+        act("press('Enregistrer')")
+        equal(act("return months()"), [5, 10, 5, 10])
+        act("$('#add').click(); type('Bananier'); press('Enregistrer')")
+        equal(act("return months().slice(4)"), [11, 5])
+        # Told even without any task.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.tasks = []; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks')")
+        equal(act("return document.querySelectorAll('.advice').length"), 1)
+        # Erased: nothing is left, and the usual dates come back.
+        act("tab('settings'); press('Climat et météo', 'main')")
+        equal(act("return $('dialog').textContent.includes('48,9')"), True)
+        act("press('Effacer ma position'); tab('tasks')")
+        equal(act("return [localStorage['garden-home-weather'] ?? null, document.querySelectorAll('.advice').length]"), [None, 0])
+    finally:
+        site.close()
+        service.stop()
+        shutil.rmtree(folder)
 
 
 def calendar(browser):
@@ -1206,7 +1305,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
 
 
 def main(names):

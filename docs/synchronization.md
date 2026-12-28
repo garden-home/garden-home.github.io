@@ -2,6 +2,8 @@
 
 How several phones share the same data, through a private GitHub repository. It is optional: without it, everything stays on the device.
 
+Everything is shared, with the photos, except what belongs to each device: the language, the position and its weather, and the picture under the plan.
+
 ## Setting it up
 
 You need a GitHub account.
@@ -29,9 +31,11 @@ A message replaces the cloud when something is wrong. Tap it to read it in full.
 | "Token rejected" | It is wrong, expired or revoked. Create another one and enter it in "Synchronization": nothing is lost |
 | "Repository not found" | Wrong name, or the token does not cover this repository |
 | "The token does not allow writing" | Set the *Contents* permission to *Read and write* |
+| "Access denied by GitHub" | The token lacks a right: check both settings of step 2 |
 | "this repository is public" | Make it private, then try again |
 | "The file garden-home.json in the repository cannot be read" | It is damaged. The app leaves it as it is: see [below](#restoring-an-earlier-state) |
 | "Your data is larger than what the app can share" | It reached 1 MB. It stays complete on this device, but is no longer shared |
+| "GitHub is limiting the number of requests", "Another device is changing the data" | Nothing to do: try again in a few minutes |
 | "Update" | Another device uses a newer data format. Changes are sent after the update |
 
 If a phone is lost, revoke its token at <https://github.com/settings/personal-access-tokens>. The other devices keep working.

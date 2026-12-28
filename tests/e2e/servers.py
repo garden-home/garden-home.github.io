@@ -4,7 +4,9 @@ import functools
 import json
 import sys
 import threading
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 
 class QuietServer(ThreadingHTTPServer):
@@ -118,3 +120,38 @@ class FakeGitHub:
     @data.setter
     def data(self, value):
         self.content, self.sha = base64.b64encode(json.dumps(value).encode()).decode(), self.sha + 1
+
+
+class FakeWeather:
+    """Open-Meteo: a frost in two days, and five years with frosts until 14 April and from 18 November."""
+
+    def __init__(self):
+        self.asked, weather = [], self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                url = urlsplit(self.path)
+                query = {name: values[0] for name, values in parse_qs(url.query).items()}
+                weather.asked.append((url.path, query['latitude'], query['longitude']))
+                if url.path == '/v1/archive':
+                    start, end = (date.fromisoformat(query[name]) for name in ('start_date', 'end_date'))
+                    days = [start + timedelta(i) for i in range((end - start).days + 1)]
+                    daily = {'temperature_2m_min': [-2 if (day.month, day.day) in ((4, 14), (11, 18)) else 6 for day in days]}
+                else:
+                    days = [date.today() + timedelta(i) for i in range(-7, 7)]
+                    daily = {'temperature_2m_min': [-3 if i == 9 else 5 for i in range(14)], 'temperature_2m_max': [12] * 14, 'precipitation_sum': [0] * 14}
+                data = json.dumps({'daily': {'time': [str(day) for day in days], **daily}}).encode()
+                self.send_response(200)
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        self.server = Server(Handler)
+        self.port = self.server.port
+
+    def stop(self):
+        self.server.close()

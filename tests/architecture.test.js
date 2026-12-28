@@ -17,13 +17,13 @@ await test('no import escapes these checks', () => {
 
 // From the lowest layer to the highest, as in the table of docs/technical.md. A module only uses its own layer and those below.
 const LAYERS = {
-  base: ['errors', 'version', 'text', 'days', 'geometry', 'templates', 'dxf', 'outlines', 'snapping'],
-  logic: ['records', 'planning', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge', 'photos'],
-  services: ['storage', 'store', 'sync', 'syncer', 'pictures'],
+  base: ['errors', 'version', 'text', 'days', 'geometry', 'templates', 'guide', 'dxf', 'outlines', 'snapping'],
+  logic: ['records', 'climate', 'planning', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge', 'photos'],
+  services: ['storage', 'store', 'sync', 'syncer', 'pictures', 'openmeteo', 'weather'],
   tools: ['dom', 'i18n', 'components', 'download'],
   shared: ['context'],
   parts: ['sheets', 'subject', 'edits', 'plancanvas'],
-  screens: ['areadialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views'],
+  screens: ['areadialogs', 'caredialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views', 'weatherdialogs'],
   startup: ['main'],
 };
 // The layers that know nothing about the page.
@@ -48,16 +48,17 @@ await test('the logic knows nothing about the interface or the language', () => 
   const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'], pictures: ['errors'],
     geometry: [], snapping: ['geometry'], dxf: ['errors'], outlines: ['errors', 'geometry'], planfile: ['dxf', 'errors', 'geometry', 'outlines', 'text'], drawing: ['errors', 'geometry', 'model', 'records', 'text'],
     problems: ['days', 'errors', 'model', 'records', 'text'], photos: ['errors', 'model', 'records'],
-    templates: [], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
-    merge: ['records', 'text'], sync: ['errors', 'format', 'merge'], syncer: ['errors', 'merge', 'sync'] };
+    templates: [], guide: ['text'], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'guide', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
+    merge: ['records', 'text'], sync: ['errors', 'format', 'merge'], syncer: ['errors', 'merge', 'sync'],
+    climate: ['days', 'guide', 'records'], openmeteo: ['climate', 'errors'], weather: ['days'] };
   for (const [module, imports] of Object.entries(allowed)) equal([module, graph.get(`js/${module}.js`).map(name).sort()], [module, imports]);
   // None is forgotten above.
   equal(HIDDEN.filter((module) => !(module in allowed)), []);
 });
-await test('only synchronization uses the network, and only GitHub', async () => {
+await test('only synchronization and the weather use the network, and only GitHub and Open-Meteo', async () => {
   const sources = await Promise.all([...graph.keys()].map((path) => read(`../app/${path}`)));
-  equal(sources.flatMap((source) => source.match(/https:\/\/api\.[\w.]+/g) ?? []), ['https://api.github.com']);
-  for (const path of [...graph.keys()].filter((other) => other !== 'js/sync.js')) {
+  equal(sources.flatMap((source) => source.match(/https:\/\/[\w-]*api\.[\w.-]+/g) ?? []).sort(), ['https://api.github.com', 'https://api.open-meteo.com', 'https://archive-api.open-meteo.com']);
+  for (const path of [...graph.keys()].filter((other) => !['js/sync.js', 'js/openmeteo.js'].includes(other))) {
     const source = (await read(`../app/${path}`)).replace(/(^|\s)\/\/.*$/gm, '');
     equal([path, /\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/.test(source)], [path, false]);
   }
@@ -99,5 +100,5 @@ await test('every module is available offline', async () => {
 });
 await test('the Content-Security-Policy stays strict', async () => {
   const policy = (await read('../app/index.html')).match(/Content-Security-Policy" content="([^"]+)"/)[1];
-  equal(policy, "default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'");
+  equal(policy, "default-src 'self'; connect-src 'self' https://api.github.com https://api.open-meteo.com https://archive-api.open-meteo.com; base-uri 'none'; form-action 'none'");
 });

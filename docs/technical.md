@@ -1,6 +1,6 @@
 # Technical documentation
 
-This page tells how the app is made and why. What the app saves is in [data-format.md](data-format.md), and how it is shared between devices in [synchronization.md](synchronization.md). Tests, workflows
+This page tells how the app is made and why. How to use it is in the [user guide](user-guide.md). What the app saves is in [data-format.md](data-format.md), and how it is shared between devices in [synchronization.md](synchronization.md). Tests, workflows
 and repository settings are in [maintenance.md](maintenance.md).
 
 ## Scope
@@ -47,6 +47,7 @@ classDiagram
   class screens["Screens"] {
     <<layer>>
     areadialogs.js
+    caredialogs.js
     filedialogs.js
     itemdialogs.js
     journaldialogs.js
@@ -58,6 +59,7 @@ classDiagram
     taskdialogs.js
     templatedialog.js
     views.js
+    weatherdialogs.js
   }
   class parts["Parts of the screens"] {
     <<layer>>
@@ -84,10 +86,13 @@ classDiagram
     sync.js
     syncer.js
     pictures.js
+    openmeteo.js
+    weather.js
   }
   class logic["Logic"] {
     <<layer>>
     records.js
+    climate.js
     planning.js
     format.js
     model.js
@@ -106,6 +111,7 @@ classDiagram
     days.js
     geometry.js
     templates.js
+    guide.js
     dxf.js
     outlines.js
     snapping.js
@@ -139,6 +145,8 @@ classDiagram
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
+| | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
+| | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
@@ -150,25 +158,27 @@ classDiagram
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
 | | `pictures.js` | The [pictures](#background-picture) under the plan and the [photos](#photos), kept on this device |
 | | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
+| | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `calendar.js` | The [calendar file](#calendar-file) |
+| | `climate.js` | What the frosts and the weather of a [place](#climate-and-weather) change |
 | | `planning.js` | When each task has to be done |
 | | `format.js` | Format of the saved data, migrations |
 | | `merge.js` | [Merging](data-format.md#merging) what two devices changed |
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
 | | `dxf.js`, `outlines.js` | Reading a [DXF file](#importing-a-plan); finding the rooms that lines enclose |
 | | `snapping.js` | Where what is moved with a finger is put: in line, or at a right angle |
-| | `templates.js` | The [usual tasks](templates.md) |
+| | `templates.js`, `guide.js` | The [usual tasks](templates.md#garden) of an area; the [maintenance guide](#maintenance-guide) |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 
 - The logic and the services know nothing about the page, the browser's storage or the language. Storage is passed to them, which is
   what makes them testable.
-- Only `sync.js` uses the network, and only `api.github.com`. The rest of the app only loads its own files.
+- Only `sync.js` and `openmeteo.js` use the network: `api.github.com` for the first, `api.open-meteo.com` and `archive-api.open-meteo.com` for the second. The rest of the app only loads its own files.
 - An expected error is an `AppError` with a code, such as `storageFull`. Only the interface turns it into a message, from the
   `error.storageFull` text.
 - Every change to the data goes through the store: it either succeeds and is saved, or changes nothing.
@@ -214,6 +224,31 @@ until the next season starts. Once done, it comes back the next year:
 - Doing it during the month before a season counts for that season.
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
 - When it is put off, the date chosen replaces the season until the task is done.
+
+## Maintenance guide
+
+`guide.js` holds the entries, their icon and their tasks, and `i18n.js` their names and the words they are found by. The [list and its sources](templates.md#maintenance-guide) are in a page of their own, compared with the code by a test.
+
+- The entry is found from the name of a new item: whole words, in the language of the app, with or without a plural, the longest words first, so that "Cypress hedge" is not only a hedge. It follows the name until the person chooses another one.
+- The tasks are saved like any others, with the text of the language used that day: a later change of the guide has no effect on them.
+- What the item already has is not proposed again. What its area already has is shown, but not ticked.
+- An entry that only a newer version knows is kept.
+
+## Climate and weather
+
+Off until the person gives the position of the device, in the settings. It works without: the guide then proposes its usual dates.
+
+- The position is rounded to a tenth of a degree, about 10 km, before anything else. It is kept on the device only, with what was received: neither synchronized, nor in the backup.
+- It is only sent to [Open-Meteo](https://open-meteo.com/), which also sees the Internet address of the device and that of the site, like any service. No key and no account. Its free use is for a
+  non-commercial app, with less than 10,000 requests a day for each address, and it must be named where its data is shown.
+- Erasing it in the app, or withdrawing the permission in the browser, erases everything at once. Not every browser tells that the permission was withdrawn: **to check on an iPhone.**
+- The daily lows of the last five whole years give the latest frost before the summer and the earliest one after it. They move the tasks that depend on frost, see `MARGIN` in `climate.js`.
+  Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
+- A task that protects from frost is not ticked where none was recorded.
+- The forecast is asked for when the app opens or comes back, at most every 3 hours. A failure is silent and tried again after 10 minutes.
+- The tasks show a frost forecast within 7 days if an item is tender, and a dry spell if an item is thirsty: less than 5 mm over the last 7 days and the next 3, with 20 °C or more. These
+  thresholds, the margins and the list of items are choices of ours. Low places can freeze when the forecast says 2 °C.
+- In the mountains, the rounded position can be much higher or lower than the home, and the frosts wrong: rounding Chamonix gives a point at 2,492 m. The dates can still be changed.
 
 ## Calendar file
 
@@ -331,6 +366,8 @@ with the same parameters. The data must never depend on the language.
 |---|---|---|
 | A single repository and app for every area | The areas share the same items, tasks and journal: one version, one list of what to do | An area with needs of its own must stay in a module of its own |
 | PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared: see the backup |
+| Tasks proposed by the app rather than by a service | Works offline, and each piece of advice can be checked | A new entry needs a new version |
+| Weather from Open-Meteo, only by choice | No key, no account and no server of ours. Without it, the app works as before | A second service to trust, with a rounded position |
 | Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
 | Synchronization through a private GitHub repository | No server to maintain, free, keeps every former state, and the data belongs to the person | A GitHub account and a token are needed, and GitHub can read the data |

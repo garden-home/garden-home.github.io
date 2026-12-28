@@ -5,16 +5,30 @@ import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES } from './records.js';
+import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
 import { receivePhoto, synchronize, synchronizePhotos } from './sync.js';
 import { createSyncer } from './syncer.js';
+import { createWeather } from './weather.js';
 
 export const storage = deviceStorage(localStorage);
 export const store = createStore(storage);
 export const pictures = pictureStorage(indexedDB);
 export const photos = photoStorage(indexedDB);
 export const syncer = createSyncer({ store, storage, synchronize, synchronizePhotos: (home, config) => synchronizePhotos(home, config, photos) });
+
+// Asked only when the person chooses it. A rough position is enough.
+/** @type {() => Promise<Position>} */
+const locate = () => new Promise((resolve, reject) => {
+  if (!navigator.geolocation) { reject(new AppError('placeUnknown')); return; }
+  navigator.geolocation.getCurrentPosition(({ coords }) => resolve(coords), ({ code }) => reject(code === 1 ? new AppError('placeRefused') : new AppError('placeUnknown')), { maximumAge: 3_600_000, timeout: 20_000 });
+});
+// Some browsers do not tell.
+const refused = async () => {
+  try { return (await navigator.permissions.query({ name: 'geolocation' })).state === 'denied'; } catch { return false; }
+};
+export const weather = createWeather({ storage, locate, refused, receiveForecast, receiveFrosts });
 
 // A photo, from this device or else from the shared ones: it is then kept. Null if it is on another device and nothing is shared.
 /** @type {(id: string) => Promise<Blob | null>} */
@@ -94,6 +108,9 @@ export const whereabouts = (record) => [itemOf(store.state, record)?.name, areaN
 // The year is only useful when it is another one.
 /** @param {string} day */
 export const formatDay = (day) => new Date(day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric', timeZone: 'UTC' });
+// A day of any year, given as "MM-DD".
+/** @param {string} day */
+export const formatYearDay = (day) => new Date(`2000-${day}`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' });
 /** @param {Date} date */
 export const formatTime = (date) => date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 /** @param {string} day */

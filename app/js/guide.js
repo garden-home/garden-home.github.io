@@ -1,0 +1,210 @@
+// The maintenance guide: the usual tasks of the most common appliances, trees and plants. The names are in i18n.js, as "guide.<entry>" and
+// "care.<task>", with the words an entry is found by. The sources are in docs/templates.md.
+import { fold } from './text.js';
+
+// "noted": the note of the entry goes with the task. "later": it is only to do after a whole period.
+// "frost": the usual frosts of a place move its months: see MARGIN in climate.js.
+// Of an entry, "tender" is for what a frost damages, and "thirsty" for what suffers first from a dry spell.
+/** @type {Record<string, { icon: string, noted?: true, tender?: true, thirsty?: true, tasks: Care[] }>} the ids are stored values */
+export const GUIDE = {
+  boiler: { icon: 'boiler', noted: true, tasks: [
+    { id: 'boilerService', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  chimney: { icon: 'stove', noted: true, tasks: [
+    { id: 'sweep', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  heatPump: { icon: 'fan', noted: true, tasks: [
+    { id: 'heatPumpService', repeat: { every: 2, unit: 'year' }, noted: true },
+  ] },
+  smokeDetector: { icon: 'alarm', tasks: [
+    { id: 'smokeTest', repeat: { every: 1, unit: 'month' } },
+    { id: 'smokeReplace', repeat: { every: 10, unit: 'year' }, later: true },
+  ] },
+  ventilation: { icon: 'fan', tasks: [
+    { id: 'ventOutlets', repeat: { every: 3, unit: 'month' } },
+    { id: 'ventInlets', repeat: { every: 6, unit: 'month' } },
+  ] },
+  waterHeater: { icon: 'tap', tasks: [
+    { id: 'safetyGroup', repeat: { every: 1, unit: 'month' } },
+    { id: 'heaterDescale', repeat: { every: 2, unit: 'year' } },
+  ] },
+  washer: { icon: 'appliance', tasks: [
+    { id: 'washerClean', repeat: { every: 2, unit: 'month' } },
+    { id: 'washerDescale', repeat: { every: 6, unit: 'month' } },
+  ] },
+  dishwasher: { icon: 'appliance', tasks: [
+    { id: 'dishwasherClean', repeat: { every: 6, unit: 'month' } },
+  ] },
+  fridge: { icon: 'appliance', tasks: [
+    { id: 'fridgeClean', repeat: { every: 1, unit: 'month' } },
+  ] },
+  mower: { icon: 'mower', tasks: [
+    { id: 'mower', season: { from: 11, to: 12 } },
+  ] },
+  fir: { icon: 'tree', thirsty: true, tasks: [
+    { id: 'firWater', season: { from: 6, to: 8 } },
+  ] },
+  cypress: { icon: 'hedge', noted: true, tasks: [
+    { id: 'cypress', season: { from: 8, to: 8 }, noted: true },
+  ] },
+  hedge: { icon: 'hedge', noted: true, tasks: [
+    { id: 'hedge', season: { from: 8, to: 9 }, noted: true },
+  ] },
+  papyrus: { icon: 'flower', thirsty: true, tender: true, noted: true, tasks: [
+    { id: 'papyrusWater', season: { from: 6, to: 8 } },
+    { id: 'papyrusCut', season: { from: 10, to: 11 }, frost: 'before', noted: true },
+  ] },
+  banana: { icon: 'tree', thirsty: true, tender: true, tasks: [
+    { id: 'bananaProtect', season: { from: 11, to: 12 }, frost: 'first' },
+    { id: 'bananaUnwrap', season: { from: 4, to: 5 }, frost: 'last' },
+  ] },
+  feijoa: { icon: 'tree', thirsty: true, tasks: [
+    { id: 'feijoaHarvest', season: { from: 10, to: 11 } },
+    { id: 'feijoaMulch', season: { from: 11, to: 11 } },
+    { id: 'feijoaPrune', season: { from: 5, to: 5 } },
+  ] },
+  catalpa: { icon: 'tree', tasks: [
+    { id: 'catalpa', season: { from: 2, to: 3 } },
+  ] },
+  rose: { icon: 'flower', tasks: [
+    { id: 'roses', season: { from: 2, to: 3 } },
+    { id: 'rosesFeed', season: { from: 3, to: 4 } },
+    { id: 'rosesDeadhead', season: { from: 6, to: 9 } },
+  ] },
+  crapeMyrtle: { icon: 'tree', tasks: [
+    { id: 'crapeMyrtle', season: { from: 2, to: 3 } },
+  ] },
+  palm: { icon: 'tree', tasks: [
+    { id: 'palmCut', season: { from: 11, to: 2 } },
+    { id: 'palmPests', repeat: { every: 1, unit: 'month' } },
+  ] },
+  silkTree: { icon: 'tree', tasks: [
+    { id: 'silkPrune', season: { from: 3, to: 3 } },
+  ] },
+  maple: { icon: 'tree', tasks: [
+    { id: 'maplePrune', season: { from: 11, to: 12 } },
+    { id: 'mapleMulch', season: { from: 4, to: 4 } },
+  ] },
+  oleander: { icon: 'flower', tender: true, noted: true, tasks: [
+    { id: 'oleanderPrune', season: { from: 3, to: 3 }, noted: true },
+    { id: 'oleanderProtect', season: { from: 11, to: 11 }, frost: 'first' },
+  ] },
+  trumpetVine: { icon: 'flower', tasks: [
+    { id: 'trumpetPrune', season: { from: 2, to: 3 } },
+    { id: 'trumpetSuckers', season: { from: 5, to: 9 } },
+  ] },
+  fourOClock: { icon: 'flower', tender: true, noted: true, tasks: [
+    { id: 'fourSow', season: { from: 5, to: 6 }, frost: 'after', noted: true },
+    { id: 'fourThin', season: { from: 6, to: 7 }, frost: 'later', noted: true },
+    { id: 'fourMulch', season: { from: 11, to: 11 }, frost: 'first' },
+  ] },
+  apple: { icon: 'tree', tasks: [
+    { id: 'fruit', season: { from: 11, to: 2 } },
+  ] },
+  hydrangea: { icon: 'flower', thirsty: true, tasks: [
+    { id: 'hydrangeas', season: { from: 3, to: 4 } },
+  ] },
+  lavender: { icon: 'flower', tasks: [
+    { id: 'lavender', season: { from: 8, to: 9 } },
+  ] },
+  pelletStove: { icon: 'stove', noted: true, tasks: [
+    { id: 'pelletService', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  gutters: { icon: 'tools', tasks: [
+    { id: 'guttersClean', repeat: { every: 6, unit: 'month' } },
+  ] },
+  softener: { icon: 'tap', tasks: [
+    { id: 'softenerSalt', repeat: { every: 1, unit: 'month' } },
+    { id: 'softenerFilter', repeat: { every: 6, unit: 'month' } },
+    { id: 'softenerService', repeat: { every: 1, unit: 'year' } },
+  ] },
+  septicTank: { icon: 'tools', noted: true, tasks: [
+    { id: 'septicEmpty', repeat: { every: 4, unit: 'year' }, noted: true },
+  ] },
+  solarPanels: { icon: 'socket', tasks: [
+    { id: 'solarCheck', repeat: { every: 1, unit: 'year' } },
+  ] },
+  cookerHood: { icon: 'fan', tasks: [
+    { id: 'hoodClean', repeat: { every: 1, unit: 'month' } },
+    { id: 'hoodCharcoal', repeat: { every: 6, unit: 'month' } },
+  ] },
+  lawn: { icon: 'mower', tasks: [
+    { id: 'lawnFeed', season: { from: 3, to: 3 } },
+    { id: 'lawnScarify', season: { from: 10, to: 10 } },
+  ] },
+  pool: { icon: 'pool', tasks: [
+    { id: 'poolStart', season: { from: 4, to: 5 } },
+    { id: 'poolWinter', season: { from: 10, to: 11 } },
+  ] },
+  deck: { icon: 'tools', tasks: [
+    { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
+    { id: 'deckOil', repeat: { every: 1, unit: 'year' } },
+  ] },
+  irrigation: { icon: 'watering', tender: true, tasks: [
+    { id: 'irrigationDrain', season: { from: 10, to: 11 }, frost: 'before' },
+  ] },
+  outdoorTap: { icon: 'tap', tender: true, tasks: [
+    { id: 'tapDrain', season: { from: 10, to: 11 }, frost: 'before' },
+  ] },
+  hedgeTrimmer: { icon: 'tools', tasks: [
+    { id: 'trimmerStore', season: { from: 11, to: 11 } },
+  ] },
+  chainsaw: { icon: 'tools', tasks: [
+    { id: 'chainsawCheck', repeat: { every: 1, unit: 'month' } },
+  ] },
+  wisteria: { icon: 'flower', tasks: [
+    { id: 'wisteriaSummer', season: { from: 7, to: 8 } },
+    { id: 'wisteriaWinter', season: { from: 1, to: 2 } },
+  ] },
+  camellia: { icon: 'flower', thirsty: true, tasks: [
+    { id: 'camelliaFeed', season: { from: 3, to: 4 } },
+    { id: 'camelliaPrune', season: { from: 4, to: 5 } },
+    { id: 'camelliaWater', season: { from: 6, to: 8 } },
+  ] },
+  rhododendron: { icon: 'flower', tasks: [
+    { id: 'rhodoMulch', season: { from: 3, to: 4 } },
+    { id: 'rhodoDeadhead', season: { from: 5, to: 6 } },
+  ] },
+  lilac: { icon: 'flower', tasks: [
+    { id: 'lilacPrune', season: { from: 5, to: 6 } },
+  ] },
+  forsythia: { icon: 'flower', tasks: [
+    { id: 'forsythiaPrune', season: { from: 4, to: 4 } },
+  ] },
+  boxwood: { icon: 'hedge', tasks: [
+    { id: 'boxTrim', season: { from: 8, to: 8 } },
+  ] },
+  bamboo: { icon: 'tree', tasks: [
+    { id: 'bambooFeed', season: { from: 3, to: 4 } },
+  ] },
+  clematis: { icon: 'flower', noted: true, tasks: [
+    { id: 'clematisPrune', season: { from: 2, to: 2 }, noted: true },
+  ] },
+  dahlia: { icon: 'flower', tender: true, tasks: [
+    { id: 'dahliaPlant', season: { from: 5, to: 6 }, frost: 'after' },
+    { id: 'dahliaLift', season: { from: 10, to: 11 }, frost: 'first' },
+  ] },
+  pelargonium: { icon: 'flower', tender: true, tasks: [
+    { id: 'pelargoniumOut', season: { from: 5, to: 6 }, frost: 'after' },
+    { id: 'pelargoniumIn', season: { from: 10, to: 10 }, frost: 'before' },
+  ] },
+  buddleja: { icon: 'flower', tasks: [
+    { id: 'buddlejaPrune', season: { from: 3, to: 4 } },
+  ] },
+  hibiscus: { icon: 'flower', tasks: [
+    { id: 'hibiscusPrune', season: { from: 3, to: 4 } },
+  ] },
+  hebe: { icon: 'flower', tasks: [
+    { id: 'hebeTidy', season: { from: 4, to: 5 } },
+  ] },
+};
+
+const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
+
+// The entry that a name is about, such as "Old boiler", or null. Each word can be plural. The longest words win: a cypress hedge is not any hedge.
+/** @type {(name: string, wordsOf: (entry: string) => string) => string | null} */
+export function entryFor(name, wordsOf) {
+  const text = ` ${plain(name)} `;
+  const found = Object.keys(GUIDE).flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
+  return found.sort((a, b) => b.word.length - a.word.length)[0]?.entry ?? null;
+}
