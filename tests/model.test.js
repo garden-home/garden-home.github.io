@@ -1,6 +1,6 @@
 // The changes a person can make.
 import { parseHome } from '../app/js/format.js';
-import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks } from '../app/js/model.js';
+import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks, skipTask } from '../app/js/model.js';
 import { leftOf, plan } from '../app/js/planning.js';
 import { areaOf, areas, createHome, arranged, groupOf, iconOf, ICONS, ITEM_ICONS, itemsInside, journal, membersOf, past, roomOf, searchItems, tasksAbout } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
@@ -491,4 +491,57 @@ await test('joining the tasks of a season keeps the date that one was put off to
     return when(home, '2026-05-10');
   };
   equal([joined('2026-06-01'), joined('2028-06-01')], ['coming 2026-06-01', 'later 2027-03-01']);
+});
+await test('a task of a season is planned on a day, or no longer', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...PRUNE, repeat: null, season: { from: 2, to: 3 } }, '2026-01-01');
+  postponeTask(home, id, '2026-02-20');
+  equal([when(home, '2026-02-05'), when(home, '2026-02-21')], ['coming 2026-02-20', 'now 2026-03-31']);
+  postponeTask(home, id, null);
+  equal(when(home, '2026-02-05'), 'now 2026-03-31');
+  postponeTask(home, id, '2026-02-20');
+  completeTask(home, id, '2026-02-20');
+  equal(when(home, '2026-02-21'), 'later 2027-02-01');
+});
+const PRUNING = { ...PRUNE, repeat: null, season: { from: 2, to: 3 } };
+await test('skipping a late date after the season gives up this one, and not the next one', () => {
+  const home = createHome();
+  const id = saveTask(home, null, PRUNING, '2026-01-01');
+  postponeTask(home, id, '2026-04-15');
+  equal(when(home, '2027-01-20'), 'late 2026-04-15');
+  skipTask(home, id, '2027-01-20');
+  equal([when(home, '2027-01-20'), when(home, '2027-02-05')], ['coming 2027-02-01', 'now 2027-03-31']);
+});
+await test('a second time planned in a season is to do until its end too', () => {
+  const home = createHome();
+  const id = saveTask(home, null, PRUNING, '2026-01-01');
+  completeTask(home, id, '2026-02-05');
+  postponeTask(home, id, '2026-03-10');
+  equal(['2026-03-10', '2026-03-11', '2026-03-31', '2026-04-01'].map((day) => when(home, day)), ['now 2026-03-10', 'now 2026-03-31', 'now 2026-03-31', 'later 2027-02-01']); // the season itself was done
+  completeTask(home, id, '2026-03-12');
+  equal(when(home, '2026-03-12'), 'later 2027-02-01');
+});
+await test('changing the season of a task forgets the day it was planned', () => {
+  const home = createHome();
+  const id = saveTask(home, null, PRUNING, '2026-01-01');
+  postponeTask(home, id, '2026-02-20');
+  saveTask(home, id, { ...PRUNING, name: 'Prune well', due: '2026-02-20' }, '2026-01-10');
+  equal(when(home, '2026-01-10'), 'later 2026-02-20'); // the same season
+  saveTask(home, id, { ...PRUNING, season: { from: 9, to: 10 }, due: '2026-02-20' }, '2026-01-10');
+  equal([when(home, '2026-01-10'), when(home, '2026-02-21')], ['later 2026-09-01', 'later 2026-09-01']);
+});
+await test('joined tasks that are no longer planned remember that their season was done', () => {
+  const joined = (count) => {
+    const { home, group, ids } = roses();
+    for (const itemId of ids) {
+      const id = saveTask(home, null, { ...PRUNING, itemId }, '2026-01-01');
+      if (ids.indexOf(itemId) < count) completeTask(home, id, '2026-02-10');
+      postponeTask(home, id, '2027-02-20');
+    }
+    joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-06-01');
+    const planned = when(home, '2026-06-01');
+    postponeTask(home, tasksAbout(home, group)[0].id, null);
+    return [planned, when(home, '2026-06-01')];
+  };
+  equal([joined(3), joined(2)], [['later 2027-02-20', 'later 2027-02-01'], ['later 2027-02-20', 'late 2026-03-31']]);
 });

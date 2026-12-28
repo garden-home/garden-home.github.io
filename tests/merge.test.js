@@ -204,3 +204,15 @@ await test('an item that an older version took out of its room or group stays wh
     equal(both.items.map(({ areaId }) => areaId), [both.areas[2].id, both.areas[1].id]);
   }
 });
+await test('a room that is no longer one lets go of what it contained, for good', () => {
+  const home = createHome();
+  const house = saveArea(home, null, { name: 'House', icon: 'house' });
+  const fields = { areaId: 'garden', place: '', notes: '' };
+  const shed = saveItem(home, null, { ...fields, name: 'Shed', holds: true });
+  saveItem(home, null, { ...fields, name: 'Mower', insideId: shed });
+  saveItem(home, shed, { ...fields, name: 'Shed', holds: false });
+  equal(['insideId', 'heldIn'].map((key) => key in home.items[1]), [false, false]);
+  saveItem(home, shed, { ...fields, name: 'Shed', areaId: house });
+  saveItem(home, shed, { ...fields, name: 'Shed', areaId: house, holds: true });
+  equal([merge(home, home).items[1].areaId, canonical(merge(home, home)) === canonical(home)], ['garden', true]);
+});

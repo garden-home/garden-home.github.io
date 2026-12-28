@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   A problem anywhere else can have a type too, such as the roof. ([#93](https://github.com/garden-home/garden-home.github.io/issues/93))
 - An agenda in the *Journal* tab: a month with what is to do, what should come after it and what was done. What is late and the open problems stay on today. A problem is also on the day it
   was noticed. ([#91](https://github.com/garden-home/garden-home.github.io/issues/91))
+- A task in a season can be planned on a day, such as one chosen in the agenda. If this day goes by, it is still to do until the end of its season. ([#98](https://github.com/garden-home/garden-home.github.io/issues/98))
 - A task that is late or to do now can be skipped this time: it leaves the list, stays in the journal and comes back the next time. ([#91](https://github.com/garden-home/garden-home.github.io/issues/91))
 
 ## 0.6.0 - 2026-12-28

@@ -427,6 +427,16 @@ def seasons(browser):
         equal(page.js("return [$('dialog [name=due]').closest('label').hidden, $('dialog [name=every]').closest('label').hidden, $('dialog [name=from]').closest('.pair').hidden]"), [True, True, False])
         page.js("press('Enregistrer')")
         equal([page.js(groups), page.js("return $('main small').textContent.startsWith(\"Jardin · jusqu'au \")")], [['À faire maintenant'], True])
+        # Planned on the day chosen in the agenda, where it is then, and no longer planned.
+        tomorrow = "const next = new Date(); next.setDate(next.getDate() + 1); const day = [next.getFullYear(), String(next.getMonth() + 1).padStart(2, '0'), String(next.getDate()).padStart(2, '0')].join('-'); const cell = () => $(`[data-key=day-${day}]`); "
+        page.js(tomorrow + "tab('journal'); press('Agenda', 'main'); $('.day[aria-current]').focus(); $('.month').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); tab('tasks'); press('Tailler les rosiers', 'main')")
+        equal(page.js("return [...document.querySelectorAll('dialog .tools button')].map((b) => b.textContent)"), ['Planifier', 'Modifier', 'Supprimer'])
+        page.js("press('Planifier')")
+        equal(page.js(tomorrow + "return [$('dialog [name=due]').value === day, [...document.querySelectorAll('dialog button')].map((b) => b.textContent)]"), [True, ['Annuler', 'Enregistrer']])
+        page.js("press('Enregistrer'); tab('journal')")
+        equal(page.js(tomorrow + "return [cell().getAttribute('aria-pressed'), cell().querySelector('i').className, names()]"), ['true', 'mark-todo', ['Tailler les rosiers']])
+        page.js("press('Tailler les rosiers', 'main'); press('Planifier'); press('Ne plus planifier'); tab('tasks')")
+        equal(page.js("return $('main small').textContent.startsWith(\"Jardin · jusqu'au \")"), True)
         page.js("$('main .done').click()")
         equal([page.js(groups), page.js("return $('main .task small').textContent.includes('à partir du')")], [['Plus tard (1)'], True])
         page.js("press('Tailler les rosiers', 'main')")

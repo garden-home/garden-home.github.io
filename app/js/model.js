@@ -3,7 +3,7 @@ import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
 import { gathered, lastEntries, nextDue, planned, roundOf, skippedSeason } from './planning.js';
-import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
+import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
 import { compare, fold, spaced } from './text.js';
 
 /**
@@ -76,6 +76,8 @@ export function saveItem(home, id, fields) {
   // What is in a room or a group follows it to another area, with what is in a group of this room.
   const moved = id && item.areaId !== fields.areaId;
   const inside = new Set(moved ? contentsOf(home, item).flatMap((one) => [one, ...membersOf(home, one)]) : []);
+  // An item that is no longer a room lets go of what it contained: becoming one again later does not take it back.
+  const released = fields.holds === false ? itemsInside(home, item) : [];
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
@@ -97,6 +99,7 @@ export function saveItem(home, id, fields) {
     item.groupId = fields.groupId;
   }
   if (!item.holds) delete item.shapeId;
+  for (const one of released) { delete one.insideId; hold(home, one); stamp(one); }
   const following = item.holds || item.gathers ? [...inside] : [];
   for (const one of following) { one.areaId = item.areaId; stamp(one); }
   // A room or a group that stayed in the other area no longer has it.
@@ -165,7 +168,12 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
       // The first one to do gives its date, if it has one. Otherwise its season, which waits for the next one if this one is over for all of them.
       const [soonest] = tasks.map((one) => planned(one, last.get(one.id), today)).sort((x, y) => compare(dayOf(x, today), dayOf(y, today)) || compare(x.day ?? '', y.day ?? ''));
       setDue(home, task, soonest.bound ? null : soonest.day);
-      if (task.season) task.season.since = soonest.bound === 'from' ? soonest.day ?? today : tasks.flatMap(({ season }) => season?.since ?? []).sort()[0];
+      if (task.season) {
+        // Without the days they are planned: the season stays over if it was done for all of them.
+        const next = tasks.map((one) => planned({ ...one, due: null, dueFrom: last.get(one.id)?.id ?? null }, last.get(one.id), today));
+        const waits = soonest.bound === 'from' ? soonest.day : !soonest.bound && next.every(({ bound }) => bound === 'from') ? next.map(({ day }) => day ?? today).sort()[0] : null;
+        task.season.since = waits ?? tasks.flatMap(({ season }) => season?.since ?? []).sort()[0];
+      }
     } else if (earliest < dayOf(planned(task, last.get(id), today), today)) setDue(home, task, earliest);
     stamp(task);
     tasks.forEach(erase);
@@ -233,9 +241,13 @@ export function saveTask(home, id, fields, today) {
   checkSubject(home, fields);
   checkRepeat(fields.repeat);
   const { season } = fields;
+  let { due } = fields;
   if (!season) task.season = null;
-  else if (season.from !== task.season?.from || season.to !== task.season.to) task.season = { from: season.from, to: season.to, since: today };
-  if (fields.due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, fields.due);
+  else if (season.from !== task.season?.from || season.to !== task.season.to) {
+    if (task.season) due = null; // planned for the former season
+    task.season = { from: season.from, to: season.to, since: today };
+  }
+  if (due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, due);
   Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: season ? null : fields.repeat });
   locate(task, fields);
   if (id) stamp(task);
@@ -263,10 +275,11 @@ export function deleteTask(home, id) {
   erase(find(home.tasks, id));
 }
 
+// Gives another date to a task, or none with null: a task in a season is then only in its season.
 /**
  * @param {Home} home
  * @param {string} id
- * @param {string} due
+ * @param {string | null} due
  */
 export function postponeTask(home, id, due) {
   const task = find(home.tasks, id);
