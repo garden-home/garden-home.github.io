@@ -1,4 +1,5 @@
 // Merging what two devices changed separately.
+import { addTo } from '../app/js/days.js';
 import { parseHome } from '../app/js/format.js';
 import { addShape, deleteLevel, GROUND, levels, OUTSIDE, place, saveLevel, shapesOn, startPlan } from '../app/js/drawing.js';
 import { canonical, merge } from '../app/js/merge.js';
@@ -173,4 +174,33 @@ await test('two devices each do a part of the task of a group: it is over once e
     (home, { group, house }) => saveItem(home, group, { ...fields, areaId: house, name: 'Roses' }),
     (home, { ids }) => { saveItem(home, ids[0], { ...fields, name: 'A', notes: 'Red' }); later(home.items[0]); });
   equal([moved.items.map(({ areaId }) => areaId === moved.areas[1].id), moved.items[0].notes, canonical(merge(moved, moved)) === canonical(moved)], [[true, true, true, true], 'Red', true]);
+});
+await test('a part done on a device after another one did everything does not count for the next time', () => {
+  const fields = { areaId: 'garden', place: '', notes: '' };
+  const prepare = (home) => {
+    const ids = ['A', 'B', 'C'].map((name) => saveItem(home, null, { ...fields, name }));
+    const group = saveItem(home, null, { ...fields, name: 'Roses', gathers: true });
+    saveMembers(home, group, ids);
+    return { ids, id: saveTask(home, null, { ...task('Prune'), itemId: group }, TODAY) };
+  };
+  const next = addTo(TODAY, 1, 'day');
+  const home = separately(prepare, (a, { id }) => completeTask(a, id, TODAY), (b, { id, ids }) => completeTask(b, id, next, ids.slice(0, 2)));
+  equal(leftOf(home, home.tasks[0], addTo(TODAY, 1, 'year')).length, 3);
+});
+await test('an item that an older version took out of its room or group stays where it was put', () => {
+  const fields = { areaId: 'garden', place: '', notes: '' };
+  for (const kind of [{ holds: true }, { gathers: true }]) {
+    const prepare = (home) => {
+      const [house, shed] = [saveArea(home, null, { name: 'House', icon: 'house' }), saveArea(home, null, { name: 'Yard', icon: 'other' })];
+      const around = saveItem(home, null, { ...fields, name: 'Around', ...kind });
+      saveItem(home, null, { ...fields, name: 'Mower', ...(kind.holds ? { insideId: around } : { groupId: around }) });
+      return { house, shed, around };
+    };
+    // It only changes the area, and keeps the fields it does not know.
+    const older = (home, { house }) => { home.items[1].areaId = house; later(home.items[1]); };
+    const home = separately(prepare, older, () => {});
+    equal(home.items[1].areaId, home.areas[1].id);
+    const both = separately(prepare, older, (b, { shed, around }) => saveItem(b, around, { ...fields, areaId: shed, name: 'Around' }));
+    equal(both.items.map(({ areaId }) => areaId), [both.areas[2].id, both.areas[1].id]);
+  }
 });

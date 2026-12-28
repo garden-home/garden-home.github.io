@@ -252,7 +252,8 @@ A group, such as the roses, is an item that gathers others, for the same reasons
 
 - The task of a group is one task. Doing it for some items adds an entry that tells which ones, in `doneIds`, and that the task is not over, in `partOf` instead of `taskId`. The date of the task
   therefore does not change, and `leftOf` finds the items that are left. The entry for the last ones has a `taskId`, as usual: a repeated task is counted from that day.
-- Nothing about what is left is saved: undoing an entry, adding an item or taking one out always gives the right answer. When two devices each did a part, the task is over once every item is done.
+- Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected, stays
+  in its round. Deleting an entry opens its round again for its items, unless the next one has started. An item added to the group waits for the next round of a task that is over.
 - For a task in a season, what was left of the season before is forgotten: the next one is for all of them.
 - Joining identical tasks, with the same name and the same repetition, makes one task of the group and deletes the others, whose entries stay. It takes the earliest of their dates. In a season, it
   waits for the next one only if it was done for all of them.

@@ -121,14 +121,17 @@ export function openItemForm(item, start = {}) {
   // What the group contains: the items like it are ticked, until the person ticks or not. One that is in another group stays there.
   /** @type {Map<string, boolean>} */
   const ticked = new Map(item ? membersOf(store.state, item).map(({ id }) => [id, true]) : []);
+  // As it was when the form opened: the group can be moved, and the data changed by another device, before it is saved.
+  const [former, formerGroup] = [item ? membersOf(store.state, item) : [], item ? groupOf(store.state, item)?.id : undefined];
+  /** @type {string[]} */
+  let shown = [];
   const members = el('div', { className: 'group members' });
   const nobody = el('p', { className: 'help', textContent: t('group.nobody') });
-  /** @returns {Item[]} */
-  const candidates = () => [...(item ? membersOf(store.state, item) : []), ...searchItems(store.state, area.value).filter((one) => !one.holds && !one.gathers && !groupOf(store.state, one))];
   const fillMembers = () => {
     if (!gathers) return;
     const entry = care?.entry() ?? '';
-    const found = candidates();
+    const found = [...former, ...searchItems(store.state, area.value).filter((one) => !one.holds && !one.gathers && !groupOf(store.state, one))];
+    shown = found.map(({ id }) => id);
     members.replaceChildren(...found.map((one) => {
       const box = el('input', { type: 'checkbox', name: `member-${one.id}`, checked: ticked.get(one.id) ?? Boolean(entry && entry === (one.guide ?? suggested(one.name))), onchange: () => ticked.set(one.id, box.checked) });
       return el('label', { className: 'row' }, box, rowText(one.name, one.place));
@@ -180,11 +183,12 @@ export function openItemForm(item, start = {}) {
     const { areaId, place, notes, icon: glyph, guide, insideId } = values;
     const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers, groupId: values.holds || gathers ? '' : values.groupId });
     // The identical tasks are only looked for when something is added to a group: a refusal is not asked again at each change.
-    const before = item ? membersOf(store.state, item).map((one) => one.id) : [];
-    const chosenOnes = gathers ? candidates().filter((one) => values[`member-${one.id}`]).map((one) => one.id) : [];
-    if (gathers) saveMembers(home, id, chosenOnes);
-    if (gathers) saved = chosenOnes.some((one) => !before.includes(one)) ? id : '';
-    else saved = !values.holds && values.groupId !== (item && groupOf(store.state, item)?.id) ? values.groupId : '';
+    if (gathers) {
+      // Another device can have deleted or moved one of them meanwhile.
+      const still = searchItems(home, areaId).filter((one) => !one.holds && !one.gathers && shown.includes(one.id) && values[`member-${one.id}`]).map((one) => one.id);
+      saveMembers(home, id, still, shown);
+      saved = still.some((one) => !former.some((other) => other.id === one)) ? id : '';
+    } else saved = !values.holds && values.groupId !== formerGroup ? values.groupId : '';
     if (values.holds && (!item || values.shapeId !== linked)) linkRoom(home, id, values.shapeId || null);
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
   }), () => { if (saved) openJoin(saved); });

@@ -7,8 +7,9 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 interface Area extends Dated { name: string; icon: string }
 
 /** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. "shapeId" is the room of the plan it is.
- * With "gathers", it is a group, such as all the roses: "groupId" is the id of theirs. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string }
+ * With "gathers", it is a group, such as all the roses: "groupId" is the id of theirs.
+ * "heldIn" is the area where it was put in its room or group: another area tells that a version that does not know them took it out. */
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string; heldIn?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];
@@ -67,8 +68,8 @@ interface Task extends Dated, Subject {
 }
 
 /** Something that was done, for a task or not. "doneIds" are the items of the group it was done for. When some are left, the task is not over:
- * its id is in "partOf", and not in "taskId". */
-interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[] }
+ * its id is in "partOf", and not in "taskId", and "leftIds" are these items. "round" is the number of times the task was over before, from 0. */
+interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
 interface Problem extends Dated, Subject { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }

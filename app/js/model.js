@@ -2,8 +2,8 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
-import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
-import { areas, contentsOf, groupsIn, ICONS, ITEM_ICONS, membersOf, newId, now, openProblems, photosAbout, present, roomsIn, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
+import { gathered, lastEntries, nextDue, planned, roundOf } from './planning.js';
+import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
 import { fold, spaced } from './text.js';
 
 /**
@@ -74,7 +74,8 @@ export function saveItem(home, id, fields) {
   if (!name) throw new AppError('nameRequired');
   if (!areas(home).some((area) => area.id === fields.areaId)) throw new AppError('areaRequired');
   // What is in a room or a group follows it to another area, with what is in a group of this room.
-  const inside = new Set(id && item.areaId !== fields.areaId ? contentsOf(home, item).flatMap((one) => [one, ...membersOf(home, one)]) : []);
+  const moved = id && item.areaId !== fields.areaId;
+  const inside = new Set(moved ? contentsOf(home, item).flatMap((one) => [one, ...membersOf(home, one)]) : []);
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
@@ -96,20 +97,28 @@ export function saveItem(home, id, fields) {
     item.groupId = fields.groupId;
   }
   if (!item.holds) delete item.shapeId;
-  if (item.holds || item.gathers) for (const one of inside) { one.areaId = item.areaId; stamp(one); }
+  const following = item.holds || item.gathers ? [...inside] : [];
+  for (const one of following) { one.areaId = item.areaId; stamp(one); }
+  // A room or a group that stayed in the other area no longer has it.
+  for (const one of moved ? [item, ...following] : []) {
+    if (!roomOf(home, one)) delete one.insideId;
+    if (!groupOf(home, one)) delete one.groupId;
+  }
+  for (const one of [item, ...following]) hold(home, one);
   if (id) stamp(item);
   else home.items.push(item);
   return item.id;
 }
 
-// Changes what a group contains: the items of its area that are told, and no other.
-/** @type {(home: Home, groupId: string, ids: string[]) => void} */
-export function saveMembers(home, groupId, ids) {
+// Changes what a group contains: the items of its area that are told. Another one is only taken out if it was "shown", as another device can have
+// added it meanwhile.
+/** @type {(home: Home, groupId: string, ids: string[], shown?: string[] | null) => void} */
+export function saveMembers(home, groupId, ids, shown = null) {
   const group = find(home.items, groupId);
   const members = ids.map((id) => find(home.items, id));
   if (!group.gathers || members.some((item) => item.holds || item.gathers || item.areaId !== group.areaId)) throw new AppError('notFound');
-  for (const item of membersOf(home, group)) if (!ids.includes(item.id)) { delete item.groupId; stamp(item); }
-  for (const item of members) if (item.groupId !== groupId) { item.groupId = groupId; stamp(item); }
+  for (const item of membersOf(home, group)) if (!ids.includes(item.id) && (!shown || shown.includes(item.id))) { delete item.groupId; hold(home, item); stamp(item); }
+  for (const item of members) if (item.groupId !== groupId) { item.groupId = groupId; hold(home, item); stamp(item); }
 }
 
 // What makes two tasks the same one: their name and when they are repeated.
@@ -128,6 +137,14 @@ export function sharedTasks(home, groupId) {
   return [...found].map(([key, tasks]) => ({ key, task: tasks[0], count: new Set(tasks.map(({ itemId }) => itemId)).size })).filter(({ key, count }) => count > 1 || own.has(key));
 }
 
+// The notes of several tasks, each one once.
+/** @param {string[]} notes */
+const together = (notes) => notes.reduce((all, one) => (all.includes(one) ? all : [all, one].filter(Boolean).join('\n')), '').slice(0, 2000);
+
+// The day from which a task is to do. Today if it is already.
+/** @type {(when: Planned, today: string) => string} */
+const dayOf = ({ day, bound }, today) => (!day || (bound === 'until' && day > today) ? today : day);
+
 // Makes a single task of the group of these ones, for the earliest of their dates. What was done stays in the journal.
 /** @type {(home: Home, groupId: string, keys: string[], today: string) => void} */
 export function joinTasks(home, groupId, keys, today) {
@@ -138,17 +155,19 @@ export function joinTasks(home, groupId, keys, today) {
     const [first] = tasks;
     const known = tasksAbout(home, groupId).find((task) => sameness(task) === key && (task.repeat || task.season || !last.has(task.id)));
     const id = known?.id ?? saveTask(home, null, {
-      areaId: group.areaId, itemId: groupId, name: first.name, notes: [...new Set(tasks.map(({ notes }) => notes).filter(Boolean))].join('\n').slice(0, 2000), repeat: first.repeat, season: first.season, due: null,
+      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, due: null,
     }, today);
     const task = find(home.tasks, id);
+    task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
+    const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
     if (!last.has(id) && task.due === null) {
       const dues = tasks.map((one) => nextDue(one, last.get(one.id)));
       const when = tasks.map((one) => planned(one, last.get(one.id), today));
       setDue(home, task, dues.includes(null) ? null : dues.sort()[0]); // without a date, it is to do now
       // If it was done for all of them this season, it waits for the next one.
       if (task.season) task.season.since = when.every(({ bound }) => bound === 'from') ? when.map(({ day }) => day ?? today).sort()[0] : tasks.flatMap(({ season }) => season?.since ?? []).sort()[0];
-      stamp(task);
-    }
+    } else if (earliest < dayOf(planned(task, last.get(id), today), today)) setDue(home, task, earliest);
+    stamp(task);
     tasks.forEach(erase);
   }
 }
@@ -258,11 +277,12 @@ export function completeTask(home, id, date, ids = null) {
   if (planned(task, lastEntries(home).get(id), date).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
   /** @type {Entry} */
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
-  const left = leftOf(home, task, date);
   if (gathered(home, task).length) {
+    const { left, round } = roundOf(home, task, date);
     entry.doneIds = left.map((item) => item.id).filter((one) => !ids || ids.includes(one));
     if (!entry.doneIds.length) throw new AppError('nothingChosen');
-    if (entry.doneIds.length < left.length) Object.assign(entry, { taskId: null, partOf: id }); // a version that does not know the groups leaves the task open
+    entry.round = round;
+    if (entry.doneIds.length < left.length) Object.assign(entry, { taskId: null, partOf: id, leftIds: left.map((item) => item.id).filter((one) => !entry.doneIds?.includes(one)) }); // a version that does not know the groups leaves the task open
   }
   home.entries.push(entry);
   return entry.id;

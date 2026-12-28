@@ -74,11 +74,13 @@ function repair(home) {
   const about = [...present(home.tasks), ...openProblems(home)];
   for (const record of about) bringBack(itemOf(home, record));
   // A room or a group moved to another area on a device takes with it what another one changed or put in it meanwhile. The room comes first.
+  // An item that is not where it was put in it was taken out by a version that does not know them: it stays where it is.
   const items = new Map(present(home.items).map((item) => [item.id, item]));
   /** @type {(item: Item, around: Item | undefined) => void} */
   const follow = (item, around) => {
-    if (!around || around.areaId === item.areaId) return;
+    if (!around || around.areaId === item.areaId || (item.heldIn && item.heldIn !== item.areaId)) return;
     item.areaId = around.areaId;
+    item.heldIn = around.areaId;
     item.updatedAt = new Date(Date.parse(item.updatedAt) + 1).toISOString();
   };
   for (const item of items.values()) if (!item.holds) follow(item, [items.get(item.insideId ?? '')].find((room) => room?.holds));

@@ -103,6 +103,13 @@ export const membersOf = (home, group) => (group.gathers ? searchItems(home, gro
 /** @type {(home: Home, item: Item) => Item[]} */
 export const contentsOf = (home, item) => [...itemsInside(home, item), ...membersOf(home, item)];
 
+// Remembers the area where an item is in a room or a group: see "repair" in merge.js.
+/** @type {(home: Home, item: Item) => void} */
+export function hold(home, item) {
+  if (roomOf(home, item) || groupOf(home, item)) item.heldIn = item.areaId;
+  else if (!item.insideId && !item.groupId) delete item.heldIn;
+}
+
 // Each group and each room is followed by what is in it. The rest keeps its order.
 /** @type {(home: Home, items: Item[]) => { item: Item, parent: Item | undefined }[]} */
 export function arranged(home, items) {

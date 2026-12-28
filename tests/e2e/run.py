@@ -264,6 +264,19 @@ def groups(browser):
         # Undone, it is to do again for this one only.
         act("press('Annuler', '#toast')")
         equal(act("return [document.querySelectorAll('dialog .task').length, data().entries.filter((x) => !x.deletedAt).length]"), [1, 1])
+        # An item added by another device while the form is open stays in the group.
+        act("press('Fermer'); press('Rosiers', 'main'); press('Modifier')")
+        page.js("const home = JSON.parse(localStorage['garden-home']); const group = home.items.find((x) => x.gathers); home.items.push({ ...home.items[2], id: 'elsewhere', name: 'Rosier vert', groupId: group.id }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("type('Mes rosiers'); press('Enregistrer')")
+        equal(act("return details()"), [['Haie', ''], ['Mes rosiers', '3 éléments']])
+        # Moved to another area, with what it contains, even opened from the plan.
+        page.js("const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; home.areas.push({ id: 'a2', name: 'Terrasse', icon: 'garden', updatedAt }); home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt }], openings: [], shapes: [{ id: 's1', name: 'Serre', levelId: 'ground', kind: 'room', points: [[0, 0], [9, 0], [9, 9], [0, 9]], updatedAt }] }; home.items.find((x) => x.gathers).spot = { levelId: 'ground', x: 4, y: 4 }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("tab('plan')")
+        browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
+        act("const room = $('[data-key=shape-s1]'); room.focus(); room.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Mes rosiers'); press('Modifier'); fill('areaId', 'a2'); press('Enregistrer')")
+        equal(act("const { items } = data(); const { id } = items.find((x) => x.gathers); return items.filter((x) => x.groupId === id && x.areaId === 'a2').length"), 3)
+        act("tab('items'); press('Mes rosiers', 'main'); press('Modifier'); fill('areaId', 'garden'); type('Rosiers'); press('Enregistrer')")
+        act("press('Rosiers', 'main'); press('Rosier vert'); press('Supprimer'); press('Supprimer'); press('Rosiers', 'main'); press('Rosier rouge')")
         # Something added in the group is in it. Deleting the group keeps what it contains.
         act("press('Fermer'); press('Rosiers', 'main'); press('Ajouter un élément ici'); type('Rosier jaune'); press('Enregistrer')")
         equal(act("return details()"), [['Haie', ''], ['Rosiers', '3 éléments']])
