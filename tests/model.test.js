@@ -2,7 +2,7 @@
 import { parseHome } from '../app/js/format.js';
 import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveEntry, saveItem, saveTask } from '../app/js/model.js';
 import { plan } from '../app/js/planning.js';
-import { areaOf, areas, createHome, iconOf, ICONS, ITEM_ICONS, journal, searchItems } from '../app/js/records.js';
+import { areaOf, areas, createHome, arranged, iconOf, ICONS, ITEM_ICONS, itemsInside, journal, roomOf, searchItems } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, test, throws } from './harness.js';
 
@@ -64,6 +64,59 @@ await test('deleting an area deletes its items only', () => {
   saveItem(home, null, { ...HEDGE, name: 'Pompe', areaId: pool });
   deleteArea(home, pool);
   equal([found(home), home.items[1].deletedAt === home.items[1].updatedAt], [['Haie'], true]);
+});
+
+// A room of the garden, with an item in it.
+const withRoom = () => {
+  const home = createHome();
+  const room = saveItem(home, null, { ...HEDGE, name: 'Local jardin', holds: true });
+  const mower = saveItem(home, null, { ...HEDGE, name: 'Tondeuse', insideId: room });
+  return { home, room, mower, item: (id) => home.items.find((one) => one.id === id) };
+};
+const inside = (home, room) => itemsInside(home, room).map(({ name }) => name);
+
+await test('a room holds other items, and comes just before them', () => {
+  const { home, room, mower, item } = withRoom();
+  saveItem(home, null, HEDGE);
+  saveItem(home, null, { ...HEDGE, name: 'Zinnia' });
+  equal([inside(home, item(room)), roomOf(home, item(mower)).id, inside(home, item(mower)), roomOf(home, item(room))], [['Tondeuse'], room, [], undefined]);
+  const lines = (query) => arranged(home, searchItems(home, null, query)).map(({ item: { name }, room: around }) => [name, around?.name ?? null]);
+  equal(lines(''), [['Haie', null], ['Local jardin', null], ['Tondeuse', 'Local jardin'], ['Zinnia', null]]);
+  equal([lines('local'), lines('tondeuse')], [[['Local jardin', null], ['Tondeuse', 'Local jardin']], [['Tondeuse', 'Local jardin']]]);
+});
+await test('the room of an item can change, and stays when nothing is said about it', () => {
+  const { home, room, mower, item } = withRoom();
+  saveItem(home, mower, { ...HEDGE, name: 'Tondeuse', notes: 'Bleue' });
+  saveItem(home, room, { ...HEDGE, name: 'Abri' });
+  equal([inside(home, item(room)), item(room).holds], [['Tondeuse'], true]);
+  saveItem(home, mower, { ...HEDGE, insideId: '' });
+  equal([inside(home, item(room)), 'insideId' in item(mower)], [[], false]);
+});
+await test('an item is only put in a room of its area, never in itself, and a room in none', () => {
+  const { home, room, mower, item } = withRoom();
+  const house = saveArea(home, null, { name: 'Maison', icon: 'house' });
+  for (const [id, fields] of [[null, { insideId: 'gone' }], [null, { insideId: mower }], [null, { insideId: room, areaId: house }], [room, { insideId: room, holds: false }]]) throws(() => saveItem(home, id, { ...HEDGE, ...fields }), 'notFound');
+  const other = withRoom();
+  saveItem(other.home, other.mower, { ...HEDGE, holds: true });
+  equal([other.item(other.mower).insideId, other.item(other.mower).holds, item(mower).insideId], [undefined, true, room]);
+});
+await test('what is in a room follows it to another area', () => {
+  const { home, room, mower, item } = withRoom();
+  const house = saveArea(home, null, { name: 'Maison', icon: 'house' });
+  const { updatedAt } = item(mower);
+  saveItem(home, room, { ...HEDGE, areaId: house });
+  equal([item(mower).areaId, inside(home, item(room)), item(mower).updatedAt > updatedAt], [house, ['Tondeuse'], true]);
+  // A version that does not know the rooms only moves one of them.
+  item(mower).areaId = 'garden';
+  equal([roomOf(home, item(mower)), inside(home, item(room)), found(home, 'garden')], [undefined, [], ['Tondeuse']]);
+});
+await test('what was in a room stays when it is deleted, or no longer a room', () => {
+  const { home, room, item, mower } = withRoom();
+  saveItem(home, room, { ...HEDGE, holds: false });
+  equal(['holds' in item(room), roomOf(home, item(mower)), found(home)], [false, undefined, ['Haie', 'Tondeuse']]);
+  saveItem(home, room, { ...HEDGE, holds: true });
+  deleteItem(home, room);
+  equal([roomOf(home, item(mower)), found(home), arranged(home, searchItems(home, null)).length], [undefined, ['Tondeuse'], 1]);
 });
 
 const TASK = { areaId: 'garden', itemId: null, name: 'Tondre', notes: '', repeat: { every: 10, unit: 'day' }, season: null, due: '2026-05-01' };

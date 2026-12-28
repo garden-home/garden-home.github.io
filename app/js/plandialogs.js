@@ -1,6 +1,6 @@
 // The dialogs about the plan: its rooms, its doors, its levels and the items to put on it.
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatNumber, levelName, shapeName, store, tried } from './context.js';
+import { formatNumber, itemPlace, levelName, shapeName, store, tried } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { changeOpening, deleteLevel, KINDS, levels, resized, saveLevel, saveSide, spotOf } from './drawing.js';
 import { change } from './edits.js';
@@ -8,7 +8,7 @@ import { bounds, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { openProblem, reportRow } from './problemdialogs.js';
-import { areaOf, iconOf, searchItems } from './records.js';
+import { iconOf, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 
 // To the millimeter, except for the few that come from rounding a turned outline: 6.002 is shown as 6.
@@ -95,7 +95,7 @@ export function openUnplaced(choose) {
   showDialog(
     heading(t('drawing.place'), left.length ? '' : t('drawing.allPlaced')),
     group(
-      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, areaName(areaOf(store.state, item)))),
+      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, itemPlace(item))),
       el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null) }, icon('add'), rowText(t('item.add')))),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }

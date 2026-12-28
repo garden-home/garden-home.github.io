@@ -6,8 +6,8 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 /** A part of the household. "name" is empty for the first one, until it is renamed. */
 interface Area extends Dated { name: string; icon: string }
 
-/** Something to look after, in an area. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string }
+/** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. */
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];

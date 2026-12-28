@@ -64,6 +64,24 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - Entries remain when their task, item or area is deleted: these keep their name for that.
 - `due` and `date` are days, without a time: they are the same in every time zone.
 
+## Rooms
+
+An item with `holds` set to `true` is a [room](technical.md#rooms): other items can be in it. `insideId` is the `id` of the room an item is in. Both are optional, and a version of the app that does not
+know them keeps them.
+
+```json
+{
+  "items": [
+    { "id": "i2", "areaId": "garden", "name": "Garden shed", "holds": true, "...": "..." },
+    { "id": "i3", "areaId": "garden", "name": "Mower", "insideId": "i2", "...": "..." }
+  ]
+}
+```
+
+- `insideId` only counts if the room is not deleted, is still a room, and is in the same area. Otherwise, the item is simply in its area. A deleted room therefore does not come back when
+  something was put in it elsewhere: nothing is out of reach.
+- It is ignored on a room: a room is not in another one.
+
 ## Plan
 
 `plan` is optional: it is missing until the plan is started. An item on the plan has a `spot`, which is missing otherwise. A version of the

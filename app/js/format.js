@@ -64,7 +64,7 @@ export function parseHome(text) {
   try { data = migrate(data); } catch { fail(); }
   if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && isText(a.icon))) fail();
   if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText)
-    && (i.spot === undefined || isSpot(i.spot)) && [i.icon, i.guide].every((value) => value === undefined || isId(value)))) fail();
+    && (i.spot === undefined || isSpot(i.spot)) && [i.icon, i.guide, i.insideId].every((value) => value === undefined || isId(value)) && [undefined, true, false].includes(i.holds))) fail();
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
     && (x.repeat === null || (Number.isInteger(x.repeat?.every) && x.repeat.every >= 1 && UNITS.includes(x.repeat.unit)))
     && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))

@@ -208,3 +208,10 @@ export function entryFor(name, wordsOf) {
   const found = Object.keys(GUIDE).flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
   return found.sort((a, b) => b.word.length - a.word.length)[0]?.entry ?? null;
 }
+
+// The rooms that are proposed, with their icon. Only the whole name tells one: the door of the garage is not a room.
+/** @type {Record<string, string>} */
+export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 'sauna' };
+
+/** @type {(name: string, wordsOf: (room: string) => string) => string | null} */
+export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;

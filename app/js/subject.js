@@ -1,8 +1,8 @@
 // The choice of what a task, or something done, is about: an area, or one of its items. A single list says both,
-// with the area in front of each item: a title for each area would show its name twice.
+// with the area, and the room if any, in front of each item: a title for each area would show its name twice.
 import { areaName, shownArea, store } from './context.js';
 import { el } from './dom.js';
-import { areas, searchItems } from './records.js';
+import { areas, arranged, searchItems } from './records.js';
 
 // The area shown on screen, for something new.
 /** @returns {Subject} */
@@ -15,7 +15,7 @@ export function subject(chosen) {
   const item = list.some(({ items }) => items.some(({ id }) => id === chosen.itemId)) ? chosen.itemId : null;
   return el('select', { name: 'subject' }, ...list.flatMap(({ area, items }) => [
     el('option', { value: JSON.stringify([area.id, null]), textContent: areaName(area), selected: !item && area.id === chosen.areaId }),
-    ...items.map(({ id, name }) => el('option', { value: JSON.stringify([area.id, id]), textContent: `${areaName(area)} › ${name}`, selected: id === item })),
+    ...arranged(store.state, items).map(({ item: { id, name }, room }) => el('option', { value: JSON.stringify([area.id, id]), textContent: [areaName(area), room?.name, name].filter(Boolean).join(' › '), selected: id === item })),
   ]));
 }
 

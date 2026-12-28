@@ -4,7 +4,7 @@ import { compare, fold } from './text.js';
 
 export const ICONS = ['garden', 'house', 'pool', 'garage', 'tools', 'vehicle', 'animal', 'other']; // stored values
 // Of an item, stored too: it has the one of its area without any.
-export const ITEM_ICONS = ['tree', 'hedge', 'flower', 'watering', 'mower', 'tap', 'pool', 'boiler', 'radiator', 'stove', 'fan', 'lamp', 'socket', 'alarm', 'appliance', 'tools', 'vehicle', 'animal'];
+export const ITEM_ICONS = ['tree', 'hedge', 'flower', 'watering', 'mower', 'tap', 'pool', 'boiler', 'radiator', 'stove', 'fan', 'lamp', 'socket', 'alarm', 'appliance', 'garage', 'shed', 'sauna', 'tools', 'vehicle', 'animal'];
 
 // Of a problem: what to do about it, and how much it matters, the most important first.
 export const ACTIONS = ['repair', 'watch'];
@@ -78,7 +78,26 @@ export const tasksIn = (home, areaId) => present(home.tasks).filter((task) => ar
  */
 export const tasksAbout = (home, itemId) => present(home.tasks).filter((task) => task.itemId === itemId);
 
-// The items of an area, or of all of them, sorted by name. Every word of the search must be somewhere in the item.
+// The room an item is in. A room is not in another one. When it was deleted, or moved to another area by a version that does not know the
+// rooms, the item is simply in its area.
+/** @type {(home: Home, item: Item) => Item | undefined} */
+export const roomOf = (home, item) => (item.insideId && !item.holds ? roomsIn(home, item.areaId).find(({ id }) => id === item.insideId) : undefined);
+
+/** @type {(home: Home, areaId: string) => Item[]} */
+export const roomsIn = (home, areaId) => searchItems(home, areaId).filter(({ holds }) => holds);
+
+/** @type {(home: Home, room: Item) => Item[]} */
+export const itemsInside = (home, room) => (room.holds ? searchItems(home, room.areaId).filter((item) => item.insideId === room.id && !item.holds) : []);
+
+// Each room is followed by what is in it. The rest keeps its order.
+/** @type {(home: Home, items: Item[]) => { item: Item, room: Item | undefined }[]} */
+export function arranged(home, items) {
+  const all = items.map((item) => ({ item, room: roomOf(home, item) }));
+  const apart = all.filter(({ room }) => !room || !items.includes(room));
+  return apart.flatMap((one) => [one, ...all.filter(({ room }) => room === one.item)]);
+}
+
+// The items of an area, or of all of them, sorted by name. Every word of the search must be somewhere in the item, or be the name of its room.
 /**
  * @param {Home} home
  * @param {string | null} areaId
@@ -87,7 +106,7 @@ export function searchItems(home, areaId, query = '') {
   const words = fold(query).split(/\s+/);
   return present(home.items)
     .filter((item) => !areaId || item.areaId === areaId)
-    .filter((item) => { const text = fold(`${item.name} ${item.place} ${item.notes}`); return words.every((word) => text.includes(word)); })
+    .filter((item) => { const text = fold(`${item.name} ${item.place} ${item.notes} ${(query && roomOf(home, item)?.name) || ''}`); return words.every((word) => text.includes(word)); })
     .sort((x, y) => compare(fold(x.name), fold(y.name)) || compare(x.id, y.id));
 }
 

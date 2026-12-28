@@ -3,7 +3,7 @@ import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
 import { lastEntries, nextDue, planned } from './planning.js';
-import { areas, ICONS, ITEM_ICONS, newId, now, openProblems, photosAbout, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
+import { areas, ICONS, ITEM_ICONS, itemsInside, newId, now, openProblems, photosAbout, present, roomsIn, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
 import { fold, spaced } from './text.js';
 
 /**
@@ -66,23 +66,34 @@ export function deleteArea(home, id) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string, guide?: string }} fields
+ * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string, guide?: string, holds?: boolean, insideId?: string }} fields "holds" and "insideId" stay as they are when they are missing
  */
 export function saveItem(home, id, fields) {
   const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
   const name = spaced(fields.name);
   if (!name) throw new AppError('nameRequired');
   if (!areas(home).some((area) => area.id === fields.areaId)) throw new AppError('areaRequired');
+  // What is in a room follows it to another area.
+  const inside = id && item.areaId !== fields.areaId ? itemsInside(home, item) : [];
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (fields.guide === '') delete item.guide;
   else if (fields.guide && Object.hasOwn(GUIDE, fields.guide)) item.guide = fields.guide;
+  if (fields.holds) item.holds = true;
+  else if (fields.holds === false) delete item.holds;
+  if (fields.insideId === '' || item.holds) delete item.insideId;
+  else if (fields.insideId) {
+    if (!roomsIn(home, item.areaId).some((room) => room.id === fields.insideId && room.id !== id)) throw new AppError('notFound');
+    item.insideId = fields.insideId;
+  }
+  if (item.holds) for (const one of inside) { one.areaId = item.areaId; stamp(one); }
   if (id) stamp(item);
   else home.items.push(item);
   return item.id;
 }
 
+// What is in a room is not deleted with it: it stays in the area.
 /**
  * @param {Home} home
  * @param {string} id

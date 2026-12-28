@@ -3,7 +3,7 @@ import { seasonAt } from './climate.js';
 import { formatRepeat, store, weather } from './context.js';
 import { addTo, localDay } from './days.js';
 import { el } from './dom.js';
-import { entryFor, GUIDE } from './guide.js';
+import { entryFor, GUIDE, roomFor } from './guide.js';
 import { t } from './i18n.js';
 import { addTasks, saveItem } from './model.js';
 import { tasksAbout, tasksIn } from './records.js';
@@ -13,6 +13,9 @@ import { frostText } from './weatherdialogs.js';
 
 /** @type {(name: string) => string} the entry a name is about, or an empty text */
 export const suggested = (name) => entryFor(name, (entry) => t(`guide.${entry}.words`)) ?? '';
+
+/** @type {(name: string) => string | null} the usual room that has this name */
+export const suggestedRoom = (name) => roomFor(name, (room) => t(`room.${room}.words`));
 
 const known = (/** @type {string} */ entry) => Object.hasOwn(GUIDE, entry);
 const nameOf = (/** @type {string} */ entry) => t(`guide.${entry}`);
@@ -72,7 +75,7 @@ export function addCare(home, item, values, place) {
 // For an item that already exists.
 /** @param {Item} item */
 export function openCare(item) {
-  const care = careFields(item.guide ?? suggested(item.name), item, () => item.areaId);
+  const care = careFields(item.guide ?? (item.holds ? '' : suggested(item.name)), item, () => item.areaId);
   openForm(t('care.propose'), care.nodes, (values) => store.change((home) => {
     // Another device can have changed the rest since the page was opened.
     const { areaId, name, place, notes } = home.items.find(({ id }) => id === item.id) ?? item;
