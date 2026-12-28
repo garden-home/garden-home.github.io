@@ -62,7 +62,9 @@ export function openItemForm(item) {
     const input = ownIcon ? null : /** @type {HTMLInputElement | null} */ (icons.querySelector(`[value="${GUIDE[entry]?.icon ?? ''}"]`));
     if (input) input.checked = true;
   };
-  const care = item ? null : careFields('', null, (entry) => { ownEntry = true; showIcon(entry); });
+  const area = el('select', { name: 'areaId', onchange: () => care?.fill() }, ...all.map((one) => el('option', { value: one.id, textContent: areaName(one), selected: one.id === chosen })));
+  /** @type {CareFields | null} */
+  const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(entry); });
   const follow = (/** @type {{ target: HTMLInputElement }} */ { target }) => {
     if (!care || ownEntry) return;
     const entry = suggested(target.value);
@@ -71,7 +73,7 @@ export function openItemForm(item) {
   };
   openForm(item ? t('item.edit') : t('item.add'), [
     field(t('common.name'), el('input', { name: 'name', oninput: follow, value: item?.name ?? '', placeholder: t('item.example'), required: true, maxLength: 80, autocomplete: 'off' })),
-    field(t('item.area'), el('select', { name: 'areaId' }, ...all.map((area) => el('option', { value: area.id, textContent: areaName(area), selected: area.id === chosen })))),
+    field(t('item.area'), area),
     ...(care?.nodes ?? []),
     field(t('item.place'), el('input', { name: 'place', value: item?.place ?? '', maxLength: 80, autocomplete: 'off' })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: item?.notes ?? '', rows: 3, maxLength: 2000 })),
@@ -79,7 +81,7 @@ export function openItemForm(item) {
   ], (values) => store.change((home) => {
     const { name, areaId, place, notes, icon: glyph, guide } = values;
     const id = saveItem(home, item?.id ?? null, { name, areaId, place, notes, icon: glyph, guide });
-    if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values);
+    if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
   }));
 }
 

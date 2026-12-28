@@ -66,6 +66,8 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .done svg { width: 1.75rem; height: 1.75rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
 .done:is(:hover, :focus-visible, :active) svg { border-color: var(--accent); color: var(--accent); }
 .done:focus-visible { outline-offset: -4px; border-radius: 1rem; }
+.advice .row { cursor: default; }
+.advice small { white-space: normal; }
 .section.late { color: var(--bad); }
 .section.problems { color: var(--warn); }
 .problem > svg { flex: none; margin-right: 1rem; color: var(--warn); }

@@ -10,12 +10,14 @@ Never attach a token or a real backup of your data.
 ## Security model
 
 The app has no server of its own. The data is stored on each device and, if synchronization is enabled, in a private GitHub repository chosen
-by the person. Without synchronization, the app sends nothing.
+by the person. If the person gives
+their position, it is rounded and sent to the weather service Open-Meteo. Without either, the app sends nothing.
 
 | Risk | Protection |
 |---|---|
 | Data sent to a public repository | The app checks that the repository is private before each synchronization |
-| Data or token sent elsewhere | The Content-Security-Policy only allows the app's own site and `api.github.com` |
+| Data or token sent elsewhere | The Content-Security-Policy only allows the app's own site, `api.github.com` and the two addresses of Open-Meteo |
+| Position of the person revealed | It is asked for only by their choice, rounded to about 10 km, kept on the device and sent to Open-Meteo only. They can erase it at any time |
 | Token leaked with the data | It is in neither the backup nor the shared file, and never displayed |
 | Code injected through user input or a file | Files are checked, and text is never interpreted as HTML |
 | Compromised dependency | The published app has none. Development tools have locked versions and are never published |
