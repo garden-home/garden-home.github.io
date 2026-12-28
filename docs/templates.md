@@ -78,6 +78,44 @@ the dead wood of the fir were removed for that reason. When a page gives no mont
 | Apple or pear tree | `fruit` | Nov to Feb | [RHS](https://www.rhs.org.uk/fruit/apples/winter-pruning): from November to early March |
 | Hydrangea | `hydrangeas` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/hydrangea/shrubby/growing-guide): middle of the spring for the common ones, early spring for the others |
 | Lavender | `lavender` | Aug to Sep | [RHS](https://www.rhs.org.uk/plants/lavender/growing-guide): late summer, just after the flowers, never in the old wood |
+| Pellet stove | `pelletService` | every 1 year | [Ministry of health](https://sante.gouv.fr/sante-et-environnement/batiments/article/intoxications-au-monoxyde-de-carbone): **law** in France for every stove that burns something, by a professional |
+| Gutters | `guttersClean` | every 6 month | [Quebec](https://www.quebec.ca/habitation-territoire/espace-partenaires-informations-habitation/expertise-technique-habitation/fiches-dinformation-technique/lentretien-et-le-nettoyage-des-gouttieres-un-mal-necessaire-partenaires-en-habitation): at least twice a year, in spring and autumn, more often under trees |
+| Water softener | `softenerSalt` | every 1 month | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: at least once a month |
+|  | `softenerFilter` | every 6 month | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: every 6 months |
+|  | `softenerService` | every 1 year | [Domomat](https://www.domomat.com/guides/chauffe-eau-traitement-eau/entretien-adoucisseur-d-eau), a shop: at least once a year |
+| Septic tank | `septicEmpty` | every 4 year | [Prefecture of Vaucluse](https://www.vaucluse.gouv.fr/Actions-de-l-Etat/Transition-ecologique-et-prevention-des-risques/Eau-et-milieux-aquatiques/Qualite-des-eaux-Pollution-Eaux-pluviales-et-assainissement-des-eaux-usees/Eaux-usees-Assainissement/Agrements-des-vidangeurs): **law** in France, at half of the useful volume, about every 4 years |
+| Solar panels | `solarCheck` | every 1 year | [Les énergies renouvelables](https://www.les-energies-renouvelables.eu/conseils/photovoltaique/maintenance-depannage-dinstallations-solaires/maintenance-photovoltaique-panneau-solaire/): once a year, with clear water and no pressure |
+| Cooker hood | `hoodClean` | every 1 month | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every month |
+|  | `hoodCharcoal` | every 6 month | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every 6 months for a usual one |
+| Lawn | `lawnFeed` | Mar to Mar | [RHS](https://www.rhs.org.uk/advice/in-month/march/lawns): in late March, only if it grows poorly |
+|  | `lawnScarify` | Oct to Oct | [RHS](https://www.rhs.org.uk/advice/in-month/october/lawns): October, and [RHS](https://www.rhs.org.uk/advice/in-month/september/lawns): September where it is colder |
+| Swimming pool | `poolStart` | Apr to May | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is above 12 °C. The months are a choice of ours |
+|  | `poolWinter` | Oct to Nov | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is below 12 °C, and before it freezes. The months are a choice of ours |
+| Wooden terrace | `deckClean` | every 6 month | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): twice a year, in spring and autumn |
+|  | `deckOil` | every 1 year | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): once or twice a year. Only for the look |
+| Automatic watering | `irrigationDrain` | Oct to Nov | [Gardening Know How](https://www.gardeningknowhow.com/garden-how-to/watering/how-to-winterize-sprinklers): before the first hard freeze. The months are a choice of ours |
+| Outdoor tap | `tapDrain` | Oct to Nov | [Gardening Know How](https://www.gardeningknowhow.com/garden-how-to/watering/how-to-winterize-an-outdoor-faucet): before the first hard freeze. The months are a choice of ours |
+| Hedge trimmer | `trimmerStore` | Nov to Nov | [Stihl](https://www.stihl.com.au/en/work-technique-power-tool-maintenance/work-technology-tool-maintenance/hedge-trimmer-tips/hedge-trimmer-maintenance), a manufacturer: before a long storage, and empty the tank beyond 3 months. The months are a choice of ours |
+| Chainsaw | `chainsawCheck` | every 1 month | [Husqvarna](https://www.husqvarna.com/uk/support/husqvarna-self-service/chainsaw-maintenance-ka-01541/), a manufacturer: lists of what to check every month, every week and before each use |
+| Wisteria | `wisteriaSummer` | Jul to Aug | [RHS](https://www.rhs.org.uk/plants/wisteria/pruning-guide): to five or six leaves, in July or August |
+|  | `wisteriaWinter` | Jan to Feb | [RHS](https://www.rhs.org.uk/plants/wisteria/pruning-guide): the same shoots, in January or February |
+| Camellia | `camelliaFeed` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/camellia/growing-guide): in spring |
+|  | `camelliaPrune` | Apr to May | [RHS](https://www.rhs.org.uk/plants/camellia/growing-guide): after the flowers, only if needed. The months are a choice of ours |
+|  | `camelliaWater` | Jun to Aug | [RHS](https://www.rhs.org.uk/plants/camellia/growing-guide): all summer, when next year's buds form |
+| Rhododendron or azalea | `rhodoMulch` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/rhododendron/growing-guide): each spring, while the soil is moist |
+|  | `rhodoDeadhead` | May to Jun | [RHS](https://www.rhs.org.uk/plants/rhododendron/growing-guide): faded flowers and dead wood, nothing more. The months are a choice of ours |
+| Lilac | `lilacPrune` | May to Jun | [RHS](https://www.rhs.org.uk/plants/types/trees/trees-shrubs-light-pruning): immediately after the flowers. [NC State](https://plants.ces.ncsu.edu/plants/syringa-vulgaris/): they come in the middle or at the end of spring |
+| Forsythia | `forsythiaPrune` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/forsythia/growing-guide): middle of the spring, immediately after the flowers |
+| Boxwood | `boxTrim` | Aug to Aug | [RHS](https://www.rhs.org.uk/plants/box/growing-guide): in August, once the new shoots are hard |
+| Bamboo | `bambooFeed` | Mar to Apr | [RHS](https://www.rhs.org.uk/advice/profile?PID=79): in spring, on a poor and light soil |
+| Clematis | `clematisPrune` | Feb to Feb | [RHS](https://www.rhs.org.uk/plants/clematis/pruning-guide): groups 2 and 3 in February, group 1 after its flowers |
+| Dahlia | `dahliaPlant` | May to Jun | [RHS](https://www.rhs.org.uk/plants/dahlia/growing-guide): late May, or June where it is colder. Tubers alone can go in from the middle of April |
+|  | `dahliaLift` | Oct to Nov | [RHS](https://www.rhs.org.uk/plants/dahlia/growing-guide): after the first frosts, by late November |
+| Pelargonium | `pelargoniumOut` | May to Jun | [RHS](https://www.rhs.org.uk/plants/pelargonium/growing-guide): not before the end of May in most of the United Kingdom |
+|  | `pelargoniumIn` | Oct to Oct | [RHS](https://www.rhs.org.uk/plants/pelargonium/growing-guide): before the frosts. The months are a choice of ours |
+| Buddleja | `buddlejaPrune` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/buddleja/growing-guide): late March to the middle of April |
+| Garden hibiscus | `hibiscusPrune` | Mar to Apr | [NC State](https://plants.ces.ncsu.edu/plants/hibiscus-syriacus/): in spring. [RHS](https://www.rhs.org.uk/plants/types/shrubs/summer-autumn-pruning-guide): early to middle of spring for what flowers late |
+| Hebe | `hebeTidy` | Apr to May | [RHS](https://www.rhs.org.uk/plants/hebe/growing-guide): rarely needed, and lightly. [RHS](https://www.rhs.org.uk/plants/types/shrubs/evergreen-pruning-guide): April to May for evergreens |
 
 ## Adding some
 

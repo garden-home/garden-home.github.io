@@ -105,6 +105,96 @@ export const GUIDE = {
   lavender: { icon: 'flower', tasks: [
     { id: 'lavender', season: { from: 8, to: 9 } },
   ] },
+  pelletStove: { icon: 'stove', noted: true, tasks: [
+    { id: 'pelletService', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  gutters: { icon: 'tools', tasks: [
+    { id: 'guttersClean', repeat: { every: 6, unit: 'month' } },
+  ] },
+  softener: { icon: 'tap', tasks: [
+    { id: 'softenerSalt', repeat: { every: 1, unit: 'month' } },
+    { id: 'softenerFilter', repeat: { every: 6, unit: 'month' } },
+    { id: 'softenerService', repeat: { every: 1, unit: 'year' } },
+  ] },
+  septicTank: { icon: 'tools', noted: true, tasks: [
+    { id: 'septicEmpty', repeat: { every: 4, unit: 'year' }, noted: true },
+  ] },
+  solarPanels: { icon: 'socket', tasks: [
+    { id: 'solarCheck', repeat: { every: 1, unit: 'year' } },
+  ] },
+  cookerHood: { icon: 'fan', tasks: [
+    { id: 'hoodClean', repeat: { every: 1, unit: 'month' } },
+    { id: 'hoodCharcoal', repeat: { every: 6, unit: 'month' } },
+  ] },
+  lawn: { icon: 'mower', tasks: [
+    { id: 'lawnFeed', season: { from: 3, to: 3 } },
+    { id: 'lawnScarify', season: { from: 10, to: 10 } },
+  ] },
+  pool: { icon: 'pool', tasks: [
+    { id: 'poolStart', season: { from: 4, to: 5 } },
+    { id: 'poolWinter', season: { from: 10, to: 11 } },
+  ] },
+  deck: { icon: 'tools', tasks: [
+    { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
+    { id: 'deckOil', repeat: { every: 1, unit: 'year' } },
+  ] },
+  irrigation: { icon: 'watering', tasks: [
+    { id: 'irrigationDrain', season: { from: 10, to: 11 } },
+  ] },
+  outdoorTap: { icon: 'tap', tasks: [
+    { id: 'tapDrain', season: { from: 10, to: 11 } },
+  ] },
+  hedgeTrimmer: { icon: 'tools', tasks: [
+    { id: 'trimmerStore', season: { from: 11, to: 11 } },
+  ] },
+  chainsaw: { icon: 'tools', tasks: [
+    { id: 'chainsawCheck', repeat: { every: 1, unit: 'month' } },
+  ] },
+  wisteria: { icon: 'flower', tasks: [
+    { id: 'wisteriaSummer', season: { from: 7, to: 8 } },
+    { id: 'wisteriaWinter', season: { from: 1, to: 2 } },
+  ] },
+  camellia: { icon: 'flower', tasks: [
+    { id: 'camelliaFeed', season: { from: 3, to: 4 } },
+    { id: 'camelliaPrune', season: { from: 4, to: 5 } },
+    { id: 'camelliaWater', season: { from: 6, to: 8 } },
+  ] },
+  rhododendron: { icon: 'flower', tasks: [
+    { id: 'rhodoMulch', season: { from: 3, to: 4 } },
+    { id: 'rhodoDeadhead', season: { from: 5, to: 6 } },
+  ] },
+  lilac: { icon: 'flower', tasks: [
+    { id: 'lilacPrune', season: { from: 5, to: 6 } },
+  ] },
+  forsythia: { icon: 'flower', tasks: [
+    { id: 'forsythiaPrune', season: { from: 4, to: 4 } },
+  ] },
+  boxwood: { icon: 'hedge', tasks: [
+    { id: 'boxTrim', season: { from: 8, to: 8 } },
+  ] },
+  bamboo: { icon: 'tree', tasks: [
+    { id: 'bambooFeed', season: { from: 3, to: 4 } },
+  ] },
+  clematis: { icon: 'flower', noted: true, tasks: [
+    { id: 'clematisPrune', season: { from: 2, to: 2 }, noted: true },
+  ] },
+  dahlia: { icon: 'flower', tasks: [
+    { id: 'dahliaPlant', season: { from: 5, to: 6 } },
+    { id: 'dahliaLift', season: { from: 10, to: 11 } },
+  ] },
+  pelargonium: { icon: 'flower', tasks: [
+    { id: 'pelargoniumOut', season: { from: 5, to: 6 } },
+    { id: 'pelargoniumIn', season: { from: 10, to: 10 } },
+  ] },
+  buddleja: { icon: 'flower', tasks: [
+    { id: 'buddlejaPrune', season: { from: 3, to: 4 } },
+  ] },
+  hibiscus: { icon: 'flower', tasks: [
+    { id: 'hibiscusPrune', season: { from: 3, to: 4 } },
+  ] },
+  hebe: { icon: 'flower', tasks: [
+    { id: 'hebeTidy', season: { from: 4, to: 5 } },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
