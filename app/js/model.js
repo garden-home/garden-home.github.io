@@ -1,6 +1,7 @@
 // The changes a person can make. Each one changes the state in place, or throws an AppError: the store then puts it back.
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
+import { GUIDE } from './guide.js';
 import { lastEntries, nextDue, planned } from './planning.js';
 import { areas, ICONS, ITEM_ICONS, newId, now, openProblems, photosAbout, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
 import { fold, spaced } from './text.js';
@@ -65,7 +66,7 @@ export function deleteArea(home, id) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string }} fields
+ * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string, guide?: string }} fields
  */
 export function saveItem(home, id, fields) {
   const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
@@ -75,6 +76,8 @@ export function saveItem(home, id, fields) {
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
+  if (fields.guide === '') delete item.guide;
+  else if (fields.guide && Object.hasOwn(GUIDE, fields.guide)) item.guide = fields.guide;
   if (id) stamp(item);
   else home.items.push(item);
   return item.id;
@@ -140,11 +143,11 @@ export function saveTask(home, id, fields, today) {
   return task.id;
 }
 
-// Adds several tasks to an area: all of them or none.
+// Adds several tasks to an area, or to one of its items: all of them or none.
 /**
  * @param {Home} home
  * @param {string} areaId
- * @param {{ name: string, repeat: Repeat | null, season: Season | null }[]} tasks
+ * @param {{ name: string, repeat: Repeat | null, season: Season | null, itemId?: string, notes?: string, due?: string | null }[]} tasks
  * @param {string} today
  */
 export function addTasks(home, areaId, tasks, today) {

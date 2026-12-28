@@ -8,7 +8,7 @@ An installable web app (PWA) to look after a garden, then a house, a pool, a gar
 
 - **Areas and items**: the garden to start with, then any other area, with what there is to look after in each.
 - **Tasks**: once, every so often, or every year in a season, sorted by late, to do now, coming and later.
-- **Usual garden tasks**, with their period, to choose in a list.
+- **Maintenance guide** of common appliances, trees and plants, that proposes their tasks, and usual tasks of the garden.
 - **Plan** of the home, drawn in the app or imported from a DXF file, with the items and what they need.
 - **Problems**, such as a leak or a crack, to repair or to watch until they are solved.
 - **Journal** of what was done, with a comment.

@@ -48,6 +48,8 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   tasks and its open problems.
 - `icon` is one of `ITEM_ICONS` in `app/js/records.js`. Without it, or if it is unknown, the one of the area is shown. An unknown one is kept until the person chooses
   another. Versions before 0.5 keep it without showing it.
+- `guide` is the entry of the [maintenance guide](templates.md#maintenance-guide) chosen for the item, one of `GUIDE` in `app/js/guide.js`. It is missing without any. An unknown one is kept, and
+  versions before 0.6 keep it too. The tasks it proposed are like any others: they do not depend on it.
 
 ## Tasks and what was done
 

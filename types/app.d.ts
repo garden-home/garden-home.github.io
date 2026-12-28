@@ -7,7 +7,7 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 interface Area extends Dated { name: string; icon: string }
 
 /** Something to look after, in an area. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string }
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];
@@ -48,6 +48,8 @@ interface Season { from: number; to: number }
 
 /** A usual task that the app proposes, with a repetition or a season. */
 interface Template { id: string; repeat?: Repeat; season?: Season }
+/** A usual task of the maintenance guide. */
+interface Care extends Template { noted?: true; later?: true }
 
 /** Something to do, about an area or one of its items. */
 interface Task extends Dated, Subject {

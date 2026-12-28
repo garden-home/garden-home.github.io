@@ -261,13 +261,45 @@ def templates(browser):
         page.open(url)
         page.js("press('Choisir parmi les tâches courantes', 'main'); press('Enregistrer')")
         equal(page.js("return [$('dialog').open, $('dialog #toast').textContent]"), [True, 'Choisissez au moins une tâche.'])
-        page.js("$('dialog [name=mow]').click(); $('dialog [name=roses]').click(); press('Enregistrer'); tab('items'); tab('tasks')")
-        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.map((x) => [x.name, x.repeat?.unit ?? null, x.season?.from ?? null])"), [['Tondre la pelouse', 'week', None], ['Tailler les rosiers', None, 2]])
+        page.js("$('dialog [name=mow]').click(); $('dialog [name=scarify]').click(); press('Enregistrer'); tab('items'); tab('tasks')")
+        equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.map((x) => [x.name, x.repeat?.unit ?? null, x.season?.from ?? null])"), [['Tondre la pelouse', 'week', None], ['Scarifier la pelouse', None, 3]])
         # What the area already has is not proposed twice.
         page.js("tab('settings'); press('Tâches courantes', 'main')")
-        equal(page.js("return [$('dialog [name=mow]').disabled, $('dialog [name=hedge]').disabled]"), [True, False])
-        page.js("$('dialog [name=hedge]').click(); press('Enregistrer')")
+        equal(page.js("return [$('dialog [name=mow]').disabled, $('dialog [name=leaves]').disabled]"), [True, False])
+        page.js("$('dialog [name=leaves]').click(); press('Enregistrer')")
         equal(page.js("return JSON.parse(localStorage.getItem('garden-home')).tasks.length"), 3)
+    finally:
+        site.close()
+
+
+def guide(browser):
+    """The maintenance guide: found from the name of a new item, or proposed on the page of one that exists."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    name = "const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); }; const data = () => JSON.parse(localStorage['garden-home']); const chosen = () => [$('dialog [name=guide]').value, $('dialog [name=icon]:checked').value, document.querySelectorAll('dialog [name^=care-]').length]; "
+    act = lambda script: page.js(name + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); $('#add').click()")
+        equal(act("return [chosen(), document.querySelectorAll('dialog .help:not([hidden])').length]"), [['', '', 0], 0])
+        # It follows the name, and the icon follows it.
+        equal(act("type('Détecteur du couloir'); const one = chosen(); type('Laurier-rose'); return [one, chosen(), $('dialog .help').textContent.includes('toxique')]"), [['smokeDetector', 'alarm', 2], ['oleander', 'flower', 2], True])
+        # One task is left out.
+        act("$('dialog [name=care-oleanderProtect]').click(); press('Enregistrer')")
+        equal(act("const { items: [item], tasks } = data(); return [item.guide, item.icon, tasks.map((x) => [x.name, x.itemId === item.id, x.season.from, x.notes.includes('gants')])]"), ['oleander', 'flower', [['Tailler le laurier rose', True, 3, True]]])
+        # What the person chose stays, whatever is typed next. Without any entry, nothing is added.
+        act("$('#add').click(); type('Rosier'); fill('guide', ''); type('Rosier rouge'); press('Enregistrer')")
+        equal(act("const { items, tasks } = data(); return ['guide' in items[1], 'icon' in items[1], tasks.length]"), [False, False, 1])
+        # Later, from its page. What it already has is not proposed twice.
+        act("press('Rosier rouge', 'main'); press('Proposer des tâches')")
+        equal(act("return [$('dialog [name=guide]').value, document.querySelectorAll('dialog [name^=care-]:checked').length]"), ['rose', 3])
+        act("press('Enregistrer'); press('Laurier-rose', 'main'); press('Proposer des tâches')")
+        equal(act("return [data().tasks.length, data().items[1].guide, [...document.querySelectorAll('dialog [name^=care-]')].map((x) => x.disabled)]"), [4, 'rose', [True, False]])
+        act("press('Enregistrer')")
+        equal(act("return data().tasks.length"), 5)
+        # A detector is not to replace on the first day.
+        act("$('#add').click(); type('Détecteur'); press('Enregistrer')")
+        equal(act("const year = (task) => task.due && Number(task.due.slice(0, 4)) - new Date().getFullYear(); return data().tasks.slice(-2).map(year)"), [None, 10])
     finally:
         site.close()
 
@@ -1206,7 +1238,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, guide, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
 
 
 def main(names):

@@ -47,6 +47,7 @@ classDiagram
   class screens["Screens"] {
     <<layer>>
     areadialogs.js
+    caredialogs.js
     filedialogs.js
     itemdialogs.js
     journaldialogs.js
@@ -106,6 +107,7 @@ classDiagram
     days.js
     geometry.js
     templates.js
+    guide.js
     dxf.js
     outlines.js
     snapping.js
@@ -139,6 +141,7 @@ classDiagram
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
+| | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
@@ -162,7 +165,7 @@ classDiagram
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
 | | `dxf.js`, `outlines.js` | Reading a [DXF file](#importing-a-plan); finding the rooms that lines enclose |
 | | `snapping.js` | Where what is moved with a finger is put: in line, or at a right angle |
-| | `templates.js` | The [usual tasks](templates.md) |
+| | `templates.js`, `guide.js` | The [usual tasks](templates.md) of an area; the maintenance guide |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 
