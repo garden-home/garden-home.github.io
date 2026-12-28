@@ -227,7 +227,7 @@ until the next season starts. Once done, it comes back the next year:
 
 - Doing it during the month before a season counts for that season.
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
-- When it is planned on a day, this date replaces the season. If it goes by without the task being done, the season counts again: the task is to do until its end, then late. A date that is out of any season
+- When it is planned on a day, this date replaces the season. Another season forgets it. If it goes by without the task being done, the season counts again: the task is to do until its end, then late. A date that is out of any season
   is a firm one: the task is late the day after.
 
 - A task that is skipped has an entry too, with `skipped`: it counts like the last time it was done. For a season, the entry tells the one that was given up, in `season`: giving up what is late in January
@@ -258,7 +258,7 @@ A room, such as the garage or the pool room, is an item that contains others. It
 plan. A version that does not know the rooms shows them as ordinary items, and loses nothing.
 
 - A room is in an area, and never in another room.
-- What it contains follows it to another area, even what another device changed meanwhile, and stays in the area when it is deleted.
+- What it contains follows it to another area, even what another device changed meanwhile, and stays in the area when it is deleted or no longer a room.
 - `ROOMS` in `guide.js` has the usual ones. The name of a new item tells one only when it is the whole name: the door of the garage is not a room.
 - It can be a room drawn on the plan. It is then always in it: at the place chosen there with a finger, which moves and turns with the drawing, or else in its middle. A place out of it is refused. Only a drawn room can be chosen, not a zone, and only one that is not
   another item yet. Two devices can still each choose the same one: both items are then shown in it.

@@ -97,6 +97,10 @@ function seasonYear(task, day) {
   return [year + 1, year, year - 1].find((y) => seasonOf(season, y).early <= day) ?? year - 2;
 }
 
+// Whether a season was done, or skipped. What was skipped tells for which season: giving up a late one just before the next one does not count for it.
+/** @type {(last: Entry | undefined, season: { early: string, year: number }) => boolean} */
+const isDone = (last, { early, year }) => Boolean(last && (last.season === undefined ? last.date >= early : last.season >= year));
+
 /**
  * @param {Season & { since: string }} season
  * @param {Entry | undefined} last the last time it was done, or skipped
@@ -106,20 +110,18 @@ function seasonYear(task, day) {
 function plannedSeason(season, last, today) {
   const year = Number(today.slice(0, 4));
   const all = [year - 1, year, year + 1, year + 2].map((y) => seasonOf(season, y));
-  // What was skipped tells for which season: giving up a late one just before the next one does not count for it.
-  const isDone = (/** @type {{ early: string, year: number }} */ { early, year: y }) => Boolean(last && (last.season === undefined ? last.date >= early : last.season >= y));
   const started = all.filter(({ start }) => start <= today);
   const current = started[started.length - 1];
   // A season that was over before the task existed is not late.
-  if (current.end >= season.since && !isDone(current)) return { group: today <= current.end ? 'now' : 'late', day: current.end, bound: 'until' };
+  if (current.end >= season.since && !isDone(last, current)) return { group: today <= current.end ? 'now' : 'late', day: current.end, bound: 'until' };
   const [next, following] = all.slice(started.length);
-  const { start } = isDone(next) ? following : next;
+  const { start } = isDone(last, next) ? following : next;
   return { group: start <= addTo(today, 1, 'month') ? 'coming' : 'later', day: start, bound: 'from' };
 }
 
-// Whether a day counts for a season. One that was planned there and went by leaves the task to do until the end of the season.
-/** @type {(season: Season, day: string) => boolean} */
-const isInSeason = (season, day) => [-1, 0, 1].map((years) => seasonOf(season, Number(day.slice(0, 4)) + years)).some(({ early, end }) => early <= day && day <= end);
+// The season that a day counts for, if there is one. A day that was planned there and went by leaves the task to do until the end of this season.
+/** @type {(season: Season, day: string) => ReturnType<typeof seasonOf> | undefined} */
+const seasonAt = (season, day) => [-1, 0, 1].map((years) => seasonOf(season, Number(day.slice(0, 4)) + years)).find(({ early, end }) => early <= day && day <= end);
 
 /**
  * @param {Task} task
@@ -130,7 +132,10 @@ const isInSeason = (season, day) => [-1, 0, 1].map((years) => seasonOf(season, N
 export function planned(task, last, today) {
   if (last && !task.repeat && !task.season) return { group: 'done', day: null };
   const day = nextDue(task, last);
-  if (task.season && (!day || (day < today && isInSeason(task.season, day)))) return plannedSeason(task.season, last, today);
+  const gone = task.season && day && day < today ? seasonAt(task.season, day) : undefined;
+  // Even if it was a second time in this season.
+  if (gone && today <= gone.end && isDone(last, gone)) return { group: 'now', day: gone.end, bound: 'until' };
+  if (task.season && (!day || gone)) return plannedSeason(task.season, last, today);
   if (!day || day === today) return { group: 'now', day };
   if (day < today) return { group: 'late', day };
   return { group: day <= addTo(today, 1, 'month') ? 'coming' : 'later', day };
@@ -143,7 +148,9 @@ export function skippedSeason(home, task, today) {
   const { round } = roundOf(home, task, today);
   const done = present(home.entries).filter((entry) => entry.partOf === task.id && entry.round === round).map(({ date }) => seasonYear(task, date));
   const year = Number(today.slice(0, 4));
-  const given = bound && task.season ? [year - 1, year].map((y) => seasonOf(/** @type {Season} */ (task.season), y)).find(({ end }) => end === day)?.year : undefined;
+  const near = [year - 2, year - 1, year].flatMap((y) => (task.season ? [seasonOf(task.season, y)] : []));
+  // A date after its season that went by is about this season, and not about the one that is about to start.
+  const given = bound ? near.find(({ end }) => end === day)?.year : day && day < today ? near.filter(({ start }) => start <= day).at(-1)?.year : undefined;
   return Math.max(given ?? seasonYear(task, today), ...done);
 }
 
