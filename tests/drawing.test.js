@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeSpot, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pinched, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, GROUND, itemsOn, levels, linkRoom, linkShapes, moveShape, openingsOn, OUTSIDE, pinched, pivotOf, place, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -354,4 +354,61 @@ await test('a wall is touched beside its doors and windows', () => {
   equal(freeSpot(home, shape, 0), [3.25, 0]);
   door(home, [2, 0], 4);
   equal(freeSpot(home, shape, 0), [2, 0]); // no free part
+});
+
+// The garage, which is a room of the plan.
+const garage = () => {
+  const home = started();
+  const shape = room(home, 0, 0, 4, 3, 'Garage');
+  const id = saveItem(home, null, { areaId: 'garden', name: 'Garage', place: '', notes: '', holds: true });
+  linkRoom(home, id, shape);
+  return { home, shape, id, it: () => home.items[0] };
+};
+await test('an item is a room of the plan, and follows it', () => {
+  const { home, shape, id, it } = garage();
+  equal([spotOf(home, it()), 'spot' in it(), roomAt(home, shape).id, itemsOn(home, GROUND).map(({ spot }) => spot.x)], [{ levelId: GROUND, x: 2, y: 1.5 }, false, id, [2]]);
+  moveShape(home, shape, 10, 0);
+  equal(spotOf(home, it()).x, 12);
+  // Its place can be chosen in the room, never out of it.
+  place(home, id, { levelId: GROUND, x: 11, y: 1 });
+  equal([spotOf(home, it()).x, it().shapeId], [11, shape]);
+  moveShape(home, shape, 10, 0);
+  equal(spotOf(home, it()).x, 22);
+  const { updatedAt } = it();
+  linkRoom(home, id, shape);
+  equal(it().updatedAt, updatedAt);
+});
+await test('a room of the plan is only one item, and only one that is a room', () => {
+  const { home, shape, id } = garage();
+  const other = room(home, 5, 0, 4, 3);
+  addShape(home, { levelId: GROUND, kind: 'lawn', name: '', points: rectangle(0, 9, 2, 2) });
+  const ids = (one) => freeShapes(home, one).map((free) => free.id);
+  equal([ids(null), ids(id)], [[other], [shape, other]]);
+  const mower = item(home, 'Mower');
+  throws(() => linkRoom(home, mower, other), 'notFound');
+  throws(() => linkRoom(home, id, 'gone'), 'notFound');
+});
+await test('a room without its drawing stays, and finds it again when it comes back', () => {
+  const { home, shape, id, it } = garage();
+  const before = snapshot(home);
+  deleteShape(home, shape);
+  equal([drawnAs(home, it()), spotOf(home, it()), itemsOn(home, GROUND)], [undefined, null, []]);
+  restore(home, before);
+  equal([roomAt(home, shape).id, snapshot(home) === before], [id, true]);
+  place(home, id, null);
+  equal(['shapeId' in it(), spotOf(home, it())], [false, null]);
+  restore(home, before);
+  equal([it().shapeId, snapshot(home) === before], [shape, true]);
+  saveItem(home, id, { areaId: 'garden', name: 'Garage', place: '', notes: '', holds: false });
+  equal('shapeId' in it(), false);
+  restore(home, before); // not a room any more
+  equal('shapeId' in it(), false);
+});
+await test('undoing takes off the link made since', () => {
+  const { home, shape, id, it } = garage();
+  linkRoom(home, id, null);
+  const before = snapshot(home);
+  linkRoom(home, id, shape);
+  restore(home, before);
+  equal([it().shapeId, snapshot(home) === before], [undefined, true]);
 });

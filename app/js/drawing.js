@@ -1,6 +1,6 @@
 // The plan of the home: its levels, what is drawn on them, and where the items are. Changes work as in model.js.
 import { AppError } from './errors.js';
-import { along, angle, distance, edges, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
+import { along, angle, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
 import { erase, find } from './model.js';
 import { itemOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
@@ -39,11 +39,30 @@ export const shapesOn = (home, levelId) => present(home.plan?.shapes ?? []).filt
 /** @type {(home: Home, levelId: string) => Opening[]} */
 export const openingsOn = (home, levelId) => present(home.plan?.openings ?? []).filter((opening) => opening.levelId === levelId);
 
-// Where an item is on the plan, unless its level was deleted.
+// The room of the plan that an item is, if it is still there. An item that is no longer a room has none.
+/** @type {(home: Home, record: Item | Problem) => Shape | undefined} */
+export const shapeOf = (home, record) => ('holds' in record && record.holds && record.shapeId
+  ? present(home.plan?.shapes ?? []).find(({ id, levelId }) => id === record.shapeId && levels(home).some((level) => level.id === levelId)) : undefined);
+// The item that a room of the plan is.
+/** @type {(home: Home, shapeId: string) => Item | undefined} */
+export const roomAt = (home, shapeId) => present(home.items).find((item) => shapeOf(home, item)?.id === shapeId);
+// The rooms of the plan that an item can be: those that are not another one yet.
+/** @type {(home: Home, id: string | null) => Shape[]} */
+export const freeShapes = (home, id) => levels(home).flatMap((level) => shapesOn(home, level.id)).filter((shape) => shape.kind === 'room' && [undefined, id].includes(roomAt(home, shape.id)?.id));
+
+// Where an item is on the plan, unless its level was deleted. What is a room of the plan is always in it, and follows it.
 /** @type {(home: Home, record: Item | Problem) => Spot | null} */
-export const spotOf = (home, { spot }) => (spot && levels(home).some(({ id }) => id === spot.levelId) ? spot : null);
+export function spotOf(home, record) {
+  const { spot } = record;
+  const shape = shapeOf(home, record);
+  if (shape && !(spot?.levelId === shape.levelId && inside([spot.x, spot.y], shape.points))) {
+    const [x, y] = heart(shape.points);
+    return { levelId: shape.levelId, x, y };
+  }
+  return spot && levels(home).some(({ id }) => id === spot.levelId) ? spot : null;
+}
 /** @type {(home: Home, levelId: string) => (Item & { spot: Spot })[]} */
-export const itemsOn = (home, levelId) => /** @type {any[]} */ (present(home.items).filter((item) => spotOf(home, item)?.levelId === levelId));
+export const itemsOn = (home, levelId) => /** @type {any[]} */ (present(home.items).map((item) => ({ ...item, spot: spotOf(home, item) })).filter(({ spot }) => spot?.levelId === levelId));
 
 // What shows a problem on the plan: the item it is about if it is there, otherwise the problem itself, if it has a place.
 /** @type {(home: Home, problem: Problem) => { id: string, spot: Spot } | null} */
@@ -357,15 +376,32 @@ export const deleteOpening = (home, id) => erase(find(planOf(home).openings, id)
 /** @type {(home: Home) => (Item | Problem)[]} */
 const placeable = (home) => [...present(home.items), ...present(home.problems ?? [])];
 
-// Puts an item or a problem on the plan, moves it there, or takes it off with null.
+// Puts an item or a problem on the plan, moves it there, or takes it off with null: it is then no longer a room of the plan.
 /** @type {(home: Home, id: string, spot: Spot | null) => void} */
 export function place(home, id, spot) {
   const record = find(placeable(home), id);
   if (spot) {
     find(planOf(home).levels, spot.levelId);
     record.spot = { levelId: spot.levelId, x: rounded(spot.x), y: rounded(spot.y) };
-  } else delete record.spot;
+  } else {
+    delete record.spot;
+    if ('shapeId' in record) delete record.shapeId;
+  }
   stamp(record);
+}
+
+// Tells which room of the plan an item is, or none with null.
+/** @type {(home: Home, id: string, shapeId: string | null) => void} */
+export function linkRoom(home, id, shapeId) {
+  const item = find(home.items, id);
+  if ((item.shapeId ?? null) === shapeId) return;
+  if (shapeId) {
+    find(planOf(home).shapes, shapeId);
+    if (!item.holds) throw new AppError('notFound');
+    item.shapeId = shapeId;
+    delete item.spot; // it is where the room is
+  } else delete item.shapeId;
+  stamp(item);
 }
 
 /** @type {(home: Home) => Record<'levels' | 'shapes' | 'openings', any[]>} */
@@ -379,6 +415,7 @@ export const snapshot = (home) => JSON.stringify({
   lists: Object.fromEntries(Object.entries(lists(home)).map(([name, records]) => [name, present(records).map(content)])),
   // Only what is on the plan: adding an item elsewhere does not change it.
   spots: Object.fromEntries(placeable(home).flatMap(({ id, spot }) => (spot ? [[id, spot]] : []))),
+  rooms: Object.fromEntries(present(home.items).flatMap(({ id, shapeId }) => (shapeId ? [[id, shapeId]] : []))),
 });
 
 // Only what differs is changed, as a new change: another device must see it as the most recent one.
@@ -398,6 +435,13 @@ export function restore(home, text) {
   for (const { id, spot = null } of placeable(home)) {
     const before = wanted.spots[id] ?? null;
     if (JSON.stringify(spot) !== JSON.stringify(before)) place(home, id, before);
+  }
+  for (const item of present(home.items)) {
+    const before = item.holds ? wanted.rooms[item.id] : undefined;
+    if (item.shapeId === before) continue;
+    if (before) item.shapeId = before;
+    else delete item.shapeId;
+    stamp(item);
   }
 }
 

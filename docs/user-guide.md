@@ -48,6 +48,8 @@ A **room** is an item that contains others: the garage, the garden shed, the poo
 1. In **Items**, touch **Add a room** and choose a usual one, or type its name.
 2. Open it, then touch **Add an item here** for what is inside, such as the mower. For an item that already exists, touch **Edit** and choose **In the room**.
 
+If it is drawn on the plan, choose it in **Room of the plan**, or touch it in **Plan**, then **Keep items in this room**. It then moves with the drawing, and touching the room on the plan lists what it contains.
+
 A room also has its own tasks, problems and photos, like any item. An item that already exists becomes one with **Edit**, then **It is a room**. Deleting a room keeps what it contains.
 A garage that you had added as an area still works, and can stay as it is.
 

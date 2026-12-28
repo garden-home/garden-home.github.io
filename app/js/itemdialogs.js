@@ -1,11 +1,12 @@
 // The dialogs about the items.
 import { addCare, careFields, openCare, suggested, suggestedRoom } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { areaName, attempt, formatDay, itemPlace, store, ui } from './context.js';
+import { areaName, attempt, formatDay, itemPlace, levelName, shapeName, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { openEntry } from './journaldialogs.js';
-import { spotOf } from './drawing.js';
+import { freeShapes, levels, linkRoom, shapeOf, spotOf } from './drawing.js';
+import { change } from './edits.js';
 import { GUIDE, ROOMS } from './guide.js';
 import { deleteItem, saveItem } from './model.js';
 import { localDay } from './days.js';
@@ -16,6 +17,10 @@ import { areas, iconOf, ITEM_ICONS, itemsInside, openProblems, past, roomOf, roo
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { openTaskForm, taskRow } from './taskdialogs.js';
 
+// A room of the plan, with its level: "Ground floor › Kitchen".
+/** @param {Shape} shape */
+const shapeLabel = (shape) => [levels(store.state).find(({ id }) => id === shape.levelId)].flatMap((level) => (level ? [levelName(level)] : [])).concat(shapeName(shape)).join(' › ');
+
 /** @param {Item} item */
 export function openItem(item) {
   const groups = plan(store.state, localDay(), { itemId: item.id });
@@ -24,9 +29,10 @@ export function openItem(item) {
   const problems = openProblems(store.state, { itemId: item.id });
   const over = past(store.state, { itemId: item.id });
   const spot = spotOf(store.state, item);
+  const shape = shapeOf(store.state, item);
   showDialog(
     heading(item.name, itemPlace(item)),
-    terms([[t('item.place'), item.place], [t('common.notes'), item.notes]]),
+    terms([[t('room.shape'), shape ? shapeLabel(shape) : ''], [t('item.place'), item.place], [t('common.notes'), item.notes]]),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, '', again)))] : []),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(
@@ -57,7 +63,7 @@ const iconChoice = (name, checked, shown) => {
 };
 
 // "start" is what is already chosen for a new one: a room, or something in a room.
-/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, holds?: boolean }) => void} null to add one */
+/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, holds?: boolean, name?: string, shapeId?: string }) => void} null to add one */
 export function openItemForm(item, start = {}) {
   const all = areas(store.state);
   const chosen = item?.areaId ?? start.areaId ?? ui.area ?? all[0].id;
@@ -72,16 +78,22 @@ export function openItemForm(item, start = {}) {
   const area = el('select', { name: 'areaId', onchange: () => { care?.fill(); fillRooms(); } }, ...all.map((one) => el('option', { value: one.id, textContent: areaName(one), selected: one.id === chosen })));
   /** @type {CareFields | null} */
   const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(GUIDE[entry]?.icon ?? ''); });
-  const name = el('input', { name: 'name', oninput: () => follow(), value: item?.name ?? '', placeholder: start.holds ? t('room.example') : t('item.example'), required: true, maxLength: 80, autocomplete: 'off' });
+  const name = el('input', { name: 'name', oninput: () => follow(), value: item?.name ?? start.name ?? '', placeholder: start.holds ? t('room.example') : t('item.example'), required: true, maxLength: 80, autocomplete: 'off' });
   const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; follow(); } });
   // A room is not in another one. Without any room in the area, there is nothing to choose.
   const rooms = el('select', { name: 'insideId' });
   const roomField = field(t('room.inside'), rooms);
+  // The room of the plan that it is, if there is a plan.
+  const shapes = freeShapes(store.state, item?.id ?? null);
+  const linked = (item ? shapeOf(store.state, item)?.id : start.shapeId) ?? '';
+  const shapeField = field(t('room.shape'), el('select', { name: 'shapeId' }, el('option', { value: '', textContent: t('room.noShape') }),
+    ...shapes.map((shape) => el('option', { value: shape.id, textContent: shapeLabel(shape), selected: shape.id === linked }))));
   const fillRooms = () => {
     const kept = rooms.value;
     const known = roomsIn(store.state, area.value).filter(({ id }) => id !== item?.id);
     rooms.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...known.map((room) => el('option', { value: room.id, textContent: room.name, selected: room.id === kept })));
     roomField.hidden = holds.checked || !known.length;
+    shapeField.hidden = !holds.checked || !shapes.length;
   };
   const follow = () => {
     const room = suggestedRoom(name.value);
@@ -94,6 +106,7 @@ export function openItemForm(item, start = {}) {
   };
   fillRooms();
   rooms.value = (item ? roomOf(store.state, item)?.id : start.insideId) ?? '';
+  if (start.name) follow();
   const usual = Object.keys(ROOMS).map((room) => button(t(`room.${room}`), () => { name.value = t(`room.${room}`); follow(); }, 'chip'));
   openForm(item ? t('item.edit') : start.holds ? t('room.add') : t('item.add'), [
     start.holds ? el('div', { className: 'choices usual' }, ...usual) : null,
@@ -101,13 +114,15 @@ export function openItemForm(item, start = {}) {
     el('label', { className: 'row holds' }, holds, rowText(t('room.holds'), t('room.help'))),
     field(t('item.area'), area),
     roomField,
+    shapeField,
     ...(care?.nodes ?? []),
     field(t('item.place'), el('input', { name: 'place', value: item?.place ?? '', maxLength: 80, autocomplete: 'off' })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: item?.notes ?? '', rows: 3, maxLength: 2000 })),
     el('fieldset', {}, el('legend', { textContent: t('item.icon') }), icons),
-  ], (values) => store.change((home) => {
+  ], (values) => change((home) => { // the link with the plan can be undone there
     const { areaId, place, notes, icon: glyph, guide, insideId } = values;
     const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId });
+    if (values.holds) linkRoom(home, id, values.shapeId || null);
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
   }));
 }

@@ -193,6 +193,25 @@ def rooms(browser):
         equal(act("return data().items.map((x) => x.areaId === data().areas[1].id)"), [True, True])
         act("press('Local jardin', 'main'); press('Supprimer')")
         equal(act("const text = $('dialog .message').textContent; press('Supprimer'); return [text, lines()]"), ["Supprimer «\u00a0Local jardin\u00a0» ? Ses problèmes non résolus seront aussi supprimés (1). Ce qu'il contient reste dans le domaine (1).", [['Tondeuse', '', False]]])
+
+        # A room drawn on the plan becomes one of these, and shows what it contains.
+        page.js("const home = data(); home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt: '1970-01-01T00:00:00.000Z' }], openings: [], shapes: [['s1', 'Garage', 0], ['s2', 'Salon', 5]].map(([id, name, x]) => ({ id, name, levelId: 'ground', kind: 'room', points: [[x, 0], [x + 4, 0], [x + 4, 3], [x, 3]], updatedAt: '2026-12-01T10:00:00.000Z' })) }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))".replace('data()', "JSON.parse(localStorage['garden-home'])"))
+        act("tab('plan')")
+        browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
+        enter = "$('[data-key=shape-s1]').focus(); $('[data-key=shape-s1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); "
+        act(enter + "press('En faire un local')")
+        equal(act("const f = $('dialog [name=shapeId]'); return [$('dialog [name=name]').value, kind(), f.selectedOptions[0].textContent, f.options.length]"), ['Garage', [True, 'garage', ''], 'Rez-de-chaussée › Garage', 3])
+        act("press('Enregistrer')")
+        browser.wait("document.querySelector('.canvas [data-hit=item]')", 'the room to be on the plan')
+        act("tab('items'); press('Garage', 'main'); press('Ajouter un élément ici'); type('Vélo'); press('Enregistrer'); tab('plan')")
+        browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
+        act(enter)
+        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Garage', 'Vélo', 'Signaler un problème'])
+        # From its form, it is another room of the plan, then none.
+        act("press('Garage'); press('Modifier'); fill('shapeId', 's2'); press('Enregistrer')")
+        equal(act("const [room] = data().items.filter((x) => x.name === 'Garage'); return [room.shapeId, 'spot' in room]"), ['s2', False])
+        act("tab('items'); press('Garage', 'main'); press('Modifier'); fill('shapeId', ''); press('Enregistrer'); press('Garage', 'main')")
+        equal(act("return ['shapeId' in data().items.find((x) => x.name === 'Garage'), $('dialog dl') !== null && $('dialog dl').textContent.includes('Pièce du plan')]"), [False, False])
     finally:
         site.close()
 

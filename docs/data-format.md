@@ -81,6 +81,7 @@ know them keeps them.
 - `insideId` only counts if the room is not deleted, is still a room, and is in the same area. Otherwise, the item is simply in its area. A deleted room therefore does not come back when
   something was put in it elsewhere: nothing is out of reach.
 - It is ignored on a room: a room is not in another one.
+- `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
 
 ## Plan
 

@@ -8,7 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Added
 
 - The garage, a garden shed, a pool room or a sauna can be declared with *Add a room*, in the items. A room contains other items, and has its own tasks, problems, photos and place on
-  the plan. ([#89](https://github.com/garden-home/garden-home.github.io/issues/89))
+  the plan. It can be a room drawn on the plan: it then follows it, and touching the room shows what it contains. ([#89](https://github.com/garden-home/garden-home.github.io/issues/89))
 
 ## 0.6.0 - 2026-12-28
 

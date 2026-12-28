@@ -87,6 +87,7 @@ export function saveItem(home, id, fields) {
     if (!roomsIn(home, item.areaId).some((room) => room.id === fields.insideId && room.id !== id)) throw new AppError('notFound');
     item.insideId = fields.insideId;
   }
+  if (!item.holds) delete item.shapeId;
   if (item.holds) for (const one of inside) { one.areaId = item.areaId; stamp(one); }
   if (id) stamp(item);
   else home.items.push(item);
