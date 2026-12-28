@@ -48,6 +48,9 @@ One cause is known: safaridriver sends a damaged message, Safari answers that it
 for ever. The app never received the command. When the log has this answer, and only then, the scenario is run a second time, once,
 and its result says so. Any other silence stays a failure.
 
+The damaged part can also be the script of the test: Safari then answers `Invalid character: '\0'`, although the script that was sent has no null character. This is
+treated in the same way, and any other error stays a failure.
+
 These are desktop browsers, driven directly rather than through a tool such as Playwright, whose WebKit is not Safari. They
 do not replace a try on a real phone.
 

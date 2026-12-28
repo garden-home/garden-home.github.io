@@ -17,7 +17,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from browsers import BROWSERS
+from browsers import BROWSERS, DamagedCommand
 from servers import FakeGitHub, static
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -1189,6 +1189,7 @@ def run(browser_class, scenario, again=''):
     except Exception as error:
         result, ok = 'FAIL  ', False
         reason = traceback.format_exc()
+        lost = isinstance(error, DamagedCommand)
         if browser and isinstance(error, TimeoutError):
             try:
                 lost = browser.lost_command()
