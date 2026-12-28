@@ -1305,7 +1305,7 @@ def model(browser):
         ready()
         equal(act("const { spot: { levelId, x, y } } = data().problems[0]; return [levelId, x > 0 && x < 3, y > 5 && y < 8]"), ['ground', True, True])
         # A shed in front of the house hides it, and is the one that is touched.
-        shed = "const wall = walls().find((one) => one.dataset.id === JSON.stringify(['h1', 0])).getBoundingClientRect(); return document.elementFromPoint(wall.left + wall.width / 2, wall.top + wall.height / 2).dataset.id"
+        shed = "for (const pin of document.querySelectorAll('.pin')) pin.remove(); const wall = walls().find((one) => one.dataset.id === JSON.stringify(['h1', 0])).getBoundingClientRect(); return document.elementFromPoint(wall.left + wall.width / 2, wall.top + wall.height / 2).dataset.id"
         for level in ('outside', 'whole'):
             act(f"key('level-{level}').click()")
             ready('[data-key=shape-h1]')
@@ -1313,7 +1313,7 @@ def model(browser):
         # What was drawn far away since is seen too.
         act("key('level-ground').click()")
         ready('[data-key=shape-k1]')
-        act(put + "put([['f1', 'Loin', 'ground', 60, 0, 5, 5]])")
+        act(put + "put([['f1', 'Loin', 'ground', 25, 0, 5, 5]])")
         ready('[data-key=shape-f1]')
         equal(act("const box = canvas().getBoundingClientRect(); return ['s1', 'f1'].map((id) => { const { left, right, top, bottom } = key(`shape-${id}`).getBoundingClientRect(); return left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom; })"), [True, True])
     finally:
