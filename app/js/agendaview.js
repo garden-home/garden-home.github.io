@@ -1,0 +1,87 @@
+// The agenda: a month, and what there is on the day that is chosen.
+import { agenda, daysOf, monthOf } from './agenda.js';
+import { group, icon, row } from './components.js';
+import { formatDay, formatMonth, formatRepeat, shownArea, store, ui, whereabouts } from './context.js';
+import { addTo, localDay } from './days.js';
+import { $, button, el } from './dom.js';
+import { locale, t } from './i18n.js';
+import { entryRow } from './journaldialogs.js';
+import { solvedRow } from './problemdialogs.js';
+import { openTask, taskRow } from './taskdialogs.js';
+
+const MARKS = /** @type {const} */ (['late', 'todo', 'expected', 'over']);
+/** @type {Record<typeof MARKS[number], (count: number) => string>} */
+const COUNTS = { late: (n) => t('agenda.late', n), todo: (n) => t('agenda.todo', n), expected: (n) => t('agenda.expectedCount', n), over: (n) => t('agenda.over', n) };
+
+/** @param {string} title */
+const section = (title, className = '') => el('h3', { className: `section ${className}`, textContent: title });
+
+// From Monday to Sunday, in the language of the app.
+const weekdays = () => Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(locale(), { weekday: 'narrow', timeZone: 'UTC' }));
+
+/** @param {string} day */
+function choose(day) {
+  ui.day = day;
+  ui.refresh();
+}
+
+// What is only expected opens its task, and cannot be marked as done.
+/** @param {PlannedTask} line */
+const expectedRow = ({ task }) => row('later', task.name, () => openTask(task), [t('agenda.expected'), whereabouts(task), formatRepeat(task)].filter(Boolean).join(' · '));
+
+/** @returns {Node[]} */
+export function renderAgenda() {
+  const today = localDay();
+  const chosen = ui.day ?? today;
+  const month = monthOf(chosen);
+  const { days, seasons } = agenda(store.state, today, month, { areaId: shownArea() });
+  // Another month opens on today, or else on its first day with something.
+  const turn = (/** @type {number} */ count) => {
+    const next = addTo(month, count, 'month');
+    const found = agenda(store.state, today, next, { areaId: shownArea() }).days;
+    choose(found.has(today) ? today : [...found].find(([, lines]) => MARKS.some((mark) => lines[mark].length))?.[0] ?? next);
+  };
+  const turner = (/** @type {string} */ key, /** @type {string} */ glyph, /** @type {string} */ label, /** @type {number} */ count) => {
+    const node = el('button', { type: 'button', className: 'turn', ariaLabel: label, onclick: () => turn(count) }, icon(glyph));
+    node.dataset.key = `agenda-${key}`;
+    return node;
+  };
+
+  const cells = daysOf(month).map((day, i) => {
+    const lines = /** @type {AgendaDay} */ (days.get(day));
+    const marks = MARKS.filter((mark) => lines[mark].length);
+    const node = el('button', { type: 'button', className: `day${day === today ? ' today' : ''}`, tabIndex: day === chosen ? 0 : -1, onclick: () => choose(day), ariaLabel: [formatDay(day), ...marks.map((mark) => COUNTS[mark](lines[mark].length))].join(', ') },
+      el('span', { textContent: String(i + 1) }), el('span', { className: 'marks' }, ...marks.map((mark) => el('i', { className: `mark-${mark}` }))));
+    node.setAttribute('aria-pressed', String(day === chosen));
+    if (day === today) node.setAttribute('aria-current', 'date');
+    node.dataset.key = `day-${day}`;
+    if (!i) node.style.gridColumnStart = String(((new Date(day).getUTCDay() + 6) % 7) + 1);
+    return node;
+  });
+  const grid = el('div', { className: 'month', onkeydown: (/** @type {KeyboardEvent} */ e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = addTo(chosen, step, 'day');
+    choose(next);
+    $(`[data-key="day-${next}"]`)?.focus();
+  } }, ...weekdays().map((name) => el('span', { className: 'weekday', textContent: name, ariaHidden: 'true' })), ...cells);
+  grid.setAttribute('role', 'group');
+  grid.setAttribute('aria-label', formatMonth(month));
+
+  const { late, todo, expected, over } = /** @type {AgendaDay} */ (days.get(chosen));
+  const nothing = !late.length && !todo.length && !expected.length && !over.length;
+  const title = el('h2', { className: 'section', textContent: chosen === today ? t('agenda.today', formatDay(today)) : formatDay(chosen) });
+  return [
+    el('div', { className: 'months' }, turner('before', 'previous', t('agenda.before'), -1), el('h2', { textContent: formatMonth(month) }), turner('after', 'next', t('agenda.after'), 1)),
+    grid,
+    ...(chosen === today ? [] : [button(t('agenda.back'), () => choose(today), 'quiet wide')]),
+    title,
+    ...(nothing ? [el('p', { className: 'help', textContent: t('agenda.nothing') })] : []),
+    ...(late.length ? [section(t('plan.late'), 'late'), group(...late.map((line) => taskRow(line, whereabouts(line.task))))] : []),
+    ...(todo.length ? [section(t('agenda.toDo')), group(...todo.map((line) => taskRow(line, whereabouts(line.task))))] : []),
+    ...(expected.length ? [section(t('agenda.expected')), group(...expected.map(expectedRow)), el('p', { className: 'help', textContent: t('agenda.expectedHelp') })] : []),
+    ...(over.length ? [section(t('item.past')), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem, whereabouts(problem))] : entry ? [entryRow(entry, whereabouts(entry), false)] : [])))] : []),
+    ...(seasons.length ? [el('h2', { className: 'section', textContent: t('agenda.seasons', formatMonth(month)) }), group(...seasons.map(({ line, expected: later }) => (later ? expectedRow(line) : taskRow(line, whereabouts(line.task)))))] : []),
+  ];
+}

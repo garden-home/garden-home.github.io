@@ -80,7 +80,7 @@ export function nextDue(task, last) {
  * @param {Season} season
  * @param {number} year
  */
-function seasonOf({ from, to }, year) {
+export function seasonOf({ from, to }, year) {
   const first = (/** @type {number} */ y, /** @type {number} */ month) => addTo(`${y}-01-01`, month - 1, 'month');
   const end = (/** @type {number} */ y) => addTo(first(to < from ? y + 1 : y, to + 1), -1, 'day');
   const start = first(year, from);
@@ -99,14 +99,15 @@ function seasonYear(task, day) {
 
 /**
  * @param {Season & { since: string }} season
- * @param {string | undefined} done the last day it was done
+ * @param {Entry | undefined} last the last time it was done, or skipped
  * @param {string} today
  * @returns {Planned}
  */
-function plannedSeason(season, done, today) {
+function plannedSeason(season, last, today) {
   const year = Number(today.slice(0, 4));
   const all = [year - 1, year, year + 1, year + 2].map((y) => seasonOf(season, y));
-  const isDone = (/** @type {{ early: string }} */ { early }) => Boolean(done && done >= early);
+  // Skipping a season that is late never counts for the next one, even just before it.
+  const isDone = (/** @type {{ early: string, start: string }} */ { early, start }) => Boolean(last && last.date >= (last.skipped ? start : early));
   const started = all.filter(({ start }) => start <= today);
   const current = started[started.length - 1];
   // A season that was over before the task existed is not late.
@@ -125,7 +126,7 @@ function plannedSeason(season, done, today) {
 export function planned(task, last, today) {
   if (last && !task.repeat && !task.season) return { group: 'done', day: null };
   const day = nextDue(task, last);
-  if (!day && task.season) return plannedSeason(task.season, last?.date, today);
+  if (!day && task.season) return plannedSeason(task.season, last, today);
   if (!day || day === today) return { group: 'now', day };
   if (day < today) return { group: 'late', day };
   return { group: day <= addTo(today, 1, 'month') ? 'coming' : 'later', day };

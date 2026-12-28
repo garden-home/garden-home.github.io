@@ -46,6 +46,7 @@ classDiagram
   }
   class screens["Screens"] {
     <<layer>>
+    agendaview.js
     areadialogs.js
     caredialogs.js
     filedialogs.js
@@ -94,6 +95,7 @@ classDiagram
     records.js
     climate.js
     planning.js
+    agenda.js
     format.js
     model.js
     problems.js
@@ -144,6 +146,7 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
+| | `agendaview.js` | The [agenda](#agenda): a month, and the day that is chosen |
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
@@ -167,6 +170,7 @@ classDiagram
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `climate.js` | What the frosts and the weather of a [place](#climate-and-weather) change |
 | | `planning.js` | When each task has to be done |
+| | `agenda.js` | What there is on each day of a [month](#agenda) |
 | | `format.js` | Format of the saved data, migrations |
 | | `merge.js` | [Merging](data-format.md#merging) what two devices changed |
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
@@ -224,6 +228,19 @@ until the next season starts. Once done, it comes back the next year:
 - Doing it during the month before a season counts for that season.
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
 - When it is put off, the date chosen replaces the season until the task is done.
+
+- A task that is skipped has an entry too, with `skipped`: it counts like the last time it was done. For a season, it only counts once this season has started, so that giving up what is late in January
+  does not skip February.
+
+## Agenda
+
+The agenda is another view of the journal, for a month. `agenda.js` finds what is on each day, and nothing about it is saved.
+
+- What is late, or has no date, is on today. It is on no other day: the day it was planned is not the one it will be done.
+- The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
+- A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Put off to a date, it is on this date.
+- Past days have the entries and the problems that were solved. The open problems have no day: they are on the first screen.
+- Only one day can be reached with Tab. The arrows go from one to the next, and to the next month.
 
 ## Maintenance guide
 

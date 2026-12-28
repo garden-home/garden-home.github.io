@@ -1,5 +1,5 @@
 // The dialogs about what was done.
-import { iconButton } from './components.js';
+import { iconButton, row } from './components.js';
 import { attempt, formatDay, store, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
@@ -14,11 +14,15 @@ import { proposed, subject, subjectOf } from './subject.js';
 /** @param {Entry} entry */
 const doneFor = ({ doneIds = [] }) => doneIds.flatMap((id) => itemOf(store.state, { itemId: id })?.name ?? []).join(', ');
 
+// The line of a list. Its date is left out where it is already told.
+/** @type {(entry: Entry, about?: string, dated?: boolean) => HTMLElement} */
+export const entryRow = (entry, about = '', dated = true) => row(entry.skipped ? 'skipped' : 'check', entry.name, () => openEntry(entry), [entry.skipped && t('journal.skipped'), about, dated && formatDay(entry.date), entry.comment].filter(Boolean).join(' · '));
+
 /** @param {Entry} entry */
 export function openEntry(entry) {
   showDialog(
     heading(entry.name, whereabouts(entry)),
-    terms([[t('journal.date'), formatDay(entry.date)], [t('group.doneFor'), doneFor(entry)], [t('journal.comment'), entry.comment]]),
+    terms([[entry.skipped ? t('journal.skippedOn') : t('journal.date'), formatDay(entry.date)], [entry.skipped ? t('group.skippedFor') : t('group.doneFor'), doneFor(entry)], [t('journal.comment'), entry.comment]]),
     ...photoSection(entry, () => openEntry(entry)),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openEntryForm(entry)),
@@ -35,7 +39,7 @@ export function openEntryForm(entry) {
   openForm(entry ? t('journal.edit') : t('journal.add'), [
     free && field(t('common.name'), el('input', { name: 'name', value: entry?.name ?? '', placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
     free && field(t('task.about'), subject(entry ?? proposed())),
-    field(t('journal.date'), el('input', { type: 'date', name: 'date', value: entry?.date ?? today, max: today, required: true })),
+    field(entry?.skipped ? t('journal.skippedOn') : t('journal.date'), el('input', { type: 'date', name: 'date', value: entry?.date ?? today, max: today, required: true })),
     field(t('journal.comment'), el('textarea', { name: 'comment', value: entry?.comment ?? '', rows: 3, maxLength: 2000 })),
   ], (values) => store.change((home) => {
     const about = free ? { name: values.name, ...subjectOf(values.subject) } : null;

@@ -1,6 +1,6 @@
 // The dialogs about the plan: its rooms, its doors, its levels and the items to put on it.
 import { group, icon, row, rowText } from './components.js';
-import { formatDay, formatNumber, itemPlace, levelName, partName, shapeName, store, tradeName, tried } from './context.js';
+import { formatNumber, itemPlace, levelName, partName, shapeName, store, tradeName, tried } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { changeOpening, deleteLevel, KINDS, levels, partKey, partOf, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
@@ -8,7 +8,7 @@ import { change } from './edits.js';
 import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
-import { openEntry } from './journaldialogs.js';
+import { entryRow } from './journaldialogs.js';
 import { glyphOf } from './plancanvas.js';
 import { plan as planOf } from './planning.js';
 import { openProblem, problemRow, reportRow, solvedRow } from './problemdialogs.js';
@@ -158,7 +158,7 @@ export function openPart(part) {
       ...tasks.map((planned) => taskRow(planned, tradeName(planned.task.kind), again)),
       el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, about, '', located) }, icon('add'), rowText(t('task.add'))),
       reportRow(about, undefined, located)),
-    ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [row('check', entry.name, () => openEntry(entry), [formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [])))] : []),
+    ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : [])))] : []),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
 

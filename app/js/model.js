@@ -300,6 +300,14 @@ export function completeTask(home, id, date, ids = null) {
   return entry.id;
 }
 
+// Gives up a task this time: a repeated one comes back the next time, and one to do once is over. It is in the journal, and undone like the rest.
+/** @type {(home: Home, id: string, date: string) => string} */
+export function skipTask(home, id, date) {
+  const entry = completeTask(home, id, date);
+  find(home.entries, entry).skipped = true;
+  return entry;
+}
+
 // Without an id, adds something done without a task. "about" is its name and subject: null leaves them as they are.
 /**
  * @param {Home} home

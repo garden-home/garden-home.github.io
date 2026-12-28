@@ -6,7 +6,7 @@ import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
-import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask } from './model.js';
+import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask, skipTask } from './model.js';
 import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
 import { UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
@@ -25,8 +25,14 @@ function markDone(task, after = () => {}, only = undefined) {
   told(task, entry, after);
 }
 
-/** @type {(task: Task, entry: string, after: () => void, left?: number) => void} */
-const told = (task, entry, after, left = 0) => toast(left ? t('group.markedPart', task.name, left) : t('task.marked', task.name), { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
+/** @type {(task: Task, entry: string, after: () => void, left?: number, text?: string) => void} */
+const told = (task, entry, after, left = 0, text = t('task.marked', task.name)) => toast(left ? t('group.markedPart', task.name, left) : text, { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
+
+/** @param {Task} task */
+function skip(task) {
+  let entry = '';
+  if (attempt((home) => { entry = skipTask(home, task.id, localDay()); })) told(task, entry, () => {}, 0, t('task.skipped', task.name));
+}
 
 // The items of a group for which a task was done. Those already done are shown, and cannot be ticked again.
 /** @type {(task: Task, after: () => void, only?: string) => void} */
@@ -86,6 +92,7 @@ export function openTask(task) {
       [t('common.notes'), task.notes],
     ]),
     button(t('task.done'), () => { closeDialog(); markDone(task); }, 'primary wide'),
+    ...(when.group === 'late' || when.group === 'now' ? [button(t('task.skip'), () => { closeDialog(); skip(task); }, 'quiet wide')] : []),
     el('div', { className: 'tools' },
       iconButton('later', t('task.postpone'), () => openPostpone(task)),
       pin && task.part && iconButton('pin', t('item.onPlan'), () => showPin({ id: partKey(/** @type {Part} */ (task.part)), spot: pin.spot })),

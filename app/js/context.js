@@ -50,6 +50,8 @@ export const ui = {
   level: null, // id of the level of the plan that is shown
   found: null, // id of an item or a problem to show on the plan
   placing: null, // id of the item or the problem being put on the plan
+  agenda: false, // whether the journal shows the agenda
+  day: null, // the day chosen in the agenda, or null for today
   // All are set by main.js.
   go: () => {},
   refresh: () => {},

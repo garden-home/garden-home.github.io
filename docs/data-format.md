@@ -61,6 +61,7 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - `due` is the date chosen by the person, or `null`. It only counts while the last entry of the task is `dueFrom`, `null` for none.
   See [how the date is found](technical.md#when-a-task-has-to-be-done).
 - An entry is something that was done. Its `name` is the one the task had. `taskId` is `null` if it was done without a task. A task to do once is over when it has an entry.
+- `skipped`, optional, is `true` when the task was given up this time. A version that does not know it shows the entry as done, and finds the same next date, except in the month before a season.
 - Entries remain when their task, item or area is deleted: these keep their name for that.
 - `due` and `date` are days, without a time: they are the same in every time zone.
 
