@@ -1,6 +1,6 @@
 // What there is on each day of a month.
 import { agenda, daysOf, monthOf } from '../app/js/agenda.js';
-import { completeTask, saveItem, saveMembers, saveTask, skipTask } from '../app/js/model.js';
+import { completeTask, postponeTask, saveItem, saveMembers, saveTask, skipTask } from '../app/js/model.js';
 import { leftOf, plan } from '../app/js/planning.js';
 import { saveProblem, solveProblem } from '../app/js/problems.js';
 import { createHome, past } from '../app/js/records.js';
@@ -88,4 +88,41 @@ await test('the task of a group is skipped for the items that are left', () => {
   completeTask(home, id, TODAY, [ids[0]]);
   skipTask(home, id, TODAY);
   equal([past(home, { itemId: ids[1] }).map(({ entry }) => entry.skipped), leftOf(home, home.tasks[0], TODAY).length, shown(home, '2027-05-01', '2027-05-01')], [[true], 2, { 15: ['Prune'] }]);
+});
+await test('skipping a season that was put off to just before it skips this one', () => {
+  const home = createHome();
+  const id = add(home, 'Prune', { season: { from: 3, to: 4 } });
+  postponeTask(home, id, '2026-02-20');
+  skipTask(home, id, '2026-02-20');
+  equal([plan(home, '2026-02-20').later.map(({ day }) => day), plan(home, '2026-03-01').now.length, plan(home, '2027-03-01').now.length], [['2027-03-01'], 0, 1]);
+});
+await test('skipping what is left of a group keeps what was done early for the next season', () => {
+  const home = createHome();
+  const fields = { areaId: 'garden', place: '', notes: '' };
+  const ids = ['A', 'B'].map((name) => saveItem(home, null, { ...fields, name }));
+  const group = saveItem(home, null, { ...fields, name: 'Roses', gathers: true });
+  saveMembers(home, group, ids);
+  const id = add(home, 'Prune', { itemId: group, season: { from: 3, to: 4 } }, '2025-01-01');
+  completeTask(home, id, '2026-02-10', [ids[0]]);
+  skipTask(home, id, '2026-02-10');
+  equal([plan(home, '2026-03-01').now.length, plan(home, '2026-03-01').later.map(({ day }) => day)], [0, ['2027-03-01']]);
+});
+await test('the open problems are on the day they were noticed, and on today as long as they are open', () => {
+  const home = createHome();
+  const report = (name, since) => saveProblem(home, null, { areaId: 'garden', itemId: null, name, notes: '', action: 'repair', priority: 'normal', since }, TODAY);
+  report('Crack', '2026-05-04');
+  report('Noise', TODAY);
+  solveProblem(home, report('Leak', '2026-05-06'), '2026-05-09');
+  const lines = (month, today = TODAY, only = {}) => [...agenda(home, today, month, only).days].flatMap(([day, { problems, noticed, over }]) => {
+    const names = [problems, noticed].map((all) => all.map(({ name }) => name));
+    return problems.length || noticed.length || over.length ? [[Number(day.slice(8)), ...names, over.length]] : [];
+  });
+  equal(lines('2026-05-01'), [[4, [], ['Crack'], 0], [6, [], ['Leak'], 0], [9, [], [], 1], [15, ['Crack', 'Noise'], [], 0]]);
+  equal(lines('2026-05-01', '2026-05-16').at(-1), [16, ['Crack', 'Noise'], [], 0]);
+  equal([lines('2026-04-01'), lines('2026-05-01', TODAY, { areaId: 'other' })], [[], []]);
+});
+await test('a date at the end of time does not stop the agenda', () => {
+  const home = createHome();
+  for (const unit of ['day', 'week', 'month', 'year']) add(home, unit, { repeat: { every: 1, unit }, due: '9999-12-31' });
+  equal([shown(home, '2026-05-01'), Object.keys(shown(home, '9999-12-01'))], [{}, ['31']]);
 });

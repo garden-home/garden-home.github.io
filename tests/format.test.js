@@ -68,7 +68,7 @@ await test('a damaged plan is refused', () => {
     drawn((plan) => { plan.openings[0].width = 0; }),
     drawn((plan, home) => { home.plan = null; }),
     ...[null, {}, { levelId: 'ground', x: 1 }, { levelId: '', x: 1, y: 1 }].map((spot) => drawn((plan, home) => { home.items[0].spot = spot; })), ...['', 1, null].map((id) => drawn((plan, home) => { home.items[0].insideId = id; })), drawn((plan, home) => { home.items[0].shapeId = 1; }), drawn((plan, home) => { home.items[0].groupId = ''; }), drawn((plan, home) => { home.items[0].heldIn = 1; }), drawn((plan, home) => { home.items[0].gathers = 1; }),
-    ...[{ partOf: 1 }, { doneIds: 'a' }, { doneIds: [1] }, { leftIds: 1 }, { round: -1 }, { round: 1.5 }, { skipped: 1 }].map((fields) => drawn((plan, home) => { Object.assign(home.entries[0], fields); })), ...[1, null, 'yes'].map((holds) => drawn((plan, home) => { home.items[0].holds = holds; })), ...['', 1, null].map((icon) => drawn((plan, home) => { home.items[0].icon = icon; }))]) throws(() => parseHome(text), 'invalidData');
+    ...[{ partOf: 1 }, { doneIds: 'a' }, { doneIds: [1] }, { leftIds: 1 }, { round: -1 }, { round: 1.5 }, { skipped: 1 }, { season: '2026' }].map((fields) => drawn((plan, home) => { Object.assign(home.entries[0], fields); })), ...[1, null, 'yes'].map((holds) => drawn((plan, home) => { home.items[0].holds = holds; })), ...['', 1, null].map((icon) => drawn((plan, home) => { home.items[0].icon = icon; }))]) throws(() => parseHome(text), 'invalidData');
 });
 await test('data from a newer version is refused, and said so', () => throws(() => parseHome(changed((home) => { home.version = FORMAT + 1; })), 'newerData'));
 await test('the first and last months are accepted', () => {

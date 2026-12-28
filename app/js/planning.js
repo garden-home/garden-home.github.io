@@ -85,7 +85,7 @@ export function seasonOf({ from, to }, year) {
   const end = (/** @type {number} */ y) => addTo(first(to < from ? y + 1 : y, to + 1), -1, 'day');
   const start = first(year, from);
   const [monthBefore, afterLast] = [addTo(start, -1, 'month'), addTo(end(year - 1), 1, 'day')];
-  return { start, end: end(year), early: monthBefore > afterLast ? monthBefore : afterLast };
+  return { year, start, end: end(year), early: monthBefore > afterLast ? monthBefore : afterLast };
 }
 
 // The year of the season that a day counts for. Always 0 without a season.
@@ -106,8 +106,8 @@ function seasonYear(task, day) {
 function plannedSeason(season, last, today) {
   const year = Number(today.slice(0, 4));
   const all = [year - 1, year, year + 1, year + 2].map((y) => seasonOf(season, y));
-  // Skipping a season that is late never counts for the next one, even just before it.
-  const isDone = (/** @type {{ early: string, start: string }} */ { early, start }) => Boolean(last && last.date >= (last.skipped ? start : early));
+  // What was skipped tells for which season: giving up a late one just before the next one does not count for it.
+  const isDone = (/** @type {{ early: string, year: number }} */ { early, year: y }) => Boolean(last && (last.season === undefined ? last.date >= early : last.season >= y));
   const started = all.filter(({ start }) => start <= today);
   const current = started[started.length - 1];
   // A season that was over before the task existed is not late.
@@ -130,6 +130,17 @@ export function planned(task, last, today) {
   if (!day || day === today) return { group: 'now', day };
   if (day < today) return { group: 'late', day };
   return { group: day <= addTo(today, 1, 'month') ? 'coming' : 'later', day };
+}
+
+// The year of the season that is given up when a task is skipped. What was already done for a part of its group still counts for its own season.
+/** @type {(home: Home, task: Task, today: string) => number} */
+export function skippedSeason(home, task, today) {
+  const { day, bound } = planned(task, lastEntries(home).get(task.id), today);
+  const { round } = roundOf(home, task, today);
+  const done = present(home.entries).filter((entry) => entry.partOf === task.id && entry.round === round).map(({ date }) => seasonYear(task, date));
+  const year = Number(today.slice(0, 4));
+  const given = bound && task.season ? [year - 1, year].map((y) => seasonOf(/** @type {Season} */ (task.season), y)).find(({ end }) => end === day)?.year : undefined;
+  return Math.max(given ?? seasonYear(task, today), ...done);
 }
 
 // What is left to do, by group, the most urgent first.

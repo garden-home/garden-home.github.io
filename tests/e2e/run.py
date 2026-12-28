@@ -377,6 +377,19 @@ def agenda(browser):
         equal(act("return [marks(0), titles(), names(), cell(0).getAttribute('aria-current'), cell(0).getAttribute('aria-label').endsWith('2 en retard')]"), [['mark-late'], ['En retard'], ['Tailler', 'Peindre'], 'date', True])
         act("goTo(-60)")
         equal(act("return [marks(0 - 60), $('main .help').textContent]"), [[], 'Rien ce jour-là.'])
+        # A problem is on the day it was noticed, and on today while it is open.
+        act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Fissure'); fill('since', day(-3)); press('Enregistrer'); tab('journal'); goTo(-3)")
+        equal(act("return [marks(-3), titles(), $('main .problem small').textContent.includes('depuis le')]"), [['mark-noticed'], ['Constaté ce jour-là'], True])
+        act("press(\"Revenir à aujourd'hui\", 'main')")
+        equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-problems'], ['En retard', 'Problèmes']])
+        act("$('main .problem .done').click()")
+        equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-over'], ['En retard', 'Déjà fait']])
+        act("goTo(-3)")
+        equal(act("return [marks(-3), titles()]"), [['mark-noticed'], ['Constaté ce jour-là']])
+        act("tab('journal'); press('Fissure', 'main'); press('Supprimer'); press('Supprimer')")
+        # Today follows the clock: the next day, it is another one.
+        act("press(\"Revenir à aujourd'hui\", 'main'); cell(0).click()")
+        equal(act("const real = Date; const next = real.now() + 86400000; window.Date = class extends real { constructor(...args) { super(...(args.length ? args : [next])); } }; document.dispatchEvent(new Event('visibilitychange')); const found = [$('.day[aria-current]').getAttribute('aria-pressed'), titles()]; window.Date = real; document.dispatchEvent(new Event('visibilitychange')); return found"), ['true', ['En retard']])
         # Later, and what is only expected cannot be marked as done.
         act("goTo(35)")
         equal(act("return [marks(35), names(), $('main .done') !== null]"), [['mark-todo'], ['Semer'], True])

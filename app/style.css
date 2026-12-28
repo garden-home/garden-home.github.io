@@ -167,6 +167,7 @@ legend { padding: 0 0 .4rem .25rem; font-size: .85rem; color: var(--soft); }
 .marks { display: flex; gap: .2rem; height: .45rem; }
 .marks i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--accent); }
 .marks .mark-late { border-radius: 0; background: var(--bad); }
+.marks :is(.mark-problems, .mark-noticed) { border-radius: 0; background: var(--warn); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .marks .mark-expected { border: 1.5px solid var(--accent); background: none; }
 .marks .mark-over { height: .2rem; align-self: center; border-radius: .1rem; background: var(--soft); }
 

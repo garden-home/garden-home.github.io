@@ -473,3 +473,22 @@ await test('joining tasks does not put off the one that the group already has', 
   // One that was only just added with the group takes the dates of its items.
   equal(join([own]), 'later 2026-12-01');
 });
+await test('joining tasks never cuts their notes', () => {
+  const { home, group, ids } = roses();
+  const notes = ['a', 'b'].map((letter) => letter.repeat(1500));
+  notes.forEach((text, i) => saveTask(home, null, { ...PRUNE, itemId: ids[i], notes: text }, '2026-03-01'));
+  joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-01');
+  equal(tasksAbout(home, group)[0].notes, notes.join('\n'));
+});
+await test('joining the tasks of a season keeps the date that one was put off to', () => {
+  const joined = (due) => {
+    const { home, group, ids } = roses();
+    const [a, b] = ids.map((itemId) => saveTask(home, null, { ...PRUNE, repeat: null, season: { from: 3, to: 4 }, itemId }, '2026-01-01'));
+    deleteTask(home, home.tasks[2].id);
+    completeTask(home, b, '2026-04-01');
+    postponeTask(home, a, due);
+    joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-05-10');
+    return when(home, '2026-05-10');
+  };
+  equal([joined('2026-06-01'), joined('2028-06-01')], ['coming 2026-06-01', 'later 2027-03-01']);
+});

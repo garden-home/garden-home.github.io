@@ -2,9 +2,9 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
-import { gathered, lastEntries, nextDue, planned, roundOf } from './planning.js';
+import { gathered, lastEntries, nextDue, planned, roundOf, skippedSeason } from './planning.js';
 import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
-import { fold, spaced } from './text.js';
+import { compare, fold, spaced } from './text.js';
 
 /**
  * @template {Dated} T
@@ -139,7 +139,7 @@ export function sharedTasks(home, groupId) {
 
 // The notes of several tasks, each one once.
 /** @param {string[]} notes */
-const together = (notes) => notes.reduce((all, one) => (all.includes(one) ? all : [all, one].filter(Boolean).join('\n')), '').slice(0, 2000);
+const together = (notes) => notes.reduce((all, one) => (all.includes(one) ? all : [all, one].filter(Boolean).join('\n')), '');
 
 // The day from which a task is to do. Today if it is already.
 /** @type {(when: Planned, today: string) => string} */
@@ -162,11 +162,10 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
     const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
     if (!known || fresh.includes(id)) {
-      const dues = tasks.map((one) => nextDue(one, last.get(one.id)));
-      const when = tasks.map((one) => planned(one, last.get(one.id), today));
-      setDue(home, task, dues.includes(null) ? null : dues.sort()[0]); // without a date, it is to do now
-      // If it was done for all of them this season, it waits for the next one.
-      if (task.season) task.season.since = when.every(({ bound }) => bound === 'from') ? when.map(({ day }) => day ?? today).sort()[0] : tasks.flatMap(({ season }) => season?.since ?? []).sort()[0];
+      // The first one to do gives its date, if it has one. Otherwise its season, which waits for the next one if this one is over for all of them.
+      const [soonest] = tasks.map((one) => planned(one, last.get(one.id), today)).sort((x, y) => compare(dayOf(x, today), dayOf(y, today)) || compare(x.day ?? '', y.day ?? ''));
+      setDue(home, task, soonest.bound ? null : soonest.day);
+      if (task.season) task.season.since = soonest.bound === 'from' ? soonest.day ?? today : tasks.flatMap(({ season }) => season?.since ?? []).sort()[0];
     } else if (earliest < dayOf(planned(task, last.get(id), today), today)) setDue(home, task, earliest);
     stamp(task);
     tasks.forEach(erase);
@@ -303,8 +302,10 @@ export function completeTask(home, id, date, ids = null) {
 // Gives up a task this time: a repeated one comes back the next time, and one to do once is over. It is in the journal, and undone like the rest.
 /** @type {(home: Home, id: string, date: string) => string} */
 export function skipTask(home, id, date) {
+  const task = find(home.tasks, id);
+  const season = task.season ? { season: skippedSeason(home, task, date) } : {};
   const entry = completeTask(home, id, date);
-  find(home.entries, entry).skipped = true;
+  Object.assign(find(home.entries, entry), { skipped: true, ...season });
   return entry;
 }
 

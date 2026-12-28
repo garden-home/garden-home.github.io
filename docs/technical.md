@@ -229,8 +229,8 @@ until the next season starts. Once done, it comes back the next year:
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
 - When it is put off, the date chosen replaces the season until the task is done.
 
-- A task that is skipped has an entry too, with `skipped`: it counts like the last time it was done. For a season, it only counts once this season has started, so that giving up what is late in January
-  does not skip February.
+- A task that is skipped has an entry too, with `skipped`: it counts like the last time it was done. For a season, the entry tells the one that was given up, in `season`: giving up what is late in January
+  does not skip February, and what was already done for a part of a group keeps its own season.
 
 ## Agenda
 
@@ -239,7 +239,7 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - What is late, or has no date, is on today. It is on no other day: the day it was planned is not the one it will be done.
 - The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
 - A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Put off to a date, it is on this date.
-- Past days have the entries and the problems that were solved. The open problems have no day: they are on the first screen.
+- Past days have the entries and the problems that were solved. A problem is also on the day it was noticed, even once it is solved. As long as it is open, it is on today too, like what is late.
 - Only one day can be reached with Tab. The arrows go from one to the next, and to the next month.
 
 ## Maintenance guide

@@ -1,7 +1,7 @@
 // What there is on each day of a month: what is to do, what should come after it, and what was done.
 import { addTo } from './days.js';
 import { plan, seasonOf } from './planning.js';
-import { past } from './records.js';
+import { openProblems, past, problemsAbout } from './records.js';
 import { compare, fold } from './text.js';
 
 /** @type {(day: string) => string} the first day of its month */
@@ -19,7 +19,7 @@ function repeated({ task: { repeat }, day }, today, from, to) {
   const found = [];
   for (let count = 1; ; count++) {
     const next = addTo(start, count * repeat.every, repeat.unit);
-    if (next > to) return found;
+    if (next > to || next <= start) return found; // after the year 9999, days are no longer in the order of their texts
     if (next >= from) found.push(next);
   }
 }
@@ -42,7 +42,7 @@ function seasonal(line, from, to) {
 
 /**
  * What is on each day of a month, and the tasks in their season during this month. "expected" is only an estimate. What is late is on today, as long as it is neither
- * done nor skipped, and so is what has no date.
+ * done nor skipped, and so are what has no date and the open problems. These are also on the day they were noticed.
  * @param {Home} home
  * @param {string} today
  * @param {string} month its first day
@@ -52,7 +52,7 @@ function seasonal(line, from, to) {
 export function agenda(home, today, month, only = {}) {
   const to = addTo(addTo(month, 1, 'month'), -1, 'day');
   /** @type {Map<string, AgendaDay>} */
-  const days = new Map(daysOf(month).map((day) => [day, { late: [], todo: [], expected: [], over: [] }]));
+  const days = new Map(daysOf(month).map((day) => [day, { late: [], problems: [], noticed: [], todo: [], expected: [], over: [] }]));
   const seasons = [];
   const { late, now, coming, later } = plan(home, today, only);
   for (const line of late) days.get(today)?.late.push(line);
@@ -61,6 +61,8 @@ export function agenda(home, today, month, only = {}) {
     for (const day of repeated(line, today, month, to)) days.get(day)?.expected.push(line);
     seasons.push(...seasonal(line, month, to));
   }
+  days.get(today)?.problems.push(...openProblems(home, only));
+  for (const problem of problemsAbout(home, only)) if (problem.solved || problem.since !== today) days.get(problem.since)?.noticed.push(problem);
   for (const line of past(home, only)) days.get(line.date)?.over.push(line);
   for (const { expected } of days.values()) expected.sort((x, y) => compare(fold(x.task.name), fold(y.task.name)) || compare(x.task.id, y.task.id));
   return { days, seasons };

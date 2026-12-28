@@ -110,6 +110,7 @@ At the top, **Agenda** shows a month instead. Touch a day to see what is on it:
 | Mark | What it is |
 |---|---|
 | Red square | Late: it stays on today until it is done, put off or skipped |
+| Triangle | A problem: on the day it was noticed, and on today as long as it is open |
 | Full dot | To do that day |
 | Empty dot | Expected: when a repeated task should come back. The real date depends on the day it is done |
 | Line | What was done, skipped or solved |

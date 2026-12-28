@@ -6,12 +6,12 @@ import { addTo, localDay } from './days.js';
 import { $, button, el } from './dom.js';
 import { locale, t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
-import { solvedRow } from './problemdialogs.js';
+import { problemRow, solvedRow } from './problemdialogs.js';
 import { openTask, taskRow } from './taskdialogs.js';
 
-const MARKS = /** @type {const} */ (['late', 'todo', 'expected', 'over']);
+const MARKS = /** @type {const} */ (['late', 'problems', 'noticed', 'todo', 'expected', 'over']);
 /** @type {Record<typeof MARKS[number], (count: number) => string>} */
-const COUNTS = { late: (n) => t('agenda.late', n), todo: (n) => t('agenda.todo', n), expected: (n) => t('agenda.expectedCount', n), over: (n) => t('agenda.over', n) };
+const COUNTS = { late: (n) => t('agenda.late', n), problems: (n) => t('agenda.problems', n), noticed: (n) => t('agenda.noticed', n), todo: (n) => t('agenda.todo', n), expected: (n) => t('agenda.expectedCount', n), over: (n) => t('agenda.over', n) };
 
 /** @param {string} title */
 const section = (title, className = '') => el('h3', { className: `section ${className}`, textContent: title });
@@ -19,9 +19,10 @@ const section = (title, className = '') => el('h3', { className: `section ${clas
 // From Monday to Sunday, in the language of the app.
 const weekdays = () => Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(locale(), { weekday: 'narrow', timeZone: 'UTC' }));
 
+// Today is not kept as a date: it is another one the next day.
 /** @param {string} day */
 function choose(day) {
-  ui.day = day;
+  ui.day = day === localDay() ? null : day;
   ui.refresh();
 }
 
@@ -69,8 +70,9 @@ export function renderAgenda() {
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', formatMonth(month));
 
-  const { late, todo, expected, over } = /** @type {AgendaDay} */ (days.get(chosen));
-  const nothing = !late.length && !todo.length && !expected.length && !over.length;
+  const lines = /** @type {AgendaDay} */ (days.get(chosen));
+  const { late, problems, noticed, todo, expected, over } = lines;
+  const nothing = !MARKS.some((mark) => lines[mark].length);
   const title = el('h2', { className: 'section', textContent: chosen === today ? t('agenda.today', formatDay(today)) : formatDay(chosen) });
   return [
     el('div', { className: 'months' }, turner('before', 'previous', t('agenda.before'), -1), el('h2', { textContent: formatMonth(month) }), turner('after', 'next', t('agenda.after'), 1)),
@@ -79,6 +81,8 @@ export function renderAgenda() {
     title,
     ...(nothing ? [el('p', { className: 'help', textContent: t('agenda.nothing') })] : []),
     ...(late.length ? [section(t('plan.late'), 'late'), group(...late.map((line) => taskRow(line, whereabouts(line.task))))] : []),
+    ...(problems.length ? [section(t('problem.title'), 'problems'), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : []),
+    ...(noticed.length ? [section(t('agenda.noticedThen'), 'problems'), group(...noticed.map((problem) => (problem.solved ? solvedRow(problem, whereabouts(problem)) : problemRow(problem, whereabouts(problem)))))] : []),
     ...(todo.length ? [section(t('agenda.toDo')), group(...todo.map((line) => taskRow(line, whereabouts(line.task))))] : []),
     ...(expected.length ? [section(t('agenda.expected')), group(...expected.map(expectedRow)), el('p', { className: 'help', textContent: t('agenda.expectedHelp') })] : []),
     ...(over.length ? [section(t('item.past')), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem, whereabouts(problem))] : entry ? [entryRow(entry, whereabouts(entry), false)] : [])))] : []),
