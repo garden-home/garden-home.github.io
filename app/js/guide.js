@@ -40,6 +40,7 @@ export const GUIDE = {
   ] },
   toilet: { icon: 'toilet', noted: true, tasks: [
     { id: 'toiletDescale', repeat: { every: 3, unit: 'month' }, noted: true },
+    { id: 'toiletBrush', repeat: { every: 6, unit: 'month' }, later: true },
   ] },
   shower: { icon: 'shower', tasks: [
     { id: 'showerHead', repeat: { every: 1, unit: 'month' } },
