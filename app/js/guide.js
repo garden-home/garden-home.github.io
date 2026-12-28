@@ -3,7 +3,9 @@
 import { fold } from './text.js';
 
 // "noted": the note of the entry goes with the task. "later": it is only to do after a whole period.
-/** @type {Record<string, { icon: string, noted?: true, tasks: Care[] }>} the ids are stored values */
+// "frost": the usual frosts of a place move its months: see MARGIN in climate.js.
+// Of an entry, "tender" is for what a frost damages, and "thirsty" for what suffers first from a dry spell.
+/** @type {Record<string, { icon: string, noted?: true, tender?: true, thirsty?: true, tasks: Care[] }>} the ids are stored values */
 export const GUIDE = {
   boiler: { icon: 'boiler', noted: true, tasks: [
     { id: 'boilerService', repeat: { every: 1, unit: 'year' }, noted: true },
@@ -39,7 +41,7 @@ export const GUIDE = {
   mower: { icon: 'mower', tasks: [
     { id: 'mower', season: { from: 11, to: 12 } },
   ] },
-  fir: { icon: 'tree', tasks: [
+  fir: { icon: 'tree', thirsty: true, tasks: [
     { id: 'firWater', season: { from: 6, to: 8 } },
   ] },
   cypress: { icon: 'hedge', noted: true, tasks: [
@@ -48,15 +50,15 @@ export const GUIDE = {
   hedge: { icon: 'hedge', noted: true, tasks: [
     { id: 'hedge', season: { from: 8, to: 9 }, noted: true },
   ] },
-  papyrus: { icon: 'flower', noted: true, tasks: [
+  papyrus: { icon: 'flower', thirsty: true, tender: true, noted: true, tasks: [
     { id: 'papyrusWater', season: { from: 6, to: 8 } },
-    { id: 'papyrusCut', season: { from: 10, to: 11 }, noted: true },
+    { id: 'papyrusCut', season: { from: 10, to: 11 }, frost: 'before', noted: true },
   ] },
-  banana: { icon: 'tree', tasks: [
-    { id: 'bananaProtect', season: { from: 11, to: 12 } },
-    { id: 'bananaUnwrap', season: { from: 4, to: 5 } },
+  banana: { icon: 'tree', thirsty: true, tender: true, tasks: [
+    { id: 'bananaProtect', season: { from: 11, to: 12 }, frost: 'first' },
+    { id: 'bananaUnwrap', season: { from: 4, to: 5 }, frost: 'last' },
   ] },
-  feijoa: { icon: 'tree', tasks: [
+  feijoa: { icon: 'tree', thirsty: true, tasks: [
     { id: 'feijoaHarvest', season: { from: 10, to: 11 } },
     { id: 'feijoaMulch', season: { from: 11, to: 11 } },
     { id: 'feijoaPrune', season: { from: 5, to: 5 } },
@@ -83,23 +85,23 @@ export const GUIDE = {
     { id: 'maplePrune', season: { from: 11, to: 12 } },
     { id: 'mapleMulch', season: { from: 4, to: 4 } },
   ] },
-  oleander: { icon: 'flower', noted: true, tasks: [
+  oleander: { icon: 'flower', tender: true, noted: true, tasks: [
     { id: 'oleanderPrune', season: { from: 3, to: 3 }, noted: true },
-    { id: 'oleanderProtect', season: { from: 11, to: 11 } },
+    { id: 'oleanderProtect', season: { from: 11, to: 11 }, frost: 'first' },
   ] },
   trumpetVine: { icon: 'flower', tasks: [
     { id: 'trumpetPrune', season: { from: 2, to: 3 } },
     { id: 'trumpetSuckers', season: { from: 5, to: 9 } },
   ] },
-  fourOClock: { icon: 'flower', noted: true, tasks: [
-    { id: 'fourSow', season: { from: 5, to: 6 }, noted: true },
-    { id: 'fourThin', season: { from: 6, to: 7 }, noted: true },
-    { id: 'fourMulch', season: { from: 11, to: 11 } },
+  fourOClock: { icon: 'flower', tender: true, noted: true, tasks: [
+    { id: 'fourSow', season: { from: 5, to: 6 }, frost: 'after', noted: true },
+    { id: 'fourThin', season: { from: 6, to: 7 }, frost: 'later', noted: true },
+    { id: 'fourMulch', season: { from: 11, to: 11 }, frost: 'first' },
   ] },
   apple: { icon: 'tree', tasks: [
     { id: 'fruit', season: { from: 11, to: 2 } },
   ] },
-  hydrangea: { icon: 'flower', tasks: [
+  hydrangea: { icon: 'flower', thirsty: true, tasks: [
     { id: 'hydrangeas', season: { from: 3, to: 4 } },
   ] },
   lavender: { icon: 'flower', tasks: [
@@ -138,11 +140,11 @@ export const GUIDE = {
     { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
     { id: 'deckOil', repeat: { every: 1, unit: 'year' } },
   ] },
-  irrigation: { icon: 'watering', tasks: [
-    { id: 'irrigationDrain', season: { from: 10, to: 11 } },
+  irrigation: { icon: 'watering', tender: true, tasks: [
+    { id: 'irrigationDrain', season: { from: 10, to: 11 }, frost: 'before' },
   ] },
-  outdoorTap: { icon: 'tap', tasks: [
-    { id: 'tapDrain', season: { from: 10, to: 11 } },
+  outdoorTap: { icon: 'tap', tender: true, tasks: [
+    { id: 'tapDrain', season: { from: 10, to: 11 }, frost: 'before' },
   ] },
   hedgeTrimmer: { icon: 'tools', tasks: [
     { id: 'trimmerStore', season: { from: 11, to: 11 } },
@@ -154,7 +156,7 @@ export const GUIDE = {
     { id: 'wisteriaSummer', season: { from: 7, to: 8 } },
     { id: 'wisteriaWinter', season: { from: 1, to: 2 } },
   ] },
-  camellia: { icon: 'flower', tasks: [
+  camellia: { icon: 'flower', thirsty: true, tasks: [
     { id: 'camelliaFeed', season: { from: 3, to: 4 } },
     { id: 'camelliaPrune', season: { from: 4, to: 5 } },
     { id: 'camelliaWater', season: { from: 6, to: 8 } },
@@ -178,13 +180,13 @@ export const GUIDE = {
   clematis: { icon: 'flower', noted: true, tasks: [
     { id: 'clematisPrune', season: { from: 2, to: 2 }, noted: true },
   ] },
-  dahlia: { icon: 'flower', tasks: [
-    { id: 'dahliaPlant', season: { from: 5, to: 6 } },
-    { id: 'dahliaLift', season: { from: 10, to: 11 } },
+  dahlia: { icon: 'flower', tender: true, tasks: [
+    { id: 'dahliaPlant', season: { from: 5, to: 6 }, frost: 'after' },
+    { id: 'dahliaLift', season: { from: 10, to: 11 }, frost: 'first' },
   ] },
-  pelargonium: { icon: 'flower', tasks: [
-    { id: 'pelargoniumOut', season: { from: 5, to: 6 } },
-    { id: 'pelargoniumIn', season: { from: 10, to: 10 } },
+  pelargonium: { icon: 'flower', tender: true, tasks: [
+    { id: 'pelargoniumOut', season: { from: 5, to: 6 }, frost: 'after' },
+    { id: 'pelargoniumIn', season: { from: 10, to: 10 }, frost: 'before' },
   ] },
   buddleja: { icon: 'flower', tasks: [
     { id: 'buddlejaPrune', season: { from: 3, to: 4 } },

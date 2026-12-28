@@ -32,6 +32,8 @@ is [saved with the item](data-format.md#items). The plants are in open ground.
 Every task was checked on 28 December 2026 against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
 the dead wood of the fir were removed for that reason. When a page gives no month, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
+The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
+
 | Entry | Task | When | What the source says |
 |---|---|---|---|
 | Boiler | `boilerService` | every 1 year | [Ministry of ecology](https://www.ecologie.gouv.fr/politiques-publiques/entretien-inspection-systemes-chauffage-climatisation): **law** in France, by a professional, from 4 to 400 kW |

@@ -1,0 +1,53 @@
+// What a place changes to the maintenance guide: the usual frosts move the dates, and the days ahead tell what to protect or to water.
+import { addTo } from './days.js';
+import { GUIDE } from './guide.js';
+import { present } from './records.js';
+
+const COLD = 0; // °C, the lowest of the day
+const AHEAD = 7; // days in which a frost is told
+const DRY = { days: 7, ahead: 3, rain: 5, heat: 20 }; // less than so many mm over all these days, and so many °C soon
+
+// How far from the usual frost a task starts. A late frost can always come: what it kills waits three weeks more.
+/** @type {Record<NonNullable<Care['frost']>, [number, string]>} */
+const MARGIN = { last: [0, 'day'], after: [3, 'week'], later: [7, 'week'], before: [-1, 'month'], first: [0, 'day'] };
+
+const shifted = (/** @type {number} */ month, /** @type {number} */ by) => ((month - 1 + by) % 12 + 12) % 12 + 1;
+
+// The latest frost before the summer and the earliest one after it, as "MM-DD", among all these years. Null when it never froze.
+/** @type {(days: { day: string, min: number }[], latitude: number) => Frosts} */
+export function frostsOf(days, latitude) {
+  const frozen = days.filter(({ min }) => min <= COLD).map(({ day }) => day.slice(5)).sort();
+  const [start, end] = [frozen.filter((day) => day < '07'), frozen.filter((day) => day >= '07')];
+  const [before, after] = latitude < 0 ? [end, start] : [start, end];
+  return { last: before.at(-1) ?? null, first: after[0] ?? null };
+}
+
+// The months of a task at a place. "useless" is for what protects from a frost that does not come there.
+/** @type {(task: Care, place: Place | null) => { season: Season | null, useless: boolean }} */
+export function seasonAt({ season = null, frost }, place) {
+  if (!season || !place) return { season, useless: false };
+  const move = (/** @type {number} */ by) => ({ from: shifted(season.from, by), to: shifted(season.to, by) });
+  const starting = (/** @type {number} */ month) => ({ season: move(month - season.from), useless: false });
+  const usual = move(place.latitude < 0 ? 6 : 0);
+  const { frosts } = place;
+  if (!frost || !frosts) return { season: usual, useless: false };
+  const late = frost !== 'before' && frost !== 'first';
+  const day = late ? frosts.last : frosts.first;
+  if (!day) return { season: usual, useless: !late && !frosts.last };
+  const [distance, unit] = MARGIN[frost];
+  return starting(Number(addTo(`2001-${day === '02-29' ? '02-28' : day}`, distance, unit).slice(5, 7)));
+}
+
+// What the weather asks for: the items to protect from the first frost that is forecast, and those to water.
+/** @type {(home: Home, forecast: Weather[], today: string, areaId: string | null) => { frost: { day: string, min: number, items: Item[] } | null, dry: Item[] }} */
+export function adviceOf(home, forecast, today, areaId = null) {
+  const about = (/** @type {'tender' | 'thirsty'} */ need) => present(home.items).filter((item) => (!areaId || item.areaId === areaId) && item.guide && Object.hasOwn(GUIDE, item.guide) && GUIDE[item.guide][need]);
+  const between = (/** @type {number} */ from, /** @type {number} */ to) => forecast.filter(({ day }) => day >= addTo(today, from, 'day') && day < addTo(today, to, 'day'));
+  const cold = between(0, AHEAD).find(({ min }) => min <= COLD);
+  const tender = about('tender');
+  const soon = between(0, DRY.ahead);
+  const all = between(-DRY.days, DRY.ahead);
+  // A forecast that is too old, or not whole, says nothing about dryness.
+  const dry = all.length === DRY.days + DRY.ahead && all.reduce((sum, { rain }) => sum + rain, 0) < DRY.rain && soon.some(({ max }) => max >= DRY.heat);
+  return { frost: cold && tender.length ? { day: cold.day, min: cold.min, items: tender } : null, dry: dry ? about('thirsty') : [] };
+}

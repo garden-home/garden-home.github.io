@@ -49,7 +49,7 @@ interface Season { from: number; to: number }
 /** A usual task that the app proposes, with a repetition or a season. */
 interface Template { id: string; repeat?: Repeat; season?: Season }
 /** A usual task of the maintenance guide. */
-interface Care extends Template { noted?: true; later?: true }
+interface Care extends Template { noted?: true; later?: true; frost?: 'last' | 'after' | 'later' | 'before' | 'first' }
 
 /** Something to do, about an area or one of its items. */
 interface Task extends Dated, Subject {
@@ -109,6 +109,23 @@ interface Syncer {
   stop(): void;
   schedule(wait?: number): void;
   run(): Promise<void>;
+}
+
+/** In degrees. */
+interface Position { latitude: number; longitude: number }
+/** The latest frost before the summer and the earliest one after it, as "MM-DD". */
+interface Frosts { last: string | null; first: string | null }
+/** A day at a place: °C and mm. */
+interface Weather { day: string; min: number; max: number; rain: number }
+/** Kept on this device only. "at" is when the forecast was received, and "year" when the frosts were. */
+interface Place extends Position { frosts?: Frosts; year?: number; forecast?: Weather[]; at?: number }
+interface WeatherWatch {
+  error: unknown;
+  readonly place: Place | null;
+  subscribe(listener: () => void): void;
+  start(): Promise<void>;
+  stop(): void;
+  refresh(): Promise<void>;
 }
 
 /** "setItem" throws the "storageFull" error when there is no room left: see storage.js. */

@@ -31,11 +31,13 @@ exists in a conversation is lost for the next person.
 - Writing a secret, a token, an email address or real data to the repository, even in a test, an example, a
   commit message or a screenshot.
 - Using `innerHTML`, `eval` or an equivalent, or loosening the Content-Security-Policy in `app/index.html`.
-  The only accepted exception is `connect-src https://api.github.com`, for synchronization.
+  The only accepted exceptions are in `connect-src`: `https://api.github.com` for synchronization, and `https://api.open-meteo.com` and
+  `https://archive-api.open-meteo.com` for the weather.
 - Weakening, skipping or removing a test, a lint rule or a type to make a check pass.
 - Rewriting published history or force-pushing.
 - Committing to `main` directly, or bypassing or loosening its protection. Every change goes through a pull request.
 - Displaying, logging or exporting the synchronization token, or sending it anywhere other than `api.github.com`.
+- Asking for the position of the person without their choice, keeping or sending it without rounding it, synchronizing it, or sending it anywhere other than Open-Meteo.
 - Allowing synchronization with a public repository.
 
 ## Requires explicit approval from a person

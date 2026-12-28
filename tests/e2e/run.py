@@ -8,6 +8,7 @@ No external network access.
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -18,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from browsers import BROWSERS, DamagedCommand
-from servers import FakeGitHub, static
+from servers import FakeGitHub, FakeWeather, static
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT / 'package.json').read_text())['version']
@@ -302,6 +303,52 @@ def guide(browser):
         equal(act("const year = (task) => task.due && Number(task.due.slice(0, 4)) - new Date().getFullYear(); return data().tasks.slice(-2).map(year)"), [None, 10])
     finally:
         site.close()
+
+
+def weather(browser):
+    """The climate and the weather: off until the position is given, then followed by the guide, told above the tasks, and erased."""
+    service, page = FakeWeather(), Page(browser)
+    folder = Path(tempfile.mkdtemp(prefix='garden-home-e2e-weather-'))
+    shutil.copytree(ROOT / 'app', folder / 'app')
+    for name in ('index.html', 'js/openmeteo.js'):
+        path = folder / 'app' / name
+        path.write_text(re.sub(r'https://(archive-)?api\.open-meteo\.com', f'http://127.0.0.1:{service.port}', path.read_text()))
+    site = static(folder / 'app')
+    helpers = """
+      const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); };
+      const data = () => JSON.parse(localStorage['garden-home']);
+      const give = (answer) => { navigator.geolocation.getCurrentPosition = answer; };
+      const months = () => data().tasks.map((x) => x.season.from);
+    """
+    act = lambda script: page.js(helpers + script)  # noqa: E731
+    try:
+        page.open(f'http://localhost:{site.port}/')
+        act("tab('items'); $('#add').click(); type('Dahlia'); press('Enregistrer'); tab('settings'); press('Climat et météo', 'main')")
+        equal([service.asked, act("return [months(), $('dialog').textContent.includes('10 km')]")], [[], [[5, 10], True]])
+        # Refused: it is said, and nothing is sent.
+        act("give((yes, no) => no({ code: 1 })); press('Utiliser ma position')")
+        browser.wait("document.querySelector('#toast')", 'the reason')
+        equal([service.asked, act("return [localStorage['garden-home-weather'] ?? null, $('#toast').textContent.includes('autorisée')]")], [[], [None, True]])
+        act("give((yes) => yes({ coords: { latitude: 48.87654, longitude: 2.41234 } })); press('Utiliser ma position')")
+        browser.wait("!document.querySelector('dialog').open", 'the weather to arrive')
+        equal(sorted(service.asked), [('/v1/archive', '48.9', '2.4'), ('/v1/forecast', '48.9', '2.4')])
+        equal(act("tab('tasks'); return [$('.advice .name').textContent.includes('(-3'), $('.advice small').textContent.includes('Dahlia'), document.querySelectorAll('.advice').length, JSON.stringify(data()).includes('48.9')]"), [True, True, 1, False])
+        # The new tasks follow the frosts. Those already there have not moved.
+        act("tab('items'); $('#add').click(); type('Géranium')")
+        equal(act("return $('dialog form').textContent.includes('14 avril')"), True)
+        act("press('Enregistrer')")
+        equal(act("return months()"), [5, 10, 5, 10])
+        act("$('#add').click(); type('Bananier'); press('Enregistrer')")
+        equal(act("return months().slice(4)"), [11, 4])
+        # Erased: nothing is left, and the usual dates come back.
+        act("tab('settings'); press('Climat et météo', 'main')")
+        equal(act("return $('dialog').textContent.includes('48,9')"), True)
+        act("press('Effacer ma position'); tab('tasks')")
+        equal(act("return [localStorage['garden-home-weather'] ?? null, document.querySelectorAll('.advice').length]"), [None, 0])
+    finally:
+        site.close()
+        service.stop()
+        shutil.rmtree(folder)
 
 
 def calendar(browser):
@@ -1238,7 +1285,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, guide, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
 
 
 def main(names):

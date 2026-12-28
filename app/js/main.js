@@ -1,6 +1,6 @@
 // Starts the app: language, navigation and redrawing.
 import { icon } from './components.js';
-import { errorText, formatTime, storage, store, syncer, tried, ui } from './context.js';
+import { errorText, formatTime, storage, store, syncer, tried, ui, weather } from './context.js';
 import { $, $$, closeDialog, el } from './dom.js';
 import { codeOf } from './errors.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
@@ -157,6 +157,12 @@ store.subscribe((origin) => {
   else render();
 });
 
+// The weather arrives while something else is being done: it waits like what comes from another device, and for the end of a dialog.
+weather.subscribe(() => {
+  if (fingers.size || $('dialog').open) waiting = true;
+  else if (ui.view === 'tasks' || ui.view === 'settings') render();
+});
+
 $('#sync').onclick = () => {
   const problem = store.blocked ? store.problem : syncer.error;
   if (mustUpdate()) {
@@ -168,7 +174,7 @@ $('#sync').onclick = () => {
 };
 syncer.subscribe(renderSync);
 addEventListener('online', () => syncer.schedule());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncer.schedule(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncer.schedule(); void weather.refresh(); } });
 // The day can have changed since the app was last looked at.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('dialog').open) render(); });
 // Another tab has changed the data. What is open here could be about something deleted there.
@@ -179,6 +185,7 @@ addEventListener('storage', (e) => {
 });
 if (store.problem) openMessage(errorText(store.problem));
 syncer.schedule();
+void weather.refresh();
 void forgetPictures();
 void forgetPhotos();
 
@@ -187,7 +194,7 @@ $('dialog').onclick = (/** @type {MouseEvent} */ e) => {
   if (e.target === $('dialog') && !$('dialog form')) closeDialog();
 };
 // A closed dialog leaves nothing behind.
-$('dialog').addEventListener('close', () => { if (!$('dialog').open) $('dialog').replaceChildren(); });
+$('dialog').addEventListener('close', () => { if ($('dialog').open) return; $('dialog').replaceChildren(); if (waiting && !fingers.size) render(); });
 // The keyboard of an iPhone covers the page instead of resizing it: the open dialog is told what remains visible.
 function followKeyboard() {
   const view = window.visualViewport;
