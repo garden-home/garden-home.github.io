@@ -38,6 +38,51 @@ export const GUIDE = {
   fridge: { icon: 'appliance', tasks: [
     { id: 'fridgeClean', repeat: { every: 1, unit: 'month' } },
   ] },
+  toilet: { icon: 'toilet', noted: true, tasks: [
+    { id: 'toiletDescale', repeat: { every: 3, unit: 'month' }, noted: true },
+    { id: 'toiletBrush', repeat: { every: 6, unit: 'month' }, later: true },
+  ] },
+  shower: { icon: 'shower', tasks: [
+    { id: 'showerHead', repeat: { every: 1, unit: 'month' } },
+    { id: 'showerDrain', repeat: { every: 1, unit: 'month' } },
+    { id: 'showerSealant', repeat: { every: 5, unit: 'year' }, later: true },
+  ] },
+  bath: { icon: 'bath', tasks: [
+    { id: 'bathDrain', repeat: { every: 1, unit: 'month' } },
+    { id: 'bathSealant', repeat: { every: 5, unit: 'year' }, later: true },
+  ] },
+  washbasin: { icon: 'tap', tasks: [
+    { id: 'basinTrap', repeat: { every: 1, unit: 'year' } },
+  ] },
+  toothbrush: { icon: 'toothbrush', tasks: [
+    { id: 'toothbrushReplace', repeat: { every: 3, unit: 'month' }, later: true },
+  ] },
+  towels: { icon: 'towel', noted: true, tasks: [
+    { id: 'towelsChange', repeat: { every: 1, unit: 'week' } },
+  ] },
+  bed: { icon: 'bed', noted: true, tasks: [
+    { id: 'bedSheets', repeat: { every: 1, unit: 'week' } },
+    { id: 'bedVacuum', repeat: { every: 1, unit: 'month' } },
+    { id: 'bedProtector', repeat: { every: 2, unit: 'month' } },
+    { id: 'bedPillows', repeat: { every: 6, unit: 'month' } },
+    { id: 'bedDuvet', repeat: { every: 6, unit: 'month' } },
+    { id: 'bedRotate', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  sink: { icon: 'tap', tasks: [
+    { id: 'sinkTrap', repeat: { every: 1, unit: 'year' } },
+  ] },
+  tap: { icon: 'tap', tasks: [
+    { id: 'tapAerator', repeat: { every: 6, unit: 'month' } },
+  ] },
+  oven: { icon: 'appliance', tasks: [
+    { id: 'ovenClean', repeat: { every: 3, unit: 'month' } },
+  ] },
+  freezer: { icon: 'appliance', noted: true, tasks: [
+    { id: 'freezerDefrost', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  dryer: { icon: 'appliance', noted: true, tasks: [
+    { id: 'dryerCondenser', repeat: { every: 3, unit: 'month' }, noted: true },
+  ] },
   mower: { icon: 'mower', tasks: [
     { id: 'mower', season: { from: 11, to: 12 } },
   ] },
@@ -215,3 +260,16 @@ export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 
 
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;
+
+// Where each entry is in the list, in the order of the sections. Their names are in i18n.js, as "care.section.<section>".
+/** @type {Record<string, string[]>} */
+export const SECTIONS = {
+  bathroom: ['toilet', 'shower', 'bath', 'washbasin', 'towels', 'toothbrush'],
+  kitchen: ['sink', 'tap', 'oven', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
+  heating: ['boiler', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
+  house: ['bed', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  outdoors: ['lawn', 'pool', 'deck', 'irrigation', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw'],
+  trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
+  shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
+  flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],
+};

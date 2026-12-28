@@ -251,6 +251,7 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - The entry is found from the name of a new item: whole words, in the language of the app, with or without a plural, the longest words first, so that "Cypress hedge" is not only a hedge. It follows the name until the person chooses another one.
 - The tasks are saved like any others, with the text of the language used that day: a later change of the guide has no effect on them.
 - What the item already has is not proposed again. What its area already has is shown, but not ticked.
+- `SECTIONS` tells where each entry is in the list. The list opens inside the form, as there is a single dialog: what was typed stays. Its search also looks in the other names and in the sections.
 - An entry that only a newer version knows is kept.
 
 ## Rooms
