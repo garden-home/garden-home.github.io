@@ -5,7 +5,7 @@ import { canonical, merge } from '../app/js/merge.js';
 import { completeTask, deleteArea, deleteItem, deleteTask, postponeTask, saveArea, saveItem, saveTask } from '../app/js/model.js';
 import { deleteProblem, saveProblem } from '../app/js/problems.js';
 import { addPhoto } from '../app/js/photos.js';
-import { areas, createHome, journal, openProblems, photosAbout, present } from '../app/js/records.js';
+import { areas, createHome, journal, openProblems, photosAbout, present, roomOf } from '../app/js/records.js';
 import { equal, test } from './harness.js';
 
 const TODAY = '2026-12-20';
@@ -128,4 +128,29 @@ await test('an item comes back with a photo added after its deletion, and an old
   equal([names(gone.items), present(gone.photos).length], [[], 0]);
   const back = separately(prepare, erased, (home, about) => { addPhoto(home, { id: 'new', about, width: 4, height: 3 }); later(home.photos[1]); home.photos[1].createdAt = home.photos[1].updatedAt; });
   equal([names(back.items), present(back.photos).map(({ id }) => id).sort()], [['Hedge'], ['new', 'old']]);
+});
+await test('what is put in a room stays, even if another device deletes the room', () => {
+  const room = (home) => saveItem(home, null, { areaId: 'garden', name: 'Shed', place: '', notes: '', holds: true });
+  const add = (home, insideId) => saveItem(home, null, { areaId: 'garden', name: 'Mower', place: '', notes: '', insideId });
+  const kept = separately(room, add, () => {});
+  equal(kept.items.map((item) => roomOf(kept, item)?.name ?? null), [null, 'Shed']);
+  const gone = separately(room, add, (home, id) => { deleteItem(home, id); later(home.items[0]); });
+  equal([names(gone.items), roomOf(gone, gone.items[1])], [['Mower'], undefined]);
+});
+await test('what is in a room follows it to another area, even if another device changed it since', () => {
+  const fields = { place: '', notes: '' };
+  const prepare = (home) => {
+    const house = saveArea(home, null, { name: 'House', icon: 'house' });
+    const room = saveItem(home, null, { ...fields, areaId: 'garden', name: 'Shed', holds: true });
+    return { house, room, mower: saveItem(home, null, { ...fields, areaId: 'garden', name: 'Mower', insideId: room }) };
+  };
+  const move = (home, { house, room }) => saveItem(home, room, { ...fields, areaId: house, name: 'Shed' });
+  const edit = (home, { room, mower }) => {
+    saveItem(home, mower, { ...fields, areaId: 'garden', name: 'Mower', notes: 'Blue' });
+    later(home.items[1]);
+    saveItem(home, null, { ...fields, areaId: 'garden', name: 'Rake', insideId: room });
+  };
+  const home = separately(prepare, move, edit);
+  equal(home.items.map((item) => [item.name, item.areaId === home.areas[1].id, roomOf(home, item)?.name ?? null]), [['Shed', true, null], ['Mower', true, 'Shed'], ['Rake', true, 'Shed']]);
+  equal([home.items[1].notes, canonical(merge(home, home)) === canonical(home)], ['Blue', true]);
 });

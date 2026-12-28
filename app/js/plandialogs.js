@@ -1,14 +1,14 @@
 // The dialogs about the plan: its rooms, its doors, its levels and the items to put on it.
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatNumber, levelName, shapeName, store, tried } from './context.js';
+import { formatNumber, itemPlace, levelName, shapeName, store, tried } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, KINDS, levels, resized, saveLevel, saveSide, spotOf } from './drawing.js';
+import { changeOpening, deleteLevel, KINDS, levels, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { openProblem, reportRow } from './problemdialogs.js';
-import { areaOf, iconOf, searchItems } from './records.js';
+import { iconOf, itemsInside, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 
 // To the millimeter, except for the few that come from rounding a turned outline: 6.002 is shown as 6.
@@ -95,19 +95,22 @@ export function openUnplaced(choose) {
   showDialog(
     heading(t('drawing.place'), left.length ? '' : t('drawing.allPlaced')),
     group(
-      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, areaName(areaOf(store.state, item)))),
+      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, itemPlace(item))),
       el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null) }, icon('add'), rowText(t('item.add')))),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }
 
-// What is in a room. A problem can be reported at the spot that was touched.
+// What is in a room, on the plan or not. It can be declared as one that contains items. A problem can be reported at the spot that was touched.
 /** @type {(shape: Shape, content: (Item | Problem)[], tell: (record: Item | Problem) => string, spot: Spot) => void} */
 export function openShape(shape, content, tell, spot) {
+  const room = roomAt(store.state, shape.id);
+  const more = room ? itemsInside(store.state, room).filter(({ id }) => !content.some((record) => record.id === id)) : [];
   showDialog(
     heading(shapeName(shape), t('drawing.surface', formatNumber(surface(shape.points), 1))),
     ...(content.length ? [] : [el('p', { className: 'help', textContent: t('drawing.nothingHere') })]),
     group(
-      ...content.map((record) => ('since' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(iconOf(store.state, record), record.name, () => openItem(record), tell(record)))),
+      ...[...content, ...more].map((record) => ('since' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(iconOf(store.state, record), record.name, () => openItem(record), tell(record)))),
+      ...(shape.kind === 'room' && !room ? [el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { holds: true, name: shape.name, shapeId: shape.id }) }, icon('add'), rowText(t('room.declare')))] : []),
       reportRow(undefined, spot)),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }

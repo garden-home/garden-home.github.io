@@ -40,8 +40,18 @@ The first screen answers one question: what needs me today?
 
 ## Areas and items
 
-An **area** is a part of the home: the garden to start with, then the house, the pool or the garage, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
+An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
+
+A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.
+
+1. In **Items**, touch **Add a room** and choose a usual one, or type its name.
+2. Open it, then touch **Add an item here** for what is inside, such as the mower. For an item that already exists, touch **Edit** and choose **In the room**.
+
+If it is drawn on the plan, choose it in **Room of the plan**, or touch it in **Plan**, then **Keep items in this room**. It then moves with the drawing, and touching the room on the plan lists what it contains.
+
+A room also has its own tasks, problems and photos, like any item. An item that already exists becomes one with **Edit**, then **It is a room**. Deleting a room keeps what it contains.
+A garage that you had added as an area still works, and can stay as it is.
 
 ## Maintenance guide
 

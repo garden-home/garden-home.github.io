@@ -73,6 +73,14 @@ function repair(home) {
   }
   const about = [...present(home.tasks), ...openProblems(home)];
   for (const record of about) bringBack(itemOf(home, record));
+  // A room moved to another area on a device takes with it what another one changed or put in it meanwhile.
+  const rooms = new Map(present(home.items).filter(({ holds }) => holds).map((room) => [room.id, room]));
+  for (const item of present(home.items)) {
+    const room = item.holds || !item.insideId ? undefined : rooms.get(item.insideId);
+    if (!room || room.areaId === item.areaId) continue;
+    item.areaId = room.areaId;
+    item.updatedAt = new Date(Date.parse(item.updatedAt) + 1).toISOString();
+  }
   const used = new Set([...present(home.items), ...about.filter(({ itemId }) => !itemId)].map(({ areaId }) => areaId));
   home.areas.filter(({ id }) => used.has(id)).forEach(bringBack);
   const drawn = new Set([...present(plan.shapes), ...present(plan.openings)].map(({ levelId }) => levelId));

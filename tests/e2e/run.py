@@ -159,6 +159,71 @@ def items(browser):
         site.close()
 
 
+def rooms(browser):
+    """A room, such as the garden shed: declared, filled, moved and deleted."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); }; const data = () => JSON.parse(localStorage['garden-home']); const kind = () => [$('dialog [name=holds]').checked, $('dialog [name=icon]:checked').value, $('dialog [name=guide]').value]; const lines = () => [...document.querySelectorAll('main .group .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? '', r.classList.contains('inside')]); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        # The usual ones are proposed, even before the first item.
+        act("tab('items'); press('Ajouter un local', 'main'); press('Local jardin')")
+        equal(act("return [$('dialog [name=name]').value, kind(), $('dialog [name=insideId]').closest('label').hidden]"), ['Local jardin', [True, 'shed', ''], True])
+        act("press('Enregistrer'); press('Local jardin', 'main'); press('Ajouter un élément ici')")
+        equal(act("return $('dialog [name=insideId]').selectedOptions[0].textContent"), 'Local jardin')
+        act("type('Tondeuse'); press('Enregistrer')")
+        equal(act("return lines()"), [['Local jardin', '', False], ['Tondeuse', 'Local jardin', True]])
+        # A name is enough, and the pool room is not the pool. What the person chose stays.
+        act("$('#add').click(); type('Piscine')")
+        equal(act("const one = kind(); type('Local piscine'); return [one, kind()]"), [[False, 'pool', 'pool'], [True, 'pool', '']])
+        equal(act("$('dialog [name=holds]').click(); const one = kind(); type('Sauna'); return [one[0], kind()[0]]"), [False, False])
+        act("press('Annuler')")
+        # A room has tasks and problems like any item.
+        act("press('Local jardin', 'main'); press('Signaler un problème'); fill('name', 'Fuite'); press('Enregistrer'); tab('tasks'); press('Signaler un problème', 'main')")
+        equal(act("return [...$('dialog [name=subject]').options].map((o) => o.textContent)"), ['Jardin', 'Jardin › Local jardin', 'Jardin › Local jardin › Tondeuse'])
+        act("press('Annuler'); tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Maison'); press('Enregistrer')")
+        # In another area, the rooms of the first one are not proposed.
+        act("tab('items'); press('Tondeuse', 'main')")
+        equal(act("return $('dialog hgroup p').textContent"), 'Local jardin · Jardin')
+        act("press('Modifier'); fill('areaId', data().areas[1].id)")
+        equal(act("const f = $('dialog [name=insideId]'); return [f.value, f.closest('label').hidden]"), ['', True])
+        # A room takes what it contains with it, and leaves it when it is deleted.
+        act("press('Annuler'); press('Local jardin', 'main'); press('Modifier'); fill('areaId', data().areas[1].id); press('Enregistrer')")
+        equal(act("return data().items.map((x) => x.areaId === data().areas[1].id)"), [True, True])
+        act("press('Local jardin', 'main'); press('Supprimer')")
+        equal(act("const text = $('dialog .message').textContent; press('Supprimer'); return [text, lines()]"), ["Supprimer «\u00a0Local jardin\u00a0» ? Ses problèmes non résolus seront aussi supprimés (1). Ce qu'il contient reste dans le domaine (1).", [['Tondeuse', '', False]]])
+
+        # A room drawn on the plan becomes one of these, and shows what it contains.
+        page.js("const home = data(); home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt: '1970-01-01T00:00:00.000Z' }], openings: [], shapes: [['s1', 'Garage', 0], ['s2', 'Salon', 5]].map(([id, name, x]) => ({ id, name, levelId: 'ground', kind: 'room', points: [[x, 0], [x + 4, 0], [x + 4, 3], [x, 3]], updatedAt: '2026-12-01T10:00:00.000Z' })) }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))".replace('data()', "JSON.parse(localStorage['garden-home'])"))
+        act("tab('plan')")
+        browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
+        enter = "$('[data-key=shape-s1]').focus(); $('[data-key=shape-s1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); "
+        act(enter + "press('En faire un local')")
+        equal(act("const f = $('dialog [name=shapeId]'); return [$('dialog [name=name]').value, kind(), f.selectedOptions[0].textContent, f.options.length]"), ['Garage', [True, 'garage', ''], 'Rez-de-chaussée › Garage', 3])
+        act("press('Enregistrer')")
+        browser.wait("document.querySelector('.canvas [data-hit=item]')", 'the room to be on the plan')
+        act("tab('items'); press('Garage', 'main'); press('Ajouter un élément ici'); type('Vélo'); press('Enregistrer'); tab('plan')")
+        browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
+        act(enter)
+        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Garage', 'Vélo', 'Signaler un problème'])
+        # What is added in a room stays in it, even with the name of a usual one.
+        act("press('Garage'); press('Ajouter un élément ici'); type('Sauna')")
+        equal(act("return [kind()[0], $('dialog [name=insideId]').selectedOptions[0].textContent]"), [False, 'Garage'])
+        act("press('Annuler')")
+        # Changing something else keeps the link, even when the drawing became a zone.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.plan.shapes[0].kind = 'terrace'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("tab('items'); press('Garage', 'main'); press('Modifier'); fill('notes', 'Clé sous le pot'); press('Enregistrer'); press('Garage', 'main')")
+        equal(act("const room = data().items.find((x) => x.name === 'Garage'); return [room.notes, room.shapeId]"), ['Clé sous le pot', 's1'])
+        # From its form, it is another room of the plan, then none.
+        act("press('Modifier'); fill('shapeId', 's2'); press('Enregistrer')")
+        equal(act("const [room] = data().items.filter((x) => x.name === 'Garage'); return [room.shapeId, 'spot' in room]"), ['s2', False])
+        act("tab('items'); press('Garage', 'main'); press('Modifier'); fill('shapeId', ''); press('Enregistrer'); press('Garage', 'main')")
+        equal(act("return ['shapeId' in data().items.find((x) => x.name === 'Garage'), $('dialog dl') !== null && $('dialog dl').textContent.includes('Pièce du plan')]"), [False, False])
+    finally:
+        site.close()
+
+
 def tasks(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -1305,7 +1370,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, tasks, journal, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, photos, two_phones, updates)
 
 
 def main(names):

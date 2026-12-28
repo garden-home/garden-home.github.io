@@ -234,6 +234,18 @@ until the next season starts. Once done, it comes back the next year:
 - What the item already has is not proposed again. What its area already has is shown, but not ticked.
 - An entry that only a newer version knows is kept.
 
+## Rooms
+
+A room, such as the garage or the pool room, is an item that contains others. It is not a kind of record of its own, so that it has everything an item has: tasks, problems, photos, a place on the
+plan. A version that does not know the rooms shows them as ordinary items, and loses nothing.
+
+- A room is in an area, and never in another room.
+- What it contains follows it to another area, even what another device changed meanwhile, and stays in the area when it is deleted.
+- `ROOMS` in `guide.js` has the usual ones. The name of a new item tells one only when it is the whole name: the door of the garage is not a room.
+- It can be a room drawn on the plan. It is then always in it: at the place chosen there with a finger, which moves and turns with the drawing, or else in its middle. A place out of it is refused. Only a drawn room can be chosen, not a zone, and only one that is not
+  another item yet. Two devices can still each choose the same one: both items are then shown in it.
+- Taking it off the plan ends the link. Deleting the drawing does not: undoing brings both back.
+
 ## Climate and weather
 
 Off until the person gives the position of the device, in the settings. It works without: the guide then proposes its usual dates.
