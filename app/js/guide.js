@@ -37,37 +37,36 @@ export const GUIDE = {
     { id: 'fridgeClean', repeat: { every: 1, unit: 'month' } },
   ] },
   mower: { icon: 'mower', tasks: [
-    { id: 'mower', season: { from: 12, to: 2 } },
+    { id: 'mower', season: { from: 11, to: 12 } },
   ] },
   fir: { icon: 'tree', tasks: [
-    { id: 'firWater', season: { from: 4, to: 5 } },
-    { id: 'firWood', repeat: { every: 1, unit: 'year' } },
+    { id: 'firWater', season: { from: 6, to: 8 } },
   ] },
-  cypress: { icon: 'hedge', tasks: [
-    { id: 'cypress', season: { from: 9, to: 9 } },
+  cypress: { icon: 'hedge', noted: true, tasks: [
+    { id: 'cypress', season: { from: 8, to: 8 }, noted: true },
   ] },
-  hedge: { icon: 'hedge', tasks: [
-    { id: 'hedge', season: { from: 9, to: 11 } },
+  hedge: { icon: 'hedge', noted: true, tasks: [
+    { id: 'hedge', season: { from: 8, to: 9 }, noted: true },
   ] },
-  papyrus: { icon: 'flower', tasks: [
+  papyrus: { icon: 'flower', noted: true, tasks: [
     { id: 'papyrusWater', season: { from: 6, to: 8 } },
-    { id: 'papyrusCut', season: { from: 11, to: 11 } },
+    { id: 'papyrusCut', season: { from: 10, to: 11 }, noted: true },
   ] },
   banana: { icon: 'tree', tasks: [
     { id: 'bananaProtect', season: { from: 11, to: 12 } },
-    { id: 'bananaUnwrap', season: { from: 3, to: 4 } },
+    { id: 'bananaUnwrap', season: { from: 4, to: 5 } },
   ] },
   feijoa: { icon: 'tree', tasks: [
     { id: 'feijoaHarvest', season: { from: 10, to: 11 } },
     { id: 'feijoaMulch', season: { from: 11, to: 11 } },
-    { id: 'feijoaThin', season: { from: 3, to: 4 } },
+    { id: 'feijoaPrune', season: { from: 5, to: 5 } },
   ] },
   catalpa: { icon: 'tree', tasks: [
     { id: 'catalpa', season: { from: 2, to: 3 } },
   ] },
   rose: { icon: 'flower', tasks: [
     { id: 'roses', season: { from: 2, to: 3 } },
-    { id: 'rosesFeed', season: { from: 3, to: 3 } },
+    { id: 'rosesFeed', season: { from: 3, to: 4 } },
     { id: 'rosesDeadhead', season: { from: 6, to: 9 } },
   ] },
   crapeMyrtle: { icon: 'tree', tasks: [
@@ -79,14 +78,13 @@ export const GUIDE = {
   ] },
   silkTree: { icon: 'tree', tasks: [
     { id: 'silkPrune', season: { from: 3, to: 3 } },
-    { id: 'silkPsyllid', season: { from: 6, to: 8 } },
   ] },
   maple: { icon: 'tree', tasks: [
-    { id: 'mapleWood', season: { from: 11, to: 2 } },
+    { id: 'maplePrune', season: { from: 11, to: 12 } },
     { id: 'mapleMulch', season: { from: 4, to: 4 } },
   ] },
   oleander: { icon: 'flower', noted: true, tasks: [
-    { id: 'oleanderPrune', season: { from: 10, to: 11 }, noted: true },
+    { id: 'oleanderPrune', season: { from: 3, to: 3 }, noted: true },
     { id: 'oleanderProtect', season: { from: 11, to: 11 } },
   ] },
   trumpetVine: { icon: 'flower', tasks: [
@@ -94,12 +92,12 @@ export const GUIDE = {
     { id: 'trumpetSuckers', season: { from: 5, to: 9 } },
   ] },
   fourOClock: { icon: 'flower', noted: true, tasks: [
-    { id: 'fourSow', season: { from: 4, to: 6 }, noted: true },
-    { id: 'fourWeed', season: { from: 6, to: 7 }, noted: true },
+    { id: 'fourSow', season: { from: 5, to: 6 }, noted: true },
+    { id: 'fourThin', season: { from: 6, to: 7 }, noted: true },
     { id: 'fourMulch', season: { from: 11, to: 11 } },
   ] },
   apple: { icon: 'tree', tasks: [
-    { id: 'fruit', season: { from: 12, to: 2 } },
+    { id: 'fruit', season: { from: 11, to: 2 } },
   ] },
   hydrangea: { icon: 'flower', tasks: [
     { id: 'hydrangeas', season: { from: 3, to: 4 } },

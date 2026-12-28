@@ -286,7 +286,7 @@ def guide(browser):
         equal(act("type('Détecteur du couloir'); const one = chosen(); type('Laurier-rose'); return [one, chosen(), $('dialog .help').textContent.includes('toxique')]"), [['smokeDetector', 'alarm', 2], ['oleander', 'flower', 2], True])
         # One task is left out.
         act("$('dialog [name=care-oleanderProtect]').click(); press('Enregistrer')")
-        equal(act("const { items: [item], tasks } = data(); return [item.guide, item.icon, tasks.map((x) => [x.name, x.itemId === item.id, x.season.from, x.notes.includes('gants')])]"), ['oleander', 'flower', [['Tailler le laurier rose', True, 10, True]]])
+        equal(act("const { items: [item], tasks } = data(); return [item.guide, item.icon, tasks.map((x) => [x.name, x.itemId === item.id, x.season.from, x.notes.includes('gants')])]"), ['oleander', 'flower', [['Tailler le laurier rose, après les fortes gelées', True, 3, True]]])
         # What the person chose stays, whatever is typed next. Without any entry, nothing is added.
         act("$('#add').click(); type('Rosier'); fill('guide', ''); type('Rosier rouge'); press('Enregistrer')")
         equal(act("const { items, tasks } = data(); return ['guide' in items[1], 'icon' in items[1], tasks.length]"), [False, False, 1])

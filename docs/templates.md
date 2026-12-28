@@ -29,44 +29,60 @@ Mowing has no season: it can be put off until spring.
 The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground.
 
-The sources were checked on 28 December 2026. **Read** means that the page was opened and says so. The others refused to be read by a program, or could not be reached: their advice comes from summaries
-given by a search engine, and has to be checked by the maintainer in a browser, first those marked **law**.
+Every task was checked on 28 December 2026 against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+the dead wood of the fir were removed for that reason. When a page gives no month, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
-| Entry | Proposed | Read | Source |
+| Entry | Task | When | What the source says |
 |---|---|---|---|
-| Boiler | Every year, **law** in France | No | [Service-Public](https://www.service-public.gouv.fr/particuliers/vosdroits/F20760) |
-| Fireplace or wood stove | Every year, **law** in France. Some towns ask for two | No | [Service-Public](https://www.service-public.gouv.fr/particuliers/vosdroits/F32437) |
-| Heat pump or air conditioning | Every 2 years, **law** in France from 4 to 70 kW | Yes | [Que Choisir](https://www.quechoisir.org/actualite-pompe-a-chaleur-l-entretien-devient-obligatoire-n82419) for the 2 years. The 4 to 70 kW come from a summary of the [law](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006074220/LEGISCTA000042166007/) |
-| Smoke detector | Test every month, replace after 10 years | No | [Loire-Atlantique](https://www.loire-atlantique.gouv.fr/), [JDN](https://www.journaldunet.com/economie/immobilier/1539211-cd1-daaf-2025/) |
-| Mechanical ventilation | Outlets every 3 months, inlets every 6 months | Yes | [Hello Watt](https://www.hellowatt.fr/isolation/installation-ventilation-vmc/entretien) |
-| Electric water heater | Safety group every month, descaling every 2 years with hard water | Yes | [Thermor](https://www.thermor.fr/nos-conseils/comment-entretenir-un-chauffe-eau-electrique-thermor), a manufacturer: once or twice a month, and every 2 to 3 years |
-| Washing machine | Cleaning cycle every 2 months, descaling every 6 months | Yes | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
-| Dishwasher | Degreasing every 6 months | Yes | [Miele](https://media.miele.com/ex/fr/autres/EXE6-GUIDE-A5-16P.pdf), a manufacturer: 2 to 3 times a year |
-| Refrigerator | Inside every month | Yes | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
-| Mower | December to February | No | Common practice |
-| Fir | Plan the watering of a young one from April to May; dead wood every year | No | [Montpellier](https://montpellier.fr/sites/default/files/2024-12/Arrosage-de-la-jeune-plantation.pdf): watering from April to October |
-| Cypress hedge | September | No | [Jardiner Malin](https://www.jardiner-malin.fr/fiche/cypres-de-leyland.html): end of August. Later here, because of the birds |
-| Hedge | September to November | No | [OFB](https://www.ofb.gouv.fr/sites/default/files/Fichiers/Presse/CP_Taille-des-haies_24032023.pdf): not from mid-March to mid-August, when birds nest. The LPO advises waiting for the end of August |
-| Papyrus | Wet soil from June to August; dry stems and mulch in November | No | [Jardiner Malin](https://www.jardiner-malin.fr/fiche/papyrus-cyperus.html). It advises shelter in winter: mulching one in open ground is a choice of ours |
-| Banana | Protected in November to December, uncovered in March to April | Protection only | [RHS](https://www.rhs.org.uk/plants/articles/wisley/protecting-bananas-over-winter): after the first light frosts, before the hard ones. When to uncover it was not read |
-| Feijoa | Harvest in October to November, mulch in November, thin in March to April | No | [Jardiner Malin](https://www.jardiner-malin.fr/fiche/feijoa.html): autumn and spring |
-| Catalpa | February to March | No | [Gamma](https://www.gamma.be/fr/conseils-bricolage/a/tailler-catalpa), [Jardiner Malin](https://www.jardiner-malin.fr/fiche/catalpa.html): end of winter |
-| Rose | Prune in February to March, feed in March, remove the faded flowers from June to September | No | [Gamma](https://www.gamma.be/fr/conseils-bricolage/a/calendrier-des-tailles), [Truffaut](https://www.truffaut.com/quand-tailler-rosiers.html) |
-| Crape myrtle | February to March | No | [Truffaut](https://www.truffaut.com/lilas-des-indes-varietes-plantation-entretien.html) |
-| Palm | Dry fronds from November to February, pests every month | Yes | [Royan](https://ville-royan.fr/documents/d/royan-1/papillon_palmivore-pdf): do not cut from May to September. [INRAE](https://jardin-thuret.hub.inrae.fr/media/files/affiche-lutte-au-jardin-vt): the weevil flies from March to October. According to summaries, fighting it is no longer required by national law since November 2025, but can be locally |
-| Silk tree | Prune in March; look for psyllids from June to August | No | [Truffaut](https://www.truffaut.com/maladie-albizia.html), [Jardiner Malin](https://www.jardiner-malin.fr/fiche/albizia.html). The months of the psyllid are a choice of ours |
-| Maple | Dead wood from November to February, mulch in April | No | [Jardiner Malin](https://www.jardiner-malin.fr/fiche/erable-japon.html): from November to March |
-| Oleander | Prune in October to November, protect in November | Yes | [Consoglobe](https://www.consoglobe.com/taille-laurier-rose-cg): after the flowers. March is only to renew an old one. It advises shelter in winter: protecting one in open ground is a choice of ours |
-| Trumpet vine | Prune in February to March, suckers from May to September | No | [Jardiner Malin](https://www.jardiner-malin.fr/fiche/bignone-campsis.html). The months of the suckers are a choice of ours |
-| Four o'clock flower | Sow from April to June, extra seedlings from June to July, mulch in November | Mulch only | [RHS](https://www.rhs.org.uk/plants/11156/wd/details): dry mulch in winter, harmful if eaten. [Jardiner Malin](https://www.jardiner-malin.fr/fiche/belle-de-nuit.html) for sowing. The months of the seedlings are a choice of ours |
-| Apple or pear tree | December to February | No | None: the page given before is about planting, not pruning |
-| Hydrangea | March to April | No | [Gamma](https://www.gamma.be/fr/conseils-bricolage/a/calendrier-des-tailles). It depends on the variety |
-| Lavender | August to September | No | [Gamma](https://www.gamma.be/fr/conseils-bricolage/a/calendrier-des-tailles): after the flowers |
+| Boiler | `boilerService` | every 1 year | [Ministry of ecology](https://www.ecologie.gouv.fr/politiques-publiques/entretien-inspection-systemes-chauffage-climatisation): **law** in France, by a professional, from 4 to 400 kW |
+| Fireplace or wood stove | `sweep` | every 1 year | [Ministry of health](https://sante.gouv.fr/sante-et-environnement/batiments/article/intoxications-au-monoxyde-de-carbone): **law** in France, at least once a year. Local rules can ask for more: not checked |
+| Heat pump or air conditioning | `heatPumpService` | every 2 year | [Ministry of ecology](https://www.ecologie.gouv.fr/politiques-publiques/entretien-inspection-systemes-chauffage-climatisation): **law** in France, by a professional, from 4 to 70 kW |
+| Smoke detector | `smokeTest` | every 1 month | [Ministry of ecology](https://www.ecologie.gouv.fr/sites/default/files/documents/DGALN_CITIZENbrochure_incendie_web-1.pdf): test and dust it every month |
+|  | `smokeReplace` | every 10 year | [Firefighters](https://www.pompiers.fr/detecteurs-fumee-daaf/): it lasts about 10 years |
+| Mechanical ventilation | `ventOutlets` | every 3 month | [Hello Watt](https://www.hellowatt.fr/isolation/installation-ventilation-vmc/entretien) |
+|  | `ventInlets` | every 6 month | [Hello Watt](https://www.hellowatt.fr/isolation/installation-ventilation-vmc/entretien) |
+| Electric water heater | `safetyGroup` | every 1 month | [Thermor](https://www.thermor.fr/nos-conseils/comment-entretenir-un-chauffe-eau-electrique-thermor), a manufacturer: once or twice a month |
+|  | `heaterDescale` | every 2 year | [Thermor](https://www.thermor.fr/nos-conseils/comment-entretenir-un-chauffe-eau-electrique-thermor), a manufacturer: every 2 to 3 years with hard water |
+| Washing machine | `washerClean` | every 2 month | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
+|  | `washerDescale` | every 6 month | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
+| Dishwasher | `dishwasherClean` | every 6 month | [Miele](https://media.miele.com/ex/fr/autres/EXE6-GUIDE-A5-16P.pdf), a manufacturer: 2 to 3 times a year |
+| Refrigerator | `fridgeClean` | every 1 month | [Neff](https://www.neff-home.com/fr/promotions/les-bons-reflexes), a manufacturer |
+| Mower | `mower` | Nov to Dec | [Gardening Know How](https://www.gardeningknowhow.com/lawn-care/how-to-winterize-a-lawn-mower): fuel, oil, blade and cleaning, after the last cut of the year |
+| Fir | `firWater` | Jun to Aug | [RHS](https://www.rhs.org.uk/plants/types/conifers/growing-guide): regular watering for two years, mostly in dry and hot spells. A conifer needs very little pruning, so none is proposed |
+| Cypress hedge | `cypress` | Aug to Aug | [RHS](https://www.rhs.org.uk/plants/leylandii/pruning-guide): from April to the end of August, never in the old wood. The last month, because birds nest until then |
+| Hedge | `hedge` | Aug to Sep | [RHS](https://www.rhs.org.uk/plants/types/hedges/pruning-hedges): late summer for holly or beech, early autumn for thuja, earlier for other conifers. Birds nest from March to August |
+| Papyrus | `papyrusWater` | Jun to Aug | [Wisconsin](https://hort.extension.wisc.edu/articles/papyrus-cyperus-papyrus/): a plant of swamps, kept very moist. The months are those of the dry season |
+|  | `papyrusCut` | Oct to Nov | [Wisconsin](https://hort.extension.wisc.edu/articles/papyrus-cyperus-papyrus/): cut the stems with brown heads; the rhizomes must not freeze, shelter it below 4 °C. [RHS](https://www.rhs.org.uk/plants/5206/cyperus-papyrus/details): not hardy (H1C) |
+| Banana | `bananaProtect` | Nov to Dec | [RHS](https://www.rhs.org.uk/plants/articles/wisley/protecting-bananas-over-winter): after the first light frosts, before the hard ones |
+|  | `bananaUnwrap` | Apr to May | [RHS](https://www.rhs.org.uk/garden-jobs/when-to-plant-out-tender-plants-avoiding-late-frosts): late April or early May |
+| Feijoa | `feijoaHarvest` | Oct to Nov | [Florida](https://ask.ifas.ufl.edu/publication/HS1424/pdf): from September to November, depending on the variety |
+|  | `feijoaMulch` | Nov to Nov | [NC State](https://plants.ces.ncsu.edu/plants/acca-sellowiana/): mulch protects the shallow roots. [RHS](https://www.rhs.org.uk/plants/banana/growing-guide): mulches are laid from November to February |
+|  | `feijoaPrune` | May to May | [RHS](https://www.rhs.org.uk/plants/26630/acca-sellowiana/details): only what the winter damaged, in late spring |
+| Catalpa | `catalpa` | Feb to Mar | [RHS](https://www.rhs.org.uk/plants/3201/catalpa-bignonioides/details): pruning group 1. [RHS](https://www.rhs.org.uk/plants/types/trees/trees-shrubs-light-pruning): that group is pruned lightly in late winter or early spring |
+| Rose | `roses` | Feb to Mar | [RHS](https://www.rhs.org.uk/plants/roses/pruning-guide) |
+|  | `rosesFeed` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/roses/growing-guide): in March or April, and again in the middle of the summer |
+|  | `rosesDeadhead` | Jun to Sep | [RHS](https://www.rhs.org.uk/advice/profile?pID=129&cID=1106): as soon as the flowers fade. The months are those of the flowers |
+| Crape myrtle | `crapeMyrtle` | Feb to Mar | [NC State](https://plants.ces.ncsu.edu/plants/lagerstroemia-indica/): late winter or spring, before the new growth |
+| Palm | `palmCut` | Nov to Feb | [Royan](https://ville-royan.fr/documents/d/royan-1/papillon_palmivore-pdf): not from May to September. [INRAE](https://jardin-thuret.hub.inrae.fr/media/files/affiche-lutte-au-jardin-vt): the weevil flies from March to October |
+|  | `palmPests` | every 1 month | [Royan](https://ville-royan.fr/documents/d/royan-1/papillon_palmivore-pdf) and [INRAE](https://jardin-thuret.hub.inrae.fr/media/files/affiche-lutte-au-jardin-vt). How often is a choice of ours |
+| Silk tree | `silkPrune` | Mar to Mar | [RHS](https://www.rhs.org.uk/plants/26447/albizia-julibrissin/details): pruning group 1. [RHS](https://www.rhs.org.uk/plants/types/trees/trees-shrubs-light-pruning): lightly, in late winter or early spring |
+| Maple | `maplePrune` | Nov to Dec | [RHS](https://www.rhs.org.uk/pruning/bleeding-from-cuts): a Japanese maple after its leaves fall and before January, or its sap bleeds. Snakebark maples are pruned in late summer |
+|  | `mapleMulch` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/acer/japanese-maples/growing-guide): in spring |
+| Oleander | `oleanderPrune` | Mar to Mar | [Gardening Know How](https://www.gardeningknowhow.com/ornamental/shrubs/oleander/pruning-oleander-shrubs.htm): late winter to early spring, not in autumn because of frost. [Consoglobe](https://www.consoglobe.com/taille-laurier-rose-cg) says October or November, for one in a pot that is taken indoors |
+|  | `oleanderProtect` | Nov to Nov | [Gardening Know How](https://www.gardeningknowhow.com/ornamental/shrubs/oleander/oleander-winter-care.htm): mulch the roots in autumn, and cover the leaves when it freezes |
+| Trumpet vine | `trumpetPrune` | Feb to Mar | [RHS](https://www.rhs.org.uk/plants/campsis/growing-guide): late winter |
+|  | `trumpetSuckers` | May to Sep | [NC State](https://plants.ces.ncsu.edu/plants/campsis-radicans/): it suckers a lot, and mowing the suckers discourages them. The months are those of the growth |
+| Four o'clock flower | `fourSow` | May to Jun | [Wisconsin](https://hort.extension.wisc.edu/articles/four-oclocks-mirabilis-jalapa/): outdoors once it no longer freezes. The seeds and the roots are toxic |
+|  | `fourThin` | Jun to Jul | [Wisconsin](https://hort.extension.wisc.edu/articles/four-oclocks-mirabilis-jalapa/): 30 to 60 cm apart. The months follow the sowing |
+|  | `fourMulch` | Nov to Nov | [RHS](https://www.rhs.org.uk/plants/11156/wd/details): dry mulch in winter |
+| Apple or pear tree | `fruit` | Nov to Feb | [RHS](https://www.rhs.org.uk/fruit/apples/winter-pruning): from November to early March |
+| Hydrangea | `hydrangeas` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/hydrangea/shrubby/growing-guide): middle of the spring for the common ones, early spring for the others |
+| Lavender | `lavender` | Aug to Sep | [RHS](https://www.rhs.org.uk/plants/lavender/growing-guide): late summer, just after the flowers, never in the old wood |
 
 ## Adding some
 
-To the guide: add an entry to `GUIDE`, with its name, the words it is found by and its tasks in every language in `app/js/i18n.js`, and its source above. The id of an entry is saved
-in the data: never change it.
+To the guide: add an entry to `GUIDE`, with its name, the words it is found by and its tasks in every language in `app/js/i18n.js`, and one line
+for each task above, with the page that was read. The tests refuse a task without its line, or with other dates. The id of an entry is saved in the data: never change it.
 
 To the tasks of an area: add a list in `TEMPLATES` under the icon of the area, such as `pool`, then the names in every language in `app/js/i18n.js`. The app
 proposes it to the areas that have this icon.

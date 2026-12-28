@@ -4,7 +4,7 @@ import { entryFor, GUIDE } from '../app/js/guide.js';
 import { setLanguage, t } from '../app/js/i18n.js';
 import { addTasks, saveItem } from '../app/js/model.js';
 import { createHome, ITEM_ICONS, tasksAbout } from '../app/js/records.js';
-import { equal, test } from './harness.js';
+import { equal, read, test } from './harness.js';
 
 const words = (entry) => t(`guide.${entry}.words`);
 
@@ -19,6 +19,11 @@ await test('every entry can be used, and its tasks added to an item', () => {
     for (const task of tasksAbout(home, itemId)) equal([task.name, Boolean(task.repeat) !== Boolean(task.season)], [task.name, true]);
     equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
   }
+});
+await test('every task has its source in docs/templates.md, with the same dates', async () => {
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const lines = (await read('../docs/templates.md')).matchAll(/^\|[^|]*\| `(\w+)` \| ([^|]+) \| .*\]\(https:\/\/[^)]+\).*\|$/gm);
+  equal([...lines].map(([, id, when]) => [id, when]), Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id, repeat, season }) => [id, repeat ? `every ${repeat.every} ${repeat.unit}` : `${MONTHS[season.from - 1]} to ${MONTHS[season.to - 1]}`])));
 });
 await test('an entry is found from a name, whole words only, the most precise one first', () => {
   setLanguage('en');
