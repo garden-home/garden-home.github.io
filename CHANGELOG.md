@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-28
+
 ### Added
 
 - Photos can be added to an item, a problem or something done. They are reduced to about 300 KB, without the place and date of the camera. With synchronization, they are shared with
