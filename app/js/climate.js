@@ -11,6 +11,8 @@ const DRY = { days: 7, ahead: 3, rain: 5, heat: 20 }; // less than so many mm ov
 /** @type {Record<NonNullable<Care['frost']>, [number, string]>} */
 const MARGIN = { last: [0, 'day'], after: [3, 'week'], later: [7, 'week'], before: [-1, 'month'], first: [0, 'day'] };
 
+const SETTLED = 10; // the last day of a month from which the whole month is taken: beyond, a season after a frost starts the next one
+
 const shifted = (/** @type {number} */ month, /** @type {number} */ by) => ((month - 1 + by) % 12 + 12) % 12 + 1;
 
 // The latest frost before the summer and the earliest one after it, as "MM-DD", among all these years. Null when it never froze.
@@ -35,7 +37,8 @@ export function seasonAt({ season = null, frost }, place) {
   const day = late ? frosts.last : frosts.first;
   if (!day) return { season: usual, useless: !late && !frosts.last };
   const [distance, unit] = MARGIN[frost];
-  return starting(Number(addTo(`2001-${day === '02-29' ? '02-28' : day}`, distance, unit).slice(5, 7)));
+  const [, month, date] = addTo(`2001-${day === '02-29' ? '02-28' : day}`, distance, unit).split('-').map(Number);
+  return starting(month + (late && date > SETTLED ? 1 : 0));
 }
 
 // What the weather asks for: the items to protect from the first frost that is forecast, and those to water.

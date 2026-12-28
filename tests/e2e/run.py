@@ -298,6 +298,18 @@ def guide(browser):
         equal(act("return [data().tasks.length, data().items[1].guide, [...document.querySelectorAll('dialog [name^=care-]')].map((x) => x.disabled)]"), [4, 'rose', [True, False]])
         act("press('Enregistrer')")
         equal(act("return data().tasks.length"), 5)
+        # What was unticked stays so while the name goes on, and a task of the whole area is not added twice.
+        act("$('#add').click(); type('Glycine'); $('dialog [name=care-wisteriaSummer]').click(); type('Glycine du mur')")
+        equal(act("return ['wisteriaSummer', 'wisteriaWinter'].map((id) => $(`dialog [name=care-${id}]`).checked)"), [False, True])
+        act("press('Annuler'); tab('tasks'); $('#add').click(); fill('name', 'Tailler la lavande'); press('Enregistrer'); tab('items'); $('#add').click(); type('Lavande')")
+        equal(act("return $('dialog [name=care-lavender]').checked"), False)
+        act("press('Annuler')")
+        # An entry of a newer version stays, and so does what another device changed since the page was opened.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items[0].guide = 'robot'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("press('Laurier-rose', 'main'); press('Proposer des tâches')")
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items[0].notes = 'Changed elsewhere'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("press('Enregistrer')")
+        equal(act("const [item] = data().items; return [item.guide, item.notes]"), ['robot', 'Changed elsewhere'])
         # A detector is not to replace on the first day.
         act("$('#add').click(); type('Détecteur'); press('Enregistrer')")
         equal(act("const year = (task) => task.due && Number(task.due.slice(0, 4)) - new Date().getFullYear(); return data().tasks.slice(-2).map(year)"), [None, 10])
@@ -325,12 +337,17 @@ def weather(browser):
         page.open(f'http://localhost:{site.port}/')
         act("tab('items'); $('#add').click(); type('Dahlia'); press('Enregistrer'); tab('settings'); press('Climat et météo', 'main')")
         equal([service.asked, act("return [months(), $('dialog').textContent.includes('10 km')]")], [[], [[5, 10], True]])
+        # Cancelled while the device looks for the position: nothing is kept nor sent, and what is typed meanwhile stays.
+        act("give((yes) => { window.found = () => yes({ coords: { latitude: 48.87654, longitude: 2.41234 } }); }); press('Utiliser ma position'); press('Annuler'); tab('items'); $('#add').click(); type('Brouette')")
+        page.browser.js_async("window.found(); setTimeout(arguments[0], 300)")
+        equal([service.asked, act("return [localStorage['garden-home-weather'] ?? null, $('dialog [name=name]')?.value]")], [[], [None, 'Brouette']])
+        act("press('Annuler'); tab('settings'); press('Climat et météo', 'main')")
         # Refused: it is said, and nothing is sent.
         act("give((yes, no) => no({ code: 1 })); press('Utiliser ma position')")
         browser.wait("document.querySelector('#toast')", 'the reason')
         equal([service.asked, act("return [localStorage['garden-home-weather'] ?? null, $('#toast').textContent.includes('autorisée')]")], [[], [None, True]])
         act("give((yes) => yes({ coords: { latitude: 48.87654, longitude: 2.41234 } })); press('Utiliser ma position')")
-        browser.wait("!document.querySelector('dialog').open", 'the weather to arrive')
+        browser.wait("JSON.parse(localStorage['garden-home-weather'] ?? '{}').frosts", 'the weather to arrive')
         equal(sorted(service.asked), [('/v1/archive', '48.9', '2.4'), ('/v1/forecast', '48.9', '2.4')])
         equal(act("tab('tasks'); return [$('.advice .name').textContent.includes('(-3'), $('.advice small').textContent.includes('Dahlia'), document.querySelectorAll('.advice').length, JSON.stringify(data()).includes('48.9')]"), [True, True, 1, False])
         # The new tasks follow the frosts. Those already there have not moved.
@@ -339,7 +356,10 @@ def weather(browser):
         act("press('Enregistrer')")
         equal(act("return months()"), [5, 10, 5, 10])
         act("$('#add').click(); type('Bananier'); press('Enregistrer')")
-        equal(act("return months().slice(4)"), [11, 4])
+        equal(act("return months().slice(4)"), [11, 5])
+        # Told even without any task.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.tasks = []; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks')")
+        equal(act("return document.querySelectorAll('.advice').length"), 1)
         # Erased: nothing is left, and the usual dates come back.
         act("tab('settings'); press('Climat et météo', 'main')")
         equal(act("return $('dialog').textContent.includes('48,9')"), True)

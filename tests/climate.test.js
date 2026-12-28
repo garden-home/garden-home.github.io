@@ -18,12 +18,19 @@ await test('the usual frosts are the latest before the summer and the earliest a
 await test('the tasks about frost follow the usual frosts, and the others do not move', () => {
   const mild = north('03-05', '12-10');
   const cold = north('05-12', '10-04');
-  equal([null, mild, cold].map((place) => months('dahlia', 'dahliaPlant', place)), [[5, 6], [3, 4], [6, 7]]);
+  equal([null, mild, cold].map((place) => months('dahlia', 'dahliaPlant', place)), [[5, 6], [4, 5], [6, 7]]);
   equal([null, mild, cold].map((place) => months('dahlia', 'dahliaLift', place)), [[10, 11], [12, 1], [10, 11]]);
   equal([null, mild, cold].map((place) => months('outdoorTap', 'tapDrain', place)), [[10, 11], [11, 12], [9, 10]]);
-  equal(months('banana', 'bananaUnwrap', cold), [5, 6]);
+  equal(months('banana', 'bananaUnwrap', cold), [6, 7]);
   equal([null, mild, cold].map((place) => months('apple', 'fruit', place)), [[11, 2], [11, 2], [11, 2]]);
   equal(seasonAt(task('boiler', 'boilerService'), cold), { season: null, useless: false });
+});
+await test('what a frost kills never goes out before the usual last one', () => {
+  for (let day = 1; day < 180; day += 1) {
+    const last = new Date(Date.UTC(2025, 0, day)).toISOString().slice(5, 10);
+    const [from] = months('pelargonium', 'pelargoniumOut', north(last, '11-10'));
+    equal([last, `${String(from).padStart(2, '0')}-01` > last], [last, true]);
+  }
 });
 await test('a protection is useless where it never freezes', () => {
   const place = north(null, null);
@@ -34,7 +41,7 @@ await test('the seasons are the other way round in the south, and wait for the f
   const place = { latitude: -35, longitude: 150 };
   equal(months('apple', 'fruit', place), [5, 8]);
   equal(months('dahlia', 'dahliaPlant', place), [11, 12]);
-  equal(months('dahlia', 'dahliaPlant', { ...place, frosts: { last: '09-20', first: '05-20' } }), [10, 11]);
+  equal(months('dahlia', 'dahliaPlant', { ...place, frosts: { last: '09-20', first: '05-20' } }), [11, 12]);
   equal(months('dahlia', 'dahliaPlant', { latitude: 45, longitude: 5 }), [5, 6]);
 });
 await test('the weather tells about a frost and a dry spell only for the items concerned', () => {

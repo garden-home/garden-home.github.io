@@ -51,6 +51,9 @@ interface Template { id: string; repeat?: Repeat; season?: Season }
 /** A usual task of the maintenance guide. */
 interface Care extends Template { noted?: true; later?: true; frost?: 'last' | 'after' | 'later' | 'before' | 'first' }
 
+/** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
+interface CareFields { nodes: HTMLElement[]; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
+
 /** Something to do, about an area or one of its items. */
 interface Task extends Dated, Subject {
   name: string; notes: string; createdAt: string;
@@ -123,7 +126,8 @@ interface WeatherWatch {
   error: unknown;
   readonly place: Place | null;
   subscribe(listener: () => void): void;
-  start(): Promise<void>;
+  /** Asks for the position and keeps it, unless "cancelled" says no by then. */
+  start(cancelled?: () => boolean): Promise<void>;
   stop(): void;
   refresh(): Promise<void>;
 }

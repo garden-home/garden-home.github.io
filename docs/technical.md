@@ -234,7 +234,8 @@ Off until the person gives the position of the device, in the settings. It works
   non-commercial app, with less than 10,000 requests a day for each address, and it must be named where its data is shown.
 - Erasing it in the app, or withdrawing the permission in the browser, erases everything at once. Not every browser tells that the permission was withdrawn: **to check on an iPhone.**
 - The daily lows of the last five whole years give the latest frost before the summer and the earliest one after it. They move the tasks that depend on frost, see `MARGIN` in `climate.js`.
-  The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
+  Months are whole: what has to wait for the last frost never
+  starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
 - A task that protects from frost is not ticked where none was recorded.
 - The forecast is asked for when the app opens or comes back, at most every 3 hours. A failure is silent and tried again after 10 minutes.
 - The tasks show a frost forecast within 7 days if an item is tender, and a dry spell if an item is thirsty: less than 5 mm over the last 7 days and the next 3, with 20 °C or more. These

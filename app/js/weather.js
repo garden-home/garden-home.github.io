@@ -22,7 +22,7 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
   /** @type {(() => void)[]} */
   const listeners = [];
   const notify = () => listeners.forEach((listener) => listener());
-  let running = false;
+  let queue = Promise.resolve();
   let tried = 0;
 
   // Keeps what was received, unless the place was erased or changed meanwhile.
@@ -44,12 +44,12 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
     },
     subscribe(listener) { listeners.push(listener); },
 
-    async start() {
+    async start(cancelled = () => false) {
       const { latitude, longitude } = await locate();
+      if (cancelled()) return; // the device can take a while to answer
       storage.setItem(KEY, JSON.stringify({ latitude: rounded(latitude), longitude: rounded(longitude) }));
       tried = 0;
       notify();
-      await watch.refresh();
     },
 
     stop() {
@@ -58,26 +58,32 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
       notify();
     },
 
-    async refresh() {
-      const { place } = watch;
-      const time = now();
-      if (!place || running) return;
-      running = true;
-      try {
-        if (await refused()) { watch.stop(); return; }
-        const year = Number(localDay(time).slice(0, 4));
-        const old = !place.at || !(time.getTime() - place.at < FRESH) || place.at > time.getTime();
-        if ((!old && place.year === year) || time.getTime() - tried < PAUSE) return;
-        tried = time.getTime();
-        watch.error = null;
-        // One can succeed without the other.
-        if (old) await receiveForecast(place).then((forecast) => keep(place, { forecast, at: time.getTime() })).catch((error) => { watch.error = error; });
-        if (place.year !== year) await receiveFrosts(place, year).then((frosts) => keep(place, { frosts, year })).catch((error) => { watch.error = error; });
-        notify();
-      } finally {
-        running = false;
-      }
+    // One at a time: a place given while another one is asked about gets its turn.
+    refresh() {
+      queue = queue.then(receive);
+      return queue;
     },
   };
+
+  async function receive() {
+    const { place } = watch;
+    if (!place) return;
+    if (await refused()) { watch.stop(); return; }
+    const time = now();
+    const year = Number(localDay(time).slice(0, 4));
+    const old = !place.at || !(time.getTime() - place.at < FRESH) || place.at > time.getTime();
+    if ((!old && place.year === year) || time.getTime() - tried < PAUSE) return;
+    tried = time.getTime();
+    watch.error = null;
+    /** @type {unknown} */
+    let failure = null;
+    const failed = (/** @type {unknown} */ error) => { failure = error; };
+    // One can succeed without the other.
+    if (old) await receiveForecast(place).then((forecast) => keep(place, { forecast, at: time.getTime() })).catch(failed);
+    if (place.year !== year) await receiveFrosts(place, year).then((frosts) => keep(place, { frosts, year })).catch(failed);
+    // What failed for a place that was erased or changed no longer matters.
+    if (watch.place?.latitude === place.latitude && watch.place.longitude === place.longitude) watch.error = failure;
+    notify();
+  }
   return watch;
 }

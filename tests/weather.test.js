@@ -44,14 +44,14 @@ await test('the position is made less precise before it is kept or sent, and ask
   const { weather, seen, storage } = fake();
   await weather.refresh();
   equal([weather.place, seen], [null, []]);
-  await weather.start();
+  await weather.start(); await weather.refresh();
   equal(seen, [['forecast', 48.9, 2.4], ['frosts', 2026]]);
   equal([...storage.all.values()].join().includes('48.87'), false);
   equal([weather.place.latitude, weather.place.frosts.last, weather.place.forecast.length], [48.9, '04-01', 1]);
 });
 await test('what is recent is not asked for again', async () => {
   const { weather, seen, clock } = fake();
-  await weather.start();
+  await weather.start(); await weather.refresh();
   clock.time += 3_600_000;
   await weather.refresh();
   equal(seen.length, 2);
@@ -62,7 +62,7 @@ await test('what is recent is not asked for again', async () => {
 await test('a failure keeps what was known, and waits before trying again', async () => {
   let fails = 0;
   const { weather, clock, seen } = fake({ receiveFrosts: async () => { fails += 1; throw new AppError('noWeather'); } });
-  await weather.start();
+  await weather.start(); await weather.refresh();
   equal([weather.error.code, weather.place.forecast.length, seen.length], ['noWeather', 1, 1]);
   await weather.refresh();
   equal(fails, 1);
@@ -73,13 +73,35 @@ await test('a failure keeps what was known, and waits before trying again', asyn
 await test('withdrawing the permission or erasing the place leaves nothing, even while the weather arrives', async () => {
   let refused = false;
   const one = fake({ refused: async () => refused });
-  await one.weather.start();
+  await one.weather.start(); await one.weather.refresh();
   refused = true;
   await one.weather.refresh();
   equal([one.weather.place, one.storage.all.size], [null, 0]);
   const other = fake({ receiveForecast: async () => { other.weather.stop(); return []; } });
-  await other.weather.start();
+  await other.weather.start(); await other.weather.refresh();
   equal(other.storage.all.size, 0);
+});
+await test('a choice cancelled while the device looks for its position keeps and sends nothing', async () => {
+  const { weather, seen, storage } = fake();
+  await weather.start(() => true);
+  await weather.refresh();
+  equal([storage.all.size, seen], [0, []]);
+});
+await test('a place given while another one is asked about gets its weather too', async () => {
+  let latitude = 40;
+  let release = () => {};
+  const asked = [];
+  const { weather } = fake({ locate: async () => ({ latitude, longitude: 2 }), receiveForecast: async (where) => { asked.push(where.latitude); if (where.latitude === 40) await new Promise((next) => { release = next; }); return [{ day: '2026-05-10', min: where.latitude, max: 2, rain: 3 }]; } });
+  await weather.start();
+  const first = weather.refresh();
+  while (!asked.length) await new Promise((next) => { setTimeout(next); });
+  weather.stop();
+  latitude = 50;
+  await weather.start();
+  const second = weather.refresh();
+  release();
+  await Promise.all([first, second]);
+  equal([asked, weather.place.latitude, weather.place.forecast[0].min, weather.error], [[40, 50], 50, 50, null]);
 });
 await test('a refused position changes nothing, and a damaged one is like none', async () => {
   const { weather, storage } = fake({ locate: async () => { throw new AppError('placeRefused'); } });

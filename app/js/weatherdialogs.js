@@ -3,7 +3,7 @@ import { icon } from './components.js';
 import { errorText, formatDay, formatNumber, formatTime, formatYearDay, store, ui, weather } from './context.js';
 import { adviceOf } from './climate.js';
 import { localDay } from './days.js';
-import { button, closeDialog, el, showDialog, toast } from './dom.js';
+import { $, button, closeDialog, el, showDialog, toast } from './dom.js';
 import { t } from './i18n.js';
 import { heading, terms } from './sheets.js';
 
@@ -24,8 +24,14 @@ export function openWeather() {
   if (!place) {
     const allow = button(t('weather.allow'), () => {
       allow.disabled = true; // the device can take some seconds
-      weather.start().then(() => { closeDialog(); ui.refresh(); if (weather.error) toast(errorText(weather.error)); })
-        .catch((error) => { allow.disabled = false; toast(errorText(error)); });
+      const left = () => !allow.isConnected || !$('dialog').open; // cancelled, or something else is being done
+      weather.start(left).then(async () => {
+        if (left()) return;
+        closeDialog();
+        ui.refresh();
+        await weather.refresh();
+        if (weather.error) toast(errorText(weather.error));
+      }).catch((error) => { if (left()) return; allow.disabled = false; toast(errorText(error)); });
     }, 'primary');
     showDialog(heading(t('weather.title')), el('p', { className: 'help', textContent: t('weather.intro') }), el('p', { className: 'help', textContent: t('weather.privacy') }), source(),
       el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet'), allow));
