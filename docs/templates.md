@@ -66,7 +66,7 @@ The months are those proposed without a position. With one, the tasks that have 
 |  | `bedProtector` | every 2 months | [Ideal Home](https://www.idealhome.co.uk/house-manual/cleaning/how-to-wash-a-mattress-protector): every one to two months |
 |  | `bedPillows` | every 6 months | [Ideal Home](https://www.idealhome.co.uk/house-manual/cleaning/how-to-wash-pillows): every 3 to 6 months |
 |  | `bedDuvet` | every 6 months | [Ideal Home](https://www.idealhome.co.uk/news/study-reveals-we-are-not-washing-bedding-enough-245706): every two to three months, or at least twice a year |
-|  | `bedRotate` | every 6 months | [Ideal Home](https://www.idealhome.co.uk/care-and-cleaning/how-to-clean-a-mattress-170530): every 3 to 6 months |
+|  | `bedRotate` | every 6 months | [Ideal Home](https://www.idealhome.co.uk/care-and-cleaning/how-to-clean-a-mattress-170530): rotate it every 3 to 6 months, and only flip it if its maker says so |
 | Kitchen sink | `sinkTrap` | every year | [Espace Aubade](https://www.espace-aubade.fr/blog/salle-de-bains/pourquoi-ma-salle-de-bains-sent-mauvais-causes-et-solutions-courantes.html), a chain of bathroom shops: at least once a year, for the washbasin or the sink |
 | Tap | `tapAerator` | every 6 months | [OPAL](https://www.opal02.com/wp-content/uploads/2021/07/OPAL_01_detartrer_mousseur_VF.pdf), a public landlord: once or twice a year |
 | Oven | `ovenClean` | every 3 months | [Miele](https://media.miele.com/ex/fr/autres/EXE6-GUIDE-A5-16P.pdf), a manufacturer: the pyrolytic cycle, 4 to 6 times a year. [Ideal Home](https://www.idealhome.co.uk/house-manual/cleaning/how-often-should-an-oven-be-cleaned): every two to three months for a family |
