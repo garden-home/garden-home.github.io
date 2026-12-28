@@ -12,6 +12,7 @@ An installable web app (PWA) to look after a garden, then a house, a pool, a gar
 - **Plan** of the home, drawn in the app or imported from a DXF file, with the items and what they need.
 - **Problems**, such as a leak or a crack, to repair or to watch until they are solved.
 - **Journal** of what was done, with a comment.
+- **Photos** of the items, the problems and what was done, compressed. They are shared with the other phones, but not in the backup.
 - **Synchronization** between several phones, through a private GitHub repository of your own. It is optional.
 - **Calendar file**, for the reminders of the phone, and **backup** in a file.
 
