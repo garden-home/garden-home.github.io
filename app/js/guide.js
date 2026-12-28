@@ -264,10 +264,10 @@ export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => word
 // Where each entry is in the list, in the order of the sections. Their names are in i18n.js, as "care.section.<section>".
 /** @type {Record<string, string[]>} */
 export const SECTIONS = {
-  bathroom: ['toilet', 'shower', 'bath', 'washbasin'],
+  bathroom: ['toilet', 'shower', 'bath', 'washbasin', 'towels', 'toothbrush'],
   kitchen: ['sink', 'tap', 'oven', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
   heating: ['boiler', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
-  house: ['smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  house: ['bed', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   outdoors: ['lawn', 'pool', 'deck', 'irrigation', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],

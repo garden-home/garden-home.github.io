@@ -505,13 +505,13 @@ def guide(browser):
         # The list: sections, a search that also knows the other names, and what was typed in the form stays.
         opener = "$('dialog .opener')"
         act("$('#add').click(); type('Coin du fond'); fill('notes', 'Au rez-de-chaussée')")
-        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 64, 'Aucune'])
+        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 67, 'Aucune'])
         browser.type('dialog .panel .search', 'wc')
         equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Toilettes'])
         act("const s = $('dialog .panel .search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))")
         equal(act("return [$('.found').textContent, $('dialog').open]"), ['Aucune fiche trouvée.', True])
         act("const s = $('dialog .panel .search'); s.value = 'salle de bain'; s.dispatchEvent(new Event('input'))")
-        equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Baignoire', 'Douche', 'Lavabo', 'Toilettes'])
+        equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Baignoire', 'Brosse à dents', 'Douche', 'Lavabo', 'Serviettes de bain', 'Toilettes'])
         act("press('Douche')")
         equal(act(f"return [chosen(), $('dialog .panel').hidden, {opener}.textContent, document.activeElement === {opener}, $('dialog [name=name]').value, $('dialog [name=notes]').value]"), [['shower', 'shower', 3], True, "Fiche d'entretienDouche", True, 'Coin du fond', 'Au rez-de-chaussée'])
         # The name no longer changes it. With Enter, the first one found is chosen, and the form is not saved.
