@@ -70,9 +70,10 @@ await test('a day planned in a season that goes by leaves the task to do until t
     ['later 2026-02-20', 'coming 2026-02-20', 'now 2026-02-20', 'now until 2026-03-31', 'now until 2026-03-31', 'late until 2026-03-31']);
   // The next season is another one.
   equal(planned('2026-02-20', ['2027-01-31', '2027-02-01']), ['late until 2026-03-31', 'now until 2027-03-31']);
-  // Over the new year, and just before the season.
+  // Over the new year, and planned just before the season.
   equal(planned('2026-12-28', ['2027-01-05', '2027-02-01'], 12, 1), ['now until 2027-01-31', 'late until 2027-01-31']);
-  equal(season(3, 4, '2026-01-01', null, ['2026-02-25', '2026-03-01'], { due: '2026-02-20' }), ['coming from 2026-03-01', 'now until 2026-04-30']);
+  equal(season(3, 4, '2026-01-01', null, ['2026-02-25', '2026-03-01'], { due: '2026-02-20' }), ['now until 2026-04-30', 'now until 2026-04-30']);
+  equal(season(1, 2, '2026-06-01', null, ['2026-12-20', '2027-03-01'], { due: '2026-12-10' }), ['now until 2027-02-28', 'late until 2027-02-28']);
 });
 await test('a season can last a single month', () => {
   equal(season(6, 6, '2025-01-01', null, ['2026-06-01', '2026-06-30', '2026-07-01']), ['now until 2026-06-30', 'now until 2026-06-30', 'late until 2026-06-30']);

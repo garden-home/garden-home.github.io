@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, GROUND, itemsOn, levels, linkRoom, linkShapes, moveShape, openingsOn, OUTSIDE, partOf, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, GROUND, itemsOn, levels, linkRoom, linkShapes, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -461,6 +461,24 @@ await test('a problem is about a door, a window or a wall, and is shown there', 
   deleteOpening(home, between);
   equal([partOf(home, { id: between }), pinOf(home, home.problems[0]), openProblems(home).length, partOf(home, undefined)], [null, null, 2, null]);
   equal([partOf(home, { id: kitchen, side: 9, at: 0 }), partOf(home, { id: kitchen })], [null, null]);
+});
+await test('undoing puts what is about a wall back on its own one, even if another is closer', () => {
+  const home = started();
+  const id = room(home, 0, 0, 6, 2);
+  const report = (part) => saveProblem(home, null, { ...LEAK, part }, '2026-12-02');
+  report({ id, side: 1, at: 0.1 });
+  report({ id, side: 1, at: 0.1 });
+  const parts = () => home.problems.map(({ part }) => part);
+  const [plan, before] = [snapshot(home), partsOn(home)];
+  reshape(home, id, [[0, 0], [6, 2], [0, 2]]); // without its top right corner
+  const [without, after] = [snapshot(home), partsOn(home)];
+  equal(parts().map(({ side }) => side), [0, 0]);
+  delete home.problems[1].part; // taken off the wall meanwhile: undoing does not put it back
+  report({ id, side: 1, at: 0.5 }); // reported meanwhile: on the closest wall
+  restore(home, plan, before);
+  equal(parts(), [{ id, side: 1, at: 0.1 }, undefined, { id, side: 2, at: 0.5 }]);
+  restore(home, without, after);
+  equal(parts()[0], after[home.problems[0].id]);
 });
 await test('what is about a wall stays on it when corners are added, removed or undone', () => {
   const home = started();

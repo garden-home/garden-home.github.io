@@ -512,6 +512,45 @@ await test('skipping a late date after the season gives up this one, and not the
   skipTask(home, id, '2027-01-20');
   equal([when(home, '2027-01-20'), when(home, '2027-02-05')], ['coming 2027-02-01', 'now 2027-03-31']);
 });
+await test('what is skipped before its season, once its day went by, comes back the next year', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...PRUNING, season: { from: 4, to: 5 } }, '2026-01-01');
+  postponeTask(home, id, '2026-03-10');
+  equal(when(home, '2026-03-12'), 'now 2026-05-31');
+  skipTask(home, id, '2026-03-12');
+  equal(when(home, '2026-04-02'), 'later 2027-04-01');
+});
+await test('what was skipped still counts for the same time of the year when the season changes', () => {
+  // The season, the day it is skipped, the new season, and when it is then to do.
+  const changed = (former, day, season) => {
+    const home = createHome();
+    const id = saveTask(home, null, { ...PRUNING, season: { from: former[0], to: former[1] } }, '2026-01-01');
+    skipTask(home, id, day);
+    saveTask(home, id, { ...PRUNING, season: { from: season[0], to: season[1] } }, day);
+    return when(home, day);
+  };
+  equal(changed([3, 4], '2026-03-10', [11, 12]), 'later 2026-11-01');
+  equal(changed([3, 4], '2026-03-10', [3, 5]), 'later 2027-03-01');
+  equal(changed([2, 3], '2027-01-20', [2, 4]), 'coming 2027-02-01'); // the one of 2026 was given up, late
+  equal(changed([11, 2], '2027-01-10', [1, 2]), 'later 2028-01-01');
+});
+await test('a season chosen again after another repetition forgets the one that was skipped', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...PRUNING, season: { from: 3, to: 4 } }, '2026-01-01');
+  skipTask(home, id, '2026-03-10');
+  saveTask(home, id, { ...PRUNING, season: null, repeat: { every: 1, unit: 'year' } }, '2026-03-11');
+  saveTask(home, id, { ...PRUNING, season: { from: 11, to: 12 } }, '2026-03-11');
+  equal(when(home, '2026-03-11'), 'later 2026-11-01');
+});
+await test('the trade of a newer version is kept when tasks are joined, and in the journal', () => {
+  const { home, group, ids } = roses();
+  for (const itemId of ids) saveTask(home, null, { ...PRUNE, itemId }, '2026-03-01');
+  for (const task of home.tasks) task.kind = 'chimney';
+  joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-05');
+  const [task] = tasksAbout(home, group);
+  completeTask(home, task.id, '2026-03-05');
+  equal([task.kind, home.entries[0].kind], ['chimney', 'chimney']);
+});
 await test('a second time planned in a season is to do until its end too', () => {
   const home = createHome();
   const id = saveTask(home, null, PRUNING, '2026-01-01');

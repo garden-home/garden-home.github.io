@@ -89,7 +89,7 @@ export function seasonOf({ from, to }, year) {
 }
 
 // The year of the season that a day counts for. Always 0 without a season.
-/** @type {(task: Task, day: string) => number} */
+/** @type {(task: { season: Season | null }, day: string) => number} */
 function seasonYear(task, day) {
   if (!task.season) return 0;
   const { season } = task;
@@ -133,8 +133,8 @@ export function planned(task, last, today) {
   if (last && !task.repeat && !task.season) return { group: 'done', day: null };
   const day = nextDue(task, last);
   const gone = task.season && day && day < today ? seasonAt(task.season, day) : undefined;
-  // Even if it was a second time in this season.
-  if (gone && today <= gone.end && isDone(last, gone)) return { group: 'now', day: gone.end, bound: 'until' };
+  // Even if the season has not started yet, or if it was a second time in this one.
+  if (gone && today <= gone.end) return { group: 'now', day: gone.end, bound: 'until' };
   if (task.season && (!day || gone)) return plannedSeason(task.season, last, today);
   if (!day || day === today) return { group: 'now', day };
   if (day < today) return { group: 'late', day };
@@ -152,6 +152,13 @@ export function skippedSeason(home, task, today) {
   // A date after its season that went by is about this season, and not about the one that is about to start.
   const given = bound ? near.find(({ end }) => end === day)?.year : day && day < today ? near.filter(({ start }) => start <= day).at(-1)?.year : undefined;
   return Math.max(given ?? seasonYear(task, today), ...done);
+}
+
+// The year of the season that was given up, once a task has another season: the one of the same time of the year.
+/** @type {(former: Season, entry: Entry & { season: number }, season: Season) => number} */
+export function seasonInstead(former, { date, season: year }, season) {
+  const { start, end } = seasonOf(former, year);
+  return seasonYear({ season }, [start, date, end].sort()[1]); // skipped before or after it: its closest day
 }
 
 // What is left to do, by group, the most urgent first.
