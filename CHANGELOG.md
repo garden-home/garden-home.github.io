@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-28
+
 ### Added
 
 - The garage, a garden shed, a pool room or a sauna can be declared with *Add a room*, in the items. A room contains other items, and has its own tasks, problems, photos and place on
