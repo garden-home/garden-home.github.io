@@ -23,12 +23,29 @@ export function bounds(points) {
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
+// The smallest side of what an outline takes.
+/** @param {Point[]} points */
+export const narrow = (points) => { const { left, top, right, bottom } = bounds(points); return Math.min(right - left, bottom - top); };
+
 /** @type {(x: number, y: number, width: number, height: number) => Point[]} */
 export const rectangle = (x, y, width, height) => [[x, y], [x + width, y], [x + width, y + height], [x, y + height]];
 
 /** @type {(point: Point, points: Point[]) => boolean} */
 export const inside = ([x, y], points) => edges(points)
   .filter(([[a, b], [u, v]]) => (b > y) !== (v > y) && x < ((u - a) * (y - b)) / (v - b) + a).length % 2 === 1;
+
+// A point well inside an outline: the mean of its corners, or the farthest from the walls when it is not inside, as in an L.
+/** @type {(points: Point[]) => Point} */
+export function heart(points) {
+  /** @type {Point} */
+  const mean = [points.reduce((sum, [x]) => sum + x, 0) / points.length, points.reduce((sum, [, y]) => sum + y, 0) / points.length];
+  if (inside(mean, points)) return mean;
+  const { left, top, right, bottom } = bounds(points);
+  const steps = Array.from({ length: 19 }, (_, i) => (i + 1) / 20);
+  const found = steps.flatMap((x) => steps.map((y) => /** @type {Point} */ ([left + (right - left) * x, top + (bottom - top) * y]))).filter((point) => inside(point, points))
+    .map((point) => ({ point, away: Math.min(...edges(points).map((edge) => project(point, edge).away)) }));
+  return found.reduce((best, one) => (one.away > best.away ? one : best), { point: mean, away: 0 }).point;
+}
 
 // The place of the edge that is the closest to a point: "at" goes from 0 to 1 along it.
 /** @type {(point: Point, edge: [Point, Point]) => { at: number, away: number }} */

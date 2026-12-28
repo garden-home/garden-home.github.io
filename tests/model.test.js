@@ -1,8 +1,8 @@
 // The changes a person can make.
 import { parseHome } from '../app/js/format.js';
-import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveEntry, saveItem, saveTask } from '../app/js/model.js';
-import { plan } from '../app/js/planning.js';
-import { areaOf, areas, createHome, iconOf, ICONS, ITEM_ICONS, journal, searchItems } from '../app/js/records.js';
+import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks, skipTask } from '../app/js/model.js';
+import { leftOf, plan } from '../app/js/planning.js';
+import { areaOf, areas, createHome, arranged, groupOf, iconOf, ICONS, ITEM_ICONS, itemsInside, journal, membersOf, past, roomOf, searchItems, tasksAbout } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, test, throws } from './harness.js';
 
@@ -64,6 +64,59 @@ await test('deleting an area deletes its items only', () => {
   saveItem(home, null, { ...HEDGE, name: 'Pompe', areaId: pool });
   deleteArea(home, pool);
   equal([found(home), home.items[1].deletedAt === home.items[1].updatedAt], [['Haie'], true]);
+});
+
+// A room of the garden, with an item in it.
+const withRoom = () => {
+  const home = createHome();
+  const room = saveItem(home, null, { ...HEDGE, name: 'Local jardin', holds: true });
+  const mower = saveItem(home, null, { ...HEDGE, name: 'Tondeuse', insideId: room });
+  return { home, room, mower, item: (id) => home.items.find((one) => one.id === id) };
+};
+const inside = (home, room) => itemsInside(home, room).map(({ name }) => name);
+
+await test('a room holds other items, and comes just before them', () => {
+  const { home, room, mower, item } = withRoom();
+  saveItem(home, null, HEDGE);
+  saveItem(home, null, { ...HEDGE, name: 'Zinnia' });
+  equal([inside(home, item(room)), roomOf(home, item(mower)).id, inside(home, item(mower)), roomOf(home, item(room))], [['Tondeuse'], room, [], undefined]);
+  const lines = (query) => arranged(home, searchItems(home, null, query)).map(({ item: { name }, parent: around }) => [name, around?.name ?? null]);
+  equal(lines(''), [['Haie', null], ['Local jardin', null], ['Tondeuse', 'Local jardin'], ['Zinnia', null]]);
+  equal([lines('local'), lines('tondeuse')], [[['Local jardin', null], ['Tondeuse', 'Local jardin']], [['Tondeuse', 'Local jardin']]]);
+});
+await test('the room of an item can change, and stays when nothing is said about it', () => {
+  const { home, room, mower, item } = withRoom();
+  saveItem(home, mower, { ...HEDGE, name: 'Tondeuse', notes: 'Bleue' });
+  saveItem(home, room, { ...HEDGE, name: 'Abri' });
+  equal([inside(home, item(room)), item(room).holds], [['Tondeuse'], true]);
+  saveItem(home, mower, { ...HEDGE, insideId: '' });
+  equal([inside(home, item(room)), 'insideId' in item(mower)], [[], false]);
+});
+await test('an item is only put in a room of its area, never in itself, and a room in none', () => {
+  const { home, room, mower, item } = withRoom();
+  const house = saveArea(home, null, { name: 'Maison', icon: 'house' });
+  for (const [id, fields] of [[null, { insideId: 'gone' }], [null, { insideId: mower }], [null, { insideId: room, areaId: house }], [room, { insideId: room, holds: false }]]) throws(() => saveItem(home, id, { ...HEDGE, ...fields }), 'notFound');
+  const other = withRoom();
+  saveItem(other.home, other.mower, { ...HEDGE, holds: true });
+  equal([other.item(other.mower).insideId, other.item(other.mower).holds, item(mower).insideId], [undefined, true, room]);
+});
+await test('what is in a room follows it to another area', () => {
+  const { home, room, mower, item } = withRoom();
+  const house = saveArea(home, null, { name: 'Maison', icon: 'house' });
+  const { updatedAt } = item(mower);
+  saveItem(home, room, { ...HEDGE, areaId: house });
+  equal([item(mower).areaId, inside(home, item(room)), item(mower).updatedAt > updatedAt], [house, ['Tondeuse'], true]);
+  // A version that does not know the rooms only moves one of them.
+  item(mower).areaId = 'garden';
+  equal([roomOf(home, item(mower)), inside(home, item(room)), found(home, 'garden')], [undefined, [], ['Tondeuse']]);
+});
+await test('what was in a room stays when it is deleted, or no longer a room', () => {
+  const { home, room, item, mower } = withRoom();
+  saveItem(home, room, { ...HEDGE, holds: false });
+  equal(['holds' in item(room), roomOf(home, item(mower)), found(home)], [false, undefined, ['Haie', 'Tondeuse']]);
+  saveItem(home, room, { ...HEDGE, holds: true });
+  deleteItem(home, room);
+  equal([roomOf(home, item(mower)), found(home), arranged(home, searchItems(home, null)).length], [undefined, ['Tondeuse'], 1]);
 });
 
 const TASK = { areaId: 'garden', itemId: null, name: 'Tondre', notes: '', repeat: { every: 10, unit: 'day' }, season: null, due: '2026-05-01' };
@@ -213,4 +266,321 @@ await test('an item has the icon of its area, or one of its own', () => {
   saveItem(home, id, { ...fields, icon: '' });
   equal('icon' in item, false);
   equal(new Set(ITEM_ICONS).size, ITEM_ICONS.length);
+});
+
+// Three roses in a group.
+const roses = () => {
+  const home = createHome();
+  const ids = ['Rose A', 'Rose B', 'Rose C'].map((name) => saveItem(home, null, { ...HEDGE, name }));
+  const group = saveItem(home, null, { ...HEDGE, name: 'Roses', gathers: true });
+  saveMembers(home, group, ids);
+  return { home, group, ids, item: (id) => home.items.find((one) => one.id === id) };
+};
+const membersIn = (home, group) => membersOf(home, group).map(({ name }) => name);
+const PRUNE = { ...TASK, name: 'Prune', repeat: { every: 1, unit: 'year' }, due: null };
+const left = (home, id, today) => leftOf(home, home.tasks.find((task) => task.id === id), today).map(({ name }) => name);
+
+await test('a group contains the items of its area that were chosen', () => {
+  const { home, group, ids, item } = roses();
+  equal([membersIn(home, item(group)), groupOf(home, item(ids[0])).id, groupOf(home, item(group))], [['Rose A', 'Rose B', 'Rose C'], group, undefined]);
+  const { updatedAt } = item(ids[0]);
+  saveMembers(home, group, ids.slice(0, 2));
+  equal([membersIn(home, item(group)), 'groupId' in item(ids[2]), item(ids[0]).updatedAt === updatedAt], [['Rose A', 'Rose B'], false, true]);
+  const house = saveArea(home, null, { name: 'House', icon: 'house' });
+  const [other, room] = [saveItem(home, null, { ...HEDGE, areaId: house }), saveItem(home, null, { ...HEDGE, name: 'Shed', holds: true })];
+  for (const id of [other, room, group, 'gone']) throws(() => saveMembers(home, group, [id]), 'notFound');
+  throws(() => saveItem(home, other, { ...HEDGE, areaId: house, groupId: group }), 'notFound');
+  throws(() => saveMembers(home, ids[0], []), 'notFound');
+  saveItem(home, ids[0], { ...HEDGE, holds: true });
+  equal([membersIn(home, item(group)), 'groupId' in item(ids[0])], [['Rose B'], false]);
+});
+await test('an item can be in a room and in a group, and both take it to another area', () => {
+  const { home, group, ids, item } = roses();
+  const room = saveItem(home, null, { ...HEDGE, name: 'Greenhouse', holds: true });
+  saveItem(home, ids[0], { ...HEDGE, name: 'Rose A', insideId: room });
+  equal([roomOf(home, item(ids[0])).id, groupOf(home, item(ids[0])).id], [room, group]);
+  equal(arranged(home, searchItems(home, null)).map(({ item: { name }, parent }) => [name, parent?.name ?? null]), [['Greenhouse', null], ['Roses', null], ['Rose A', 'Roses'], ['Rose B', 'Roses'], ['Rose C', 'Roses']]);
+  const house = saveArea(home, null, { name: 'House', icon: 'house' });
+  saveItem(home, group, { ...HEDGE, name: 'Roses', insideId: room });
+  saveItem(home, room, { ...HEDGE, name: 'Greenhouse', areaId: house });
+  equal([membersIn(home, item(group)).length, home.items.every(({ areaId }) => areaId === house), roomOf(home, item(ids[0])).id], [3, true, room]);
+  deleteItem(home, group);
+  equal([found(home), groupOf(home, item(ids[0]))], [['Greenhouse', 'Rose A', 'Rose B', 'Rose C'], undefined]);
+});
+await test('the task of a group done for some items stays to do for the others', () => {
+  const { home, group, ids } = roses();
+  const id = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-03-01');
+  throws(() => completeTask(home, id, '2026-03-01', []), 'nothingChosen');
+  const first = completeTask(home, id, '2026-03-01', [ids[0], 'other']);
+  equal([home.entries[0].taskId, home.entries[0].partOf, home.entries[0].doneIds], [null, id, [ids[0]]]);
+  equal([left(home, id, '2026-03-02'), when(home, '2026-03-02')], [['Rose B', 'Rose C'], 'now null']);
+  // It is in the journal of the item it was done for.
+  equal([past(home, { itemId: ids[0] }).length, past(home, { itemId: ids[1] }).length, past(home, { itemId: group }).length], [1, 0, 1]);
+  completeTask(home, id, '2026-03-10', ids);
+  equal([home.entries[1].taskId, home.entries[1].doneIds, when(home, '2026-03-10')], [id, ids.slice(1), 'later 2027-03-10']);
+  equal(left(home, id, '2026-03-10').length, 3); // the next time, it is for all of them
+  deleteEntry(home, home.entries[1].id);
+  equal([left(home, id, '2026-03-10'), when(home, '2026-03-10')], [['Rose B', 'Rose C'], 'now null']);
+  deleteEntry(home, first);
+  equal(left(home, id, '2026-03-10').length, 3);
+});
+await test('the task of a group is over when nothing is left, even if an item was taken out', () => {
+  const { home, group, ids } = roses();
+  const id = saveTask(home, null, { ...PRUNE, repeat: null, itemId: group }, '2026-03-01');
+  completeTask(home, id, '2026-03-01', ids.slice(0, 2));
+  deleteItem(home, ids[2]);
+  equal(when(home, '2026-03-05'), 'done null');
+  throws(() => completeTask(home, id, '2026-03-05'), 'notFound');
+  // A group without any item is done like anything else.
+  const empty = saveItem(home, null, { ...HEDGE, gathers: true });
+  const other = saveTask(home, null, { ...PRUNE, itemId: empty }, '2026-03-01');
+  completeTask(home, other, '2026-03-05');
+  equal([home.entries[1].taskId, 'doneIds' in home.entries[1]], [other, false]);
+});
+await test('what was left of a season is forgotten the next one', () => {
+  const { home, group, ids } = roses();
+  const id = saveTask(home, null, { ...PRUNE, repeat: null, season: { from: 2, to: 3 }, itemId: group }, '2026-01-01');
+  completeTask(home, id, '2026-02-10', ids.slice(0, 2));
+  equal([left(home, id, '2026-06-01'), when(home, '2026-06-01')], [['Rose C'], 'late 2026-03-31']);
+  equal(left(home, id, '2027-02-01').length, 3);
+  completeTask(home, id, '2027-02-10', [ids[2]]);
+  equal([left(home, id, '2027-02-11'), when(home, '2027-02-11')], [['Rose A', 'Rose B'], 'now 2027-03-31']);
+});
+await test('the identical tasks of a group are joined, only those chosen', () => {
+  const { home, group, ids } = roses();
+  const add = (itemId, fields) => saveTask(home, null, { ...PRUNE, itemId, ...fields }, '2026-03-01');
+  const [a, b] = [add(ids[0], { notes: 'Gloves' }), add(ids[1], { name: 'prune' })];
+  add(ids[2], { repeat: { every: 2, unit: 'year' } }); // not the same
+  for (const id of ids) add(id, { name: 'Feed', due: '2026-04-01' });
+  completeTask(home, a, '2026-03-01');
+  completeTask(home, b, '2026-02-01');
+  equal(sharedTasks(home, group).map(({ task: { name }, count }) => [name, count]), [['Prune', 2], ['Feed', 3]]);
+  joinTasks(home, group, [sharedTasks(home, group)[0].key], '2026-03-05');
+  // The earliest date, and what was done stays.
+  const [task] = tasksAbout(home, group);
+  equal([task.name, task.notes, task.due, home.entries.filter(({ deletedAt }) => deletedAt).length], ['Prune', 'Gloves', '2027-02-01', 0]);
+  equal([tasksAbout(home, ids[0]).map(({ name }) => name), tasksAbout(home, ids[2]).length], [['Feed'], 2]);
+  // One that the group has is enough, for a single item. This one is to do now: so is the one of the group.
+  add(ids[1], {});
+  joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-05');
+  equal([tasksAbout(home, group).map(({ name, due }) => [name, due]), ids.map((id) => tasksAbout(home, id).length)], [[['Prune', '2026-03-05'], ['Feed', '2026-04-01']], [0, 0, 1]]);
+});
+await test('joining tasks keeps their trade and their part of the plan apart', () => {
+  const { home, group, ids } = roses();
+  for (const [i, kind] of ['plumbing', 'plumbing', 'heating'].entries()) saveTask(home, null, { ...PRUNE, itemId: ids[i], kind }, '2026-03-01');
+  equal(sharedTasks(home, group).map(({ count }) => count), [2]);
+  joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-01');
+  equal([tasksAbout(home, group)[0].kind, tasksAbout(home, ids[2]).length], ['plumbing', 1]);
+});
+await test('joined tasks of a season wait for the next one only if all were done', () => {
+  for (const [count, expected] of [[3, 'later 2027-02-01'], [2, 'now 2026-03-31']]) {
+    const { home, group, ids } = roses();
+    for (const id of ids) saveTask(home, null, { ...PRUNE, repeat: null, season: { from: 2, to: 3 }, itemId: id }, '2026-01-01');
+    home.tasks.slice(0, count).forEach(({ id }) => completeTask(home, id, '2026-02-10'));
+    joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-02-20');
+    equal([when(home, '2026-02-20'), tasksAbout(home, group)[0].due], [expected, null]);
+    if (count === 3) equal(when(home, '2027-02-01'), 'now 2027-03-31');
+  }
+});
+await test('an entry that comes late, or whose date is corrected, stays in its round', () => {
+  const { home, group, ids } = roses();
+  const id = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-03-01');
+  completeTask(home, id, '2026-03-10', [ids[0]]);
+  completeTask(home, id, '2026-03-10');
+  saveEntry(home, home.entries[1].id, { date: '2026-03-08', comment: '', about: null }, '2026-03-10');
+  equal([left(home, id, '2027-03-10').length, when(home, '2026-03-11')], [3, 'later 2027-03-10']);
+});
+await test('an entry deleted from a round opens it again for its items', () => {
+  const { home, group, ids } = roses();
+  const id = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-03-01');
+  const first = completeTask(home, id, '2026-03-01', [ids[0]]);
+  completeTask(home, id, '2026-03-10');
+  deleteEntry(home, first);
+  equal([left(home, id, '2026-03-11'), when(home, '2026-03-11')], [['Rose A'], 'now null']);
+  completeTask(home, id, '2026-03-12');
+  equal([left(home, id, '2026-03-12').length, when(home, '2026-03-12')], [3, 'later 2027-03-12']);
+  // Once the next round has started, a former one does not come back.
+  completeTask(home, id, '2027-03-12', [ids[1]]);
+  deleteEntry(home, home.entries[1].id);
+  equal([left(home, id, '2027-03-13'), when(home, '2027-03-13')], [['Rose A', 'Rose C'], 'late 2027-03-12']);
+});
+await test('an item added to a group waits for the next round of what is over', () => {
+  const { home, group, ids } = roses();
+  const id = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-03-01');
+  completeTask(home, id, '2026-03-10', ids.slice(0, 2));
+  deleteItem(home, ids[2]);
+  equal(when(home, '2026-06-01'), 'later 2027-03-10');
+  saveItem(home, null, { ...HEDGE, name: 'Rose D', groupId: group });
+  equal([when(home, '2026-06-01'), left(home, id, '2027-03-10')], ['later 2027-03-10', ['Rose A', 'Rose B', 'Rose D']]);
+});
+await test('a group that is moved leaves the rooms that stay', () => {
+  const { home, group, ids, item } = roses();
+  const room = saveItem(home, null, { ...HEDGE, name: 'Greenhouse', holds: true });
+  saveItem(home, ids[0], { ...HEDGE, name: 'Rose A', insideId: room });
+  equal(item(ids[0]).heldIn, 'garden');
+  const house = saveArea(home, null, { name: 'House', icon: 'house' });
+  saveItem(home, group, { ...HEDGE, name: 'Roses', areaId: house });
+  equal(['insideId' in item(ids[0]), item(ids[0]).heldIn === house, membersIn(home, item(group)).length], [false, true, 3]);
+  // A room takes an item away from a group that stays.
+  saveItem(home, room, { ...HEDGE, name: 'Greenhouse', areaId: house });
+  saveItem(home, ids[0], { ...HEDGE, name: 'Rose A', areaId: house, insideId: room });
+  saveItem(home, room, { ...HEDGE, name: 'Greenhouse' });
+  equal([roomOf(home, item(ids[0])).id, 'groupId' in item(ids[0]), membersIn(home, item(group))], [room, false, ['Rose B', 'Rose C']]);
+  saveItem(home, ids[0], { ...HEDGE, name: 'Rose A', insideId: '' });
+  equal('heldIn' in item(ids[0]), false);
+});
+await test('an item that the form of a group did not show stays in it', () => {
+  const { home, group, ids, item } = roses();
+  saveMembers(home, group, [ids[0]], ids.slice(0, 2));
+  equal(membersIn(home, item(group)), ['Rose A', 'Rose C']);
+});
+await test('joining tasks keeps the earliest date and the notes, whatever the group has', () => {
+  const today = '2026-03-20';
+  const joined = (fields, prepare) => {
+    const { home, group, ids } = roses();
+    const own = saveTask(home, null, { ...PRUNE, notes: 'Dry day', ...fields, itemId: group }, '2026-01-01');
+    completeTask(home, own, '2026-03-10');
+    const id = saveTask(home, null, { ...PRUNE, notes: 'Gloves', ...fields, itemId: ids[0] }, '2026-01-01');
+    prepare(home, id);
+    joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), today);
+    return [when(home, today), home.tasks[0].notes];
+  };
+  equal(joined({}, (home, id) => postponeTask(home, id, '2026-04-01')), ['coming 2026-04-01', 'Dry day\nGloves']);
+  equal(joined({ notes: '' }, () => {}), ['now 2026-03-20', '']);
+  equal(joined({}, (home, id) => postponeTask(home, id, '2028-01-01')), ['later 2027-03-10', 'Dry day\nGloves']);
+  const season = { repeat: null, season: { from: 2, to: 3 } };
+  equal(joined(season, () => {})[0], 'now 2026-03-20');
+  equal(joined(season, (home, id) => completeTask(home, id, '2026-03-01'))[0], 'later 2027-02-01');
+});
+await test('a task done for a part of a group, then moved to another group, is to do for all of it', () => {
+  const { home, group, ids } = roses();
+  const other = saveItem(home, null, { ...HEDGE, name: 'Hedges', gathers: true });
+  const hedge = saveItem(home, null, { ...HEDGE, groupId: other });
+  const once = { ...PRUNE, repeat: null, itemId: group };
+  const id = saveTask(home, null, once, '2026-03-01');
+  completeTask(home, id, '2026-03-01', [ids[0]]);
+  saveTask(home, id, { ...once, itemId: other }, '2026-03-02');
+  equal([when(home, '2026-03-02'), left(home, id, '2026-03-02')], ['now null', ['Haie']]);
+  completeTask(home, id, '2026-03-02', [hedge]);
+  equal(when(home, '2026-03-02'), 'done null');
+});
+await test('joining tasks does not put off the one that the group already has', () => {
+  const { home, group, ids } = roses();
+  const own = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-05-01');
+  const add = () => { for (const id of ids.slice(0, 2)) saveTask(home, null, { ...PRUNE, itemId: id, due: '2026-12-01' }, '2026-05-01'); };
+  const join = (fresh) => { add(); joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-05-01', fresh); return when(home, '2026-05-01'); };
+  equal(join(), 'now null');
+  // One that was only just added with the group takes the dates of its items.
+  equal(join([own]), 'later 2026-12-01');
+});
+await test('joining tasks never cuts their notes', () => {
+  const { home, group, ids } = roses();
+  const notes = ['a', 'b'].map((letter) => letter.repeat(1500));
+  notes.forEach((text, i) => saveTask(home, null, { ...PRUNE, itemId: ids[i], notes: text }, '2026-03-01'));
+  joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-01');
+  equal(tasksAbout(home, group)[0].notes, notes.join('\n'));
+});
+await test('joining the tasks of a season keeps the date that one was put off to', () => {
+  const joined = (due) => {
+    const { home, group, ids } = roses();
+    const [a, b] = ids.map((itemId) => saveTask(home, null, { ...PRUNE, repeat: null, season: { from: 3, to: 4 }, itemId }, '2026-01-01'));
+    deleteTask(home, home.tasks[2].id);
+    completeTask(home, b, '2026-04-01');
+    postponeTask(home, a, due);
+    joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-05-10');
+    return when(home, '2026-05-10');
+  };
+  equal([joined('2026-06-01'), joined('2028-06-01')], ['coming 2026-06-01', 'later 2027-03-01']);
+});
+await test('a task of a season is planned on a day, or no longer', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...PRUNE, repeat: null, season: { from: 2, to: 3 } }, '2026-01-01');
+  postponeTask(home, id, '2026-02-20');
+  equal([when(home, '2026-02-05'), when(home, '2026-02-21')], ['coming 2026-02-20', 'now 2026-03-31']);
+  postponeTask(home, id, null);
+  equal(when(home, '2026-02-05'), 'now 2026-03-31');
+  postponeTask(home, id, '2026-02-20');
+  completeTask(home, id, '2026-02-20');
+  equal(when(home, '2026-02-21'), 'later 2027-02-01');
+});
+const PRUNING = { ...PRUNE, repeat: null, season: { from: 2, to: 3 } };
+await test('skipping a late date after the season gives up this one, and not the next one', () => {
+  const home = createHome();
+  const id = saveTask(home, null, PRUNING, '2026-01-01');
+  postponeTask(home, id, '2026-04-15');
+  equal(when(home, '2027-01-20'), 'late 2026-04-15');
+  skipTask(home, id, '2027-01-20');
+  equal([when(home, '2027-01-20'), when(home, '2027-02-05')], ['coming 2027-02-01', 'now 2027-03-31']);
+});
+await test('what is skipped before its season, once its day went by, comes back the next year', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...PRUNING, season: { from: 4, to: 5 } }, '2026-01-01');
+  postponeTask(home, id, '2026-03-10');
+  equal(when(home, '2026-03-12'), 'now 2026-05-31');
+  skipTask(home, id, '2026-03-12');
+  equal(when(home, '2026-04-02'), 'later 2027-04-01');
+});
+await test('what was skipped still counts for the same time of the year when the season changes', () => {
+  // The season, the day it is skipped, the new season, and when it is then to do.
+  const changed = (former, day, season) => {
+    const home = createHome();
+    const id = saveTask(home, null, { ...PRUNING, season: { from: former[0], to: former[1] } }, '2026-01-01');
+    skipTask(home, id, day);
+    saveTask(home, id, { ...PRUNING, season: { from: season[0], to: season[1] } }, day);
+    return when(home, day);
+  };
+  equal(changed([3, 4], '2026-03-10', [11, 12]), 'later 2026-11-01');
+  equal(changed([3, 4], '2026-03-10', [3, 5]), 'later 2027-03-01');
+  equal(changed([2, 3], '2027-01-20', [2, 4]), 'coming 2027-02-01'); // the one of 2026 was given up, late
+  equal(changed([11, 2], '2027-01-10', [1, 2]), 'later 2028-01-01');
+});
+await test('a season chosen again after another repetition forgets the one that was skipped', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...PRUNING, season: { from: 3, to: 4 } }, '2026-01-01');
+  skipTask(home, id, '2026-03-10');
+  saveTask(home, id, { ...PRUNING, season: null, repeat: { every: 1, unit: 'year' } }, '2026-03-11');
+  saveTask(home, id, { ...PRUNING, season: { from: 11, to: 12 } }, '2026-03-11');
+  equal(when(home, '2026-03-11'), 'later 2026-11-01');
+});
+await test('the trade of a newer version is kept when tasks are joined, and in the journal', () => {
+  const { home, group, ids } = roses();
+  for (const itemId of ids) saveTask(home, null, { ...PRUNE, itemId }, '2026-03-01');
+  for (const task of home.tasks) task.kind = 'chimney';
+  joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-03-05');
+  const [task] = tasksAbout(home, group);
+  completeTask(home, task.id, '2026-03-05');
+  equal([task.kind, home.entries[0].kind], ['chimney', 'chimney']);
+});
+await test('a second time planned in a season is to do until its end too', () => {
+  const home = createHome();
+  const id = saveTask(home, null, PRUNING, '2026-01-01');
+  completeTask(home, id, '2026-02-05');
+  postponeTask(home, id, '2026-03-10');
+  equal(['2026-03-10', '2026-03-11', '2026-03-31', '2026-04-01'].map((day) => when(home, day)), ['now 2026-03-10', 'now 2026-03-31', 'now 2026-03-31', 'later 2027-02-01']); // the season itself was done
+  completeTask(home, id, '2026-03-12');
+  equal(when(home, '2026-03-12'), 'later 2027-02-01');
+});
+await test('changing the season of a task forgets the day it was planned', () => {
+  const home = createHome();
+  const id = saveTask(home, null, PRUNING, '2026-01-01');
+  postponeTask(home, id, '2026-02-20');
+  saveTask(home, id, { ...PRUNING, name: 'Prune well', due: '2026-02-20' }, '2026-01-10');
+  equal(when(home, '2026-01-10'), 'later 2026-02-20'); // the same season
+  saveTask(home, id, { ...PRUNING, season: { from: 9, to: 10 }, due: '2026-02-20' }, '2026-01-10');
+  equal([when(home, '2026-01-10'), when(home, '2026-02-21')], ['later 2026-09-01', 'later 2026-09-01']);
+});
+await test('joined tasks that are no longer planned remember that their season was done', () => {
+  const joined = (count) => {
+    const { home, group, ids } = roses();
+    for (const itemId of ids) {
+      const id = saveTask(home, null, { ...PRUNING, itemId }, '2026-01-01');
+      if (ids.indexOf(itemId) < count) completeTask(home, id, '2026-02-10');
+      postponeTask(home, id, '2027-02-20');
+    }
+    joinTasks(home, group, sharedTasks(home, group).map(({ key }) => key), '2026-06-01');
+    const planned = when(home, '2026-06-01');
+    postponeTask(home, tasksAbout(home, group)[0].id, null);
+    return [planned, when(home, '2026-06-01')];
+  };
+  equal([joined(3), joined(2)], [['later 2027-02-20', 'later 2027-02-01'], ['later 2027-02-20', 'late 2026-03-31']]);
 });

@@ -1,10 +1,10 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeSpot, GROUND, itemsOn, levels, linkShapes, moveShape, openingsOn, OUTSIDE, pinched, pivotOf, place, reshape, restore, saveLevel, saveShape, saveSide, scaledTo, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt } from '../app/js/drawing.js';
+import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, GROUND, itemsOn, levels, linkRoom, linkShapes, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
 import { saveProblem } from '../app/js/problems.js';
-import { createHome } from '../app/js/records.js';
+import { createHome, openProblems } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
 
 const started = () => {
@@ -354,4 +354,145 @@ await test('a wall is touched beside its doors and windows', () => {
   equal(freeSpot(home, shape, 0), [3.25, 0]);
   door(home, [2, 0], 4);
   equal(freeSpot(home, shape, 0), [2, 0]); // no free part
+});
+
+// The garage, which is a room of the plan.
+const garage = () => {
+  const home = started();
+  const shape = room(home, 0, 0, 4, 3, 'Garage');
+  const id = saveItem(home, null, { areaId: 'garden', name: 'Garage', place: '', notes: '', holds: true });
+  linkRoom(home, id, shape);
+  return { home, shape, id, it: () => home.items[0] };
+};
+await test('an item is a room of the plan, and follows it', () => {
+  const { home, shape, id, it } = garage();
+  equal([spotOf(home, it()), 'spot' in it(), roomAt(home, shape).id, itemsOn(home, GROUND).map(({ spot }) => spot.x)], [{ levelId: GROUND, x: 2, y: 1.5 }, false, id, [2]]);
+  moveShape(home, shape, 10, 0);
+  equal(spotOf(home, it()).x, 12);
+  // Its place can be chosen in the room, never out of it.
+  place(home, id, { levelId: GROUND, x: 11, y: 1 });
+  equal([spotOf(home, it()).x, it().shapeId], [11, shape]);
+  moveShape(home, shape, 10, 0);
+  equal(spotOf(home, it()).x, 21);
+  const { updatedAt } = it();
+  linkRoom(home, id, shape);
+  equal(it().updatedAt, updatedAt);
+});
+await test('a room of the plan is only one item, and only one that is a room', () => {
+  const { home, shape, id } = garage();
+  const other = room(home, 5, 0, 4, 3);
+  addShape(home, { levelId: GROUND, kind: 'lawn', name: '', points: rectangle(0, 9, 2, 2) });
+  const ids = (one) => freeShapes(home, one).map((free) => free.id);
+  equal([ids(null), ids(id)], [[other], [shape, other]]);
+  const mower = item(home, 'Mower');
+  throws(() => linkRoom(home, mower, other), 'notFound');
+  throws(() => linkRoom(home, id, 'gone'), 'notFound');
+});
+await test('a room without its drawing stays, and finds it again when it comes back', () => {
+  const { home, shape, id, it } = garage();
+  const before = snapshot(home);
+  deleteShape(home, shape);
+  equal([drawnAs(home, it()), spotOf(home, it()), itemsOn(home, GROUND)], [undefined, null, []]);
+  restore(home, before);
+  equal([roomAt(home, shape).id, snapshot(home) === before], [id, true]);
+  place(home, id, null);
+  equal(['shapeId' in it(), spotOf(home, it())], [false, null]);
+  restore(home, before);
+  equal([it().shapeId, snapshot(home) === before], [shape, true]);
+  saveItem(home, id, { areaId: 'garden', name: 'Garage', place: '', notes: '', holds: false });
+  equal('shapeId' in it(), false);
+  restore(home, before); // not a room any more
+  equal('shapeId' in it(), false);
+});
+await test('undoing takes off the link made since', () => {
+  const { home, shape, id, it } = garage();
+  linkRoom(home, id, null);
+  const before = snapshot(home);
+  linkRoom(home, id, shape);
+  restore(home, before);
+  equal([it().shapeId, snapshot(home) === before], [undefined, true]);
+});
+await test('the place chosen in a room of the plan moves and turns with it', () => {
+  const { home, shape, id, it } = garage();
+  const pool = room(home, 10, 0, 2, 2);
+  linkShapes(home, shape, pool);
+  place(home, id, { levelId: GROUND, x: 1, y: 1 });
+  moveShape(home, shape, 0.5, 0);
+  equal(spotOf(home, it()), { levelId: GROUND, x: 1.5, y: 1 });
+  moveShape(home, pool, 20, 1); // those linked to it too
+  equal(spotOf(home, it()), { levelId: GROUND, x: 21.5, y: 2 });
+  unlinkShape(home, shape);
+  turnShape(home, shape, 180);
+  equal(spotOf(home, it()), { levelId: GROUND, x: 23.5, y: 3 });
+  // A wall that goes past it: the middle, and the former place does not come back.
+  reshape(home, shape, rectangle(20.5, 1, 1, 3));
+  equal(['spot' in it(), spotOf(home, it()).x], [false, 21]);
+});
+await test('a place out of its room is refused', () => {
+  const { home, shape, id, it } = garage();
+  place(home, id, { levelId: GROUND, x: 1, y: 1 });
+  const before = JSON.stringify(it());
+  place(home, id, { levelId: GROUND, x: 10, y: 10 });
+  place(home, id, { levelId: OUTSIDE, x: 1, y: 1 });
+  equal(JSON.stringify(it()), before);
+  // Undoing a link gives back the place it had, wherever it was.
+  linkRoom(home, id, null);
+  place(home, id, { levelId: GROUND, x: 10, y: 10 });
+  const apart = snapshot(home);
+  linkRoom(home, id, shape);
+  restore(home, apart);
+  equal([snapshot(home) === apart, spotOf(home, it()).x], [true, 10]);
+});
+
+const LEAK = { areaId: 'garden', itemId: null, name: 'Leak', notes: '', action: 'repair', priority: 'normal', since: '2026-12-01' };
+await test('a problem is about a door, a window or a wall, and is shown there', () => {
+  const home = started();
+  const kitchen = room(home, 0, 0, 4, 3, 'Kitchen');
+  room(home, 4, 0, 4, 3, 'Hall');
+  const between = door(home, [4, 1.5]);
+  const [a, b] = [{ id: between }, { id: kitchen, side: 0, at: 0.25 }].map((part) => saveProblem(home, null, { ...LEAK, part }, '2026-12-02'));
+  const told = (part) => { const { kind, spot, rooms } = partOf(home, part); return [kind, spot.x, spot.y, rooms.map(({ name }) => name)]; };
+  equal([told({ id: between }), told(home.problems[1].part)], [['door', 4, 1.5, ['Kitchen', 'Hall']], ['wall', 1, 0, ['Kitchen']]]);
+  equal([a, b].map((id) => pinOf(home, home.problems.find((one) => one.id === id)).id), [`part:${between}`, `part:${kitchen}/0`]);
+  equal(problemsOn(home, GROUND), []); // the part shows them
+  moveShape(home, kitchen, 0, 10);
+  equal(told(home.problems[1].part), ['wall', 1, 10, ['Kitchen']]);
+  // Without the drawing, the problem stays.
+  deleteOpening(home, between);
+  equal([partOf(home, { id: between }), pinOf(home, home.problems[0]), openProblems(home).length, partOf(home, undefined)], [null, null, 2, null]);
+  equal([partOf(home, { id: kitchen, side: 9, at: 0 }), partOf(home, { id: kitchen })], [null, null]);
+});
+await test('undoing puts what is about a wall back on its own one, even if another is closer', () => {
+  const home = started();
+  const id = room(home, 0, 0, 6, 2);
+  const report = (part) => saveProblem(home, null, { ...LEAK, part }, '2026-12-02');
+  report({ id, side: 1, at: 0.1 });
+  report({ id, side: 1, at: 0.1 });
+  const parts = () => home.problems.map(({ part }) => part);
+  const [plan, before] = [snapshot(home), partsOn(home)];
+  reshape(home, id, [[0, 0], [6, 2], [0, 2]]); // without its top right corner
+  const [without, after] = [snapshot(home), partsOn(home)];
+  equal(parts().map(({ side }) => side), [0, 0]);
+  delete home.problems[1].part; // taken off the wall meanwhile: undoing does not put it back
+  report({ id, side: 1, at: 0.5 }); // reported meanwhile: on the closest wall
+  restore(home, plan, before);
+  equal(parts(), [{ id, side: 1, at: 0.1 }, undefined, { id, side: 2, at: 0.5 }]);
+  restore(home, without, after);
+  equal(parts()[0], after[home.problems[0].id]);
+});
+await test('what is about a wall stays on it when corners are added, removed or undone', () => {
+  const home = started();
+  const id = room(home, 0, 0, 4, 3);
+  equal(wallOf(home.plan.shapes[0], [3.5, 1]), { part: { id, side: 1, at: 0.333 }, away: 0.5 });
+  saveProblem(home, null, { ...LEAK, part: { id, side: 2, at: 0.25 } }, '2026-12-02'); // at 3 m, at the bottom
+  const [{ part }] = home.problems;
+  const before = snapshot(home);
+  reshape(home, id, [[0, 0], [2, 0], [4, 0], [4, 3], [0, 3]]);
+  const here = () => { const { spot } = partOf(home, home.problems[0].part); return [home.problems[0].part.side, spot.x, spot.y]; };
+  equal(here(), [3, 3, 3]);
+  restore(home, before);
+  equal([here(), home.problems[0].part], [[2, 3, 3], part]);
+  const { updatedAt } = home.problems[0];
+  reshape(home, id, rectangle(0, 0, 8, 3)); // the same walls, longer
+  equal([here(), home.problems[0].updatedAt === updatedAt], [[2, 6, 3], true]);
 });

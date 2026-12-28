@@ -1,5 +1,5 @@
 // Points and outlines.
-import { along, angle, bounds, clearest, clustered, crossed, direction, edges, inside, measured, overlap, project, rectangle, rounded, sideOf, surface, turned, withCorner, withLength } from '../app/js/geometry.js';
+import { along, angle, bounds, clearest, clustered, crossed, direction, edges, heart, inside, measured, overlap, project, rectangle, rounded, sideOf, surface, turned, withCorner, withLength } from '../app/js/geometry.js';
 import { equal, test } from './harness.js';
 
 const L = [[0, 0], [4, 0], [4, 1], [1, 1], [1, 3], [0, 3]]; // a room in the shape of an L
@@ -82,4 +82,9 @@ await test('points that are too close are together', () => {
   equal(clustered(at([0, 0, true], [4, 0, true], [11, 0, true]), 10, 5), [[0, 1, 2]]);
   // The closest ones first: the others can then be far enough.
   equal(clustered(at([0, 0], [9, 0], [11, 0]), 9.5, 5), [[0], [1, 2]]);
+});
+await test('a point well inside an outline, even in an L', () => {
+  equal(heart(rectangle(0, 0, 4, 2)), [2, 1]);
+  const corner = [[0, 0], [10, 0], [10, 1], [1, 1], [1, 10], [0, 10]];
+  equal(inside(heart(corner), corner), true);
 });

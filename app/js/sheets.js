@@ -11,19 +11,22 @@ export const heading = (/** @type {string} */ title, /** @type {string} */ detai
  */
 export const field = (label, input) => el('label', { className: 'field' }, label, input);
 
-// A form in a dialog. "save" receives the fields by name: if it fails, the reason is shown and the form stays.
+// A form in a dialog. "save" receives the fields by name: if it fails, the reason is shown and the form stays. "after" comes once it is closed.
 /**
  * @param {string} title
  * @param {(Node | false | null)[]} fields
  * @param {(values: Record<string, string>) => void} save
+ * @param {() => void} after
  */
-export function openForm(title, fields, save) {
+export function openForm(title, fields, save, after = () => {}) {
   /** @type {HTMLFormElement} */
   const form = el('form', {
     onsubmit: (e) => {
       e.preventDefault();
       const values = /** @type {Record<string, string>} */ (Object.fromEntries(new FormData(form)));
-      if (tried(() => save(values))) closeDialog();
+      if (!tried(() => save(values))) return;
+      closeDialog();
+      after();
     },
   },
   heading(title), ...fields,

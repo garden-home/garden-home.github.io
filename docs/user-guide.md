@@ -35,17 +35,39 @@ The first screen answers one question: what needs me today?
 
 - A task is done **once**, **every so often** (every 6 months) or **every year in a season** (from February to March).
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
-- Not today? Open the task and choose **Put off**.
+- A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.
+- Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
 - A mistake is undone at once with **Undo**, or later in the journal.
 
 ## Areas and items
 
-An **area** is a part of the home: the garden to start with, then the house, the pool or the garage, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
+An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
+
+A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.
+
+1. In **Items**, touch **Add a room** and choose a usual one, or type its name.
+2. Open it, then touch **Add an item here** for what is inside, such as the mower. For an item that already exists, touch **Edit** and choose **In the room**.
+
+If it is drawn on the plan, choose it in **Room of the plan**, or touch it in **Plan**, then **Keep items in this room**. It then moves with the drawing, and touching the room on the plan lists what it contains.
+
+A room also has its own tasks, problems and photos, like any item. An item that already exists becomes one with **Edit**, then **It is a room**. Deleting a room keeps what it contains.
+A garage that you had added as an area still works, and can stay as it is.
+
+### Groups
+
+Ten roses, and one task to prune them all: put similar items in a **group**.
+
+1. In **Items**, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
+2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
+3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
+
+Each item keeps its own page, photos, problems, tasks and place on the plan. The items of a group are in the same area. In the list, a group is a single line: open it, or search, to find what it
+contains. Deleting a group deletes its tasks and keeps its items.
 
 ## Maintenance guide
 
-The guide knows the usual appliances, trees and plants, and tells what they need and when. It finds the right entry from the name you type. For an item that already exists,
+The guide knows the usual appliances, trees and plants, and tells what they need and when. It finds the right entry from the name you type. To choose another one, touch **Maintenance guide** in the form: the list has sections and a search. For an item that already exists,
 open its page and touch **Propose tasks**.
 
 Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. The [list and its sources](templates.md#maintenance-guide) are public.
@@ -75,9 +97,26 @@ To save time, **Import** brings a plan in DXF, a format many measuring apps and 
 A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**. It can have
 photos, a place on the plan and, with **Create a task**, something to do about it.
 
+In the building, a **type** tells what it is about: door, window, lock, shutter, wall, plumbing, electricity, heating or roof. It is optional.
+
+On the plan, touch a **wall**, a **door** or a **window** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
+was done. If a wall is too thin to touch, touch the room, then **Choose a wall**.
+
 ## Journal and photos
 
 The **Journal** keeps what was done and the problems that were solved. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
+
+At the top, **Agenda** shows a month instead. Touch a day to see what is on it:
+
+| Mark | What it is |
+|---|---|
+| Red square | Late: it stays on today until it is done, put off or skipped |
+| Triangle | A problem: on the day it was noticed, and on today as long as it is open |
+| Full dot | To do that day |
+| Empty dot | Expected: when a repeated task should come back. The real date depends on the day it is done |
+| Line | What was done, skipped or solved |
+
+A task in a season is listed below, in the months of its season, until you plan it on a day. The agenda only shows what is in this app, and not the calendar of the phone.
 
 An item, a problem or something done can have up to 10 photos. They are made lighter, and lose the place and date the camera writes in them.
 

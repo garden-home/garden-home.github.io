@@ -1,15 +1,21 @@
 // The dialogs about the plan: its rooms, its doors, its levels and the items to put on it.
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatNumber, levelName, shapeName, store, tried } from './context.js';
+import { formatNumber, itemPlace, levelName, partName, shapeName, store, tradeName, tried } from './context.js';
+import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, KINDS, levels, resized, saveLevel, saveSide, spotOf } from './drawing.js';
+import { changeOpening, deleteLevel, KINDS, levels, partKey, partOf, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
 import { change } from './edits.js';
-import { bounds, measured, rounded, sideOf, surface } from './geometry.js';
+import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
-import { openProblem, reportRow } from './problemdialogs.js';
-import { areaOf, iconOf, searchItems } from './records.js';
+import { entryRow } from './journaldialogs.js';
+import { glyphOf } from './plancanvas.js';
+import { plan as planOf } from './planning.js';
+import { openProblem, problemRow, reportRow, solvedRow } from './problemdialogs.js';
+import { iconOf, itemsInside, openProblems, past, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
+import { aboutPart } from './subject.js';
+import { openTaskForm, taskRow } from './taskdialogs.js';
 
 // To the millimeter, except for the few that come from rounding a turned outline: 6.002 is shown as 6.
 /** @param {number} value */
@@ -95,29 +101,73 @@ export function openUnplaced(choose) {
   showDialog(
     heading(t('drawing.place'), left.length ? '' : t('drawing.allPlaced')),
     group(
-      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, areaName(areaOf(store.state, item)))),
+      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, itemPlace(item))),
       el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null) }, icon('add'), rowText(t('item.add')))),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }
 
-// What is in a room. A problem can be reported at the spot that was touched.
-/** @type {(shape: Shape, content: (Item | Problem)[], tell: (record: Item | Problem) => string, spot: Spot) => void} */
+// What is in a room, on the plan or not. It can be declared as one that contains items. A problem can be reported at the spot that was touched.
+/** @type {(shape: Shape, content: Pin[], tell: (record: Item | Problem | PartPin) => string, spot: Spot) => void} */
 export function openShape(shape, content, tell, spot) {
+  const room = roomAt(store.state, shape.id);
+  const more = room ? itemsInside(store.state, room).filter(({ id }) => !content.some((record) => record.id === id)) : [];
   showDialog(
     heading(shapeName(shape), t('drawing.surface', formatNumber(surface(shape.points), 1))),
     ...(content.length ? [] : [el('p', { className: 'help', textContent: t('drawing.nothingHere') })]),
     group(
-      ...content.map((record) => ('since' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(iconOf(store.state, record), record.name, () => openItem(record), tell(record)))),
+      ...[...content, ...more].map((record) => row(glyphOf(store.state, record), record.name, () => openPin(record), tell(record))),
+      ...(shape.kind === 'room' ? [row('wall', t('part.choose'), () => openWalls(shape), t('part.chooseDetail'))] : []),
+      ...(shape.kind === 'room' && !room ? [el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { holds: true, name: shape.name, shapeId: shape.id }) }, icon('add'), rowText(t('room.declare')))] : []),
       reportRow(undefined, spot)),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
 
+/** @param {Item | Problem | PartPin} record */
+export function openPin(record) {
+  if ('onPart' in record) openPart(record.onPart);
+  else if ('since' in record) openProblem(record);
+  else openItem(record);
+}
+
+// The walls of a room, for those who do not touch them on the plan.
+/** @param {Shape} shape */
+function openWalls(shape) {
+  showDialog(
+    heading(t('part.choose'), shapeName(shape)),
+    group(...edges(shape.points).map((edge, side) => row('wall', t('part.wall', side + 1), () => openPart({ id: shape.id, side, at: 0.5 }), t('drawing.length', formatNumber(distance(...edge), 2))))),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'quiet')));
+}
+
+// A door, a window or a wall: its problems, its tasks and what was done.
+/** @param {Part} part */
+export function openPart(part) {
+  const found = partOf(store.state, part);
+  if (!found) return;
+  const again = () => openPart(part);
+  const isHere = (/** @type {Located} */ record) => Boolean(record.part) && partKey(/** @type {Part} */ (record.part)) === partKey(part);
+  const { late, now, coming, later } = planOf(store.state, localDay());
+  const tasks = [...late, ...now, ...coming, ...later].filter(({ task }) => isHere(task));
+  const problems = openProblems(store.state).filter(isHere);
+  const over = past(store.state).filter(({ entry, problem }) => isHere(entry ?? problem ?? {}));
+  const { about, located } = aboutPart(part);
+  showDialog(
+    heading(partName(part), t('drawing.length', formatNumber(found.length, 2))),
+    ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, tradeName(problem.kind), again)))] : []),
+    el('h3', { className: 'section', textContent: t('item.tasks') }),
+    group(
+      ...tasks.map((planned) => taskRow(planned, tradeName(planned.task.kind), again)),
+      el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, about, '', located) }, icon('add'), rowText(t('task.add'))),
+      reportRow(about, undefined, located)),
+    ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : [])))] : []),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
+}
+
 // Those that are too close to be shown apart.
-/** @type {(content: (Item | Problem)[], tell: (record: Item | Problem) => string, choose: (record: Item | Problem) => void) => void} */
+/** @type {(content: Pin[], tell: (record: Item | Problem | PartPin) => string, choose: (record: Item | Problem | PartPin) => void) => void} */
 export function openNear(content, tell, choose) {
   showDialog(
     heading(t('drawing.near', content.length)),
-    group(...content.map((record) => row('since' in record ? 'problem' : iconOf(store.state, record), record.name, () => { closeDialog(); choose(record); }, tell(record)))),
+    group(...content.map((record) => row(glyphOf(store.state, record), record.name, () => { closeDialog(); choose(record); }, tell(record)))),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
 
@@ -153,7 +203,7 @@ export function openImport({ plan, picture, adjust }) {
 /** @param {(meters: number) => void} save */
 export const openDistanceForm = (save) => openForm(t('picture.measure'), [
   field(t('picture.distance'), el('input', { name: 'distance', inputMode: 'decimal', autocomplete: 'off', required: true })),
-], ({ distance }) => save(numberOf(distance)));
+], (values) => save(numberOf(values.distance)));
 
 /** @type {(picture: Picture, save: (fields: { turn: number, opacity: number }) => void) => void} */
 export const openPictureForm = ({ opacity }, save) => openForm(t('picture.adjust'), [

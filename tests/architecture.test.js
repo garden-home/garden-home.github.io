@@ -18,12 +18,12 @@ await test('no import escapes these checks', () => {
 // From the lowest layer to the highest, as in the table of docs/technical.md. A module only uses its own layer and those below.
 const LAYERS = {
   base: ['errors', 'version', 'text', 'days', 'geometry', 'templates', 'guide', 'dxf', 'outlines', 'snapping'],
-  logic: ['records', 'climate', 'planning', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge', 'photos'],
+  logic: ['records', 'climate', 'planning', 'agenda', 'format', 'model', 'problems', 'drawing', 'calendar', 'planfile', 'merge', 'photos'],
   services: ['storage', 'store', 'sync', 'syncer', 'pictures', 'openmeteo', 'weather'],
   tools: ['dom', 'i18n', 'components', 'download'],
   shared: ['context'],
   parts: ['sheets', 'subject', 'edits', 'plancanvas'],
-  screens: ['areadialogs', 'caredialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views', 'weatherdialogs'],
+  screens: ['agendaview', 'areadialogs', 'caredialogs', 'filedialogs', 'itemdialogs', 'journaldialogs', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views', 'weatherdialogs'],
   startup: ['main'],
 };
 // The layers that know nothing about the page.
@@ -48,7 +48,7 @@ await test('the logic knows nothing about the interface or the language', () => 
   const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'], pictures: ['errors'],
     geometry: [], snapping: ['geometry'], dxf: ['errors'], outlines: ['errors', 'geometry'], planfile: ['dxf', 'errors', 'geometry', 'outlines', 'text'], drawing: ['errors', 'geometry', 'model', 'records', 'text'],
     problems: ['days', 'errors', 'model', 'records', 'text'], photos: ['errors', 'model', 'records'],
-    templates: [], guide: ['text'], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'guide', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
+    templates: [], guide: ['text'], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], agenda: ['days', 'planning', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'guide', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
     merge: ['records', 'text'], sync: ['errors', 'format', 'merge'], syncer: ['errors', 'merge', 'sync'],
     climate: ['days', 'guide', 'records'], openmeteo: ['climate', 'errors'], weather: ['days'] };
   for (const [module, imports] of Object.entries(allowed)) equal([module, graph.get(`js/${module}.js`).map(name).sort()], [module, imports]);

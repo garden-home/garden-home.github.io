@@ -46,6 +46,7 @@ classDiagram
   }
   class screens["Screens"] {
     <<layer>>
+    agendaview.js
     areadialogs.js
     caredialogs.js
     filedialogs.js
@@ -94,6 +95,7 @@ classDiagram
     records.js
     climate.js
     planning.js
+    agenda.js
     format.js
     model.js
     problems.js
@@ -144,6 +146,7 @@ classDiagram
 |---|---|---|
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
+| | `agendaview.js` | The [agenda](#agenda): a month, and the day that is chosen |
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
@@ -167,6 +170,7 @@ classDiagram
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `climate.js` | What the frosts and the weather of a [place](#climate-and-weather) change |
 | | `planning.js` | When each task has to be done |
+| | `agenda.js` | What there is on each day of a [month](#agenda) |
 | | `format.js` | Format of the saved data, migrations |
 | | `merge.js` | [Merging](data-format.md#merging) what two devices changed |
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
@@ -223,7 +227,22 @@ until the next season starts. Once done, it comes back the next year:
 
 - Doing it during the month before a season counts for that season.
 - A season that was already over on the day it was chosen is not late: the task waits for the next one.
-- When it is put off, the date chosen replaces the season until the task is done.
+- When it is planned on a day, this date replaces the season. Another season forgets it. If it goes by without the task being done, the season counts again: the task is to do until its end, even if it has not started yet, then late. A date that is out of any season
+  is a firm one: the task is late the day after.
+
+- A task that is skipped has an entry too, with `skipped`: it counts like the last time it was done. For a season, the entry tells the one that was given up, in `season`: giving up what is late in January
+  does not skip February, and what was already done for a part of a group keeps its own season.
+  When the season of the task changes, `season` becomes the one of the same time of the year.
+
+## Agenda
+
+The agenda is another view of the journal, for a month. `agenda.js` finds what is on each day, and nothing about it is saved.
+
+- What is late, or has no date, is on today. It is on no other day: the day it was planned is not the one it will be done.
+- The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
+- A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Planned on a day, it is on this day.
+- Past days have the entries and the problems that were solved. A problem is also on the day it was noticed, even once it is solved. As long as it is open, it is on today too, like what is late.
+- Only one day can be reached with Tab. The arrows go from one to the next, and to the next month.
 
 ## Maintenance guide
 
@@ -232,7 +251,33 @@ until the next season starts. Once done, it comes back the next year:
 - The entry is found from the name of a new item: whole words, in the language of the app, with or without a plural, the longest words first, so that "Cypress hedge" is not only a hedge. It follows the name until the person chooses another one.
 - The tasks are saved like any others, with the text of the language used that day: a later change of the guide has no effect on them.
 - What the item already has is not proposed again. What its area already has is shown, but not ticked.
+- `SECTIONS` tells where each entry is in the list. The list opens inside the form, as there is a single dialog: what was typed stays. Its search also looks in the other names and in the sections.
 - An entry that only a newer version knows is kept.
+
+## Rooms
+
+A room, such as the garage or the pool room, is an item that contains others. It is not a kind of record of its own, so that it has everything an item has: tasks, problems, photos, a place on the
+plan. A version that does not know the rooms shows them as ordinary items, and loses nothing.
+
+- A room is in an area, and never in another room.
+- What it contains follows it to another area, even what another device changed meanwhile, and stays in the area when it is deleted or no longer a room.
+- `ROOMS` in `guide.js` has the usual ones. The name of a new item tells one only when it is the whole name: the door of the garage is not a room.
+- It can be a room drawn on the plan. It is then always in it: at the place chosen there with a finger, which moves and turns with the drawing, or else in its middle. A place out of it is refused. Only a drawn room can be chosen, not a zone, and only one that is not
+  another item yet. Two devices can still each choose the same one: both items are then shown in it.
+- Taking it off the plan ends the link. Deleting the drawing does not: undoing brings both back.
+
+## Groups
+
+A group, such as the roses, is an item that gathers others, for the same reasons as a [room](#rooms). An item can be in a room and in a group, both of its area. A room is in no group.
+
+- The task of a group is one task. Doing it for some items adds an entry that tells which ones, in `doneIds`, and that the task is not over, in `partOf` instead of `taskId`. The date of the task
+  therefore does not change, and `leftOf` finds the items that are left. The entry for the last ones has a `taskId`, as usual: a repeated task is counted from that day.
+- Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected, stays
+  in its round. Deleting an entry opens its round again for its items, unless the next one has started. An item added to the group waits for the next round of a task that is over.
+- For a task in a season, what was left of the season before is forgotten: the next one is for all of them.
+- Joining identical tasks, with the same name and the same repetition, makes one task of the group and deletes the others, whose entries stay. It takes the earliest of their dates. In a season, it
+  waits for the next one only if it was done for all of them.
+- On the plan, the task of a group shows on each item it is left for. The weather names the group rather than each of its items.
 
 ## Climate and weather
 
@@ -328,6 +373,19 @@ A problem tells that something is wrong, a task what to do about it. They are no
   looking for them.
 - The solved ones are in the journal, on the day they were solved, and on the page of their item.
 - On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.
+
+### Walls, doors and windows
+
+A problem or a task can be about a part of the plan: a door, a window or a wall of a room. It also has an area or an item, as any other, so that it is never out of reach.
+
+- `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
+  when the room is moved on another device.
+- `keepWalls` keeps the wall when corners are added or removed: the closest one. Undoing takes the one there was before, from `partsOn`, unless the record was taken off the wall meanwhile. If two devices do both at the same time, it can be another wall of the same room.
+- When the drawing is deleted, the problem or the task stays, with its type.
+- A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door or a window within 16,
+  less in a small room: its middle always opens the room. The walls are also in
+  a list, for the keyboard and the small screens.
+- The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
 
 ## Photos
 

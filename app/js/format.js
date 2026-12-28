@@ -21,8 +21,12 @@ const isDate = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\
 const isMonth = (v) => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 12;
 /** @param {unknown} v */
 const isIdOrNull = (v) => v === null || isId(v);
+// A door, a window or a wall. An unknown kind is accepted.
 /** @param {any} r */
-const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId);
+const isLocated = ({ kind, part }) => (kind === undefined || isId(kind))
+  && (part === undefined || (isId(part?.id) && (part.side === undefined ? part.at === undefined : Number.isInteger(part.side) && part.side >= 0 && isNumber(part.at) && part.at >= 0 && part.at <= 1)));
+/** @param {any} r */
+const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId) && isLocated(r);
 /** @param {any} r */
 const isRecord = (r) => isId(r?.id) && isDate(r.updatedAt) && (r.deletedAt === undefined || isDate(r.deletedAt)) && isText(r.name);
 
@@ -64,13 +68,15 @@ export function parseHome(text) {
   try { data = migrate(data); } catch { fail(); }
   if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && isText(a.icon))) fail();
   if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText)
-    && (i.spot === undefined || isSpot(i.spot)) && [i.icon, i.guide].every((value) => value === undefined || isId(value)))) fail();
+    && (i.spot === undefined || isSpot(i.spot)) && [i.icon, i.guide, i.insideId, i.shapeId, i.groupId, i.heldIn].every((value) => value === undefined || isId(value)) && [i.holds, i.gathers].every((value) => [undefined, true, false].includes(value)))) fail();
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
     && (x.repeat === null || (Number.isInteger(x.repeat?.every) && x.repeat.every >= 1 && UNITS.includes(x.repeat.unit)))
     && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))
     && (x.due === null || isDay(x.due)) && isIdOrNull(x.dueFrom))) fail();
   if (!Array.isArray(data.entries) || !data.entries.every((/** @type {any} */ e) => isRecord(e) && isPlaced(e) && isIdOrNull(e.taskId)
-    && isDay(e.date) && isText(e.comment) && isDate(e.createdAt))) fail();
+    && isDay(e.date) && isText(e.comment) && isDate(e.createdAt)
+    && (e.partOf === undefined || isId(e.partOf)) && (e.round === undefined || (Number.isInteger(e.round) && e.round >= 0)) && [undefined, true, false].includes(e.skipped) && (e.season === undefined || Number.isInteger(e.season))
+    && [e.doneIds, e.leftIds].every((ids) => ids === undefined || (Array.isArray(ids) && ids.every(isId))))) fail();
   if (data.plan !== undefined && !isPlan(data.plan)) fail();
   if (data.problems !== undefined && !(Array.isArray(data.problems) && data.problems.every(isProblem))) fail();
   if (data.photos !== undefined && !(Array.isArray(data.photos) && data.photos.every(isPhoto))) fail();

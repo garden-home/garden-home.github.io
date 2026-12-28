@@ -1,7 +1,7 @@
 // The changes made to the problems and points to watch. They work as in model.js.
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
-import { checkSubject, eraseWhole, find } from './model.js';
+import { checkSubject, eraseWhole, find, locate } from './model.js';
 import { ACTIONS, newId, now, PRIORITIES, stamp } from './records.js';
 import { spaced } from './text.js';
 
@@ -9,7 +9,7 @@ import { spaced } from './text.js';
 const known = (home, id) => find(home.problems ?? [], id);
 
 // Without an id, adds the problem. Returns its id. "solved" only changes the day of one that is already solved.
-/** @type {(home: Home, id: string | null, fields: Subject & { name: string, notes: string, action: string, priority: string, since: string, solved?: string }, today: string) => string} */
+/** @type {(home: Home, id: string | null, fields: Subject & { name: string, notes: string, action: string, priority: string, since: string, solved?: string, kind?: string, part?: Part | null }, today: string) => string} */
 export function saveProblem(home, id, fields, today) {
   /** @type {Problem} */
   const problem = id ? known(home, id) : { id: newId(), areaId: '', itemId: null, name: '', notes: '', action: '', priority: '', since: '', solved: null, createdAt: now(), updatedAt: now() };
@@ -27,6 +27,7 @@ export function saveProblem(home, id, fields, today) {
   const action = ACTIONS.includes(fields.action) || fields.action === problem.action ? fields.action : 'repair';
   const priority = PRIORITIES.includes(fields.priority) || fields.priority === problem.priority ? fields.priority : 'normal';
   Object.assign(problem, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), action, priority, since: fields.since, solved });
+  locate(problem, fields);
   if (id) stamp(problem);
   else (home.problems ??= []).push(problem);
   return problem.id;

@@ -1,17 +1,18 @@
 // What each screen displays.
+import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { areaName, formatDay, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
+import { areaName, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
-import { openItem } from './itemdialogs.js';
+import { openItem, openItemForm } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
-import { openEntry } from './journaldialogs.js';
+import { entryRow } from './journaldialogs.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
-import { areas, iconOf, openProblems, past, present, searchItems } from './records.js';
+import { areas, arranged, groupOf, iconOf, membersOf, openProblems, past, present, searchItems } from './records.js';
 import { ask } from './sheets.js';
 import { openSyncForm } from './syncdialogs.js';
 import { taskRow } from './taskdialogs.js';
@@ -71,24 +72,49 @@ function areaChips() {
   return [chips];
 }
 
+// What is in a room is under it, and always tells its name, like what is in a group: a search can find it alone.
+/** @type {(found: { item: Item, parent: Item | undefined }) => HTMLElement} */
+function itemLine({ item, parent }) {
+  const line = row(iconOf(store.state, item), item.name, () => openItem(item), [item.gathers && t('group.count', membersOf(store.state, item).length), parent?.name, item.place].filter(Boolean).join(' · '));
+  if (parent) line.classList.add('inside');
+  return line;
+}
+
 function renderItems() {
   const shown = shownArea();
-  if (!searchItems(store.state, null).length) return [el('p', { className: 'empty', textContent: t('item.empty') })];
+  const addRoom = button(t('room.add'), () => openItemForm(null, { holds: true }), 'quiet wide');
+  if (!searchItems(store.state, null).length) return [el('p', { className: 'empty', textContent: t('item.empty') }), addRoom];
   const list = el('div');
   const search = el('input', { type: 'search', className: 'search', value: ui.query, placeholder: t('item.search'), ariaLabel: t('item.search'), oninput: () => { ui.query = search.value; fill(); } });
   search.dataset.key = 'search';
+  // A group is a single line, that opens to show its items. A search also finds them.
+  const lines = (/** @type {Item[]} */ items) => arranged(store.state, ui.query.trim() ? items : items.filter((item) => !groupOf(store.state, item)));
   // Only the list is drawn again while typing, so that the search keeps the focus.
   const fill = () => {
     const found = areas(store.state).filter((area) => !shown || area.id === shown).map((area) => ({ area, items: searchItems(store.state, area.id, ui.query) })).filter(({ items }) => items.length);
     list.replaceChildren(...(found.length
-      ? found.flatMap(({ area, items }) => [section(areaName(area)), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), item.place)))])
+      ? found.flatMap(({ area, items }) => [section(areaName(area)), group(...lines(items).map(itemLine))])
       : [el('p', { className: 'empty', textContent: t('item.none') })]));
   };
   fill();
-  return [search, ...areaChips(), list];
+  return [search, ...areaChips(), list, button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide'), addRoom];
 }
 
+// The same tab shows what was done, or a month with what is to do too.
 function renderJournal() {
+  const choice = (/** @type {boolean} */ agenda, /** @type {string} */ text) => {
+    const node = button(text, () => { ui.agenda = agenda; ui.day = null; ui.refresh(); }, 'chip');
+    node.setAttribute('aria-pressed', String(ui.agenda === agenda));
+    node.dataset.key = `journal-${agenda ? 'agenda' : 'list'}`;
+    return node;
+  };
+  const choices = el('div', { className: 'choices filter' }, choice(false, t('agenda.list')), choice(true, t('agenda.title')));
+  choices.setAttribute('role', 'group');
+  choices.setAttribute('aria-label', t('agenda.view'));
+  return [choices, ...(ui.agenda ? [...areaChips(), ...renderAgenda()] : renderPast())];
+}
+
+function renderPast() {
   const shown = shownArea();
   const lines = past(store.state, { areaId: shown });
   if (!lines.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
@@ -97,7 +123,7 @@ function renderJournal() {
     section(formatMonth(`${month}-01`)),
     group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
       if (problem) return [solvedRow(problem, whereabouts(problem))];
-      return entry ? [row('check', entry.name, () => openEntry(entry), [whereabouts(entry), formatDay(entry.date), entry.comment].filter(Boolean).join(' · '))] : [];
+      return entry ? [entryRow(entry, whereabouts(entry))] : [];
     })),
   ])];
 }

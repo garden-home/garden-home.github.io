@@ -61,8 +61,53 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - `due` is the date chosen by the person, or `null`. It only counts while the last entry of the task is `dueFrom`, `null` for none.
   See [how the date is found](technical.md#when-a-task-has-to-be-done).
 - An entry is something that was done. Its `name` is the one the task had. `taskId` is `null` if it was done without a task. A task to do once is over when it has an entry.
+- `skipped`, optional, is `true` when the task was given up this time. A version that does not know it shows the entry as done, and finds the same next date, except in the month before a season.
+  For a task in a season, `season` is then the year of the season that was given up, the one it starts in.
 - Entries remain when their task, item or area is deleted: these keep their name for that.
 - `due` and `date` are days, without a time: they are the same in every time zone.
+
+## Rooms
+
+An item with `holds` set to `true` is a [room](technical.md#rooms): other items can be in it. `insideId` is the `id` of the room an item is in. Both are optional, and a version of the app that does not
+know them keeps them.
+
+```json
+{
+  "items": [
+    { "id": "i2", "areaId": "garden", "name": "Garden shed", "holds": true, "...": "..." },
+    { "id": "i3", "areaId": "garden", "name": "Mower", "insideId": "i2", "...": "..." }
+  ]
+}
+```
+
+- `insideId` only counts if the room is not deleted, is still a room, and is in the same area. Otherwise, the item is simply in its area. A deleted room therefore does not come back when
+  something was put in it elsewhere: nothing is out of reach.
+- It is ignored on a room: a room is not in another one.
+- `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
+
+## Groups
+
+An item with `gathers` set to `true` is a [group](technical.md#groups), and `groupId` is the `id` of the group an item is in. They are optional and follow the same rules as `holds` and `insideId`. An item
+with both `holds` and `gathers` is a room.
+
+An item in a room or a group also has `heldIn`, the `id` of the area where it was put in it. When it is not its area any more, a version that does not know the rooms and the groups has moved it: it is no
+longer in them.
+
+An entry about the task of a group has four more optional fields:
+
+```json
+{
+  "entries": [
+    { "id": "e2", "taskId": null, "partOf": "t2", "itemId": "i4", "doneIds": ["i5", "i6"], "leftIds": ["i7"], "round": 0, "...": "..." },
+    { "id": "e3", "taskId": "t2", "itemId": "i4", "doneIds": ["i7"], "round": 0, "...": "..." }
+  ]
+}
+```
+
+- `doneIds` are the items it was done for. They stay when these items are deleted.
+- `round` is the number of times the task was over before, from 0. An entry without it, from a version that does not know the groups, is about the whole group.
+- `partOf` is the `id` of the task when some items were left, and `leftIds` are these items. `taskId` is then `null`, so that a version that does not know the groups leaves the task open: it shows this entry as something done without
+  a task.
 
 ## Plan
 
@@ -118,6 +163,19 @@ app that does not know them keeps them.
 - `spot` is missing when the problem has no place of its own on the plan. It is not used while its item is on the plan: the item shows the problem.
 - The solved ones remain when their item or area is deleted, like the entries.
 
+## Types and parts of the plan
+
+A problem, a task and an entry have two optional fields:
+
+```json
+{ "kind": "plumbing", "part": { "id": "s1", "side": 2, "at": 0.25 } }
+```
+
+- `kind` is one of `TRADES` in `app/js/records.js`. An unknown one is accepted, kept and not shown.
+- `part` is a door or a window, with the `id` of the opening alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
+  deleted, or if the side does not exist.
+- An entry has those its task had.
+
 ## Photos
 
 `photos` is optional: it is missing until a photo is added. A version of the app that does not know it keeps it. The pictures are not in it.
@@ -154,6 +212,7 @@ app that does not know them keeps them.
 - An item, a problem or an entry also comes back if a photo was added to it after its deletion. The older photos are deleted with it, even when the version that deleted it
   did not know them.
 - If the last areas, or the last levels, were each deleted on another device, the one deleted last comes back.
+- An item in a [room](#rooms) or a [group](#groups) takes the area of this one, the room first, if one of them was moved on another device, unless `heldIn` tells that it was taken out. It is then one millisecond more recent too.
 - What comes back is one millisecond more recent than its deletion, so that every device finds the same result.
 - Unknown sections, and unknown fields of the plan, come from the shared file: only a newer version changes them.
 

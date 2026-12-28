@@ -67,7 +67,8 @@ await test('a damaged plan is refused', () => {
     drawn((plan) => { plan.levels[1].floor = 0.5; }),
     drawn((plan) => { plan.openings[0].width = 0; }),
     drawn((plan, home) => { home.plan = null; }),
-    ...[null, {}, { levelId: 'ground', x: 1 }, { levelId: '', x: 1, y: 1 }].map((spot) => drawn((plan, home) => { home.items[0].spot = spot; })), ...['', 1, null].map((icon) => drawn((plan, home) => { home.items[0].icon = icon; }))]) throws(() => parseHome(text), 'invalidData');
+    ...[null, {}, { levelId: 'ground', x: 1 }, { levelId: '', x: 1, y: 1 }].map((spot) => drawn((plan, home) => { home.items[0].spot = spot; })), ...['', 1, null].map((id) => drawn((plan, home) => { home.items[0].insideId = id; })), drawn((plan, home) => { home.items[0].shapeId = 1; }), drawn((plan, home) => { home.items[0].groupId = ''; }), drawn((plan, home) => { home.items[0].heldIn = 1; }), drawn((plan, home) => { home.items[0].gathers = 1; }),
+    ...[{ partOf: 1 }, { doneIds: 'a' }, { doneIds: [1] }, { leftIds: 1 }, { round: -1 }, { round: 1.5 }, { skipped: 1 }, { season: '2026' }].map((fields) => drawn((plan, home) => { Object.assign(home.entries[0], fields); })), ...[1, null, 'yes'].map((holds) => drawn((plan, home) => { home.items[0].holds = holds; })), ...['', 1, null].map((icon) => drawn((plan, home) => { home.items[0].icon = icon; }))]) throws(() => parseHome(text), 'invalidData');
 });
 await test('data from a newer version is refused, and said so', () => throws(() => parseHome(changed((home) => { home.version = FORMAT + 1; })), 'newerData'));
 await test('the first and last months are accepted', () => {
@@ -85,12 +86,13 @@ const troubled = (change = () => {}) => changed((home) => {
   change(home.problems[0], home);
 });
 await test('problems are accepted, with the action and the priority of a newer version', () => {
-  for (const text of [troubled(), troubled((problem) => { problem.action = 'later'; problem.priority = 'later'; problem.solved = '2026-12-02'; problem.spot = { levelId: 'gone', x: 1, y: 2 }; problem.photo = 1; })]) equal(JSON.stringify(parseHome(text)), text);
+  for (const text of [troubled(), troubled((problem) => { problem.action = 'later'; problem.priority = 'later'; problem.kind = 'later'; problem.part = { id: 'gone', side: 1, at: 0.5 }; problem.solved = '2026-12-02'; problem.spot = { levelId: 'gone', x: 1, y: 2 }; problem.photo = 1; })]) equal(JSON.stringify(parseHome(text)), text);
 });
 await test('damaged problems are refused', () => {
   for (const text of [
     ...['id', 'areaId', 'itemId', 'name', 'notes', 'action', 'priority', 'since', 'solved', 'createdAt', 'updatedAt'].map((key) => troubled((problem) => { delete problem[key]; })),
     troubled((problem) => { problem.since = '2026-02-30'; }),
+    ...[1, {}, { id: '' }, { id: 's', side: -1, at: 0 }, { id: 's', side: 0 }, { id: 's', side: 0, at: 2 }, { id: 's', at: 0 }].map((part) => troubled((problem) => { problem.part = part; })), troubled((problem) => { problem.kind = ''; }),
     troubled((problem) => { problem.solved = ''; }),
     troubled((problem) => { problem.spot = null; }),
     troubled((problem, home) => { home.problems = null; }),

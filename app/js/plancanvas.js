@@ -1,10 +1,10 @@
 // Draws a level of the plan. What can be touched carries a "data-hit" attribute, read by planscreens.js.
 import { icon } from './components.js';
-import { iconOf } from './records.js';
+import { iconOf, openProblems, present } from './records.js';
 import { formatNumber, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, problemsOn, shapesOn, together } from './drawing.js';
-import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, overlap, surface } from './geometry.js';
+import { freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, partKey, partOf, problemsOn, shapesOn, together } from './drawing.js';
+import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
@@ -17,6 +17,26 @@ export const STATES = { late: () => t('plan.late'), now: () => t('plan.now'), pr
 // What is shown by a pin.
 /** @type {(home: Home, level: string) => ((Item | Problem) & { spot: Spot })[]} */
 export const pinned = (home, level) => [...itemsOn(home, level), ...problemsOn(home, level)];
+// What touching a pin means, and its icon.
+/** @type {(record: Item | Problem | PartPin) => 'item' | 'problem' | 'part'} */
+export const hitOf = (record) => ('onPart' in record ? 'part' : 'since' in record ? 'problem' : 'item');
+/** @type {(home: Home, record: Item | Problem | PartPin) => string} */
+export const glyphOf = (home, record) => ('onPart' in record ? partOf(home, record.onPart)?.kind ?? 'wall' : 'since' in record ? 'problem' : iconOf(home, record));
+
+// The doors, windows and walls with something to tell. One that is alone has the name of what there is about it.
+/** @type {(home: Home, level: string, states: Map<string, State[]>, name: (part: Part) => string) => PartPin[]} */
+export function partsOn(home, level, states, name) {
+  /** @type {Map<string, PartPin & { count: number }>} */
+  const found = new Map();
+  for (const { part, name: text } of [...openProblems(home), ...present(home.tasks)]) {
+    const key = part && partKey(part);
+    const spot = part && partOf(home, part)?.spot;
+    if (!key || spot?.levelId !== level || !states.has(key)) continue;
+    const known = found.get(key);
+    found.set(key, known ? { ...known, name: name(part), count: known.count + 1 } : { id: key, onPart: part, name: text, spot, count: 1 });
+  }
+  return [...found.values()];
+}
 
 // The outline of the house, shown outside: what is drawn on the ground floor.
 /** @param {Home} home */
@@ -33,7 +53,7 @@ export const contentOf = (home, level) => [
  * @param {Scene} scene
  */
 export function paint(canvas, scene) {
-  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking, over, marks } = scene;
+  const { home, level, camera: { x: left, y: top, scale }, width, height, editing, selected, states, only, guides, rays, measure, sketch, block, linking, over, marks, parts } = scene;
   const X = (/** @type {number} */ x) => (x - left) * scale;
   const Y = (/** @type {number} */ y) => (y - top) * scale;
   const path = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ');
@@ -45,7 +65,7 @@ export function paint(canvas, scene) {
   const zones = shapes.filter(({ kind }) => kind !== 'room');
   const rooms = shapes.filter(({ kind }) => kind === 'room').sort((a, b) => Number(isSelected('shape', a.id)) - Number(isSelected('shape', b.id)));
   const house = level === OUTSIDE ? houseOf(home) : [];
-  const items = pinned(home, level);
+  const items = [.../** @type {Pin[]} */ (pinned(home, level)), ...parts];
 
   const chosen = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
   const linked = chosen ? together(home, chosen) : [];
@@ -57,10 +77,10 @@ export function paint(canvas, scene) {
     ...touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`),
   });
 
-  const foundOf = (/** @type {Item | Problem} */ record) => states.get(record.id) ?? [];
-  const isBig = (/** @type {Item | Problem} */ record) => isSelected('since' in record ? 'problem' : 'item', record.id);
+  const foundOf = (/** @type {Pin} */ record) => states.get(record.id) ?? [];
+  const isBig = (/** @type {Pin} */ record) => isSelected(hitOf(record), record.id);
   // Only a dot from afar. What is selected, or has something to tell, always has its icon.
-  const isDot = (/** @type {(Item | Problem) & { spot: Spot }} */ record) => !('since' in record) && !isBig(record) && !foundOf(record).length && scale < NEAR;
+  const isDot = (/** @type {Pin} */ record) => !('since' in record) && !isBig(record) && !foundOf(record).length && scale < NEAR;
 
   const walls = rooms.flatMap(({ points }) => edges(points)).map(([[x, y], [u, v]]) => /** @type {[Point, Point]} */ ([[X(x), Y(y)], [X(u), Y(v)]]));
   /** @type {(x: number, y: number, wide: number, high: number) => Box} around a point */
@@ -116,10 +136,12 @@ export function paint(canvas, scene) {
     const long = meters * scale;
     const thick = Math.max(5, WALL * scale * 1.2);
     const window = kind === 'window';
-    return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${isSelected('opening', id) ? ' selected' : ''}`, ...(editing ? touchable('opening', id, t(window ? 'drawing.window' : 'drawing.door')) : { 'aria-hidden': 'true' }) },
+    // Easy to touch, but never up to the middle of a small room, which opens the room.
+    const deep = editing ? 16 : Math.min(16, ...(partOf(home, { id })?.rooms ?? []).map(({ points }) => Math.max(thick / 2, (narrow(points) * scale) / 5)));
+    return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, t(window ? 'drawing.window' : 'drawing.door')) },
       draw('rect', { x: -long / 2, y: -thick / 2, width: long, height: thick, class: window ? 'gap framed' : 'gap' }),
       draw('path', { d: window ? `M${-long / 2} 0H${long / 2}` : `M${-long / 2} 0V${long}A${long} ${long} 0 0 0 ${long / 2} 0` }),
-      editing && draw('rect', { x: -Math.max(long, 32) / 2, y: -16, width: Math.max(long, 32), height: 32, class: 'touch' }));
+      draw('rect', { x: -Math.max(long, 32) / 2, y: -deep, width: Math.max(long, 32), height: deep * 2, class: 'touch' }));
   };
 
   // Where each name is written: under its icon, or else over it or beside it. Left out when there is no room, except the one that is selected.
@@ -128,7 +150,7 @@ export function paint(canvas, scene) {
     const found = new Map();
     const single = pins.flatMap(({ some, x, y }) => (some.length === 1 ? [{ record: some[0], x, y }] : []));
     const icons = pins.map(({ some, x, y }) => ({ some, box: around(x, y, some.length === 1 && isDot(some[0]) ? 14 : 36, some.length === 1 && isDot(some[0]) ? 14 : 36) }));
-    const order = (/** @type {Item | Problem} */ record) => (isBig(record) ? 0 : foundOf(record).length ? 1 : 2);
+    const order = (/** @type {Pin} */ record) => (isBig(record) ? 0 : foundOf(record).length ? 1 : 2);
     for (const { record, x, y } of single.sort((a, b) => order(a.record) - order(b.record))) {
       if (isDot(record) || (scale < NEAR && !isBig(record))) continue;
       const wide = record.name.length * 7.4 + 4;
@@ -171,13 +193,12 @@ export function paint(canvas, scene) {
     const alone = 'since' in record;
     const found = foundOf(record);
     const dot = isDot(record);
-    const glyph = icon(alone ? 'problem' : iconOf(home, record));
+    const glyph = icon(glyphOf(home, record));
     for (const [name, value] of Object.entries({ x: -9, y: alone ? -10 : -9, width: 18, height: 18 })) glyph.setAttribute(name, String(value));
-    const hit = alone ? 'problem' : 'item';
     const big = isBig(record);
     const named = names.get(record.id);
     return draw('g', { transform: `translate(${x} ${y})`, class: `pin ${alone ? 'alone' : found.join(' ')}${dot ? ' dot' : ''}${only && !found.includes(only) ? ' dimmed' : ''}${big ? ' selected' : ''}`,
-      ...touchable(hit, record.id, [record.name, ...found.map((state) => STATES[state]())].join(', ')) },
+      ...touchable(hitOf(record), record.id, [record.name, ...found.map((state) => STATES[state]())].join(', ')) },
     draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: dot ? 6 : big ? 19 : 16, class: 'disc' }), !dot && glyph,
     ...(alone ? [] : marksOf(found)),
     named && draw('text', { x: named[0], y: named[1], class: 'name' }, record.name));

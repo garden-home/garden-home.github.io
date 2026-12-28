@@ -5,6 +5,8 @@
   "icon.svg",
   "icon-180.png",
   "icon-512.png",
+  "js/agenda.js",
+  "js/agendaview.js",
   "js/areadialogs.js",
   "js/calendar.js",
   "js/caredialogs.js",

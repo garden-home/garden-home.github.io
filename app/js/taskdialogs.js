@@ -1,30 +1,78 @@
 // The dialogs about the tasks.
-import { icon, iconButton, row } from './components.js';
-import { attempt, formatPlanned, formatRepeat, monthName, store, whereabouts } from './context.js';
+import { group, icon, iconButton, row, rowText } from './components.js';
+import { attempt, formatPlanned, formatRepeat, monthName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
+import { partKey, partOf as whereIs } from './drawing.js';
+import { AppError } from './errors.js';
 import { t } from './i18n.js';
-import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask } from './model.js';
-import { lastEntries, nextDue, planned } from './planning.js';
+import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask, skipTask } from './model.js';
+import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
 import { UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
-import { proposed, subject, subjectOf } from './subject.js';
+import { locatedFields, locatedOf, proposed, showPin, subject, subjectOf } from './subject.js';
 
-// "after" shows again what is on screen, if it is a dialog.
-/** @type {(task: Task, after?: () => void) => void} */
-function markDone(task, after = () => {}) {
+// "after" shows again what is on screen, if it is a dialog. For a group, the person tells for which items: "only" is the one that is on screen.
+/** @type {(task: Task, after?: () => void, only?: string) => void} */
+function markDone(task, after = () => {}, only = undefined) {
+  if (gathered(store.state, task).length) {
+    openDone(task, after, only);
+    return;
+  }
   let entry = '';
   if (!attempt((home) => { entry = completeTask(home, task.id, localDay()); })) return;
   after();
-  toast(t('task.marked', task.name), { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
+  told(task, entry, after);
+}
+
+/** @type {(task: Task, entry: string, after: () => void, left?: number, text?: string) => void} */
+const told = (task, entry, after, left = 0, text = t('task.marked', task.name)) => toast(left ? t('group.markedPart', task.name, left) : text, { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
+
+/** @param {Task} task */
+function skip(task) {
+  let entry = '';
+  if (attempt((home) => { entry = skipTask(home, task.id, localDay()); })) told(task, entry, () => {}, 0, t('task.skipped', task.name));
+}
+
+// The items of a group for which a task was done. Those already done are shown, and cannot be ticked again.
+/** @type {(task: Task, after: () => void, only?: string) => void} */
+function openDone(task, after, only) {
+  const today = localDay();
+  const left = leftOf(store.state, task, today);
+  const boxes = left.map((item) => ({ item, box: el('input', { type: 'checkbox', name: `item-${item.id}`, checked: !only || item.id === only }) }));
+  const all = button(t('group.tickAll'), () => {
+    const checked = !boxes.every(({ box }) => box.checked);
+    for (const { box } of boxes) box.checked = checked;
+  }, 'quiet');
+  const over = gathered(store.state, task).filter((item) => !left.some(({ id }) => id === item.id));
+  let [entry, rest] = ['', 0];
+  openForm(task.name, [
+    el('p', { className: 'help', textContent: t('group.doneHelp') }),
+    group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name, item.place))),
+      ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), rowText(item.name, t('group.already'))))),
+    left.length > 1 && all,
+  ], (values) => store.change((home) => {
+    const ids = left.map(({ id }) => id).filter((id) => values[`item-${id}`]);
+    if (!ids.length) throw new AppError('noItemChosen');
+    entry = completeTask(home, task.id, today, ids);
+    rest = left.length - ids.length;
+  }), () => { after(); told(task, entry, after, rest); });
+}
+
+// What is left of the group of a task, when a part of it is already done.
+/** @param {Task} task */
+function partOf(task) {
+  const [items, left] = [gathered(store.state, task), leftOf(store.state, task, localDay())];
+  return left.length < items.length ? { items, left } : null;
 }
 
 // A task is marked as done from a list. The rest of the line opens it.
-/** @type {(line: PlannedTask, about?: string, after?: () => void) => HTMLElement} */
-export function taskRow(line, about = '', after = undefined) {
+/** @type {(line: PlannedTask, about?: string, after?: () => void, only?: string) => HTMLElement} */
+export function taskRow(line, about = '', after = undefined, only = undefined) {
   const { task } = line;
-  const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task, after) }, icon('check'));
-  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, formatPlanned(line)].filter(Boolean).join(' · ')));
+  const part = partOf(task);
+  const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task, after, only) }, icon('check'));
+  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, part && t('group.left', part.left.length, part.items.length), formatPlanned(line)].filter(Boolean).join(' · ')));
 }
 
 /** @param {Task} task */
@@ -33,20 +81,39 @@ const dueOf = (task) => nextDue(task, lastEntries(store.state).get(task.id));
 /** @param {Task} task */
 export function openTask(task) {
   const when = planned(task, lastEntries(store.state).get(task.id), localDay());
+  const part = partOf(task);
+  const pin = whereIs(store.state, task.part);
   showDialog(
     heading(task.name, whereabouts(task)),
     terms([
       [t('task.due'), formatPlanned(when)],
       [t('task.repeat'), formatRepeat(task)],
+      [t('group.remaining'), part ? part.left.map(({ name }) => name).join(', ') : ''],
       [t('common.notes'), task.notes],
     ]),
     button(t('task.done'), () => { closeDialog(); markDone(task); }, 'primary wide'),
+    ...(when.group === 'late' || when.group === 'now' ? [button(t('task.skip'), () => { closeDialog(); skip(task); }, 'quiet wide')] : []),
     el('div', { className: 'tools' },
-      iconButton('later', t('task.postpone'), () => openPostpone(task)),
+      task.season ? iconButton('calendar', t('task.plan'), () => openPlan(task)) : iconButton('later', t('task.postpone'), () => openPostpone(task)),
+      pin && task.part && iconButton('pin', t('item.onPlan'), () => showPin({ id: partKey(/** @type {Part} */ (task.part)), spot: pin.spot })),
       iconButton('edit', t('common.edit'), () => openTaskForm(task)),
       iconButton('remove', t('common.delete'), () => confirmDelete(task), 'danger-text')),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'quiet')),
   );
+}
+
+// The day when a task in a season will be done. The one chosen in the agenda is proposed.
+/** @param {Task} task */
+function openPlan(task) {
+  const today = localDay();
+  const day = dueOf(task);
+  const isPlanned = Boolean(day && day >= today);
+  const seen = ui.agenda && ui.day && ui.day > today ? ui.day : today;
+  openForm(t('task.plan'), [
+    el('p', { className: 'help', textContent: `${formatRepeat(task)}. ${t('task.planHelp')}` }),
+    field(t('task.planDay'), el('input', { type: 'date', name: 'due', value: isPlanned ? day : seen, min: today, required: true })),
+    isPlanned && button(t('task.unplan'), () => { if (attempt((home) => postponeTask(home, task.id, null))) closeDialog(); }, 'quiet'),
+  ], ({ due }) => store.change((home) => postponeTask(home, task.id, due)));
 }
 
 /** @param {Task} task */
@@ -62,8 +129,10 @@ function openPostpone(task) {
  * @param {Task | null} task null to add one
  * @param {Subject} about
  * @param {string} proposal its name, proposed for a new one
+ * @param {Located} located its trade and its part of the plan, for a new one
  */
-export function openTaskForm(task, about = proposed(), proposal = '') {
+export function openTaskForm(task, about = proposed(), proposal = '', located = {}) {
+  const where = task ?? located;
   const chosen = task?.season ? 'season' : task?.repeat?.unit ?? '';
   const unit = el('select', { name: 'unit', onchange: () => show() },
     ...['', ...UNITS, 'season'].map((value) => el('option', { value, textContent: value ? t(`unit.${value}`) : t('task.once'), selected: value === chosen })));
@@ -81,6 +150,7 @@ export function openTaskForm(task, about = proposed(), proposal = '') {
   openForm(task ? t('task.edit') : t('task.add'), [
     field(t('common.name'), el('input', { name: 'name', value: task?.name ?? proposal, placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
     field(t('task.about'), subject(task ?? about)),
+    ...(where.kind || where.part ? locatedFields(where) : []), // of no use in the garden
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
     season,
     due,
@@ -89,7 +159,7 @@ export function openTaskForm(task, about = proposed(), proposal = '') {
     const seasonal = values.unit === 'season';
     const repeat = values.unit && !seasonal ? { every: Number(values.every), unit: values.unit } : null;
     store.change((home) => { saveTask(home, task?.id ?? null, {
-      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat,
+      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, ...(where.kind || where.part ? locatedOf(values, where) : {}),
       season: seasonal ? { from: Number(values.from), to: Number(values.to) } : null,
       // The date is hidden for a season: only the one of a seasonal task that was put off is kept.
       due: (!seasonal || task?.season) && values.due ? values.due : null,

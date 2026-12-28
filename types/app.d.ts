@@ -6,8 +6,10 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 /** A part of the household. "name" is empty for the first one, until it is renamed. */
 interface Area extends Dated { name: string; icon: string }
 
-/** Something to look after, in an area. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string }
+/** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. "shapeId" is the room of the plan it is.
+ * With "gathers", it is a group, such as all the roses: "groupId" is the id of theirs.
+ * "heldIn" is the area where it was put in its room or group: another area tells that a version that does not know them took it out. */
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string; heldIn?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];
@@ -41,6 +43,14 @@ interface Plan { levels: Level[]; shapes: Shape[]; openings: Opening[] }
 /** What a task, or something done, is about. */
 interface Subject { areaId: string; itemId: string | null }
 
+/** A door, a window or a wall of the plan: the id of the opening, or the one of the room with one of its sides and how far along it, from 0 to 1. */
+interface Part { id: string; side?: number; at?: number }
+/** What it is about in the building: a trade such as plumbing, and a part of the plan. */
+interface Located { kind?: string; part?: Part }
+/** A part of the plan with something to tell. "id" is the key of the part, and not the one of a record. */
+interface PartPin { id: string; onPart: Part; name: string; spot: Spot }
+type Pin = (Item | Problem | PartPin) & { spot: Spot };
+
 interface Repeat { every: number; unit: string }
 
 /** Months from 1 to 12. */
@@ -52,10 +62,10 @@ interface Template { id: string; repeat?: Repeat; season?: Season }
 interface Care extends Template { noted?: true; later?: true; frost?: 'last' | 'after' | 'later' | 'before' | 'first' }
 
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
-interface CareFields { nodes: HTMLElement[]; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
+interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
 
 /** Something to do, about an area or one of its items. */
-interface Task extends Dated, Subject {
+interface Task extends Dated, Subject, Located {
   name: string; notes: string; createdAt: string;
   /** Without any of the two, the task is only done once. A task never has both. */
   repeat: Repeat | null;
@@ -65,11 +75,14 @@ interface Task extends Dated, Subject {
   due: string | null; dueFrom: string | null;
 }
 
-/** Something that was done, for a task or not. */
-interface Entry extends Dated, Subject { taskId: string | null; name: string; date: string; comment: string; createdAt: string }
+/** Something that was done, for a task or not. "doneIds" are the items of the group it was done for. When some are left, the task is not over:
+ * its id is in "partOf", and not in "taskId", and "leftIds" are these items. "round" is the number of times the task was over before, from 0.
+ * With "skipped", it was given up this time and not done: "season" is
+ * then the year of the last season that this counts for. */
+interface Entry extends Dated, Subject, Located { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number; skipped?: boolean; season?: number }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
-interface Problem extends Dated, Subject { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
+interface Problem extends Dated, Subject, Located { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
 
 /** A photo of an item, a problem or something done: "about" is its id. The picture itself is a file of its own. */
 interface Photo extends Dated { about: string; width: number; height: number; createdAt: string }
@@ -81,6 +94,9 @@ type PlanGroup = 'late' | 'now' | 'coming' | 'later' | 'done';
 /** "bound" tells that "day" is the first or the last day of a season. */
 interface Planned { group: PlanGroup; day: string | null; bound?: 'from' | 'until' }
 interface PlannedTask extends Planned { task: Task }
+/** What the agenda has on a day. "expected" is what should be repeated then, "problems" those that are open today, and
+ * "noticed" those that were noticed on another day. */
+interface AgendaDay { late: PlannedTask[]; problems: Problem[]; noticed: Problem[]; todo: PlannedTask[]; expected: PlannedTask[]; over: { date: string; entry?: Entry; problem?: Problem }[] }
 
 /** Everything the app saves, except what is only about this device. */
 interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[] }
@@ -163,7 +179,7 @@ interface Selected { hit: string; id: string; corner?: number; side?: number }
 /** What is drawn on the canvas. */
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
-  states: Map<string, State[]>; only: State | null;
+  states: Map<string, State[]>; only: State | null; parts: PartPin[];
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
   guides: [number, number][];
   /** The sides at a right angle, while a corner is moved. */
@@ -190,6 +206,8 @@ interface Interface {
   level: string | null;
   found: string | null;
   placing: string | null;
+  agenda: boolean;
+  day: string | null;
   refresh(): void;
   go(view: string): void;
   changeLanguage(code: string): void;

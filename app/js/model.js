@@ -2,9 +2,9 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
-import { lastEntries, nextDue, planned } from './planning.js';
-import { areas, ICONS, ITEM_ICONS, newId, now, openProblems, photosAbout, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
-import { fold, spaced } from './text.js';
+import { gathered, lastEntries, nextDue, planned, roundOf, seasonInstead, skippedSeason } from './planning.js';
+import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
+import { compare, fold, spaced } from './text.js';
 
 /**
  * @template {Dated} T
@@ -66,23 +66,122 @@ export function deleteArea(home, id) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string, guide?: string }} fields
+ * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string, guide?: string, holds?: boolean, insideId?: string, gathers?: boolean, groupId?: string }} fields the last four stay as they are when they are missing
  */
 export function saveItem(home, id, fields) {
   const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
   const name = spaced(fields.name);
   if (!name) throw new AppError('nameRequired');
   if (!areas(home).some((area) => area.id === fields.areaId)) throw new AppError('areaRequired');
+  // What is in a room or a group follows it to another area, with what is in a group of this room.
+  const moved = id && item.areaId !== fields.areaId;
+  const inside = new Set(moved ? contentsOf(home, item).flatMap((one) => [one, ...membersOf(home, one)]) : []);
+  // An item that is no longer a room lets go of what it contained: becoming one again later does not take it back.
+  const released = fields.holds === false ? itemsInside(home, item) : [];
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (fields.guide === '') delete item.guide;
   else if (fields.guide && Object.hasOwn(GUIDE, fields.guide)) item.guide = fields.guide;
+  if (fields.holds) item.holds = true;
+  else if (fields.holds === false) delete item.holds;
+  if (item.holds) delete item.gathers;
+  else if (fields.gathers) item.gathers = true;
+  else if (fields.gathers === false) delete item.gathers;
+  if (fields.insideId === '' || item.holds) delete item.insideId;
+  else if (fields.insideId) {
+    if (!roomsIn(home, item.areaId).some((room) => room.id === fields.insideId && room.id !== id)) throw new AppError('notFound');
+    item.insideId = fields.insideId;
+  }
+  if (fields.groupId === '' || item.holds || item.gathers) delete item.groupId;
+  else if (fields.groupId) {
+    if (!groupsIn(home, item.areaId).some((group) => group.id === fields.groupId && group.id !== id)) throw new AppError('notFound');
+    item.groupId = fields.groupId;
+  }
+  if (!item.holds) delete item.shapeId;
+  for (const one of released) { delete one.insideId; hold(home, one); stamp(one); }
+  const following = item.holds || item.gathers ? [...inside] : [];
+  for (const one of following) { one.areaId = item.areaId; stamp(one); }
+  // A room or a group that stayed in the other area no longer has it.
+  for (const one of moved ? [item, ...following] : []) {
+    if (!roomOf(home, one)) delete one.insideId;
+    if (!groupOf(home, one)) delete one.groupId;
+  }
+  for (const one of [item, ...following]) hold(home, one);
   if (id) stamp(item);
   else home.items.push(item);
   return item.id;
 }
 
+// Changes what a group contains: the items of its area that are told. Another one is only taken out if it was "shown", as another device can have
+// added it meanwhile.
+/** @type {(home: Home, groupId: string, ids: string[], shown?: string[] | null) => void} */
+export function saveMembers(home, groupId, ids, shown = null) {
+  const group = find(home.items, groupId);
+  const members = ids.map((id) => find(home.items, id));
+  if (!group.gathers || members.some((item) => item.holds || item.gathers || item.areaId !== group.areaId)) throw new AppError('notFound');
+  for (const item of membersOf(home, group)) if (!ids.includes(item.id) && (!shown || shown.includes(item.id))) { delete item.groupId; hold(home, item); stamp(item); }
+  for (const item of members) if (item.groupId !== groupId) { item.groupId = groupId; hold(home, item); stamp(item); }
+}
+
+// What makes two tasks the same one: their name, when they are repeated and what they are about.
+/** @param {Task} task */
+const sameness = ({ name, repeat, season, kind, part }) => JSON.stringify([fold(name), repeat && [repeat.every, repeat.unit], season && [season.from, season.to], kind, part && [part.id, part.side]]);
+
+// The tasks that several items of a group each have, or that one of them has like the group itself. "count" is the number of these items.
+/** @type {(home: Home, groupId: string) => { key: string, task: Task, count: number }[]} */
+export function sharedTasks(home, groupId) {
+  const last = lastEntries(home);
+  const open = (/** @type {string} */ id) => tasksAbout(home, id).filter((task) => task.repeat || task.season || !last.has(task.id));
+  const own = new Set(open(groupId).map(sameness));
+  /** @type {Map<string, Task[]>} */
+  const found = new Map();
+  for (const task of membersOf(home, find(home.items, groupId)).flatMap(({ id }) => open(id))) found.set(sameness(task), [...(found.get(sameness(task)) ?? []), task]);
+  return [...found].map(([key, tasks]) => ({ key, task: tasks[0], count: new Set(tasks.map(({ itemId }) => itemId)).size })).filter(({ key, count }) => count > 1 || own.has(key));
+}
+
+// The notes of several tasks, each one once.
+/** @param {string[]} notes */
+const together = (notes) => notes.reduce((all, one) => (all.includes(one) ? all : [all, one].filter(Boolean).join('\n')), '');
+
+// The day from which a task is to do. Today if it is already.
+/** @type {(when: Planned, today: string) => string} */
+const dayOf = ({ day, bound }, today) => (!day || (bound === 'until' && day > today) ? today : day);
+
+// Makes a single task of the group of these ones, for the earliest of their dates. What was done stays in the journal. "fresh" are the tasks that were
+// only just added with the group: they have no date of their own yet.
+/** @type {(home: Home, groupId: string, keys: string[], today: string, fresh?: string[]) => void} */
+export function joinTasks(home, groupId, keys, today, fresh = []) {
+  const group = find(home.items, groupId);
+  const last = lastEntries(home);
+  for (const { key } of sharedTasks(home, groupId).filter((shared) => keys.includes(shared.key))) {
+    const tasks = membersOf(home, group).flatMap(({ id }) => tasksAbout(home, id)).filter((task) => sameness(task) === key && (task.repeat || task.season || !last.has(task.id)));
+    const [first] = tasks;
+    const known = tasksAbout(home, groupId).find((task) => sameness(task) === key && (task.repeat || task.season || !last.has(task.id)));
+    const id = known?.id ?? saveTask(home, null, {
+      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, due: null,
+    }, today);
+    const task = find(home.tasks, id);
+    if (!known) Object.assign(task, located(first));
+    task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
+    const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
+    if (!known || fresh.includes(id)) {
+      // The first one to do gives its date, if it has one. Otherwise its season, which waits for the next one if this one is over for all of them.
+      const [soonest] = tasks.map((one) => planned(one, last.get(one.id), today)).sort((x, y) => compare(dayOf(x, today), dayOf(y, today)) || compare(x.day ?? '', y.day ?? ''));
+      setDue(home, task, soonest.bound ? null : soonest.day);
+      if (task.season) {
+        // Without the days they are planned: the season stays over if it was done for all of them.
+        const next = tasks.map((one) => planned({ ...one, due: null, dueFrom: last.get(one.id)?.id ?? null }, last.get(one.id), today));
+        const waits = soonest.bound === 'from' ? soonest.day : !soonest.bound && next.every(({ bound }) => bound === 'from') ? next.map(({ day }) => day ?? today).sort()[0] : null;
+        task.season.since = waits ?? tasks.flatMap(({ season }) => season?.since ?? []).sort()[0];
+      }
+    } else if (earliest < dayOf(planned(task, last.get(id), today), today)) setDue(home, task, earliest);
+    stamp(task);
+    tasks.forEach(erase);
+  }
+}
+
+// What is in a room or a group is not deleted with it: it stays in the area.
 /**
  * @param {Home} home
  * @param {string} id
@@ -107,6 +206,30 @@ function checkRepeat(repeat) {
   if (repeat && !(UNITS.includes(repeat.unit) && Number.isInteger(repeat.every) && repeat.every >= 1 && repeat.every <= 999)) throw new AppError('repeatInvalid');
 }
 
+// Changes the trade and the part of the plan of a problem or a task. What is not told stays as it is, and so does the trade of a newer version.
+/** @type {(record: Located, fields: { kind?: string, part?: Part | null }) => void} */
+export function locate(record, { kind, part }) {
+  if (kind === '') delete record.kind;
+  else if (kind && TRADES.includes(kind)) record.kind = kind;
+  if (part === null) delete record.part;
+  else if (part) record.part = part;
+}
+
+// The same trade and part of the plan, for another record. Unlike what a person chooses, a trade of a newer version is copied too.
+/** @type {(record: Located) => Located} */
+const located = ({ kind, part }) => structuredClone({ ...(kind && { kind }), ...(part && { part }) });
+
+// What was skipped tells for which season: it follows the task to another one. Without a season, only its day counts.
+/** @type {(home: Home, id: string, former: Season, season: Season | null) => void} */
+function moveSkipped(home, id, former, season) {
+  for (const entry of present(home.entries)) {
+    if (entry.taskId !== id || entry.season === undefined) continue;
+    if (season) entry.season = seasonInstead(former, { ...entry, season: entry.season }, season);
+    else delete entry.season;
+    stamp(entry);
+  }
+}
+
 // The date chosen counts until the task is done once more: see nextDue in planning.js.
 /**
  * @param {Home} home
@@ -123,7 +246,7 @@ function setDue(home, task, due) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null }} fields
  * @param {string} today
  */
 export function saveTask(home, id, fields, today) {
@@ -134,10 +257,16 @@ export function saveTask(home, id, fields, today) {
   checkSubject(home, fields);
   checkRepeat(fields.repeat);
   const { season } = fields;
+  let { due } = fields;
+  if (id && task.season && (season?.from !== task.season.from || season.to !== task.season.to)) moveSkipped(home, id, task.season, season);
   if (!season) task.season = null;
-  else if (season.from !== task.season?.from || season.to !== task.season.to) task.season = { from: season.from, to: season.to, since: today };
-  if (fields.due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, fields.due);
+  else if (season.from !== task.season?.from || season.to !== task.season.to) {
+    if (task.season) due = null; // planned for the former season
+    task.season = { from: season.from, to: season.to, since: today };
+  }
+  if (due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, due);
   Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: season ? null : fields.repeat });
+  locate(task, fields);
   if (id) stamp(task);
   else home.tasks.push(task);
   return task.id;
@@ -163,10 +292,11 @@ export function deleteTask(home, id) {
   erase(find(home.tasks, id));
 }
 
+// Gives another date to a task, or none with null: a task in a season is then only in its season.
 /**
  * @param {Home} home
  * @param {string} id
- * @param {string} due
+ * @param {string | null} due
  */
 export function postponeTask(home, id, due) {
   const task = find(home.tasks, id);
@@ -174,18 +304,39 @@ export function postponeTask(home, id, due) {
   stamp(task);
 }
 
-// Remembers that a task was done. Returns the id of what was added, to undo it.
+// Remembers that a task was done. Returns the id of what was added, to undo it. For a group, "ids" are the items it was done for: if some are
+// left, the task is still to do for them.
 /**
  * @param {Home} home
  * @param {string} id
  * @param {string} date
+ * @param {string[] | null} ids null for all of them
  */
-export function completeTask(home, id, date) {
+export function completeTask(home, id, date, ids = null) {
   const task = find(home.tasks, id);
   if (planned(task, lastEntries(home).get(id), date).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
+  /** @type {Entry} */
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
+  Object.assign(entry, located(task));
+  if (gathered(home, task).length) {
+    const { left, round } = roundOf(home, task, date);
+    entry.doneIds = left.map((item) => item.id).filter((one) => !ids || ids.includes(one));
+    if (!entry.doneIds.length) throw new AppError('nothingChosen');
+    entry.round = round;
+    if (entry.doneIds.length < left.length) Object.assign(entry, { taskId: null, partOf: id, leftIds: left.map((item) => item.id).filter((one) => !entry.doneIds?.includes(one)) }); // a version that does not know the groups leaves the task open
+  }
   home.entries.push(entry);
   return entry.id;
+}
+
+// Gives up a task this time: a repeated one comes back the next time, and one to do once is over. It is in the journal, and undone like the rest.
+/** @type {(home: Home, id: string, date: string) => string} */
+export function skipTask(home, id, date) {
+  const task = find(home.tasks, id);
+  const season = task.season ? { season: skippedSeason(home, task, date) } : {};
+  const entry = completeTask(home, id, date);
+  Object.assign(find(home.entries, entry), { skipped: true, ...season });
+  return entry;
 }
 
 // Without an id, adds something done without a task. "about" is its name and subject: null leaves them as they are.

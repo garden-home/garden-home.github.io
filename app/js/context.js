@@ -1,10 +1,10 @@
 // What the screens share: the storage, the state of the interface and common texts.
 import { toast } from './dom.js';
-import { KINDS } from './drawing.js';
+import { KINDS, partOf } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
-import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -50,6 +50,8 @@ export const ui = {
   level: null, // id of the level of the plan that is shown
   found: null, // id of an item or a problem to show on the plan
   placing: null, // id of the item or the problem being put on the plan
+  agenda: false, // whether the journal shows the agenda
+  day: null, // the day chosen in the agenda, or null for today
   // All are set by main.js.
   go: () => {},
   refresh: () => {},
@@ -101,9 +103,27 @@ export const actionName = (action) => t(`problem.action.${ACTIONS.includes(actio
 /** @param {string} priority */
 export const priorityName = (priority) => t(`problem.priority.${PRIORITIES.includes(priority) ? priority : 'normal'}`);
 
-// What a record is about: "Hedge · Garden".
-/** @param {Subject} record */
-export const whereabouts = (record) => [itemOf(store.state, record)?.name, areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+// Where an item is: "Roses · Greenhouse · Garden".
+/** @param {Item} item */
+export const itemPlace = (item) => [groupOf(store.state, item)?.name, roomOf(store.state, item)?.name, areaName(areaOf(store.state, item))].filter(Boolean).join(' · ');
+// A trade that only a newer version knows is not shown.
+/** @param {string | undefined} kind */
+export const tradeName = (kind) => (kind && TRADES.includes(kind) ? t(`trade.${kind}`) : '');
+// A door, a window or a wall, with its rooms: "Window (Kitchen)". Empty once it was deleted.
+/** @param {Part | undefined} part */
+export function partName(part) {
+  const found = partOf(store.state, part);
+  if (!found) return '';
+  const name = found.kind === 'wall' ? t('part.wall', (part?.side ?? 0) + 1) : t(`drawing.${found.kind}`);
+  return found.rooms.length ? `${name} (${found.rooms.map(shapeName).join(', ')})` : name;
+}
+// What a record is about: "Shutter · Window (Kitchen) · House", or "Hedge · Garden".
+/** @param {Subject & Located} record */
+export function whereabouts(record) {
+  const item = itemOf(store.state, record);
+  const part = partName(record.part);
+  return [part && record.kind === partOf(store.state, record.part)?.kind ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+}
 
 // The year is only useful when it is another one.
 /** @param {string} day */
