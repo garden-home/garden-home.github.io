@@ -1,8 +1,8 @@
 // The problems and points to watch.
 import { deleteLevel, GROUND, OUTSIDE, pinOf, place, problemsOn, restore, snapshot, startPlan } from '../app/js/drawing.js';
-import { deleteArea, deleteItem, saveArea, saveEntry, saveItem } from '../app/js/model.js';
+import { completeTask, deleteArea, deleteItem, saveArea, saveEntry, saveItem, saveTask } from '../app/js/model.js';
 import { deleteProblem, saveProblem, solveProblem } from '../app/js/problems.js';
-import { createHome, openProblems, past } from '../app/js/records.js';
+import { createHome, openProblems, PART_TRADES, past, TRADES } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
 
 const TODAY = '2026-12-20';
@@ -94,4 +94,20 @@ await test('a problem is shown on the plan by its item, or by itself', () => {
   equal([shown(), problem.spot], [[undefined, 0], undefined]);
   restore(home, before);
   equal(shown(), [id, 1]);
+});
+await test('a problem and a task can have a trade and a part of the plan, kept in the journal', () => {
+  const home = createHome();
+  const fields = { areaId: 'garden', itemId: null, name: 'Stuck', notes: '' };
+  const problem = { ...fields, action: 'repair', priority: 'normal', since: '2026-12-01' };
+  const id = saveProblem(home, null, { ...problem, kind: 'shutter', part: { id: 'o1' } }, '2026-12-02');
+  saveProblem(home, id, problem, '2026-12-02'); // nothing is said about them
+  equal([home.problems[0].kind, home.problems[0].part], ['shutter', { id: 'o1' }]);
+  saveProblem(home, id, { ...problem, kind: 'unknown' }, '2026-12-02');
+  equal(home.problems[0].kind, 'shutter');
+  saveProblem(home, id, { ...problem, kind: '', part: null }, '2026-12-02');
+  equal(['kind' in home.problems[0], 'part' in home.problems[0]], [false, false]);
+  const task = saveTask(home, null, { ...fields, repeat: null, season: null, due: null, kind: 'plumbing', part: { id: 's1', side: 0, at: 0.5 } }, '2026-12-02');
+  completeTask(home, task, '2026-12-02');
+  equal([home.entries[0].kind, home.entries[0].part, home.entries[0].part === home.tasks[0].part], ['plumbing', { id: 's1', side: 0, at: 0.5 }, false]);
+  equal(Object.values(PART_TRADES).flat().filter((trade) => !TRADES.includes(trade)), []);
 });

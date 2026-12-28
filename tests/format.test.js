@@ -86,12 +86,13 @@ const troubled = (change = () => {}) => changed((home) => {
   change(home.problems[0], home);
 });
 await test('problems are accepted, with the action and the priority of a newer version', () => {
-  for (const text of [troubled(), troubled((problem) => { problem.action = 'later'; problem.priority = 'later'; problem.solved = '2026-12-02'; problem.spot = { levelId: 'gone', x: 1, y: 2 }; problem.photo = 1; })]) equal(JSON.stringify(parseHome(text)), text);
+  for (const text of [troubled(), troubled((problem) => { problem.action = 'later'; problem.priority = 'later'; problem.kind = 'later'; problem.part = { id: 'gone', side: 1, at: 0.5 }; problem.solved = '2026-12-02'; problem.spot = { levelId: 'gone', x: 1, y: 2 }; problem.photo = 1; })]) equal(JSON.stringify(parseHome(text)), text);
 });
 await test('damaged problems are refused', () => {
   for (const text of [
     ...['id', 'areaId', 'itemId', 'name', 'notes', 'action', 'priority', 'since', 'solved', 'createdAt', 'updatedAt'].map((key) => troubled((problem) => { delete problem[key]; })),
     troubled((problem) => { problem.since = '2026-02-30'; }),
+    ...[1, {}, { id: '' }, { id: 's', side: -1, at: 0 }, { id: 's', side: 0 }, { id: 's', side: 0, at: 2 }, { id: 's', at: 0 }].map((part) => troubled((problem) => { problem.part = part; })), troubled((problem) => { problem.kind = ''; }),
     troubled((problem) => { problem.solved = ''; }),
     troubled((problem) => { problem.spot = null; }),
     troubled((problem, home) => { home.problems = null; }),

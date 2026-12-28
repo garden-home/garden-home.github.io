@@ -96,6 +96,11 @@ To save time, **Import** brings a plan in DXF, a format many measuring apps and 
 A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**. It can have
 photos, a place on the plan and, with **Create a task**, something to do about it.
 
+In the building, a **type** tells what it is about: door, window, lock, shutter, wall, plumbing, electricity, heating or roof. It is optional.
+
+On the plan, touch a **wall**, a **door** or a **window** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
+was done. If a wall is too thin to touch, touch the room, then **Choose a wall**.
+
 ## Journal and photos
 
 The **Journal** keeps what was done and the problems that were solved. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
