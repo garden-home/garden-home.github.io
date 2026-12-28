@@ -3,6 +3,8 @@
 import { compare, fold } from './text.js';
 
 export const ICONS = ['garden', 'house', 'pool', 'garage', 'tools', 'vehicle', 'animal', 'other']; // stored values
+// Of an item, stored too: it has the one of its area without any.
+export const ITEM_ICONS = ['tree', 'hedge', 'flower', 'watering', 'mower', 'tap', 'pool', 'boiler', 'radiator', 'stove', 'fan', 'lamp', 'socket', 'alarm', 'appliance', 'tools', 'vehicle', 'animal'];
 
 // Of a problem: what to do about it, and how much it matters, the most important first.
 export const ACTIONS = ['repair', 'watch'];
@@ -60,6 +62,10 @@ export function areaOf(home, record) {
   return home.areas.find((area) => area.id === areaId) ?? home.areas[0];
 }
 
+// One that a newer version added is not known here: it is kept, but the one of the area is shown.
+/** @type {(home: Home, item: Item) => string} */
+export const iconOf = (home, item) => (item.icon && ITEM_ICONS.includes(item.icon) ? item.icon : areaOf(home, item).icon);
+
 /**
  * @param {Home} home
  * @param {string} areaId
@@ -94,6 +100,10 @@ export function openProblems(home, only = {}) {
   const rank = (/** @type {Problem} */ { priority }) => (PRIORITIES.includes(priority) ? PRIORITIES.indexOf(priority) : 1);
   return problemsAbout(home, only).filter(({ solved }) => !solved).sort((x, y) => rank(x) - rank(y) || compare(x.since, y.since) || compare(x.createdAt, y.createdAt) || compare(x.id, y.id));
 }
+// The oldest first.
+/** @type {(home: Home, id: string) => Photo[]} */
+export const photosAbout = (home, id) => present(home.photos ?? []).filter(({ about }) => about === id).sort((x, y) => compare(x.createdAt, y.createdAt) || compare(x.id, y.id));
+
 /** @type {(home: Home, only: { areaId?: string | null, itemId?: string | null }) => Problem[]} */
 const problemsAbout = (home, { areaId = null, itemId = null }) => present(home.problems ?? [])
   .filter((problem) => (!areaId || areaOf(home, problem).id === areaId) && (!itemId || problem.itemId === itemId));

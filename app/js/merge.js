@@ -27,6 +27,7 @@ export function merge(own, shared) {
     areas: latest(own.areas, shared.areas), items: latest(own.items, shared.items), tasks: latest(own.tasks, shared.tasks), entries: latest(own.entries, shared.entries),
   };
   if (own.problems && shared.problems) home.problems = latest(own.problems, shared.problems);
+  if (own.photos && shared.photos) home.photos = latest(own.photos, shared.photos);
   if (own.plan && shared.plan) {
     home.plan = {
       ...own.plan, ...shared.plan,
@@ -59,6 +60,17 @@ function latest(own, shared) {
 /** @param {Home} home changed in place */
 function repair(home) {
   const plan = home.plan ?? { levels: [], shapes: [], openings: [] };
+  // A photo added after the deletion of what it is about brings it back. An older one goes with it: a version that does not know the photos left it.
+  const owners = new Map([...home.items, ...home.entries, ...(home.problems ?? [])].map((record) => [record.id, record]));
+  const photos = present(home.photos ?? []);
+  for (const { about, createdAt } of photos) {
+    const owner = owners.get(about);
+    if (owner?.deletedAt && compare(createdAt, owner.deletedAt) > 0) bringBack(owner);
+  }
+  for (const photo of photos) {
+    const deletedAt = owners.get(photo.about)?.deletedAt;
+    if (deletedAt) photo.updatedAt = photo.deletedAt = new Date(Math.max(Date.parse(photo.updatedAt), Date.parse(deletedAt)) + 1).toISOString();
+  }
   const about = [...present(home.tasks), ...openProblems(home)];
   for (const record of about) bringBack(itemOf(home, record));
   const used = new Set([...present(home.items), ...about.filter(({ itemId }) => !itemId)].map(({ areaId }) => areaId));

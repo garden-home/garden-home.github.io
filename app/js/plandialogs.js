@@ -8,7 +8,7 @@ import { bounds, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { openProblem, reportRow } from './problemdialogs.js';
-import { areaOf, searchItems } from './records.js';
+import { areaOf, iconOf, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 
 // To the millimeter, except for the few that come from rounding a turned outline: 6.002 is shown as 6.
@@ -95,7 +95,7 @@ export function openUnplaced(choose) {
   showDialog(
     heading(t('drawing.place'), left.length ? '' : t('drawing.allPlaced')),
     group(
-      ...left.map((item) => row(areaOf(store.state, item).icon, item.name, () => { closeDialog(); choose(item); }, areaName(areaOf(store.state, item)))),
+      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, areaName(areaOf(store.state, item)))),
       el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null) }, icon('add'), rowText(t('item.add')))),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }
@@ -107,9 +107,34 @@ export function openShape(shape, content, tell, spot) {
     heading(shapeName(shape), t('drawing.surface', formatNumber(surface(shape.points), 1))),
     ...(content.length ? [] : [el('p', { className: 'help', textContent: t('drawing.nothingHere') })]),
     group(
-      ...content.map((record) => ('since' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(areaOf(store.state, record).icon, record.name, () => openItem(record), tell(record)))),
+      ...content.map((record) => ('since' in record ? row('problem', record.name, () => openProblem(record), tell(record)) : row(iconOf(store.state, record), record.name, () => openItem(record), tell(record)))),
       reportRow(undefined, spot)),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
+}
+
+// Those that are too close to be shown apart.
+/** @type {(content: (Item | Problem)[], tell: (record: Item | Problem) => string, choose: (record: Item | Problem) => void) => void} */
+export function openNear(content, tell, choose) {
+  showDialog(
+    heading(t('drawing.near', content.length)),
+    group(...content.map((record) => row('since' in record ? 'problem' : iconOf(store.state, record), record.name, () => { closeDialog(); choose(record); }, tell(record)))),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
+}
+
+// What can be added to the plan by hand.
+/** @type {(choose: (tool: string) => void, item: () => void) => void} */
+export function openAdd(choose, item) {
+  const line = (/** @type {string} */ name, /** @type {string} */ glyph, /** @type {string} */ text, /** @type {string} */ detail, work = () => choose(name)) => {
+    const node = row(glyph, text, () => { closeDialog(); work(); }, detail);
+    node.dataset.key = `add-${name}`;
+    return node;
+  };
+  showDialog(
+    heading(t('drawing.add')),
+    group(line('room', 'room', t('drawing.kind.room'), t('drawing.roomDetail')), line('zone', 'zone', t('drawing.zone'), t('drawing.zoneDetail')),
+      line('door', 'door', t('drawing.door'), t('drawing.doorDetail')), line('window', 'window', t('drawing.window'), t('drawing.windowDetail')),
+      line('item', 'pin', t('drawing.item'), t('drawing.itemDetail'), item)),
+    el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }
 
 // What can be put on the plan from a file.

@@ -50,6 +50,7 @@ classDiagram
     filedialogs.js
     itemdialogs.js
     journaldialogs.js
+    photodialogs.js
     plandialogs.js
     planscreens.js
     problemdialogs.js
@@ -95,6 +96,7 @@ classDiagram
     calendar.js
     planfile.js
     merge.js
+    photos.js
   }
   class base["Base"] {
     <<layer>>
@@ -137,6 +139,7 @@ classDiagram
 | Startup | `main.js` | Language, navigation, redrawing, events |
 | Screens | `views.js` | What each screen displays |
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
+| | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
@@ -145,10 +148,11 @@ classDiagram
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
 | Services | `storage.js`, `store.js` | The storage of the device; keeping the data in it |
-| | `pictures.js` | The [pictures](#background-picture) under the plan, kept on this device |
+| | `pictures.js` | The [pictures](#background-picture) under the plan and the [photos](#photos), kept on this device |
 | | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `problems.js` | The changes made to the [problems](#problems) |
+| | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `calendar.js` | The [calendar file](#calendar-file) |
@@ -231,7 +235,7 @@ until the next season starts. Once done, it comes back the next year:
   A corner put on the next one is removed: a wall always has a length, and so does a door.
 - The doors and windows on a wall follow it when it moves, or when a corner is added to it or removed. They stay within its corners, and become narrower
   if the wall is too short. One that is also on the wall of another room stays there.
-- Touching one selects it, even with the tool that adds them. The handle that pushes a wall is in the middle of its longest part without any.
+- Once something is added, the tool is *Select* again and what was added is selected. Touching a door or a window selects it, even with the tool that adds them. The handle that pushes a wall is in the middle of its longest part without any.
 - A room or a zone is turned around the mean of its corners, which stays in place: turning it back gives what it was, to the millimeter. With a finger, it goes
   by steps of 5 degrees. The angle is not saved: `direction` finds it from the edges, so that the size in the form is the one along the sides.
 - A side can be given an exact length and an angle with the side before it. A new length also moves the side after the next one if it is parallel, so that right
@@ -244,6 +248,9 @@ until the next season starts. Once done, it comes back the next year:
 - `edits.js` undoes and redoes the changes made since the app was opened. Undoing is a new change, more recent than the one it undoes, so that a
   synchronization keeps it. What changed elsewhere, such as an imported backup or on another device, cannot be undone there.
   Items and problems only count by their place on the plan: undoing takes off a problem reported there, but does not delete it.
+- An item is only a dot when the plan is seen from afar. Those that are too close to be shown apart are a single number, with the most urgent of their states: touching it lists them. The one that is selected
+  stays apart, and what it would cover is drawn beside it: only the drawing moves, not the place that is saved. What is late, to do, has a problem or is selected always has its icon. Names are written
+  under their icon, or else over it or beside it, and left out when they would cover something: zooming in, or touching the item, shows them.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
 
@@ -286,6 +293,18 @@ A problem tells that something is wrong, a task what to do about it. They are no
   looking for them.
 - The solved ones are in the journal, on the day they were solved, and on the page of their item.
 - On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.
+
+## Photos
+
+An item, a problem or something done can have up to 10 photos. The data only tells what each of them is about: the pictures are kept in IndexedDB, and shared as
+[files of their own](synchronization.md#photos).
+
+- A photo is reduced to 1600 pixels and written again as a JPEG of about 300 KB or less, which also removes the place and date a camera writes in it. It is made lighter first, then smaller.
+- The picture is kept before the data changes: a photo of the data always has its picture on the device that added it.
+- A photo of another device is only received when it is opened, then kept. Until then, its place shows an icon.
+- They are drawn on a `canvas`: an `img` element would need a looser Content-Security-Policy.
+- What is deleted is erased from the device at once, or the next time the app is opened. Deleting an item, a problem or an entry deletes its photos.
+- They are not in the backup, which would become much larger. The app says it below the photos.
 
 ## Backup
 

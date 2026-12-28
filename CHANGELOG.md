@@ -5,6 +5,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-28
+
+### Added
+
+- Photos can be added to an item, a problem or something done. They are reduced to about 300 KB, without the place and date of the camera. With synchronization, they are shared with
+  the other devices, which receive them when they are opened. They are not in the backup. ([#69](https://github.com/garden-home/garden-home.github.io/issues/69))
+- An item can have an icon of its own, such as a boiler, a tap or a tree, instead of the one of its area.
+  ([#67](https://github.com/garden-home/garden-home.github.io/issues/67))
+
+### Changed
+
+- The plan is easier to read: seen from afar, items are dots. Those that are close to each other are a number, which lists them. Their names never cover each other, the walls or the names of the rooms. What is late, to do or has a
+  problem keeps its icon. ([#67](https://github.com/garden-home/garden-home.github.io/issues/67))
+- The drawing tools of the plan are three buttons, always visible: *Select*, *Add* and *Import*. *Add* lists what can be added, with an explanation, and gives way to *Select*
+  once it is done. ([#68](https://github.com/garden-home/garden-home.github.io/issues/68))
+
 ## 0.4.2 - 2026-12-27
 
 ### Fixed

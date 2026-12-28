@@ -6,6 +6,7 @@ import { codeOf } from './errors.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
 import { openItemForm } from './itemdialogs.js';
 import { openEntryForm } from './journaldialogs.js';
+import { forgetPhotos } from './photodialogs.js';
 import { forgetPictures } from './planscreens.js';
 import { ask, openMessage } from './sheets.js';
 import { KEY } from './store.js';
@@ -179,6 +180,7 @@ addEventListener('storage', (e) => {
 if (store.problem) openMessage(errorText(store.problem));
 syncer.schedule();
 void forgetPictures();
+void forgetPhotos();
 
 // A tap beside a dialog closes it, except a form: what has been typed would be lost.
 $('dialog').onclick = (/** @type {MouseEvent} */ e) => {

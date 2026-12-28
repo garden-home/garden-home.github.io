@@ -7,7 +7,7 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 interface Area extends Dated { name: string; icon: string }
 
 /** Something to look after, in an area. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot }
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];
@@ -66,6 +66,9 @@ interface Entry extends Dated, Subject { taskId: string | null; name: string; da
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
 interface Problem extends Dated, Subject { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
 
+/** A photo of an item, a problem or something done: "about" is its id. The picture itself is a file of its own. */
+interface Photo extends Dated { about: string; width: number; height: number; createdAt: string }
+
 /** What a pin of the plan tells. */
 type State = 'late' | 'now' | 'problem';
 
@@ -75,7 +78,7 @@ interface Planned { group: PlanGroup; day: string | null; bound?: 'from' | 'unti
 interface PlannedTask extends Planned { task: Task }
 
 /** Everything the app saves, except what is only about this device. */
-interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[] }
+interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[] }
 
 /** Where a change comes from: the person, another device, or the data read again. */
 type ChangeOrigin = 'user' | 'sync' | 'reload';
@@ -120,6 +123,14 @@ interface PictureStorage {
   get(levelId: string): Promise<Picture | undefined>;
   put(picture: Picture): Promise<void>;
   remove(levelId: string): Promise<void>;
+}
+
+/** A photo, as it is kept on this device. */
+interface KeptPhoto { id: string; blob: Blob }
+interface PhotoStorage {
+  get(id: string): Promise<KeptPhoto | undefined>;
+  put(photo: KeptPhoto): Promise<void>;
+  remove(id: string): Promise<void>;
 }
 
 /** What is seen of a level: its top left corner, in meters, and the pixels of a meter. */

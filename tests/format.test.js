@@ -67,7 +67,7 @@ await test('a damaged plan is refused', () => {
     drawn((plan) => { plan.levels[1].floor = 0.5; }),
     drawn((plan) => { plan.openings[0].width = 0; }),
     drawn((plan, home) => { home.plan = null; }),
-    ...[null, {}, { levelId: 'ground', x: 1 }, { levelId: '', x: 1, y: 1 }].map((spot) => drawn((plan, home) => { home.items[0].spot = spot; }))]) throws(() => parseHome(text), 'invalidData');
+    ...[null, {}, { levelId: 'ground', x: 1 }, { levelId: '', x: 1, y: 1 }].map((spot) => drawn((plan, home) => { home.items[0].spot = spot; })), ...['', 1, null].map((icon) => drawn((plan, home) => { home.items[0].icon = icon; }))]) throws(() => parseHome(text), 'invalidData');
 });
 await test('data from a newer version is refused, and said so', () => throws(() => parseHome(changed((home) => { home.version = FORMAT + 1; })), 'newerData'));
 await test('the first and last months are accepted', () => {
@@ -95,4 +95,14 @@ await test('damaged problems are refused', () => {
     troubled((problem) => { problem.spot = null; }),
     troubled((problem, home) => { home.problems = null; }),
     troubled((problem, home) => { home.problems = {}; })]) throws(() => parseHome(text), 'invalidData');
+});
+await test('a photo is checked: its id is the name of a file', () => {
+  const pictured = (change = () => {}) => changed((home) => {
+    const photo = { id: 'p-1_a', about: 'i1', width: 4, height: 3, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' };
+    change(photo);
+    home.photos = [photo];
+  });
+  for (const text of [pictured(), pictured((photo) => { photo.about = 'gone'; photo.later = 1; photo.deletedAt = photo.updatedAt; })]) equal(JSON.stringify(parseHome(text)), text);
+  for (const wrong of [{ id: '../x' }, { id: 'a/b' }, { id: '' }, { id: 'a.b' }, { id: 'x'.repeat(65) }, { about: null }, { width: 0 }, { height: 1.5 }, { width: '4' }, { createdAt: 'x' }]) throws(() => parseHome(pictured((photo) => Object.assign(photo, wrong))), 'invalidData');
+  throws(() => parseHome(changed((home) => { home.photos = {}; })), 'invalidData');
 });

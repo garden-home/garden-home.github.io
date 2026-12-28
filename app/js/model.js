@@ -2,7 +2,7 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { lastEntries, nextDue, planned } from './planning.js';
-import { areas, ICONS, newId, now, openProblems, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
+import { areas, ICONS, ITEM_ICONS, newId, now, openProblems, photosAbout, present, stamp, tasksAbout, tasksIn, UNITS } from './records.js';
 import { fold, spaced } from './text.js';
 
 /**
@@ -20,6 +20,13 @@ export function find(records, id) {
 export function erase(record) {
   stamp(record);
   record.deletedAt = record.updatedAt;
+}
+
+// With its photos.
+/** @type {(home: Home, record: Item | Problem | Entry) => void} */
+export function eraseWhole(home, record) {
+  erase(record);
+  photosAbout(home, record.id).forEach(erase);
 }
 
 // Without an id, adds the area. Returns its id.
@@ -48,16 +55,17 @@ export function deleteArea(home, id) {
   const area = find(home.areas, id);
   if (areas(home).length === 1) throw new AppError('lastArea');
   // First, as they are found through their items. What is over stays, like the journal.
-  [...tasksIn(home, id), ...openProblems(home, { areaId: id })].forEach(erase);
+  tasksIn(home, id).forEach(erase);
+  openProblems(home, { areaId: id }).forEach((problem) => eraseWhole(home, problem));
   erase(area);
-  present(home.items).filter((item) => item.areaId === id).forEach(erase);
+  present(home.items).filter((item) => item.areaId === id).forEach((item) => eraseWhole(home, item));
 }
 
 // Without an id, adds the item. Returns its id.
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, name: string, place: string, notes: string }} fields
+ * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string }} fields
  */
 export function saveItem(home, id, fields) {
   const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
@@ -65,6 +73,8 @@ export function saveItem(home, id, fields) {
   if (!name) throw new AppError('nameRequired');
   if (!areas(home).some((area) => area.id === fields.areaId)) throw new AppError('areaRequired');
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
+  if (fields.icon === '') delete item.icon;
+  else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (id) stamp(item);
   else home.items.push(item);
   return item.id;
@@ -75,8 +85,9 @@ export function saveItem(home, id, fields) {
  * @param {string} id
  */
 export function deleteItem(home, id) {
-  erase(find(home.items, id));
-  [...tasksAbout(home, id), ...openProblems(home, { itemId: id })].forEach(erase);
+  tasksAbout(home, id).forEach(erase);
+  openProblems(home, { itemId: id }).forEach((problem) => eraseWhole(home, problem));
+  eraseWhole(home, find(home.items, id));
 }
 
 /**
@@ -203,5 +214,5 @@ export function saveEntry(home, id, { date, comment, about }, today) {
  * @param {string} id
  */
 export function deleteEntry(home, id) {
-  erase(find(home.entries, id));
+  eraseWhole(home, find(home.entries, id));
 }

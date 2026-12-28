@@ -33,18 +33,24 @@ const LARGEST_PICTURE = 40_000_000;
 const WIDEST = 2048; // pixels
 const LARGEST = 20_000_000; // bytes: reading more could freeze a phone
 
-// The rooms, doors and windows of a DXF file, or null after saying why it cannot be read.
 // A picture, reduced: the one of a recent phone would fill its memory. Written again, it also loses the place where it was taken.
-/** @type {(file: File) => Promise<{ blob: Blob, width: number, height: number } | null>} */
-export async function readPicture(file) {
+/** @type {(file: File, widest?: number, lightest?: number) => Promise<{ blob: Blob, width: number, height: number } | null>} */
+export async function readPicture(file, widest = WIDEST, lightest = Infinity) {
   try {
     if (file.size > LARGEST_PICTURE) throw new AppError('pictureTooLarge');
     const image = await globalThis.createImageBitmap(file).catch(() => { throw new AppError('pictureInvalid'); });
-    const ratio = Math.min(1, WIDEST / Math.max(image.width, image.height));
-    const canvas = el('canvas', { width: Math.max(1, Math.round(image.width * ratio)), height: Math.max(1, Math.round(image.height * ratio)) });
-    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const canvas = el('canvas');
+    /** @type {Blob | null} */
+    let blob = null;
+    // Lighter and lighter, then smaller, until it is light enough.
+    for (const [part, quality] of [[1, 0.85], [1, 0.7], [1, 0.55], [0.8, 0.55], [0.6, 0.5], [0.45, 0.5]]) {
+      const ratio = Math.min(1, (widest * part) / Math.max(image.width, image.height));
+      Object.assign(canvas, { width: Math.max(1, Math.round(image.width * ratio)), height: Math.max(1, Math.round(image.height * ratio)) });
+      canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', quality); });
+      if (!blob || blob.size <= lightest) break;
+    }
     image.close();
-    const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
     if (!blob) throw new AppError('pictureInvalid');
     return { blob, width: canvas.width, height: canvas.height };
   } catch (error) {
@@ -53,6 +59,11 @@ export async function readPicture(file) {
   }
 }
 
+// The photo of an item, a problem or something done: light enough to be shared.
+/** @param {File} file */
+export const readPhoto = (file) => readPicture(file, 1600, 300_000);
+
+// The rooms, doors and windows of a DXF file, or null after saying why it cannot be read.
 /** @param {File} file */
 export async function readPlanFile(file) {
   try {

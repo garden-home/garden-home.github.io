@@ -1,5 +1,5 @@
 // Points and outlines.
-import { along, angle, bounds, clearest, direction, edges, inside, measured, project, rectangle, rounded, sideOf, surface, turned, withCorner, withLength } from '../app/js/geometry.js';
+import { along, angle, bounds, clearest, clustered, crossed, direction, edges, inside, measured, overlap, project, rectangle, rounded, sideOf, surface, turned, withCorner, withLength } from '../app/js/geometry.js';
 import { equal, test } from './harness.js';
 
 const L = [[0, 0], [4, 0], [4, 1], [1, 1], [1, 3], [0, 3]]; // a room in the shape of an L
@@ -60,4 +60,26 @@ await test('the sides of an outline are measured and changed, whichever way its 
       equal(next.filter((point, i) => point.join() === points[i].join()).length, 3);
     }
   }
+});
+await test('boxes that touch do not overlap, and an edge crosses a box or not', () => {
+  const box = { left: 0, top: 0, right: 4, bottom: 2 };
+  const moved = (x, y) => ({ left: x, top: y, right: x + 4, bottom: y + 2 });
+  equal([[1, 1], [-3, -1], [4, 0], [0, 2], [5, 1]].map(([x, y]) => overlap(box, moved(x, y))), [true, true, false, false, false]);
+  const edge = [
+    [[-1, 1], [5, 1]], [[2, -1], [2, 3]], [[1, 1], [2, 1]], [[-1, -1], [5, 3]], [[1, 1], [9, 9]], // through it, or in it
+    [[-1, 2], [5, 2]], [[0, -1], [0, 3]], [[5, 1], [9, 1]], [[-1, 1], [1, 4]], [[2, 3], [2, 9]], // along it, or beside it
+  ];
+  equal(edge.map((one) => crossed(box, one)), [true, true, true, true, true, false, false, false, false, false]);
+});
+await test('points that are too close are together', () => {
+  const at = (...points) => points.map(([x, y, small = false]) => ({ at: [x, y], small }));
+  equal(clustered([], 10, 5), []);
+  equal(clustered(at([0, 0], [20, 0], [0, 10]), 10, 5), [[0], [1], [2]]);
+  equal(clustered(at([0, 0], [30, 0], [0, 0], [31, 2]), 10, 5), [[0, 2], [1, 3]]);
+  // Small ones can be closer, but not to a larger one, nor once they are together.
+  equal(clustered(at([0, 0, true], [7, 0, true]), 10, 5), [[0], [1]]);
+  equal(clustered(at([0, 0, true], [7, 0]), 10, 5), [[0, 1]]);
+  equal(clustered(at([0, 0, true], [4, 0, true], [11, 0, true]), 10, 5), [[0, 1, 2]]);
+  // The closest ones first: the others can then be far enough.
+  equal(clustered(at([0, 0], [9, 0], [11, 0]), 9.5, 5), [[0], [1, 2]]);
 });

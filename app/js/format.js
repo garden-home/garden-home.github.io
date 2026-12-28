@@ -43,6 +43,10 @@ const isPlan = (p) => ['levels', 'shapes', 'openings'].every((key) => Array.isAr
 const isProblem = (p) => isRecord(p) && isPlaced(p) && isText(p.notes) && isId(p.action) && isId(p.priority) && isDay(p.since) && (p.solved === null || isDay(p.solved))
   && isDate(p.createdAt) && (p.spot === undefined || isSpot(p.spot));
 
+// The id is also the name of a file.
+/** @param {any} p */
+const isPhoto = (p) => isRecord({ name: '', ...p }) && /^[\w-]{1,64}$/.test(p.id) && isId(p.about) && [p.width, p.height].every((size) => Number.isInteger(size) && size > 0) && isDate(p.createdAt);
+
 // Validates saved or imported data before it is used. What this version does not know is kept.
 // An older format is migrated; a newer one is rejected with the "newerData" error.
 /**
@@ -60,7 +64,7 @@ export function parseHome(text) {
   try { data = migrate(data); } catch { fail(); }
   if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && isText(a.icon))) fail();
   if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText)
-    && (i.spot === undefined || isSpot(i.spot)))) fail();
+    && (i.spot === undefined || isSpot(i.spot)) && (i.icon === undefined || isId(i.icon)))) fail();
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
     && (x.repeat === null || (Number.isInteger(x.repeat?.every) && x.repeat.every >= 1 && UNITS.includes(x.repeat.unit)))
     && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))
@@ -69,6 +73,7 @@ export function parseHome(text) {
     && isDay(e.date) && isText(e.comment) && isDate(e.createdAt))) fail();
   if (data.plan !== undefined && !isPlan(data.plan)) fail();
   if (data.problems !== undefined && !(Array.isArray(data.problems) && data.problems.every(isProblem))) fail();
+  if (data.photos !== undefined && !(Array.isArray(data.photos) && data.photos.every(isPhoto))) fail();
   if (data.areas.every((/** @type {any} */ a) => a.deletedAt)) fail();
   return data;
 }

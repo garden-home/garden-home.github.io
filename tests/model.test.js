@@ -2,7 +2,7 @@
 import { parseHome } from '../app/js/format.js';
 import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, postponeTask, saveArea, saveEntry, saveItem, saveTask } from '../app/js/model.js';
 import { plan } from '../app/js/planning.js';
-import { areaOf, areas, createHome, ICONS, journal, searchItems } from '../app/js/records.js';
+import { areaOf, areas, createHome, iconOf, ICONS, ITEM_ICONS, journal, searchItems } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, test, throws } from './harness.js';
 
@@ -193,4 +193,24 @@ await test('every usual task can be added, all or none', () => {
     for (const task of home.tasks) equal([task.name, Boolean(task.repeat) !== Boolean(task.season)], [task.name, true]);
   }
   equal([parseHome(JSON.stringify(home)).tasks.length, when(home, '2026-05-01')], [home.tasks.length, 'now 2026-05-31']);
+});
+await test('an item has the icon of its area, or one of its own', () => {
+  const home = createHome();
+  const fields = { areaId: 'garden', name: 'Boiler', place: '', notes: '' };
+  const id = saveItem(home, null, fields);
+  const [item] = home.items;
+  equal([iconOf(home, item), 'icon' in item], ['garden', false]);
+  saveItem(home, id, { ...fields, icon: 'boiler' });
+  equal([iconOf(home, item), item.icon], ['boiler', 'boiler']);
+  // Not chosen, or unknown: it stays as it is.
+  saveItem(home, id, fields);
+  saveItem(home, id, { ...fields, icon: 'rocket' });
+  equal(item.icon, 'boiler');
+  // One added by a newer version is kept, and the one of the area is shown.
+  item.icon = 'robot';
+  saveItem(home, id, fields);
+  equal([iconOf(home, item), item.icon], ['garden', 'robot']);
+  saveItem(home, id, { ...fields, icon: '' });
+  equal('icon' in item, false);
+  equal(new Set(ITEM_ICONS).size, ITEM_ICONS.length);
 });
