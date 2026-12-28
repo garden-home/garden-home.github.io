@@ -20,10 +20,10 @@ export const suggestedRoom = (name) => roomFor(name, (room) => t(`room.${room}.w
 const known = (/** @type {string} */ entry) => Object.hasOwn(GUIDE, entry);
 const nameOf = (/** @type {string} */ entry) => t(`guide.${entry}`);
 
-// The choice of an entry, with its tasks to tick. "changed" is told of each choice, and "areaId" gives the area chosen so far. One that a newer
+// The choice of an entry, with its tasks to tick. "changed" is told of each choice, and "areaId" gives the area chosen so far, and "groupId" the group. One that a newer
 // version added is not shown, and stays: "values" then says nothing about it, unless the person chose another one.
-/** @type {(chosen: string, item: Item | null, areaId: () => string, changed?: (entry: string) => void) => CareFields} */
-export function careFields(chosen, item, areaId, changed = () => {}) {
+/** @type {(chosen: string, item: Item | null, areaId: () => string, changed?: (entry: string) => void, groupId?: () => string | undefined) => CareFields} */
+export function careFields(chosen, item, areaId, changed = () => {}, groupId = () => item?.groupId) {
   const has = new Set(item ? tasksAbout(store.state, item.id).map(({ name }) => fold(name)) : []);
   const list = el('div', { className: 'group' });
   const note = el('p', { className: 'help' });
@@ -43,8 +43,8 @@ export function careFields(chosen, item, areaId, changed = () => {}) {
     note.hidden = !entry?.noted;
     climate.hidden = !place?.frosts || !entry?.tasks.some(({ frost }) => frost);
     if (place?.frosts) climate.textContent = t('care.climate', frostText(place.frosts));
-    // A task of the whole area, such as a usual one added before the guide, can be enough.
-    const around = new Set(tasksIn(store.state, areaId()).filter(({ itemId }) => !itemId).map(({ name }) => fold(name)));
+    // A task of the whole area, such as a usual one added before the guide, can be enough. So can one of the group.
+    const around = new Set([...tasksIn(store.state, areaId()).filter(({ itemId }) => !itemId), ...tasksAbout(store.state, groupId() || '-')].map(({ name }) => fold(name)));
     list.replaceChildren(...(entry?.tasks ?? []).map((task) => {
       const { id, repeat = null } = task;
       const { season, useless } = seasonAt(task, place);
@@ -58,7 +58,7 @@ export function careFields(chosen, item, areaId, changed = () => {}) {
   };
   const choose = (/** @type {string} */ entry) => { select.value = known(entry) ? entry : ''; fill(); };
   choose(chosen);
-  return { nodes: [field(t('care.title'), select), note, list, climate, help], choose, fill, place, kept: () => Boolean(chosen) && !known(chosen) && !touched };
+  return { nodes: [field(t('care.title'), select), note, list, climate, help], entry: () => select.value, choose, fill, place, kept: () => Boolean(chosen) && !known(chosen) && !touched };
 }
 
 // Adds the tasks that were ticked to an item, in the same change as the item itself.

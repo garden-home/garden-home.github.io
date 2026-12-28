@@ -1,7 +1,7 @@
 // What a place changes to the guide, and what its weather asks for.
 import { adviceOf, frostsOf, seasonAt } from '../app/js/climate.js';
 import { GUIDE } from '../app/js/guide.js';
-import { saveItem } from '../app/js/model.js';
+import { saveItem, saveMembers } from '../app/js/model.js';
 import { createHome } from '../app/js/records.js';
 import { equal, test } from './harness.js';
 
@@ -58,4 +58,16 @@ await test('the weather tells about a frost and a dry spell only for the items c
   // Received a week ago, or cut short: it says nothing.
   equal(summary(days(() => ({ min: 4 })).slice(0, 8)), [null, []]);
   equal(summary([]), [null, []]);
+});
+await test('the weather names a group rather than each of its items', () => {
+  const home = createHome();
+  const add = (name, guide, more) => saveItem(home, null, { areaId: 'garden', name, place: '', notes: '', guide, ...more });
+  const ids = [add('Dahlia A', 'dahlia'), add('Dahlia B', 'dahlia')];
+  const group = add('Dahlias', 'dahlia', { gathers: true });
+  const cold = [{ day: '2026-05-10', min: -2, max: 10, rain: 5 }];
+  const told = () => adviceOf(home, cold, '2026-05-10').frost.items.map(({ name }) => name);
+  saveMembers(home, group, [ids[0]]);
+  equal(told(), ['Dahlia B', 'Dahlias']);
+  saveItem(home, group, { areaId: 'garden', name: 'Dahlias', place: '', notes: '', guide: '' }); // it says nothing by itself
+  equal(told(), ['Dahlia A', 'Dahlia B']);
 });

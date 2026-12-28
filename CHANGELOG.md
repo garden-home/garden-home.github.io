@@ -9,6 +9,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 - The garage, a garden shed, a pool room or a sauna can be declared with *Add a room*, in the items. A room contains other items, and has its own tasks, problems, photos and place on
   the plan. It can be a room drawn on the plan: it then follows it, and touching the room shows what it contains. ([#89](https://github.com/garden-home/garden-home.github.io/issues/89))
+- Similar items, such as all the roses, can be grouped with *Group items*. A task of the group is there once: when it is done, you tick the items it was done for, and it stays to do for
+  the others. The identical tasks that the items already have can be joined into one. ([#90](https://github.com/garden-home/garden-home.github.io/issues/90))
 
 ## 0.6.0 - 2026-12-28
 

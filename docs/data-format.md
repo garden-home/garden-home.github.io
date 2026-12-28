@@ -83,6 +83,30 @@ know them keeps them.
 - It is ignored on a room: a room is not in another one.
 - `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
 
+## Groups
+
+An item with `gathers` set to `true` is a [group](technical.md#groups), and `groupId` is the `id` of the group an item is in. They are optional and follow the same rules as `holds` and `insideId`. An item
+with both `holds` and `gathers` is a room.
+
+An item in a room or a group also has `heldIn`, the `id` of the area where it was put in it. When it is not its area any more, a version that does not know the rooms and the groups has moved it: it is no
+longer in them.
+
+An entry about the task of a group has four more optional fields:
+
+```json
+{
+  "entries": [
+    { "id": "e2", "taskId": null, "partOf": "t2", "itemId": "i4", "doneIds": ["i5", "i6"], "leftIds": ["i7"], "round": 0, "...": "..." },
+    { "id": "e3", "taskId": "t2", "itemId": "i4", "doneIds": ["i7"], "round": 0, "...": "..." }
+  ]
+}
+```
+
+- `doneIds` are the items it was done for. They stay when these items are deleted.
+- `round` is the number of times the task was over before, from 0. An entry without it, from a version that does not know the groups, is about the whole group.
+- `partOf` is the `id` of the task when some items were left, and `leftIds` are these items. `taskId` is then `null`, so that a version that does not know the groups leaves the task open: it shows this entry as something done without
+  a task.
+
 ## Plan
 
 `plan` is optional: it is missing until the plan is started. An item on the plan has a `spot`, which is missing otherwise. A version of the
@@ -173,7 +197,7 @@ app that does not know them keeps them.
 - An item, a problem or an entry also comes back if a photo was added to it after its deletion. The older photos are deleted with it, even when the version that deleted it
   did not know them.
 - If the last areas, or the last levels, were each deleted on another device, the one deleted last comes back.
-- An item in a [room](#rooms) takes the area of this room, if one of them was moved on another device. It is then one millisecond more recent too.
+- An item in a [room](#rooms) or a [group](#groups) takes the area of this one, the room first, if one of them was moved on another device, unless `heldIn` tells that it was taken out. It is then one millisecond more recent too.
 - What comes back is one millisecond more recent than its deletion, so that every device finds the same result.
 - Unknown sections, and unknown fields of the plan, come from the shared file: only a newer version changes them.
 

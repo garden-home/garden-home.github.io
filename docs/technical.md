@@ -246,6 +246,19 @@ plan. A version that does not know the rooms shows them as ordinary items, and l
   another item yet. Two devices can still each choose the same one: both items are then shown in it.
 - Taking it off the plan ends the link. Deleting the drawing does not: undoing brings both back.
 
+## Groups
+
+A group, such as the roses, is an item that gathers others, for the same reasons as a [room](#rooms). An item can be in a room and in a group, both of its area. A room is in no group.
+
+- The task of a group is one task. Doing it for some items adds an entry that tells which ones, in `doneIds`, and that the task is not over, in `partOf` instead of `taskId`. The date of the task
+  therefore does not change, and `leftOf` finds the items that are left. The entry for the last ones has a `taskId`, as usual: a repeated task is counted from that day.
+- Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected, stays
+  in its round. Deleting an entry opens its round again for its items, unless the next one has started. An item added to the group waits for the next round of a task that is over.
+- For a task in a season, what was left of the season before is forgotten: the next one is for all of them.
+- Joining identical tasks, with the same name and the same repetition, makes one task of the group and deletes the others, whose entries stay. It takes the earliest of their dates. In a season, it
+  waits for the next one only if it was done for all of them.
+- On the plan, the task of a group shows on each item it is left for. The weather names the group rather than each of its items.
+
 ## Climate and weather
 
 Off until the person gives the position of the device, in the settings. It works without: the guide then proposes its usual dates.

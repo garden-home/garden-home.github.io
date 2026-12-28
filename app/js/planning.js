@@ -1,21 +1,66 @@
 // When each task has to be done. Nothing is saved here: it all comes from the task and from the last time it was done, so that
 // undoing or correcting what was done always gives the right date.
 import { addTo } from './days.js';
-import { areaOf, present } from './records.js';
+import { areaOf, itemOf, membersOf, present } from './records.js';
 import { compare, fold } from './text.js';
+
+// The items of the group that a task is about, or none.
+/** @type {(home: Home, task: Task) => Item[]} */
+export function gathered(home, task) {
+  const item = itemOf(home, task);
+  return item && !item.deletedAt ? membersOf(home, item) : [];
+}
+
+// Where each task is, by its id: the last time it was over, and the items of its group that were done since.
+// Each time a task of a group is to do is a round, which can take several entries, from several devices. An entry tells its round: a date that is
+// corrected, or an entry that arrives later, does not move it to another one. Without a round, an entry is about the whole task.
+/** @typedef {{ last?: Entry, round: number, done: Set<string>, since: string | null }} Progress "round" is the one to do, and "since" the day of its last entry */
+/** @type {(home: Home) => Map<string, Progress>} */
+function progress(home) {
+  const tasks = new Map(home.tasks.map((task) => [task.id, task]));
+  const later = (/** @type {Entry} */ x, /** @type {Entry} */ y) => compare(x.date, y.date) || compare(x.createdAt, y.createdAt) || compare(x.id, y.id);
+  /** @type {Map<string, Entry[]>} those that were deleted too */
+  const all = new Map();
+  for (const entry of home.entries) {
+    const id = entry.taskId ?? entry.partOf;
+    if (id) all.set(id, [...(all.get(id) ?? []), entry]);
+  }
+  return new Map([...all].map(([id, known]) => {
+    const task = tasks.get(id);
+    const items = task ? gathered(home, task) : [];
+    const entries = present(known).sort(later);
+    const current = Math.max(-1, ...entries.map(({ round = -1 }) => round));
+    const within = (/** @type {number} */ round) => entries.filter((entry) => entry.round === round);
+    const doneIn = (/** @type {number} */ round) => new Set(within(round).flatMap(({ doneIds = [] }) => doneIds));
+    // Every item it was for is done, even those of an entry that was deleted since. An item added to the group afterwards waits for the next round.
+    const isOver = (/** @type {number} */ round) => {
+      const done = doneIn(round);
+      const meant = new Set(known.filter((entry) => entry.round === round).flatMap(({ doneIds = [], leftIds = [] }) => [...doneIds, ...leftIds]));
+      const whole = items.length ? items.every((item) => done.has(item.id) || !meant.has(item.id)) : within(round).some(({ taskId }) => taskId);
+      return whole || entries.some((entry) => entry.round === undefined && later(entry, within(round)[0]) > 0);
+    };
+    const over = current < 0 || isOver(current);
+    // A former round that was never over, such as the one of another season, is not the last time.
+    const last = entries.filter(({ round }) => round === undefined || (round === current ? over : isOver(round) || within(round).some(({ taskId }) => taskId))).at(-1);
+    return [id, over ? { last, round: current + 1, done: new Set(), since: null } : { last, round: current, done: doneIn(current), since: within(current).at(-1)?.date ?? null }];
+  }));
+}
 
 // The last time each task was done, by id of the task.
 /** @param {Home} home */
-export function lastEntries(home) {
-  /** @type {Map<string, Entry>} */
-  const last = new Map();
-  for (const entry of present(home.entries)) {
-    if (!entry.taskId) continue;
-    const known = last.get(entry.taskId);
-    if (!known || (compare(entry.date, known.date) || compare(entry.createdAt, known.createdAt) || compare(entry.id, known.id)) > 0) last.set(entry.taskId, entry);
-  }
-  return last;
+export const lastEntries = (home) => new Map([...progress(home)].flatMap(([id, { last }]) => (last ? [[id, last]] : [])));
+
+// The items of its group for which a task is still to do, and the number of this round. What was left of a former season is forgotten.
+/** @type {(home: Home, task: Task, today: string) => { left: Item[], round: number }} */
+export function roundOf(home, task, today) {
+  const items = gathered(home, task);
+  const { round, done, since } = progress(home).get(task.id) ?? { round: 0, done: new Set(), since: null };
+  if (since && seasonYear(task, since) !== seasonYear(task, today)) return { left: items, round: round + 1 };
+  return { left: items.filter(({ id }) => !done.has(id)), round };
 }
+
+/** @type {(home: Home, task: Task, today: string) => Item[]} */
+export const leftOf = (home, task, today) => (gathered(home, task).length ? roundOf(home, task, today).left : []);
 
 // The date chosen by the person counts until the task is done once more. A repeated task is then counted from the day it was done.
 /**
@@ -40,6 +85,15 @@ function seasonOf({ from, to }, year) {
   const start = first(year, from);
   const [monthBefore, afterLast] = [addTo(start, -1, 'month'), addTo(end(year - 1), 1, 'day')];
   return { start, end: end(year), early: monthBefore > afterLast ? monthBefore : afterLast };
+}
+
+// The year of the season that a day counts for. Always 0 without a season.
+/** @type {(task: Task, day: string) => number} */
+function seasonYear(task, day) {
+  if (!task.season) return 0;
+  const { season } = task;
+  const year = Number(day.slice(0, 4));
+  return [year + 1, year, year - 1].find((y) => seasonOf(season, y).early <= day) ?? year - 2;
 }
 
 /**

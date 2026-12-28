@@ -11,7 +11,7 @@ import { openEntry } from './journaldialogs.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
-import { areas, arranged, iconOf, openProblems, past, present, searchItems } from './records.js';
+import { areas, arranged, groupOf, iconOf, membersOf, openProblems, past, present, searchItems } from './records.js';
 import { ask } from './sheets.js';
 import { openSyncForm } from './syncdialogs.js';
 import { taskRow } from './taskdialogs.js';
@@ -71,11 +71,11 @@ function areaChips() {
   return [chips];
 }
 
-// What is in a room is under it, and always tells its name: a search can find it alone.
-/** @type {(found: { item: Item, room: Item | undefined }) => HTMLElement} */
-function itemLine({ item, room }) {
-  const line = row(iconOf(store.state, item), item.name, () => openItem(item), [room?.name, item.place].filter(Boolean).join(' · '));
-  if (room) line.classList.add('inside');
+// What is in a room is under it, and always tells its name, like what is in a group: a search can find it alone.
+/** @type {(found: { item: Item, parent: Item | undefined }) => HTMLElement} */
+function itemLine({ item, parent }) {
+  const line = row(iconOf(store.state, item), item.name, () => openItem(item), [item.gathers && t('group.count', membersOf(store.state, item).length), parent?.name, item.place].filter(Boolean).join(' · '));
+  if (parent) line.classList.add('inside');
   return line;
 }
 
@@ -86,15 +86,17 @@ function renderItems() {
   const list = el('div');
   const search = el('input', { type: 'search', className: 'search', value: ui.query, placeholder: t('item.search'), ariaLabel: t('item.search'), oninput: () => { ui.query = search.value; fill(); } });
   search.dataset.key = 'search';
+  // A group is a single line, that opens to show its items. A search also finds them.
+  const lines = (/** @type {Item[]} */ items) => arranged(store.state, ui.query.trim() ? items : items.filter((item) => !groupOf(store.state, item)));
   // Only the list is drawn again while typing, so that the search keeps the focus.
   const fill = () => {
     const found = areas(store.state).filter((area) => !shown || area.id === shown).map((area) => ({ area, items: searchItems(store.state, area.id, ui.query) })).filter(({ items }) => items.length);
     list.replaceChildren(...(found.length
-      ? found.flatMap(({ area, items }) => [section(areaName(area)), group(...arranged(store.state, items).map(itemLine))])
+      ? found.flatMap(({ area, items }) => [section(areaName(area)), group(...lines(items).map(itemLine))])
       : [el('p', { className: 'empty', textContent: t('item.none') })]));
   };
   fill();
-  return [search, ...areaChips(), list, addRoom];
+  return [search, ...areaChips(), list, button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide'), addRoom];
 }
 
 function renderJournal() {

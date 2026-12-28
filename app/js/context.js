@@ -4,7 +4,7 @@ import { KINDS } from './drawing.js';
 import { AppError } from './errors.js';
 import { locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
-import { ACTIONS, areaOf, areas, FIRST_AREA, itemOf, PRIORITIES, roomOf } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -101,9 +101,9 @@ export const actionName = (action) => t(`problem.action.${ACTIONS.includes(actio
 /** @param {string} priority */
 export const priorityName = (priority) => t(`problem.priority.${PRIORITIES.includes(priority) ? priority : 'normal'}`);
 
-// Where an item is: "Garage · House".
+// Where an item is: "Roses · Greenhouse · Garden".
 /** @param {Item} item */
-export const itemPlace = (item) => [roomOf(store.state, item)?.name, areaName(areaOf(store.state, item))].filter(Boolean).join(' · ');
+export const itemPlace = (item) => [groupOf(store.state, item)?.name, roomOf(store.state, item)?.name, areaName(areaOf(store.state, item))].filter(Boolean).join(' · ');
 // What a record is about: "Hedge · Garden".
 /** @param {Subject} record */
 export function whereabouts(record) {
