@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Changed
+
+- The list of the guide tells how many of your items have each entry. ([#148](https://github.com/garden-home/garden-home.github.io/issues/148))
+
 ## 0.10.0 - 2026-12-29
 
 ### Added
