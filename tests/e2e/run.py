@@ -34,6 +34,7 @@ const tab = (view) => {
   if (view === 'items') $('[data-key=view-items]')?.click();
   if (view === 'plan' && document.body.dataset.view === 'items') $('[data-key=view-flat]')?.click();
 };
+const filterBy = (fields) => { $('[data-key=filter]').click(); for (const [name, value] of Object.entries(fields)) { const f = $(`dialog [name=${name}]`); if (f.type === 'checkbox') f.checked = value; else f.value = [...f.options].find((o) => o.textContent === value).value; } press('Appliquer'); };
 const turn = () => $('.views [aria-pressed=false]:not([data-key=view-items])').click(); // from 2D to 3D, and back
 """
 
@@ -137,13 +138,13 @@ def items(browser):
     try:
         page.open(url)
         page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); fill('place', 'Côté nord'); press('Enregistrer')")
-        equal(page.js("return [names(), $('main .chip')]"), [['Haie'], None])
+        equal(page.js("return [names(), $('[data-key^=filter-]')]"), [['Haie'], None])
         page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Piscine'); press('Enregistrer')")
-        page.js("tab('items'); press('Piscine', 'main'); $('#add').click()")
+        page.js("tab('items'); filterBy({ area: 'Piscine' }); $('#add').click()")
         # The area shown is proposed.
         equal(page.js("return $('dialog').querySelector('select').selectedOptions[0].textContent"), 'Piscine')
         page.js("fill('name', 'Pompe'); press('Enregistrer')")
-        equal(page.js("const one = names(); press('Tout', 'main'); return [one, names()]"), [['Pompe'], ['Haie', 'Pompe']])
+        equal(page.js("const one = names(); $('[data-key=filter-area]').click(); return [one, names()]"), [['Pompe'], ['Haie', 'Pompe']])
 
         # Typing in the search keeps the focus.
         page.js("$('main .search').focus()")
@@ -195,9 +196,9 @@ def item_list(browser):
         equal(act("return lines()"), ['# Jardin', ['Tondeuse', 'Cabanon', False]])
         act("const s = $('main .search'); s.value = ''; s.dispatchEvent(new Event('input')); fold('Cabanon').click()")
         # A single area.
-        act("$('[data-key=area-a2]').click()")
+        act("filterBy({ area: 'Maison' })")
         equal(act("return lines()"), ['# Maison', ['Lit', '', False]])
-        act("$('[data-key=area-null]').click()")
+        act("$('[data-key=filter-area]').click()")
 
         # Once the plan is started, leaving the drawing shows it. The list is one touch away, and the tab goes back to the last one shown.
         act("press('Commencer le plan', 'main')")
@@ -718,6 +719,59 @@ def people(browser):
         equal(act("return [$('[data-key=mine]') !== null, JSON.stringify(data()).includes('garden-home-person')]"), [True, False])
         act("tab('settings'); $('main [data-view=people]').click(); press('Alice', 'main'); $('dialog [name=me]').click(); press('Enregistrer'); tab('tasks')")
         equal(act("return [$('[data-key=mine]'), 'garden-home-person' in localStorage]"), [None, False])
+    finally:
+        site.close()
+
+
+def filters(browser):
+    """The filter of the lists: on the items, on what is to do and on the journal."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const chips = () => [...document.querySelectorAll('main [data-key^=filter-]')].map((c) => c.textContent); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const base = { updatedAt, createdAt: updatedAt, notes: '' };
+          home.areas.push({ id: 'a2', name: 'Maison', icon: 'house', updatedAt });
+          const put = (id, name, more = {}) => home.items.push({ ...base, id, areaId: 'garden', name, place: '', ...more });
+          put('shed', 'Cabanon', { holds: true }); put('mower', 'Tondeuse', { insideId: 'shed', heldIn: 'garden', guide: 'mower' }); put('roses', 'Rosiers', { gathers: true });
+          put('r1', 'Rose blanche', { groupId: 'roses', heldIn: 'garden' }); put('boiler', 'Chaudière', { areaId: 'a2', guide: 'boiler' });
+          const task = (id, name, itemId, due) => home.tasks.push({ ...base, id, areaId: 'garden', itemId, name, repeat: null, season: null, due, dueFrom: null });
+          task('t1', 'Vidanger', 'mower', '2026-01-01'); task('t2', 'Ratisser', null, null); task('t3', 'Tailler', 'roses', null);
+          home.problems = [{ ...base, id: 'p1', areaId: 'a2', itemId: 'boiler', name: 'Fuite', action: 'repair', priority: 'normal', since: '2026-01-01', solved: null }];
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        # Only what this home has is proposed.
+        act("$('[data-key=filter]').click()")
+        equal(act("return [[...document.querySelectorAll('dialog select')].map((s) => [s.name, ...[...s.options].slice(1).map((o) => o.textContent)]), [...document.querySelectorAll('dialog .chip')].map((c) => c.textContent)]"),
+              [[['area', 'Jardin', 'Maison'], ['room', 'Cabanon'], ['group', 'Rosiers'], ['guide', 'Chaudière', 'Tondeuse']], ['En retard', 'À faire maintenant', 'À réparer', 'À surveiller']])
+        act("press('Annuler')")
+        # A closed group does not hide what matches.
+        act("filterBy({ group: 'Rosiers' })")
+        equal(act("return [names(), chips()]"), [['Rosiers', 'Rose blanche'], ['Rosiers']])
+        act("filterBy({ group: 'Tous', 'need-late': true, 'need-repair': true })")
+        equal(act("return [names(), chips()]"), [['Tondeuse', 'Chaudière'], ['En retard', 'À réparer']])
+        # The same filter is on what is to do. Each part is taken off with one touch.
+        act("tab('tasks')")
+        equal(act("return [names().sort(), chips()]"), [['Fuite', 'Vidanger'], ['En retard', 'À réparer']])
+        act("$('[data-key=filter-repair]').click(); filterBy({ guide: 'Chaudière' })")
+        equal(act("return [$('main .empty').textContent, chips()]"), ['Rien ne correspond à ce filtre.', ['Chaudière', 'En retard']])
+        act("$('[data-key=filter-late]').click(); $('[data-key=filter-guide]').click(); filterBy({ room: 'Cabanon' })")
+        equal(act("return names()"), ['Vidanger'])
+        # In the journal and the agenda too, without what only makes sense for what is still to do.
+        act("$('main .task .done').click(); $('[data-key=filter-room]').click(); press('Ratisser', 'main'); press(\"C'est fait\"); filterBy({ room: 'Cabanon', 'need-late': true }); tab('journal')")
+        equal(act("return [names(), chips()]"), [['Vidanger'], ['Cabanon']])
+        act("$('[data-key=filter]').click()")
+        equal(act("return document.querySelector('dialog [type=checkbox]')"), None)
+        act("press('Annuler'); $('[data-key=journal-agenda]').click()")
+        equal(act("return [names(), document.querySelectorAll('.day.today .marks i').length]"), [['Vidanger'], 1])
+        act("$('[data-key=filter-room]').click()")
+        equal(act("return names().sort()"), ['Fuite', 'Ratisser', 'Tailler', 'Vidanger'])
+        # All at once. What was chosen for what is to do had stayed.
+        act("tab('items')")
+        equal(act("return [$('main .empty').textContent, chips()]"), ['Aucun élément ne correspond à ce filtre.', ['En retard']])
+        act("$('[data-key=filter]').click(); press('Tout effacer')")
+        equal(act("return [$('dialog').open, chips(), names().length]"), [False, [], 5])
     finally:
         site.close()
 
@@ -2102,7 +2156,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, people, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

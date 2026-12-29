@@ -227,6 +227,9 @@ interface Scene {
   marks: Point[];
 }
 
+/** What the lists are limited to: the ids of what is chosen, or an empty text. "needs" are among NEEDS: any of them will do. */
+interface Filter { area: string; room: string; group: string; guide: string; person: string; needs: string[] }
+
 interface Interface {
   view: string;
   area: string | null;
@@ -237,7 +240,7 @@ interface Interface {
   found: string | null;
   placing: string | null;
   agenda: boolean;
-  mine: boolean;
+  filter: Filter;
   day: string | null;
   refresh(): void;
   go(view: string): void;

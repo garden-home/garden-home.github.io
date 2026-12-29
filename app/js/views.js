@@ -1,13 +1,14 @@
 // What each screen displays.
 import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
-import { chip, group, icon, row, rowText } from './components.js';
-import { areaName, formatMonth, me, shownArea, store, syncer, ui, whereabouts } from './context.js';
+import { group, icon, row, rowText } from './components.js';
+import { areaName, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
 import { renderGuide } from './guideview.js';
-import { areaChips, renderItems } from './itemlist.js';
+import { filterBar, filtered } from './filterbar.js';
+import { renderItems } from './itemlist.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
 import { peopleOf } from './people.js';
@@ -35,19 +36,17 @@ const section = (title) => el('h2', { className: 'section', textContent: title }
 const taskLine = (planned) => taskRow(planned, whereabouts(planned.task));
 
 function renderTasks() {
-  const person = me();
-  const mine = person && ui.mine;
-  const shown = (/** @type {Assigned} */ { forId }) => !mine || forId === person.id;
-  const { late, now, coming, later } = plan({ ...store.state, tasks: store.state.tasks.filter(shown) }, localDay(), { areaId: shownArea() });
-  const problems = openProblems(store.state, { areaId: shownArea() }).filter(shown);
-  const chips = areaChips(...(person ? [chip('mine', ui.mine, () => { ui.mine = !ui.mine; ui.refresh(); }, t('person.mine'))] : []));
+  const { active, keeps } = filtered();
+  const { late, now, coming, later } = plan({ ...store.state, tasks: store.state.tasks.filter(keeps.task) }, localDay());
+  const problems = openProblems(store.state).filter(keeps.problem);
+  const chips = filterBar(true, true);
   const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
   if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   const parts = [];
   if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskLine)));
   if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskLine)));
-  if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: mine ? t('person.free') : t('plan.free') }));
+  if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('plan.free') }));
   if (coming.length) parts.push(section(t('plan.coming')), group(...coming.map(taskLine)));
   if (later.length) {
     const more = el('details', { open: ui.later, ontoggle: () => { ui.later = more.open; } },
@@ -68,15 +67,15 @@ function renderJournal() {
   const choices = el('div', { className: 'choices filter' }, choice(false, t('agenda.list')), choice(true, t('agenda.title')));
   choices.setAttribute('role', 'group');
   choices.setAttribute('aria-label', t('agenda.view'));
-  return [choices, ...(ui.agenda ? [...areaChips(), ...renderAgenda()] : renderPast())];
+  return [choices, ...(ui.agenda ? [...filterBar(false), ...renderAgenda()] : renderPast())];
 }
 
 function renderPast() {
-  const shown = shownArea();
-  const lines = past(store.state, { areaId: shown });
-  if (!lines.length) return [...areaChips(), el('p', { className: 'empty', textContent: shown ? t('journal.none') : t('journal.empty') })];
+  const { active, keeps } = filtered(false);
+  const lines = past(store.state).filter(({ entry, problem }) => (entry ? keeps.entry(entry) : problem && keeps.problem(problem)));
+  if (!lines.length) return [...filterBar(false), el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('journal.empty') })];
   const months = [...new Set(lines.map(({ date }) => date.slice(0, 7)))];
-  return [...areaChips(), ...months.flatMap((month) => [
+  return [...filterBar(false), ...months.flatMap((month) => [
     section(formatMonth(`${month}-01`)),
     group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
       if (problem) return [solvedRow(problem, whereabouts(problem))];

@@ -2,6 +2,7 @@
 import { toast } from './dom.js';
 import { KINDS, partOf } from './drawing.js';
 import { AppError } from './errors.js';
+import { noFilter } from './filter.js';
 import { locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
@@ -60,7 +61,7 @@ export const ui = {
   found: null, // id of an item or a problem to show on the plan
   placing: null, // id of the item or the problem being put on the plan
   agenda: false, // whether the journal shows the agenda
-  mine: false, // whether only what is for the person of this device is shown
+  filter: noFilter(), // what else the lists are limited to, besides the area
   day: null, // the day chosen in the agenda, or null for today
   // All are set by main.js.
   go: () => {},

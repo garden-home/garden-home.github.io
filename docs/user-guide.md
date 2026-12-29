@@ -141,6 +141,11 @@ An item, a problem or something done can have up to 10 photos. They are made lig
 
 *Settings > Add to the calendar* gives a file with the next date of each task and a reminder in the morning. Open it with the calendar of the phone. Export it again from time to time: the calendar does not follow what changes afterwards.
 
+## Finding what matters
+
+**Filter**, at the top of the list, of **To do** and of the **Journal**, only shows what you choose: an area, a room, a group, an entry of the guide, a person, or what is late, to do now, to repair or to watch.
+Several choices can be combined, such as what is to repair in the house. They stay from one screen to the other. What is chosen is written beside **Filter**: touch it to take it off.
+
 ## Who does what
 
 In *Settings > People*, add those who look after the home. On your own phone, open your name and tick **This is me**: each device has its own.
