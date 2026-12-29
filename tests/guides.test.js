@@ -158,3 +158,22 @@ await test('following an entry: a new task goes to the group once, and the langu
   followEntry(home, [group, red, white], [prune], after, '2026-06-10');
   equal(home.tasks.map(({ name, itemId, repeat }) => [name, itemId === group, repeat.every]), [['Tailler', true, 2], ['Feed', true, 1]]);
 });
+await test('an entry that was added comes back as it was saved, up to the limits of its dates', () => {
+  const home = createHome();
+  const YEARS = { every: 999, unit: 'year' };
+  const id = saveCard(home, null, { ...VACUUM, tasks: [{ name: 'Empty it', repeat: YEARS, season: null }, { name: 'Sort it', repeat: null, season: { from: 12, to: 1 } }, { name: 'Dry it', repeat: null, season: { from: 1, to: 12 } }] });
+  equal(fields(home, id).map(({ name, repeat, season }) => [name, repeat, season]), [['Empty it', YEARS, null], ['Sort it', null, { from: 12, to: 1 }], ['Dry it', null, { from: 1, to: 12 }]]);
+  const { own, changed, noted, section, icon, words } = card(home, id);
+  equal([own, changed, noted, section, icon, words], [true, false, false, 'house', 'appliance', 'hoover']);
+  for (const wrong of [{ repeat: { every: 1000, unit: 'day' }, season: null }, { repeat: null, season: { from: 0, to: 4 } }, { repeat: null, season: { from: 3, to: 13 } }]) throws(() => saveCard(home, null, { ...VACUUM, tasks: [{ name: 'X', ...wrong }] }), 'repeatInvalid');
+  // An unknown section or icon only stays if there was one.
+  saveCard(home, id, { name: 'Vacuum', tasks: fields(home, id), section: 'other', icon: '' });
+  equal([home.guides[0].section, home.guides[0].icon], ['other', '']);
+});
+await test('an item only follows an entry with the same task and the same dates', () => {
+  const home = createHome();
+  const id = saveItem(home, null, { areaId: 'garden', name: 'Bed', place: '', notes: '' });
+  saveTask(home, null, { areaId: 'garden', itemId: id, name: 'Sheets', notes: '', repeat: MONTH, season: null, due: null }, '2026-06-10');
+  const wanted = { id: 'a', name: 'Sheets', repeat: MONTH, season: null };
+  equal([wanted, { ...wanted, repeat: null }, { ...wanted, name: 'Pillows' }].map((task) => followsEntry(home, id, [task])), [true, false, false]);
+});

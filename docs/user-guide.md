@@ -169,10 +169,10 @@ Your data is yours, which also means that nobody else keeps a copy of it.
 
 | | Backup file | Synchronization |
 |---|---|---|
-| Tasks, items, journal, problems, plan | Yes | Yes |
+| Tasks, items, journal, problems, plan, people, your entries of the guide | Yes | Yes |
 | Photos | No | Yes |
 | Picture under the plan | No | No |
-| Position | No | No |
+| Position, and who uses the device | No | No |
 
 - Without synchronization, **export a backup** from time to time in *Settings*, and keep it somewhere other than on the phone. Clearing the data of the browser erases everything.
 - *Import a backup* replaces what is on the device. With synchronization, it is added to it instead.

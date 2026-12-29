@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ('text', 'days', 'records', 'planning', 'format', 'model', 'calendar', 'merge', 'store', 'sync', 'syncer')
+MODULES = ('text', 'days', 'records', 'planning', 'format', 'model', 'calendar', 'merge', 'store', 'sync', 'syncer', 'guides', 'people', 'filter')
 TESTS = sorted(path.name.removesuffix('.test.js') for path in (ROOT / 'tests').glob('*.test.js'))
 WORKERS = min(4, os.cpu_count() or 1)
 ERRORS = [

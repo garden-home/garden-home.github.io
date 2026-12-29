@@ -622,3 +622,39 @@ await test('undoing takes an item out of the room that its wall gave, and not ou
   mount(home, item(home, 'Socket'), part, false);
   equal('insideId' in home.items[3], false);
 });
+await test('each change of an item on a wall is one that the other devices receive', () => {
+  const home = started();
+  const living = room(home, 0, 0, 4, 3);
+  const id = item(home, 'Radiator');
+  const [record] = home.items;
+  const dates = [record.updatedAt];
+  const steps = [() => mount(home, id, { id: living, side: 0, at: 0.5 }), () => place(home, id, { levelId: GROUND, x: 1, y: 0.3 }), () => place(home, id, { levelId: GROUND, x: 2, y: 1.5 }), () => mount(home, id, { id: living, side: 0, at: 0.5 }), () => mount(home, id, null)];
+  for (const step of steps) { step(); dates.push(record.updatedAt); }
+  equal([new Set(dates).size, [...dates].sort()], [6, dates]);
+});
+await test('an item leaves its wall for another level, and a window without a room is its place', () => {
+  const home = started();
+  const living = room(home, 0, 0, 4, 3);
+  const up = saveLevel(home, null, { name: 'Up' });
+  const [heater, screen] = [item(home, 'Heater'), item(home, 'Screen')];
+  // In a corner: the wall is the one that was chosen, not the closest one.
+  mount(home, heater, { id: living, side: 1, at: 0.05 });
+  equal(spotOf(home, home.items[0]), { levelId: GROUND, x: 3.7, y: 0.15 });
+  place(home, heater, { levelId: up, x: 3.7, y: 0.15 });
+  equal([home.items[0].part, home.items[0].spot], [undefined, { levelId: up, x: 3.7, y: 0.15 }]);
+  const alone = addOpening(home, { levelId: GROUND, kind: 'window', x: 9, y: 9, angle: 0, width: 1 });
+  mount(home, screen, { id: alone });
+  equal(spotOf(home, home.items[1]), { levelId: GROUND, x: 9, y: 9 });
+});
+await test('a level is only put over one that has rooms, and an empty one does not move', () => {
+  const home = started();
+  const cellar = saveLevel(home, null, { name: 'Cellar', below: true });
+  const up = saveLevel(home, null, { name: 'Up' });
+  equal([besideOf(home, GROUND), besideOf(home, OUTSIDE)], [null, null]);
+  addShape(home, { levelId: up, kind: 'room', points: rectangle(0, 0, 2, 2) });
+  equal([besideOf(home, cellar).id, besideOf(home, GROUND).id, besideOf(home, up)], [up, up, null]);
+  const id = item(home, 'Lamp');
+  place(home, id, { levelId: GROUND, x: 1, y: 1 });
+  moveLevel(home, GROUND, [1, 1]);
+  equal(home.items[0].spot.x, 1);
+});
