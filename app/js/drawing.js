@@ -82,7 +82,7 @@ export function partOf(home, part) {
   for (const { id: levelId } of levels(home)) {
     const rooms = shapesOn(home, levelId).filter(({ kind }) => kind === 'room');
     const opening = openingsOn(home, levelId).find(({ id }) => id === part.id);
-    if (opening) return { kind: opening.kind === 'window' ? 'window' : 'door', spot: { levelId, x: opening.x, y: opening.y }, rooms: rooms.filter((room) => edgeUnder(room, opening)), length: opening.width };
+    if (opening) return { kind: opening.kind === 'window' ? 'window' : 'door', spot: { levelId, x: opening.x, y: opening.y }, rooms: rooms.filter((room) => openingUnder(room, opening)), length: opening.width };
     const room = rooms.find(({ id }) => id === part.id);
     const edge = room && edges(room.points)[part.side ?? -1];
     if (room && edge) { const [x, y] = along(edge, part.at ?? 0.5); return { kind: 'wall', spot: { levelId, x, y }, rooms: [room], length: distance(...edge) }; }
@@ -215,8 +215,9 @@ export function saveShape(home, id, { name, kind, width, height, turn = 0 }) {
   turnShape(home, id, turn);
 }
 
+// The wall of a room that a door or a window is on, and where along it, from 0 to 1.
 /** @type {(shape: Shape, opening: Opening) => { i: number, at: number } | null} */
-function edgeUnder({ points }, { x, y }) {
+export function openingUnder({ points }, { x, y }) {
   const found = edges(points).map((edge, i) => ({ i, ...project([x, y], edge) })).sort((a, b) => a.away - b.away)[0];
   return found.away <= ON_WALL ? found : null;
 }
@@ -227,7 +228,7 @@ export function freeSpot(home, shape, side) {
   const edge = edges(shape.points)[side];
   const half = (/** @type {Opening} */ { width }) => width / 2 / Math.max(SMALLEST, distance(...edge));
   const taken = openingsOn(home, shape.levelId).flatMap((opening) => {
-    const under = edgeUnder(shape, opening);
+    const under = openingUnder(shape, opening);
     return under?.i === side ? [[under.at - half(opening), under.at + half(opening)]] : [];
   }).sort(([a], [b]) => a - b);
   let [end, best] = [0, { long: 0, at: 0.5 }];
@@ -239,7 +240,7 @@ export function freeSpot(home, shape, side) {
 }
 // Whether an opening is on the wall of a room, other than some of the shapes.
 /** @type {(home: Home, opening: Opening, except?: string[]) => boolean} */
-const onRoom = (home, opening, except = []) => shapesOn(home, opening.levelId).some((other) => other.kind === 'room' && !except.includes(other.id) && edgeUnder(other, opening));
+const onRoom = (home, opening, except = []) => shapesOn(home, opening.levelId).some((other) => other.kind === 'room' && !except.includes(other.id) && openingUnder(other, opening));
 
 // Where an opening goes on an edge, as close as possible to a place of it: it does not go beyond the corners, and is made narrower if it has to.
 /** @type {(edge: [Point, Point], at: number, width: number) => { x: number, y: number, width: number }} */
@@ -259,7 +260,7 @@ export function reshape(home, id, points) {
   const [before, after] = [edges(shape.points), edges(next)];
   const same = (/** @type {[Point, Point]} */ edge, /** @type {[Point, Point]} */ other) => JSON.stringify(edge) === JSON.stringify(other);
   for (const opening of openingsOn(home, shape.levelId)) {
-    const wall = edgeUnder(shape, opening);
+    const wall = openingUnder(shape, opening);
     if (!wall || after.some((edge) => same(edge, before[wall.i])) || onRoom(home, opening, [id])) continue;
     let target = after[wall.i];
     let { at } = wall;
@@ -342,7 +343,7 @@ function carry(home, id, frame) {
   const shape = find(planOf(home).shapes, id);
   const shapes = together(home, shape);
   const ids = shapes.map((one) => one.id);
-  const openings = openingsOn(home, shape.levelId).filter((opening) => shapes.some((one) => edgeUnder(one, opening)) && !onRoom(home, opening, ids));
+  const openings = openingsOn(home, shape.levelId).filter((opening) => shapes.some((one) => openingUnder(one, opening)) && !onRoom(home, opening, ids));
   const items = placedIn(home, shapes);
   const next = laid({ shapes, openings: [...openings, ...items.map(({ spot: { x, y } }) => ({ kind: '', x, y, angle: 0, width: 1 }))] }, frame);
   shapes.forEach((one, i) => { one.points = next.shapes[i].points; stamp(one); });
@@ -365,7 +366,7 @@ export function turnShape(home, id, degrees) {
 export function deleteShape(home, id) {
   const shape = find(planOf(home).shapes, id);
   erase(shape);
-  openingsOn(home, shape.levelId).filter((opening) => edgeUnder(shape, opening) && !onRoom(home, opening)).forEach(erase);
+  openingsOn(home, shape.levelId).filter((opening) => openingUnder(shape, opening) && !onRoom(home, opening)).forEach(erase);
 }
 
 // The wall of a room near a point, where a door or a window can be put: it does not go beyond the corners.
@@ -429,7 +430,7 @@ export function changeOpening(home, id, changes) {
   Object.assign(opening, changes);
   // The longest wall under it, if it is shared by two rooms.
   const [wall] = shapesOn(home, opening.levelId).flatMap((shape) => {
-    const found = edgeUnder(shape, opening);
+    const found = openingUnder(shape, opening);
     return found ? [{ edge: edges(shape.points)[found.i], at: found.at }] : [];
   }).sort((a, b) => distance(...b.edge) - distance(...a.edge));
   if (wall) {

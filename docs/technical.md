@@ -52,6 +52,7 @@ classDiagram
     filedialogs.js
     itemdialogs.js
     journaldialogs.js
+    modelstage.js
     photodialogs.js
     plandialogs.js
     planscreens.js
@@ -68,6 +69,7 @@ classDiagram
     subject.js
     edits.js
     plancanvas.js
+    modelcanvas.js
   }
   class shared["Shared by the screens"] {
     <<layer>>
@@ -100,6 +102,7 @@ classDiagram
     model.js
     problems.js
     drawing.js
+    solid.js
     calendar.js
     planfile.js
     merge.js
@@ -152,9 +155,11 @@ classDiagram
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
+| | `modelstage.js` | Turning and touching the [model](#model) of the plan |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
 | | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
+| | `modelcanvas.js` | Drawing the [model](#model) of the plan |
 | Shared by the screens | `context.js` | The store and synchronization, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
@@ -166,6 +171,7 @@ classDiagram
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
+| | `solid.js` | The [model](#model) of the plan: its walls, what hides what, and where it is on the screen |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `climate.js` | What the frosts and the weather of a [place](#climate-and-weather) change |
@@ -335,6 +341,19 @@ Off until the person gives the position of the device, in the settings. It works
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
 
+### Model
+
+The plan can also be seen in 3D, as a model that is turned with a finger, moved and zoomed with two. It is only looked at: the plan is drawn from above.
+
+- `solid.js` finds where each point is on the screen, without any page. There is no perspective: a wall is always a flat shape, drawn in SVG like the plan. Neither a library nor WebGL is needed.
+- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window. Nothing about them is saved.
+- What is far is drawn first. Two walls are compared where one is in front of the other, as the middle of a long one tells nothing. Rooms that are drawn one over the other can be in the wrong order.
+  What is at the same height is compared together, such as the house and a shed in the garden.
+- A wall that hides its room is seen through, and touched through. The pins are over everything.
+- *The whole house* puts the levels on top of each other. A level then hides a part of those under it, and the garden hides the cellar: each level is still seen alone.
+- The model is turned as it was left, and seen as a whole again once the plan has another size.
+- With the keyboard, the arrows turn the model, and move it with Shift. A wall is reached from its room, as on the plan.
+
 ### Background picture
 
 A picture can be put under each level, to draw over it: a screenshot of a map, an aerial photo, a scanned plan. It is only seen while drawing.
@@ -427,6 +446,7 @@ with the same parameters. The data must never depend on the language.
 | PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared: see the backup |
 | Tasks proposed by the app rather than by a service | Works offline, and each piece of advice can be checked | A new entry needs a new version |
 | Weather from Open-Meteo, only by choice | No key, no account and no server of ours. Without it, the app works as before | A second service to trust, with a rounded position |
+| A model of the plan drawn in SVG | No library to update, works offline and with the present Content-Security-Policy, and what is touched is the same as on the plan | No perspective, no light, and a wall has no thickness |
 | Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
 | Synchronization through a private GitHub repository | No server to maintain, free, keeps every former state, and the data belongs to the person | A GitHub account and a token are needed, and GitHub can read the data |

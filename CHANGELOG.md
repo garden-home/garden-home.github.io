@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- The plan can be seen in 3D, as a model that is turned with a finger: one level, or the whole house. ([#110](https://github.com/garden-home/garden-home.github.io/issues/110))
+
 ### Changed
 
 - The month of the agenda also changes with a swipe. ([#112](https://github.com/garden-home/garden-home.github.io/issues/112))
