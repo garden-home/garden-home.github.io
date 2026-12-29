@@ -15,7 +15,7 @@ import { leftOf, plan } from './planning.js';
 import { problemRow, reportRow, showOnPlan, solvedRow } from './problemdialogs.js';
 import { areas, contentsOf, groupOf, groupsIn, iconOf, ITEM_ICONS, itemsInside, membersOf, openProblems, past, roomOf, roomsIn, searchItems, tasksAbout } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
-import { openTaskForm, taskRow } from './taskdialogs.js';
+import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
 
 // A room of the plan, with its level: "Ground floor › Kitchen".
 /** @param {Shape} shape */
@@ -40,10 +40,7 @@ export function openItem(item) {
     terms([[t('room.shape'), shape ? shapeLabel(shape) : ''], [t('item.place'), item.place], [t('common.notes'), item.notes]]),
     ...(mounted ? [group(row(partOf(store.state, mounted)?.kind ?? 'wall', partName(mounted), () => ui.showPart(mounted), t('part.title')))] : []),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, '', again)))] : []),
-    el('h3', { className: 'section', textContent: t('item.tasks') }),
-    group(
-      ...tasks.map((planned) => taskRow(planned, '', again)),
-      ...shared.map((planned) => taskRow(planned, around?.name, again, item.id)),
+    ...taskSections([...tasks, ...shared], (planned) => (shared.includes(planned) ? taskRow(planned, around?.name, again, item.id) : taskRow(planned, '', again)),
       el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add'))),
       el('button', { type: 'button', className: 'row', onclick: () => openCare(item) }, icon('journal'), rowText(t('care.propose'))),
       reportRow({ areaId: item.areaId, itemId: item.id })),

@@ -12,6 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 
 - The list of the guide tells how many of your items have each entry. ([#148](https://github.com/garden-home/garden-home.github.io/issues/148))
+- The page of an item, and the one of a wall, a door or a window, starts with the tasks that are late or to do now, under their own title. ([#150](https://github.com/garden-home/garden-home.github.io/issues/150))
 
 ## 0.10.0 - 2026-12-29
 

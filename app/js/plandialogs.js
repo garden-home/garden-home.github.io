@@ -15,7 +15,7 @@ import { openProblem, problemRow, reportRow, solvedRow } from './problemdialogs.
 import { areas, groupOf, iconOf, itemOf, itemsInside, openProblems, past, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 import { aboutPart } from './subject.js';
-import { openTaskForm, taskRow } from './taskdialogs.js';
+import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
 
 // To the millimeter, except for the few that come from rounding a turned outline: 6.002 is shown as 6.
 /** @param {number} value */
@@ -195,9 +195,7 @@ export function openPart(part) {
       ...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), item.place)),
       el('button', { type: 'button', className: 'row', onclick: () => addOnPart(part) }, icon('add'), rowText(t('room.addInside')))),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, told(problem, [itemHere(problem)]), again)))] : []),
-    el('h3', { className: 'section', textContent: t('item.tasks') }),
-    group(
-      ...tasks.map((planned) => { const here = concerned(planned.task); return taskRow(planned, told(planned.task, here), again, here.length === 1 && here[0].id !== planned.task.itemId ? here[0].id : undefined); }),
+    ...taskSections(tasks, (planned) => { const here = concerned(planned.task); return taskRow(planned, told(planned.task, here), again, here.length === 1 && here[0].id !== planned.task.itemId ? here[0].id : undefined); },
       el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, house, '', located) }, icon('add'), rowText(t('task.add'))),
       reportRow(house, undefined, located)),
     ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : [])))] : []),
