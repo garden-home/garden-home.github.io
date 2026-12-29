@@ -823,10 +823,27 @@ def weather(browser):
         # Told even without any task.
         page.js("const home = JSON.parse(localStorage['garden-home']); home.tasks = []; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks')")
         equal(act("return document.querySelectorAll('.advice').length"), 1)
+        # An entry that the person added is told too, once it is marked.
+        act("tab('guide'); $('#add').click(); fill('name', 'Citronnier'); fill('task-0', 'Rempoter'); $('dialog [name=tender]').click(); press('Enregistrer')")
+        equal(act("return [$('dialog').textContent.includes('Craint le gel'), $('dialog').textContent.includes('A soif')]"), [True, False])
+        act("press('Modifier')")
+        equal(act("return [$('dialog [name=tender]').checked, $('dialog [name=thirsty]').checked]"), [True, False])
+        act("press('Annuler'); tab('items'); $('#add').click(); type('Citronnier'); press('Enregistrer'); tab('tasks')")
+        equal(act("return $('.advice small').textContent.includes('Citronnier')"), True)
+        # Opened again elsewhere, and without the permission: the place of the home stays, and the device is not asked where it is.
+        page.open(f'http://localhost:{site.port}/')
+        act("window.located = 0; give((yes, no) => { window.located += 1; no({ code: 1 }); }); navigator.permissions.query = async () => ({ state: 'denied' }); document.dispatchEvent(new Event('visibilitychange')); tab('settings'); press('Climat et météo', 'main')")
+        equal(act("return [$('dialog').textContent.includes('48,9'), $('dialog').textContent.includes('Ce lieu est gardé'), window.located]"), [True, True, 0])
+        # Another place, typed: what is wrong is told, and the first one stays until then.
+        act("press('Changer de lieu'); press('Saisir le lieu'); fill('latitude', '95'); fill('longitude', '2'); press('Enregistrer')")
+        equal(act("return [$('dialog form') !== null, $('#toast').textContent.includes('valide'), JSON.parse(localStorage['garden-home-weather']).latitude]"), [True, True, 48.9])
+        act("const f = $('dialog [name=latitude]'); f.value = '45.9237, 6.8694'; f.dispatchEvent(new Event('input', { bubbles: true })); $('dialog [name=longitude]').value = ''; press('Enregistrer')")
+        browser.wait("JSON.parse(localStorage['garden-home-weather']).latitude === 45.9 && JSON.parse(localStorage['garden-home-weather']).frosts", 'the weather of the other place')
+        equal([service.asked[-2:], act("return $('dialog').open")], [[('/v1/forecast', '45.9', '6.9'), ('/v1/archive', '45.9', '6.9')], False])
         # Erased: nothing is left, and the usual dates come back.
         act("tab('settings'); press('Climat et météo', 'main')")
-        equal(act("return $('dialog').textContent.includes('48,9')"), True)
-        act("press('Effacer ma position'); tab('tasks')")
+        equal(act("return $('dialog').textContent.includes('45,9')"), True)
+        act("press('Effacer le lieu'); tab('tasks')")
         equal(act("return [localStorage['garden-home-weather'] ?? null, document.querySelectorAll('.advice').length]"), [None, 0])
     finally:
         site.close()
@@ -1697,6 +1714,19 @@ def add_here(browser):
         act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici'); type('Établi'); press('Enregistrer')")
         ready('.wall')
         equal(act("return [item('Établi').insideId === item('Garage').id, item('Établi').spot.levelId]"), [True, 'ground'])
+        # A group whose items are on the plan has nothing left to place. Those that are not there yet have.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const put = (id, name, more) => home.items.push({ id, areaId: 'garden', name, place: '', notes: '', updatedAt, ...more });
+          put('g', 'Rosiers', { gathers: true }); put('r1', 'Rose rouge', { groupId: 'g', heldIn: 'garden', spot: { levelId: 'outside', x: 20, y: 20 } }); put('r2', 'Rose jaune', { groupId: 'g', heldIn: 'garden' });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        ready('.wall')
+        act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici')")
+        equal(act("return lines()"), ['Ajouter un élément', 'Rose jaune'])
+        act("press('Annuler'); key('plan-search').value = 'rosiers'; key('plan-search').dispatchEvent(new Event('input', { bubbles: true }))")
+        equal(act("return [...document.querySelectorAll('.results .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent])"), [['Rose rouge', 'Extérieur'], ['Rose jaune', 'Pas sur le plan'], ['Rosiers', '1 élément sur le plan']])
+        act("press('Rosiers', '.results')")
+        equal(act("const text = $('dialog').textContent; press('Fermer'); key('plan-search').value = ''; key('plan-search').dispatchEvent(new Event('input', { bubbles: true })); return text.includes('Placer sur le plan')"), False)
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items = home.items.filter((x) => !['g', 'r1', 'r2'].includes(x.id)); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        ready('.wall')
         # While the plan is changed, only the place of a new item is left to touch.
         act("turn(); press('Modifier', 'main')")
         ready('[data-key=shape-s1]')

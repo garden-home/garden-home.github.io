@@ -1,4 +1,4 @@
-// The place of the person, if they give it, and the weather there. It stays on this device: neither synchronized nor in the backup.
+// The place of the home, if the person gives it, and the weather there. It does not follow the device, and stays on it: neither synchronized nor in the backup.
 import { localDay } from './days.js';
 
 const KEY = 'garden-home-weather';
@@ -12,20 +12,19 @@ const rounded = (/** @type {number} */ degrees) => Math.round(degrees * 10) / 10
  * @param {object} options
  * @param {DeviceStorage} options.storage
  * @param {() => Promise<Position>} options.locate asks the person, then the device
- * @param {() => Promise<boolean>} options.refused whether the permission was withdrawn from the browser
  * @param {(place: Position) => Promise<Weather[]>} options.receiveForecast
  * @param {(place: Position, year: number) => Promise<Frosts>} options.receiveFrosts
  * @param {() => Date} [options.now]
  * @returns {WeatherWatch}
  */
-export function createWeather({ storage, locate, refused, receiveForecast, receiveFrosts, now = () => new Date() }) {
+export function createWeather({ storage, locate, receiveForecast, receiveFrosts, now = () => new Date() }) {
   /** @type {(() => void)[]} */
   const listeners = [];
   const notify = () => listeners.forEach((listener) => listener());
   let queue = Promise.resolve();
   let tried = 0;
 
-  // Whether a place is still the one of the person: it can be erased or changed at any time.
+  // Whether a place is still the one of the home: it can be erased or changed at any time.
   /** @type {(place: Position) => boolean} */
   const current = ({ latitude, longitude }) => watch.place?.latitude === latitude && watch.place.longitude === longitude;
 
@@ -46,10 +45,16 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
     subscribe(listener) { listeners.push(listener); },
 
     async start(cancelled = () => false) {
-      const { latitude, longitude } = await locate();
-      if (cancelled()) return; // the device can take a while to answer
-      storage.setItem(KEY, JSON.stringify({ latitude: rounded(latitude), longitude: rounded(longitude) }));
+      const position = await locate();
+      if (!cancelled()) watch.settle(position); // the device can take a while to answer
+    },
+
+    settle({ latitude, longitude }) {
+      const place = { latitude: rounded(latitude), longitude: rounded(longitude) };
+      if (current(place)) return; // what was received for it stays
+      storage.setItem(KEY, JSON.stringify(place));
       tried = 0;
+      watch.error = null;
       notify();
     },
 
@@ -69,8 +74,6 @@ export function createWeather({ storage, locate, refused, receiveForecast, recei
   async function receive() {
     const { place } = watch;
     if (!place) return;
-    if (await refused()) { watch.stop(); return; }
-    if (!current(place)) return;
     const time = now();
     const year = Number(localDay(time).slice(0, 4));
     const old = !place.at || !(time.getTime() - place.at < FRESH) || place.at > time.getTime();

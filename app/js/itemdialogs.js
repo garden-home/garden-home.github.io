@@ -5,7 +5,7 @@ import { areaName, attempt, formatRepeat, itemPlace, levelName, partName, shapeN
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
-import { freeShapes, levels, linkRoom, mount, mountOf, partOf, place, shapeOf, spotOf } from './drawing.js';
+import { freeShapes, isToPlace, levels, linkRoom, mount, mountOf, partOf, place, shapeOf, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { FITTINGS, ROOMS } from './guide.js';
 import { deleteItem, joinTasks, saveItem, saveMembers, sharedTasks } from './model.js';
@@ -63,7 +63,7 @@ export function openItem(item) {
     ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : [])))] : []),
     ...photoSection(item, again),
     el('div', { className: 'tools' },
-      store.state.plan && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot })),
+      store.state.plan && (spot || isToPlace(store.state, item)) && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot })),
       iconButton('edit', t('common.edit'), () => openItemForm(item)),
       iconButton('remove', t('common.delete'), () => confirmDelete(item), 'danger-text')),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')),

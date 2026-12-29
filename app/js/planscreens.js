@@ -3,7 +3,7 @@ import { chip, chipsNamed, group, icon, iconButton, row } from './components.js'
 import { errorText, formatNumber, levelName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, gapOf, GROUND, KINDS, laid, levels, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, spotOf, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, gapOf, GROUND, KINDS, laid, levels, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, placedOf, reshape, saveShape, scaledTo, shapesOn, spotOf, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
@@ -148,9 +148,10 @@ function results(states) {
   const found = searchItems(store.state, null, ui.query).map((item) => ({ item, spot: spotOf(store.state, item) }));
   const list = [...found.filter(({ spot }) => spot), ...found.filter(({ spot }) => !spot)].map(({ item, spot }) => {
     const level = spot && all.find(({ id }) => id === spot.levelId);
+    const placed = placedOf(store.state, item).length;
     // On an iPhone, a button that is touched does not take the focus from the search: it would open the list again.
     const show = () => { $('[data-key="plan-search"]')?.blur(); listed = false; ui.level = spot?.levelId ?? null; ui.found = item.id; ui.refresh(); };
-    return row(iconOf(store.state, item), item.name, level ? show : () => openItem(item), [level ? levelName(level) : t('drawing.notPlaced'), toldOf(states)(item)].filter(Boolean).join(' · '));
+    return row(iconOf(store.state, item), item.name, level ? show : () => openItem(item), [level ? levelName(level) : placed ? t('group.placed', placed) : t('drawing.notPlaced'), toldOf(states)(item)].filter(Boolean).join(' · '));
   });
   const node = el('div', { className: 'results', ariaLabel: t('drawing.results') }, list.length ? group(...list) : el('p', { className: 'help', textContent: t('item.none') }));
   node.setAttribute('role', 'group');

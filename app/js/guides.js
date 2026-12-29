@@ -25,11 +25,11 @@ export function cardsOf(home) {
   const records = new Map(present(home.guides ?? []).map((record) => [record.id, record]));
   const originals = Object.entries(SECTIONS).flatMap(([section, ids]) => ids.map((id) => {
     const record = records.get(id);
-    const { icon, noted, tasks } = GUIDE[id];
-    return { id, section, icon, own: false, changed: Boolean(record), name: '', words: '', note: record?.note, noted: Boolean(noted), tasks: tasksOf(id, record?.tasks ?? tasks.map((task) => ({ id: task.id, name: '' }))) };
+    const { icon, noted, tender, thirsty, tasks } = GUIDE[id];
+    return { id, section, icon, own: false, changed: Boolean(record), name: '', words: '', note: record?.note, noted: Boolean(noted), tender: Boolean(tender), thirsty: Boolean(thirsty), tasks: tasksOf(id, record?.tasks ?? tasks.map((task) => ({ id: task.id, name: '' }))) };
   }));
-  const added = [...records.values()].filter(({ id, name }) => name && !isOriginal(id)).map(({ id, name, section = OTHER, icon = '', words = '', note, tasks }) => ({
-    id, section: Object.hasOwn(SECTIONS, section) ? section : OTHER, icon: ITEM_ICONS.includes(icon) ? icon : 'other', own: true, changed: false, name, words, note, noted: false, tasks: tasksOf(id, tasks),
+  const added = [...records.values()].filter(({ id, name }) => name && !isOriginal(id)).map(({ id, name, section = OTHER, icon = '', words = '', note, tender = false, thirsty = false, tasks }) => ({
+    id, section: Object.hasOwn(SECTIONS, section) ? section : OTHER, icon: ITEM_ICONS.includes(icon) ? icon : 'other', own: true, changed: false, name, words, note, noted: false, tender, thirsty, tasks: tasksOf(id, tasks),
   }));
   return [...originals, ...added];
 }
@@ -45,9 +45,9 @@ function checkTask({ repeat, season }) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ name?: string, words?: string, section?: string, icon?: string, note?: string, tasks: { id?: string, name: string, repeat: Repeat | null, season: Season | null }[] }} fields
+ * @param {{ name?: string, words?: string, section?: string, icon?: string, note?: string, tender?: boolean, thirsty?: boolean, tasks: { id?: string, name: string, repeat: Repeat | null, season: Season | null }[] }} fields
  */
-export function saveCard(home, id, { name = '', words = '', section = OTHER, icon = '', note, tasks }) {
+export function saveCard(home, id, { name = '', words = '', section = OTHER, icon = '', note, tender, thirsty, tasks }) {
   const original = id !== null && isOriginal(id);
   if (!original && !spaced(name)) throw new AppError('nameRequired');
   if (!tasks.length) throw new AppError('guideTasks');
@@ -80,6 +80,13 @@ export function saveCard(home, id, { name = '', words = '', section = OTHER, ico
   for (const [key, value] of Object.entries(texts)) {
     if (value === undefined) delete record[/** @type {'note'} */ (key)];
     else record[/** @type {'note'} */ (key)] = value;
+  }
+  // What the weather can harm is only told of an entry that was added: the app knows it for its own ones.
+  if (!original) {
+    for (const [key, value] of /** @type {['tender' | 'thirsty', boolean | undefined][]} */ ([['tender', tender], ['thirsty', thirsty]])) {
+      if (value) record[key] = true;
+      else if (value === false) delete record[key];
+    }
   }
   delete record.deletedAt;
   if (known) stamp(record);

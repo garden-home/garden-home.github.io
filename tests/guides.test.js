@@ -177,3 +177,15 @@ await test('an item only follows an entry with the same task and the same dates'
   const wanted = { id: 'a', name: 'Sheets', repeat: MONTH, season: null };
   equal([wanted, { ...wanted, repeat: null }, { ...wanted, name: 'Pillows' }].map((task) => followsEntry(home, id, [task])), [true, false, false]);
 });
+await test('an added entry tells if it fears frost or dryness, and those of the app keep theirs', () => {
+  const home = createHome();
+  equal([card(home, 'dahlia'), card(home, 'fir'), card(home, 'bed')].map(({ tender, thirsty }) => [tender, thirsty]), [[true, false], [false, true], [false, false]]);
+  const id = saveCard(home, null, { ...VACUUM, tender: true, thirsty: true });
+  const needs = () => [card(home, id).tender, card(home, id).thirsty];
+  equal([needs(), JSON.stringify(parseHome(JSON.stringify(home))) === JSON.stringify(home)], [[true, true], true]);
+  saveCard(home, id, { ...VACUUM, thirsty: false }); // what is not told stays
+  equal([needs(), 'thirsty' in home.guides[0]], [[true, false], false]);
+  saveCard(home, 'dahlia', { note: 'X', tender: false, tasks: fields(home, 'dahlia') });
+  equal([card(home, 'dahlia').tender, 'tender' in home.guides[1]], [true, false]);
+  throws(() => parseHome(JSON.stringify({ ...home, guides: [{ ...home.guides[0], tender: 'yes' }] })), 'invalidData');
+});

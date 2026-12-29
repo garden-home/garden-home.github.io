@@ -5,6 +5,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-29
+
+### Added
+
+- An entry that you added to the guide can be marked as fearing frost, or as thirsty in dry weather: its items are then in the alerts of the weather. ([#144](https://github.com/garden-home/garden-home.github.io/issues/144))
+
+### Changed
+
+- The weather is the one of the place of the home, which stays the same wherever the device is, even without the permission to locate it. It can be changed, or typed from somewhere else. ([#140](https://github.com/garden-home/garden-home.github.io/issues/140))
+
+### Fixed
+
+- A group whose items are on the plan is no longer proposed as something left to put there. ([#142](https://github.com/garden-home/garden-home.github.io/issues/142))
+
 ## 0.9.0 - 2026-12-29
 
 ### Added

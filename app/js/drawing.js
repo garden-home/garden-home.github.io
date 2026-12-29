@@ -2,7 +2,7 @@
 import { AppError } from './errors.js';
 import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
 import { erase, find } from './model.js';
-import { hold, itemOf, newId, now, openProblems, present, stamp } from './records.js';
+import { hold, itemOf, membersOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
 
 export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
@@ -91,6 +91,13 @@ export function spotOf(home, record) {
   if (on) return besidePart(home, on);
   return spot && levels(home).some(({ id }) => id === spot.levelId) ? spot : null;
 }
+// The items of a group that are on the plan.
+/** @type {(home: Home, item: Item) => Item[]} */
+export const placedOf = (home, item) => membersOf(home, item).filter((one) => spotOf(home, one));
+// Whether an item still has to be put on the plan. A group is there with its items: those that are not are told one by one.
+/** @type {(home: Home, item: Item) => boolean} */
+export const isToPlace = (home, item) => !spotOf(home, item) && !placedOf(home, item).length;
+
 /** @type {(home: Home, levelId: string) => (Item & { spot: Spot })[]} */
 export const itemsOn = (home, levelId) => /** @type {any[]} */ (present(home.items).map((item) => ({ ...item, spot: spotOf(home, item) })).filter(({ spot }) => spot?.levelId === levelId));
 

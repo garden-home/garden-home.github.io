@@ -50,7 +50,7 @@ await test('the logic knows nothing about the interface or the language', () => 
     problems: ['days', 'errors', 'model', 'records', 'text'], photos: ['errors', 'model', 'records'], filter: ['guides', 'people', 'planning', 'records'], people: ['errors', 'model', 'records', 'text'], guides: ['errors', 'guide', 'model', 'records', 'text'],
     templates: [], guide: ['text'], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], agenda: ['days', 'planning', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'guide', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
     merge: ['records', 'text'], sync: ['errors', 'format', 'merge'], syncer: ['errors', 'merge', 'sync'],
-    climate: ['days', 'guide', 'records'], openmeteo: ['climate', 'errors'], weather: ['days'] };
+    climate: ['days', 'errors', 'guides', 'records'], openmeteo: ['climate', 'errors'], weather: ['days'] };
   for (const [module, imports] of Object.entries(allowed)) equal([module, graph.get(`js/${module}.js`).map(name).sort()], [module, imports]);
   // None is forgotten above.
   equal(HIDDEN.filter((module) => !(module in allowed)), []);

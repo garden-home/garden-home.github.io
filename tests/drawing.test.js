@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, insidesOn, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, insidesOn, isToPlace, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -657,4 +657,19 @@ await test('a level is only put over one that has rooms, and an empty one does n
   place(home, id, { levelId: GROUND, x: 1, y: 1 });
   moveLevel(home, GROUND, [1, 1]);
   equal(home.items[0].spot.x, 1);
+});
+await test('a group is on the plan with its items, and those that are not are still to place', () => {
+  const home = started();
+  const add = (name, more) => saveItem(home, null, { areaId: 'garden', name, place: '', notes: '', ...more });
+  const group = add('Roses', { gathers: true });
+  const [red, white] = [add('Red', { groupId: group }), add('White', { groupId: group })];
+  const left = () => home.items.filter((one) => isToPlace(home, one)).map(({ name }) => name);
+  equal(left(), ['Roses', 'Red', 'White']);
+  place(home, red, { levelId: GROUND, x: 1, y: 1 });
+  equal([left(), placedOf(home, home.items[0]).map(({ name }) => name)], [['White'], ['Red']]);
+  place(home, white, { levelId: GROUND, x: 2, y: 1 });
+  equal(left(), []);
+  for (const id of [red, white]) place(home, id, null);
+  place(home, group, { levelId: GROUND, x: 1, y: 1 }); // the group alone: each item can still have its own place
+  equal(left(), ['Red', 'White']);
 });
