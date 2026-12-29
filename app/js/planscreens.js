@@ -1,25 +1,29 @@
 // The plan of the home: a screen to look at it, and one to draw it. Both share the canvas, moved and zoomed with the fingers.
-import { group, icon, iconButton } from './components.js';
+import { group, icon, iconButton, row } from './components.js';
 import { attempt, errorText, formatNumber, levelName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addShape, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
 import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
+import { modelStage } from './modelstage.js';
 import { contentOf, hitOf, houseOf, paint, paintPicture, partsOn, pinned, STATES } from './plancanvas.js';
 import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPart, openPictureForm, openPin, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
 import { leftOf, plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
-import { itemOf, openProblems, problemOf } from './records.js';
+import { iconOf, itemOf, openProblems, present, problemOf, searchItems } from './records.js';
 import { ask } from './sheets.js';
+import { stacked } from './solid.js';
 import { across, aligned, between, pushed, pushedTo, squared } from './snapping.js';
 
 /** @type {Map<string, Camera>} What is seen of each level, as long as the app is open. */
 const cameras = new Map();
+/** @type {Set<string>} The levels that were moved or zoomed by hand. The others are shown as a whole, whatever the size of the screen, such as once the keyboard is gone. */
+const byHand = new Set();
 let size = { width: 0, height: 0 };
 /** @type {Selected | null} */
 let selected = null;
@@ -29,6 +33,10 @@ const ADDED = ['room', 'zone', 'door', 'window']; // the tools that add somethin
 let zoneKind = null;
 /** @type {State | null} */
 let only = null;
+let model = false; // whether the plan is shown as a model, and with all its levels
+let whole = false;
+let query = ''; // what is searched among the items, and whether the results are listed
+let listed = false;
 /** @type {{ block: Block, frame: Frame, guessed: boolean } | null} What was read in a file, until it is added to the plan. */
 let imported = null;
 
@@ -71,6 +79,13 @@ function statesOf() {
 const shownOn = (level, states) => [...pinned(store.state, level), ...partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName)];
 /** @type {string | null} */
 let sought = null;
+/** @type {Set<string> | null} What had a place on the plan when it was last touched. */
+let known = null;
+const onPlan = () => new Set([...present(store.state.items).filter((item) => spotOf(store.state, item)), ...openProblems(store.state).filter(({ spot, part }) => spot ?? part), ...present(store.state.tasks).filter(({ part }) => part)].map(({ id }) => id));
+// The items that are searched, or null for all of them. The others, the problems and the walls are then left out.
+const wanted = () => (query.trim() ? new Set(searchItems(store.state, null, query).map(({ id }) => id)) : null);
+/** @type {(level: string, states: Map<string, State[]>) => Pin[]} */
+const visibleOn = (level, states) => { const found = wanted(); return shownOn(level, states).filter(({ id }) => !found || found.has(id)); };
 
 // An item or a problem.
 /** @param {string} id */
@@ -89,6 +104,7 @@ function fit(home, level) {
   if (under) points.push(...cornersOf(under.picture));
   const box = points.length ? bounds(points) : { left: 0, top: 0, right: 12, bottom: 9 };
   const scale = Math.min(120, Math.max(4, Math.min((size.width - 48) / Math.max(1, box.right - box.left), (size.height - 72) / Math.max(1, box.bottom - box.top))));
+  byHand.delete(level);
   cameras.set(level, { scale, x: (box.left + box.right - size.width / scale) / 2, y: (box.top + box.bottom - size.height / scale) / 2 });
 }
 
@@ -106,10 +122,10 @@ const chip = (key, pressed, onclick, ...content) => {
   return node;
 };
 
-/** @param {Map<string, State[]> | null} states to count what has something to do */
-const levelChips = (states) => levels(store.state).map((level) => {
-  const count = states ? shownOn(level.id, states).filter(({ id }) => states.has(id)).length : 0;
-  return chip(`level-${level.id}`, level.id === shownLevel(), () => { ui.level = level.id; selected = null; ui.refresh(); }, levelName(level), count > 0 && el('span', { className: 'count', textContent: String(count) }));
+/** @type {(states: Map<string, State[]> | null, all?: boolean) => HTMLButtonElement[]} "states" to count what has something to do, or what is found, "all" when no level is alone */
+const levelChips = (states, all = false) => levels(store.state).map((level) => {
+  const count = states ? visibleOn(level.id, states).filter(({ id }) => query.trim() || states.has(id)).length : 0; // or how many results
+  return chip(`level-${level.id}`, !all && level.id === shownLevel(), () => { ui.level = level.id; whole = false; selected = null; ui.refresh(); }, levelName(level), count > 0 && el('span', { className: 'count', textContent: String(count) }));
 });
 
 export function renderPlan() {
@@ -122,18 +138,96 @@ export function renderPlan() {
   imported = null;
   adjusting = null;
   ui.placing = null;
+  if (ui.found && !wanted()?.has(ui.found)) query = ''; // looked for from elsewhere
+  // What was just added where the plan was touched has to be seen.
+  if (query && known && [...onPlan()].some((id) => !known?.has(id))) query = '';
+  if (!query) known = null;
   if (!isPin(selected?.hit) && selected?.hit !== 'part') selected = null;
   sought = ui.found?.startsWith(PART) ? ui.found : selected?.hit === 'part' ? selected.id : null;
+  const search = el('input', { type: 'search', className: 'search', value: query, placeholder: t('item.search'), ariaLabel: t('item.search'),
+    oninput: () => { known = null; query = search.value; listed = true; selected = null; fill(); }, onfocus: () => { if (!listed && query.trim()) { listed = true; fill(); } } });
+  search.dataset.key = 'plan-search';
+  // While typing, all but the search is drawn again: it keeps the focus, and the keyboard of the phone stays.
+  let below = planBelow();
+  const fill = () => { const next = planBelow(); below[0].before(...next); for (const node of below) node.remove(); below = next; };
+  return [el('div', { className: 'finder' }, search), ...below];
+}
+
+// The results of the search, those that are on the plan first. Touching one shows it, on its level.
+/** @param {Map<string, State[]>} states */
+function results(states) {
+  if (!listed || !query.trim()) return [];
+  const all = levels(store.state);
+  const found = searchItems(store.state, null, query).map((item) => ({ item, spot: spotOf(store.state, item) }));
+  const list = [...found.filter(({ spot }) => spot), ...found.filter(({ spot }) => !spot)].map(({ item, spot }) => {
+    const level = spot && all.find(({ id }) => id === spot.levelId);
+    // On an iPhone, a button that is touched does not take the focus from the search: it would open the list again.
+    const show = () => { $('[data-key="plan-search"]')?.blur(); listed = false; ui.level = spot?.levelId ?? null; ui.found = item.id; ui.refresh(); };
+    return row(iconOf(store.state, item), item.name, level ? show : () => openItem(item), [level ? levelName(level) : t('drawing.notPlaced'), toldOf(states)(item)].filter(Boolean).join(' · '));
+  });
+  const node = el('div', { className: 'results', ariaLabel: t('drawing.results') }, list.length ? group(...list) : el('p', { className: 'help', textContent: t('item.none') }));
+  node.setAttribute('role', 'group');
+  return [node];
+}
+
+// All that is under the search.
+function planBelow() {
   const states = statesOf();
   const level = shownLevel();
-  const here = shownOn(level, states).map(({ id }) => states.get(id) ?? []);
+  if (ui.found || levels(store.state).length < 2) whole = false; // what is looked for is on its level
+  const all = model && whole;
+  const here = (all ? levels(store.state).map(({ id }) => id) : [level]).flatMap((id) => visibleOn(id, states)).map(({ id }) => states.get(id) ?? []);
   const filter = (/** @type {State} */ state, /** @type {string} */ text) => chip(`only-${state}`, only === state, () => { only = only === state ? null : state; ui.refresh(); },
     state === 'problem' ? icon('problem') : el('span', { className: `dot ${state}`, textContent: state === 'late' ? '!' : '•', ariaHidden: 'true' }), t('drawing.count', text, here.filter((found) => found.includes(state)).length));
   return [
-    chipsNamed(t('drawing.shown'), ...levelChips(states)),
-    chipsNamed(t('drawing.only'), filter('late', t('plan.late')), filter('now', t('drawing.toDo')), filter('problem', t('problem.title'))),
-    stage(false, states, el('button', { type: 'button', className: 'tonal edit', onclick: () => { selected = null; ui.go('draw'); } }, icon('edit'), t('common.edit'))),
+    ...results(states),
+    chipsNamed(t('drawing.shown'), ...(model && levels(store.state).length > 1 ? [chip('level-whole', all, () => { whole = true; selected = null; ui.refresh(); }, t('drawing.whole'))] : []), ...levelChips(states, all)),
+    ...(query.trim() ? [] : [chipsNamed(t('drawing.only'), filter('late', t('plan.late')), filter('now', t('drawing.toDo')), filter('problem', t('problem.title')))]),
+    (model ? showModel : stageAbove)(states, el('button', { type: 'button', className: 'tonal edit', onclick: () => { selected = null; ui.go('draw'); } }, icon('edit'), t('common.edit'))),
   ];
+}
+
+// Goes from the plan seen from above to the model, and back.
+const switcher = () => {
+  const node = el('button', { type: 'button', textContent: model ? '2D' : '3D', ariaLabel: model ? t('drawing.flat') : t('drawing.model'), onclick: () => { model = !model; ui.refresh(); } });
+  node.dataset.key = 'model';
+  return node;
+};
+/** @type {(states: Map<string, State[]>, over: Node) => HTMLElement} */
+const stageAbove = (states, over) => stage(false, states, over);
+/** @type {(states: Map<string, State[]>, over: Node) => HTMLElement} */
+function showModel(states, over) {
+  const shown = levels(store.state).filter(({ id }) => whole || id === shownLevel());
+  const floors = stacked(shown).map(({ level, z }) => ({ level, z: whole ? z : 0, pins: visibleOn(level, states) }));
+  const { found } = ui;
+  ui.found = null;
+  const pin = floors.flatMap(({ pins }) => pins).find(({ id }) => id === found);
+  if (pin) selected = { hit: hitOf(pin), id: pin.id };
+  return modelStage({ floors, states, only: query.trim() ? null : only, selected, found, named: Boolean(wanted()) }, (hit, id, pointOn, part) => {
+    const level = shapesOn(store.state, shownLevel()).some((shape) => shape.id === id) ? shownLevel() : floors.find((floor) => shapesOn(store.state, floor.level).some((shape) => shape.id === id))?.level ?? shownLevel();
+    look(hit, id, floors.map((floor) => floor.level), states, { levelId: level, point: pointOn(level) }, part);
+  }, switcher(), over);
+}
+
+const toldOf = (/** @type {Map<string, State[]>} */ states) => (/** @type {Item | Problem | PartPin} */ record) => (states.get(record.id) ?? []).map((name) => STATES[name]()).join(' · ');
+// Opens what was touched while looking at the plan. "part" is the wall that was touched, if there is one.
+/** @type {(hit: string | undefined, id: string, shown: string[], states: Map<string, State[]>, where: { levelId: string, point: Point }, part?: Part) => void} */
+function look(hit, id, shown, states, { levelId, point: [x, y] }, part) {
+  const { state } = store;
+  known = onPlan();
+  const pins = shown.flatMap((level) => visibleOn(level, states));
+  const close = hit === 'group' ? pins.filter((record) => JSON.parse(id).includes(record.id)) : [];
+  const item = hit === 'item' && itemOf(state, { itemId: id });
+  const problem = hit === 'problem' && problemOf(state, id);
+  const shape = hit === 'shape' && shapesOn(state, levelId).find((other) => other.id === id);
+  const told = hit === 'opening' ? { id } : hit === 'part' ? pins.flatMap((record) => ('onPart' in record && record.id === id ? [record.onPart] : []))[0] : part;
+  if (close.length) openNear(close, toldOf(states), openPin);
+  else if (told) openPart(told);
+  else if (item) openItem(item);
+  else if (problem) openProblem(problem);
+  else if (shape) openShape(shape, shownOn(levelId, states).filter((record) => ('onPart' in record ? partOf(state, record.onPart)?.rooms.includes(shape) : inside([record.spot.x, record.spot.y], shape.points))), toldOf(states), { levelId, x, y });
+  else if (hit === 'house') { ui.level = GROUND; ui.refresh(); }
+  else if (selected) select(null);
 }
 
 // Selecting something, or choosing a tool, draws the screen again.
@@ -307,7 +401,7 @@ export function renderDraw() {
   const tools = el('div', { className: 'toolbar', ariaLabel: t('drawing.tools') },
     
     toolButton('select', 'select', t('drawing.select'), Boolean(!placing && tool === 'select')),
-    toolButton('add', 'add', t('drawing.add'), Boolean(placing) || ADDED.includes(tool), () => openAdd(choose, () => { choose('select'); openUnplaced((item) => { ui.placing = item.id; ui.refresh(); }); })),
+    toolButton('add', 'add', t('drawing.add'), Boolean(placing) || ADDED.includes(tool), () => openAdd(choose, () => { choose('select'); openUnplaced((id) => { ui.placing = id; ui.refresh(); }); })),
     toolButton('import', 'import', t('import.tool'), false, () => openImport({ plan: () => file.click(), picture: () => photo.click(), adjust: under ? adjust : null })), file, photo);
   tools.setAttribute('role', 'toolbar');
   const steps = group(step('undo', t('common.undo'), undo, canUndo()), step('redo', t('drawing.redo'), redo, canRedo()));
@@ -429,19 +523,21 @@ function stage(editing, states, ...over) {
   let carried = null;
 
   const camera = () => /** @type {Camera} */ (cameras.get(level));
+  const searched = editing ? null : wanted(); // the stage is built again when the search changes
   function show() {
     if (!size.width || !size.height) return; // not on screen yet: see the observer below
     if (!cameras.has(level)) fit(store.state, level);
     const found = ui.found ? shownOn(level, states).find(({ id }) => id === ui.found) : undefined;
     if (found) {
       const scale = Math.max(35, camera().scale);
+      byHand.add(level);
       cameras.set(level, { scale, x: found.spot.x - size.width / 2 / scale, y: found.spot.y - size.height / 2 / scale });
       selected = { hit: hitOf(found), id: found.id };
     }
     ui.found = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paint(canvas, { home: trial ?? store.state, parts: editing ? [] : partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName), level, camera: camera(), ...size, editing, selected: carried ?? selected, states, only: editing ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
+    paint(canvas, { home: trial ?? store.state, wanted: searched, parts: editing ? [] : partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName), level, camera: camera(), ...size, editing, selected: carried ?? selected, states, only: editing || query.trim() ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
     if (under && backdrop) paintPicture(backdrop, under, { camera: camera(), ...size });
     if (focused) /** @type {SVGElement | null} */ (canvas.parentElement?.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
     const { scale } = camera();
@@ -454,12 +550,14 @@ function stage(editing, states, ...over) {
   const zoom = (factor, x = size.width / 2, y = size.height / 2) => {
     const before = camera();
     const scale = Math.min(400, Math.max(3, before.scale * factor));
+    byHand.add(level);
     cameras.set(level, { scale, x: before.x + x / before.scale - x / scale, y: before.y + y / before.scale - y / scale });
     show();
   };
   /** @type {(right: number, down: number) => void} in pixels */
   const pan = (right, down) => {
     const { scale, x, y } = camera();
+    byHand.add(level);
     cameras.set(level, { scale, x: x - right / scale, y: y - down / scale });
   };
   /** @type {(event: { clientX: number, clientY: number }) => Point} */
@@ -527,25 +625,12 @@ function stage(editing, states, ...over) {
       }
       return;
     }
-    const told = (/** @type {Item | Problem | PartPin} */ record) => (states.get(record.id) ?? []).map((name) => STATES[name]()).join(' · ');
-    const close = hit === 'group' ? (editing ? pinned(state, level) : shownOn(level, states)).filter((record) => JSON.parse(id).includes(record.id)) : [];
+    const close = hit === 'group' ? pinned(state, level).filter((record) => JSON.parse(id).includes(record.id)) : [];
     if (!editing) {
-      if (close.length) {
-        openNear(close, told, openPin);
-        return;
-      }
-      const item = hit === 'item' && itemOf(state, { itemId: id });
       const shape = hit === 'shape' && shapesOn(state, level).find((other) => other.id === id);
-      const problem = hit === 'problem' && problemOf(state, id);
       const wall = shape && shape.kind === 'room' ? wallOf(shape, point) : null;
-      const part = hit === 'opening' ? { id } : hit === 'part' ? shownOn(level, states).flatMap((record) => ('onPart' in record && record.id === id ? [record.onPart] : []))[0]
-        : wall && wall.away * camera().scale < Math.min(12, narrow(/** @type {Shape} */ (shape).points) * camera().scale / 5) ? wall.part : undefined;
-      if (part) openPart(part);
-      else if (item) openItem(item);
-      else if (problem) openProblem(problem);
-      else if (shape) openShape(shape, shownOn(level, states).filter((record) => ('onPart' in record ? partOf(state, record.onPart)?.rooms.includes(shape) : inside([record.spot.x, record.spot.y], shape.points))), told, { levelId: level, x: point[0], y: point[1] });
-      else if (hit === 'house') { ui.level = GROUND; ui.refresh(); }
-      else if (selected) select(null);
+      const near = wall && wall.away * camera().scale < Math.min(12, narrow(/** @type {Shape} */ (shape).points) * camera().scale / 5);
+      look(hit, id, [level], states, { levelId: level, point }, near ? wall.part : undefined);
       return;
     }
     if (ui.placing) {
@@ -583,7 +668,7 @@ function stage(editing, states, ...over) {
     } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
     else if (hit === 'middle' && selected) select({ hit: 'shape', id: selected.id, side: Number(id) });
     else if (hit === 'side') { const shape = chosenOne()?.shape; if (shape) openSideForm(shape, Number(id)); }
-    else if (close.length) openNear(close, told, (record) => select({ hit: hitOf(record), id: record.id }));
+    else if (close.length) openNear(close, toldOf(states), (record) => select({ hit: hitOf(record), id: record.id }));
     else select(hit && (hit === 'shape' || hit === 'opening' || isPin(hit)) ? { hit, id } : null);
   }
   const meters = (/** @type {number} */ value) => t('drawing.length', formatNumber(value, 2));
@@ -866,6 +951,7 @@ function stage(editing, states, ...over) {
   // The middle of the view stays in the middle when the size of the screen changes.
   new ResizeObserver(([{ contentRect: { width, height } }]) => {
     if (!width || !height || (width === size.width && height === size.height && canvas.firstChild)) return;
+    for (const id of editing ? [] : [...cameras.keys()].filter((one) => !byHand.has(one))) cameras.delete(id);
     for (const [id, { x, y, scale }] of cameras) cameras.set(id, { scale, x: x - (width - size.width) / 2 / scale, y: y - (height - size.height) / 2 / scale });
     size = { width, height };
     show();
@@ -874,6 +960,6 @@ function stage(editing, states, ...over) {
 
   const control = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ onclick) => el('button', { type: 'button', ariaLabel: text, onclick }, icon(glyph));
   return el('div', { className: 'stage' }, backdrop, canvas,
-    group(control('add', t('drawing.zoomIn'), () => zoom(1.35)), control('minus', t('drawing.zoomOut'), () => zoom(1 / 1.35)), control('fit', t('drawing.fit'), () => { fit(store.state, level); show(); })),
+    group(control('add', t('drawing.zoomIn'), () => zoom(1.35)), control('minus', t('drawing.zoomOut'), () => zoom(1 / 1.35)), control('fit', t('drawing.fit'), () => { fit(store.state, level); show(); }), ...(editing ? [] : [switcher()])),
     scaleBar, ...over);
 }

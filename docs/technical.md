@@ -52,6 +52,7 @@ classDiagram
     filedialogs.js
     itemdialogs.js
     journaldialogs.js
+    modelstage.js
     photodialogs.js
     plandialogs.js
     planscreens.js
@@ -68,6 +69,7 @@ classDiagram
     subject.js
     edits.js
     plancanvas.js
+    modelcanvas.js
   }
   class shared["Shared by the screens"] {
     <<layer>>
@@ -100,6 +102,7 @@ classDiagram
     model.js
     problems.js
     drawing.js
+    solid.js
     calendar.js
     planfile.js
     merge.js
@@ -152,9 +155,11 @@ classDiagram
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
+| | `modelstage.js` | Turning and touching the [model](#model) of the plan |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
 | | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
+| | `modelcanvas.js` | Drawing the [model](#model) of the plan |
 | Shared by the screens | `context.js` | The store and synchronization, changing the data or saying why it is not possible, the state of the interface, common texts |
 | Interface tools | `dom.js`, `components.js`, `i18n.js` | Building elements, icons and list rows, displayed text in each language |
 | | `download.js` | Giving a file |
@@ -166,6 +171,7 @@ classDiagram
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
+| | `solid.js` | The [model](#model) of the plan: its walls, what hides what, and where it is on the screen |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `climate.js` | What the frosts and the weather of a [place](#climate-and-weather) change |
@@ -242,6 +248,7 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
 - A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Planned on a day, it is on this day.
 - Past days have the entries and the problems that were solved. A problem is also on the day it was noticed, even once it is solved. As long as it is open, it is on today too, like what is late.
+- A swipe on the month changes it, like the arrows at the top. `touch-action` leaves the browser what goes up or down: the page still scrolls from there. Once the page is zoomed in, a finger moves it to the side too, and the arrows change the month.
 - Only one day can be reached with Tab. The arrows go from one to the next, and to the next month.
 
 ## Maintenance guide
@@ -333,6 +340,35 @@ Off until the person gives the position of the device, in the settings. It works
   under their icon, or else over it or beside it, and left out when they would cover something: zooming in, or touching the item, shows them.
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
+
+### Adding an item where the plan is touched
+
+- The spot is given to the form of the item, which places it in the same change as it is saved: undoing takes it off the plan, but does not delete it.
+- It goes in the room that the shape is, if it was declared. Otherwise, the shape can become this item: *Garage* typed in a room of the plan is this room.
+- While the plan is changed, the form has no spot: once the item is saved, the next touch gives it.
+
+### Search
+
+A search at the top of the plan leaves only the items found on it, in 2D and in 3D. The words are looked for as in the list of the items: in the name, the place, the notes, and the name of the room or the group.
+
+- The problems and the walls are left out meanwhile. The levels tell how many results they have, and not what is to do. The choice of what is late or to do is hidden, to leave room.
+- While typing, all but the search itself is drawn again: replacing the field would close the keyboard of a phone.
+- Asking to see something else on the plan empties the search, and so does adding something where the plan is touched: it would not be seen otherwise.
+- A level that was neither moved nor zoomed is shown as a whole again when the size of the screen changes, such as once the keyboard is gone.
+
+### Model
+
+The plan can also be seen in 3D, as a model that is turned with a finger, moved and zoomed with two. It is only looked at: the plan is drawn from above.
+
+- `solid.js` finds where each point is on the screen, without any page. There is no perspective: a wall is always a flat shape, drawn in SVG like the plan. Neither a library nor WebGL is needed.
+- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window. Nothing about them is saved.
+- What is far is drawn first. Two walls are compared where one is in front of the other, as the middle of a long one tells nothing. Rooms that are drawn one over the other can be in the wrong order.
+  What is at the same height is compared together, such as the house and a shed in the garden.
+- A wall that hides its room is seen through, and touched through. So is the one that another room has at the same place. The pins are over everything.
+- *The whole house* puts the levels on top of each other. A level then hides a part of those under it, and the garden hides the cellar: each level is still seen alone.
+- It turns around the middle of what is shown, at half its height. What does not depend on the side it is seen from is found once, and not each time the finger moves.
+- The model is turned as it was left, and seen as a whole again once the plan has another size.
+- With the keyboard, the arrows turn the model, and move it with Shift. A wall is reached from its room, as on the plan.
 
 ### Background picture
 
@@ -426,6 +462,7 @@ with the same parameters. The data must never depend on the language.
 | PWA rather than a native app | Free and lasting installation on iPhone and Android, without a store | Depends on the browser, storage can be cleared: see the backup |
 | Tasks proposed by the app rather than by a service | Works offline, and each piece of advice can be checked | A new entry needs a new version |
 | Weather from Open-Meteo, only by choice | No key, no account and no server of ours. Without it, the app works as before | A second service to trust, with a rounded position |
+| A model of the plan drawn in SVG | No library to update, works offline and with the present Content-Security-Policy, and what is touched is the same as on the plan | No perspective, no light, and a wall has no thickness |
 | Calendar export rather than notifications | A closed web app cannot send a reliable notification without a server | The file must be imported again when the tasks change |
 | JavaScript checked by TypeScript, not compiled | Catches type errors while publishing the files as written | Types are written as comments |
 | Synchronization through a private GitHub repository | No server to maintain, free, keeps every former state, and the data belongs to the person | A GitHub account and a token are needed, and GitHub can read the data |

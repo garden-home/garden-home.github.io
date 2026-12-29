@@ -174,12 +174,24 @@ interface PhotoStorage {
 
 /** What is seen of a level: its top left corner, in meters, and the pixels of a meter. */
 interface Camera { x: number; y: number; scale: number }
+/** The same for the model of the plan: the point in the middle, how high it is, and the angles it is seen from, in degrees. */
+interface ModelCamera extends Camera { z: number; turn: number; tilt: number }
+/** Where a point is on the screen, the point of a floor that is there, and how close to the person a point is. */
+interface Lens { at(point: Point, high: number): Point; ground(place: Point, high: number): Point; near(point: Point): number }
+/** A wall of the model. */
+interface Wall { shape: Shape; side: number; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
+/** A level of the model, with what is told on its walls. */
+interface Floor { level: string; z: number; pins: Pin[] }
+/** What is at the same height in the model. "house" is the one seen from the outside, "shared" the walls of other rooms at the same place as each one. */
+interface Storey { z: number; flats: Shape[]; house: Shape[]; houseWalls: Set<Wall>; walls: Wall[]; shared: Map<Wall, Wall[]>; names: { shape: Shape; spot: Point; text: string }[] }
 /** What is selected on the plan, with one of its corners or not. */
 interface Selected { hit: string; id: string; corner?: number; side?: number }
 /** What is drawn on the canvas. */
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
   states: Map<string, State[]>; only: State | null; parts: PartPin[];
+  /** The items that are searched, or null for all of them. */
+  wanted: Set<string> | null;
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
   guides: [number, number][];
   /** The sides at a right angle, while a corner is moved. */
