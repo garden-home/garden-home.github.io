@@ -1,12 +1,14 @@
 // The entries of the maintenance guide: the list, the page of each one, and its form.
-import { cardName, cardNote, cardOf, cardsFor, cardTaskName, datesOf, sectionName } from './caredialogs.js';
+import { cardName, cardNote, cardOf, cardsFor, cardTaskName, datesOf, plainTask, sectionName } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
 import { attempt, formatRepeat, itemPlace, monthName, store, weather } from './context.js';
+import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { SECTIONS } from './guide.js';
 import { OTHER, removeCard, saveCard } from './guides.js';
 import { t } from './i18n.js';
 import { iconChoice, openItem } from './itemdialogs.js';
+import { followEntry, followsEntry, stepsToFollow } from './model.js';
 import { iconOf, ITEM_ICONS, present, UNITS } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 
@@ -36,21 +38,44 @@ export function renderGuide() {
   return [search, list];
 }
 
+const itemsWith = (/** @type {string} */ id) => present(store.state.items).filter(({ guide }) => guide === id);
+/** @type {(id: string) => PlainTask[]} */
+const plainTasks = (id) => { const card = cardOf(id); return card ? card.tasks.map((task) => plainTask(card, task, weather.place)) : []; };
+// Once an entry is changed, asks which of its items follow. The others keep their tasks as they were. "before" are its former tasks.
+/** @type {(id: string, before: PlainTask[]) => void} */
+function openFollow(id, before) {
+  const after = plainTasks(id);
+  const items = itemsWith(id).filter((item) => stepsToFollow(store.state, item.id, before, after).length);
+  if (!items.length) {
+    openCard(id);
+    return;
+  }
+  const steps = (/** @type {Item} */ item) => stepsToFollow(store.state, item.id, before, after)
+    .map(({ task, next }) => (!next ? t('card.willRemove', task?.name ?? '') : `${next.name}\u00a0: ${formatRepeat(next) || t('task.once')}`)).join(' · ');
+  const boxes = items.map((item) => el('input', { type: 'checkbox', name: `item-${item.id}`, checked: true }));
+  openForm(t('card.follow'), [
+    el('p', { className: 'help', textContent: t('card.followHelp') }),
+    ...(items.length > 1 ? [button(t('group.tickAll'), () => { const all = boxes.every(({ checked }) => checked); for (const box of boxes) box.checked = !all; }, 'quiet wide')] : []),
+    group(...items.map((item, i) => el('label', { className: 'row' }, boxes[i], rowText(item.name, steps(item))))),
+  ], (values) => store.change((home) => followEntry(home, items.map((item) => item.id).filter((one) => values[`item-${one}`]), before, after, localDay())), () => openCard(id));
+}
+
 /** @param {string} id */
 export function openCard(id) {
   const card = cardOf(id);
   if (!card) return;
-  const items = present(store.state.items).filter(({ guide }) => guide === id);
+  const items = itemsWith(id);
+  const plain = plainTasks(id);
   const states = { changed: t('card.taskChanged'), added: t('card.taskAdded') };
   const note = cardNote(card);
-  const reset = () => ask(t('card.confirmReset', cardName(card)), t('card.reset'), () => { if (attempt((home) => removeCard(home, id))) openCard(id); });
+  const reset = () => ask(t('card.confirmReset', cardName(card)), t('card.reset'), () => { if (attempt((home) => removeCard(home, id))) openFollow(id, plain); });
   showDialog(
     heading(cardName(card), [sectionName(card.section), stateOf(card)].filter(Boolean).join(' · ')),
     ...(note ? [el('p', { textContent: note })] : []),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(...card.tasks.map((task) => el('div', { className: 'row' }, rowText(cardTaskName(task), [whenOf(task), task.state && !card.own ? states[task.state] : ''].filter(Boolean).join(' · '))))),
     el('p', { className: 'help', textContent: t('care.help') }),
-    ...(items.length ? [el('h3', { className: 'section', textContent: t('card.items') }), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), itemPlace(item))))] : []),
+    ...(items.length ? [el('h3', { className: 'section', textContent: t('card.items') }), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), [followsEntry(store.state, item.id, plain) ? t('card.follows') : t('card.differs'), itemPlace(item)].filter(Boolean).join(' · '))))] : []),
     ...(card.changed ? [button(t('card.reset'), reset, 'tonal wide')] : []),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openCardForm(card)),
@@ -94,6 +119,7 @@ export function openCardForm(card) {
   };
   for (const task of card?.tasks ?? [null]) add(task);
   let saved = card?.id ?? '';
+  const before = card ? plainTasks(card.id) : [];
   openForm(card ? t('card.edit') : t('card.add'), [
     own ? field(t('common.name'), el('input', { name: 'name', value: card?.name ?? '', placeholder: t('card.example'), required: true, maxLength: 80, autocomplete: 'off' })) : el('p', { className: 'message', textContent: cardName(card) }),
     own && field(t('card.words'), el('input', { name: 'words', value: card?.words ?? '', placeholder: t('card.wordsExample'), maxLength: 200, autocomplete: 'off' })),
@@ -118,5 +144,5 @@ export function openCardForm(card) {
     });
     const note = values.note.trim();
     saved = saveCard(home, card?.id ?? null, { tasks: chosen, note: !own && card && note === (card.noted ? t(`guide.${card.id}.note`) : '') ? undefined : note, ...(own && { name: values.name, words: values.words, section: values.section, icon: values.icon ?? '' }) });
-  }), () => openCard(saved));
+  }), () => openFollow(saved, before));
 }

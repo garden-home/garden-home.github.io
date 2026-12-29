@@ -272,6 +272,8 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - Only what differs is saved: a task that was not touched still follows the app, with its later corrections, the climate and the language. Saving an entry as it was does not make it a changed one, and changing it back by hand makes it an original again.
 - The name and the other names of an entry of the app do not change: they are what finds it, in every language. An entry of the person has its own ones. For the same words, it is found before those of the app.
 - The months chosen by the person are not moved by the climate.
+- Once an entry is saved, or is back to the original, the person chooses which of its items follow (`stepsToFollow` and `followEntry` in `model.js`). A task of an item is found by the name it had in the entry. Only what changed in the entry changes in the task: a period that the person chose stays if the entry did not touch it, and a task that was left out is not added.
+- Nothing is saved to tell which items follow an entry: their tasks are compared with it.
 - Going back to the original deletes the record. So does deleting an entry of the person: the items that had it stay, with their tasks.
 
 ## Rooms

@@ -136,17 +136,20 @@ export function careFields(chosen, item, areaId, changed = () => {}, groupId = (
   return { nodes: [choice, note, list, climate, help], entry: () => input.value, choose, fill, place, kept: () => Boolean(chosen) && !known(chosen) && !touched };
 }
 
+// A task of an entry as an item gets it.
+/** @type {(card: Card, task: CardTask, place: Place | null) => PlainTask} */
+export const plainTask = (card, task, place) => ({
+  id: task.id, name: cardTaskName(task), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season,
+  due: task.later && task.repeat ? addTo(localDay(), task.repeat.every, task.repeat.unit) : null,
+});
+
 // Adds the tasks that were ticked to an item, in the same change as the item itself.
 /** @type {(home: Home, item: Item, values: Record<string, string>, place: Place | null) => void} */
 export function addCare(home, item, values, place) {
-  const today = localDay();
   const card = cardOf(values.guide);
   const chosen = (card?.tasks ?? []).filter(({ id }) => values[`care-${id}`]);
   if (!card || !chosen.length) return;
-  addTasks(home, item.areaId, chosen.map((task) => ({
-    itemId: item.id, name: cardTaskName(task), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season,
-    due: task.later && task.repeat ? addTo(today, task.repeat.every, task.repeat.unit) : null,
-  })), today);
+  addTasks(home, item.areaId, chosen.map((task) => ({ ...plainTask(card, task, place), itemId: item.id })), localDay());
 }
 
 // For an item that already exists.
