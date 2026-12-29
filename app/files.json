@@ -28,6 +28,7 @@
   "js/guideview.js",
   "js/i18n.js",
   "js/itemdialogs.js",
+  "js/itemlist.js",
   "js/journaldialogs.js",
   "js/main.js",
   "js/merge.js",

@@ -23,7 +23,7 @@ const LAYERS = {
   tools: ['dom', 'i18n', 'components', 'download'],
   shared: ['context'],
   parts: ['sheets', 'subject', 'edits', 'plancanvas', 'modelcanvas'],
-  screens: ['agendaview', 'areadialogs', 'caredialogs', 'filedialogs', 'guideview', 'itemdialogs', 'journaldialogs', 'modelstage', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views', 'weatherdialogs'],
+  screens: ['agendaview', 'areadialogs', 'caredialogs', 'filedialogs', 'guideview', 'itemdialogs', 'itemlist', 'journaldialogs', 'modelstage', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'views', 'weatherdialogs'],
   startup: ['main'],
 };
 // The layers that know nothing about the page.

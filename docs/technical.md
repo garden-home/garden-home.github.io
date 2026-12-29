@@ -52,6 +52,7 @@ classDiagram
     filedialogs.js
     guideview.js
     itemdialogs.js
+    itemlist.js
     journaldialogs.js
     modelstage.js
     photodialogs.js
@@ -155,6 +156,7 @@ classDiagram
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
+| | `itemlist.js` | The [items as a list](#list-of-the-items), beside the plan |
 | | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
@@ -369,6 +371,15 @@ Every level has the same coordinates: what is at the same place on two levels is
 - The spot is given to the form of the item, which places it in the same change as it is saved: undoing takes it off the plan, but does not delete it.
 - It goes in the room that the shape is, if it was declared. Otherwise, the shape can become this item: *Garage* typed in a room of the plan is this room.
 - While the plan is changed, the form has no spot: once the item is saved, the next touch gives it.
+
+### List of the items
+
+The tab of the plan shows either the plan or the items as a list, in `itemlist.js`. They are two screens, `plan` and `items`, that share the search and the choice at the top.
+
+- The tab opens the last one that was shown. Without any level, `plan` gives way to `items`, which has the button that starts the plan.
+- The items are always by area, then by room, then by group: in an area, the rooms come first, then the groups, then the rest.
+- A room is open and a group is closed at first. A search looks in both, and shows what it finds even when it is closed.
+- An item always tells its room and its group, so that a line makes sense on its own. What was opened or closed stays so until the app is closed.
 
 ### Search
 

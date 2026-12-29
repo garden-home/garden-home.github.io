@@ -15,7 +15,7 @@ Always open it from the same place: on an iPhone, the installed app and the page
 
 ## The first five minutes
 
-1. In **Items**, touch **+** and type what you look after, such as "Boiler" or "Climbing rose".
+1. In **Plan**, touch **+** and type what you look after, such as "Boiler" or "Climbing rose".
 2. If the app knows it, its tasks appear, already ticked. Untick what you do not want, then save.
 3. In **To do**, touch the circle beside a task when it is done. The next date is found on its own.
 
@@ -44,9 +44,12 @@ The first screen answers one question: what needs me today?
 An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
 
+They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
+Touch the arrow of a room or a group to open or close it, and its name to see its page.
+
 A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.
 
-1. In **Items**, touch **Add a room** and choose a usual one, or type its name.
+1. In the list of the **Plan** tab, touch **Add a room** and choose a usual one, or type its name.
 2. Open it, then touch **Add an item here** for what is inside, such as the mower. For an item that already exists, touch **Edit** and choose **In the room**.
 
 If it is drawn on the plan, choose it in **Room of the plan**, or touch it in **Plan**, then **Keep items in this room**. It then moves with the drawing, and touching the room on the plan lists what it contains.
@@ -58,7 +61,7 @@ A garage that you had added as an area still works, and can stay as it is.
 
 Ten roses, and one task to prune them all: put similar items in a **group**.
 
-1. In **Items**, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
+1. In the list of the **Plan** tab, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
 2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
 3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
 

@@ -11,6 +11,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - A *Guide* tab to read the entries of the maintenance guide, change them and add your own. A changed entry is marked, and can go back to the original one. You choose which of its items follow the change.
   ([#124](https://github.com/garden-home/garden-home.github.io/issues/124))
 
+### Changed
+
+- The *Items* tab is gone: the *Plan* tab shows the items as a list, in 2D or in 3D. The list is by area, by room, then by group, and a room or a group opens and closes.
+  ([#125](https://github.com/garden-home/garden-home.github.io/issues/125))
+
 ### Fixed
 
 - The first task of an item no longer looks done when its page is opened. ([#123](https://github.com/garden-home/garden-home.github.io/issues/123))

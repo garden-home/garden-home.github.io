@@ -227,6 +227,7 @@ interface Interface {
   area: string | null;
   later: boolean;
   query: string;
+  model: boolean;
   level: string | null;
   found: string | null;
   placing: string | null;

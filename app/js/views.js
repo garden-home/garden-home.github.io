@@ -7,13 +7,13 @@ import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
 import { renderGuide } from './guideview.js';
-import { openItem, openItemForm } from './itemdialogs.js';
+import { areaChips, renderItems } from './itemlist.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
-import { areas, arranged, groupOf, iconOf, membersOf, openProblems, past, present, searchItems } from './records.js';
+import { areas, openProblems, past, present } from './records.js';
 import { ask } from './sheets.js';
 import { openSyncForm } from './syncdialogs.js';
 import { taskRow } from './taskdialogs.js';
@@ -50,55 +50,6 @@ function renderTasks() {
     parts.push(more);
   }
   return [...areaChips(), ...weatherAdvice(shownArea()), ...watched, ...parts, report];
-}
-
-// The choice of an area. Useless with a single one.
-function areaChips() {
-  const all = areas(store.state);
-  const shown = shownArea();
-  if (all.length === 1) return [];
-  /**
-   * @param {string | null} id
-   * @param {string} text
-   */
-  const chip = (id, text) => {
-    const node = button(text, () => { ui.area = id; ui.refresh(); }, 'chip');
-    node.setAttribute('aria-pressed', String(id === shown));
-    node.dataset.key = `area-${id}`;
-    return node;
-  };
-  const chips = el('div', { className: 'choices filter' }, chip(null, t('area.all')), ...all.map((area) => chip(area.id, areaName(area))));
-  chips.setAttribute('role', 'group');
-  chips.setAttribute('aria-label', t('area.filter'));
-  return [chips];
-}
-
-// What is in a room is under it, and always tells its name, like what is in a group: a search can find it alone.
-/** @type {(found: { item: Item, parent: Item | undefined }) => HTMLElement} */
-function itemLine({ item, parent }) {
-  const line = row(iconOf(store.state, item), item.name, () => openItem(item), [item.gathers && t('group.count', membersOf(store.state, item).length), parent?.name, item.place].filter(Boolean).join(' · '));
-  if (parent) line.classList.add('inside');
-  return line;
-}
-
-function renderItems() {
-  const shown = shownArea();
-  const addRoom = button(t('room.add'), () => openItemForm(null, { holds: true }), 'quiet wide');
-  if (!searchItems(store.state, null).length) return [el('p', { className: 'empty', textContent: t('item.empty') }), addRoom];
-  const list = el('div');
-  const search = el('input', { type: 'search', className: 'search', value: ui.query, placeholder: t('item.search'), ariaLabel: t('item.search'), oninput: () => { ui.query = search.value; fill(); } });
-  search.dataset.key = 'search';
-  // A group is a single line, that opens to show its items. A search also finds them.
-  const lines = (/** @type {Item[]} */ items) => arranged(store.state, ui.query.trim() ? items : items.filter((item) => !groupOf(store.state, item)));
-  // Only the list is drawn again while typing, so that the search keeps the focus.
-  const fill = () => {
-    const found = areas(store.state).filter((area) => !shown || area.id === shown).map((area) => ({ area, items: searchItems(store.state, area.id, ui.query) })).filter(({ items }) => items.length);
-    list.replaceChildren(...(found.length
-      ? found.flatMap(({ area, items }) => [section(areaName(area)), group(...lines(items).map(itemLine))])
-      : [el('p', { className: 'empty', textContent: t('item.none') })]));
-  };
-  fill();
-  return [search, ...areaChips(), list, button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide'), addRoom];
 }
 
 // The same tab shows what was done, or a month with what is to do too.

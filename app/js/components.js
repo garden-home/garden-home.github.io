@@ -108,3 +108,19 @@ export const iconButton = (name, text, onclick, className = '') => el('button', 
 
 /** @param {...Node} rows */
 export const group = (...rows) => el('div', { className: 'group' }, ...rows);
+
+// A line of choices, with its name for a screen reader.
+/** @param {string} text */
+export const chipsNamed = (text, /** @type {Node[]} */ ...chips) => {
+  const node = el('div', { className: 'choices bar', ariaLabel: text }, ...chips);
+  node.setAttribute('role', 'group');
+  return node;
+};
+// "key" gives the focus back once the screen is drawn again.
+/** @type {(key: string, pressed: boolean, onclick: () => void, ...content: (Node | string | false)[]) => HTMLButtonElement} */
+export const chip = (key, pressed, onclick, ...content) => {
+  const node = el('button', { type: 'button', className: 'chip', onclick }, ...content);
+  node.setAttribute('aria-pressed', String(pressed));
+  node.dataset.key = key;
+  return node;
+};

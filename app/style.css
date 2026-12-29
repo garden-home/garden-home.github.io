@@ -62,6 +62,13 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .row > .text { flex: 1; overflow-wrap: anywhere; }
 .row .name { display: block; }
 .row.inside { padding-left: 2.5rem; }
+.holder { display: flex; }
+.holder:not(:first-child) { border-top: 1px solid var(--line); }
+.holder .row { flex: 1; min-width: 0; }
+.fold { flex: none; display: grid; place-items: center; width: 3.5rem; color: var(--soft); }
+.fold:focus-visible { outline-offset: -3px; border-radius: 1.25rem; }
+.fold svg { transition: transform .15s; }
+.fold[aria-expanded="true"] svg { transform: rotate(180deg); }
 label.row.holds { border: 0; margin-bottom: 1rem; padding-inline: 0; }
 .usual, .members { margin-bottom: 1rem; }
 .picker { margin-bottom: .75rem; border-radius: 1rem; background: var(--bg); }
@@ -205,8 +212,13 @@ dialog:has(form) #toast { top: calc(1rem + env(safe-area-inset-top)); bottom: au
 @media (prefers-color-scheme: dark) { :root { --ground: #151d14; --room: #262c25; --wall: #c5cfc2; --lawn: #2c4a2a; --bed: #3c6b3c; --terrace: #4a4133; --path: #3d3f3c; --pool: #1f4f60; --other: #413c4d; --side: #4a5548; --end: #5b6858; --glass: #7fb6c9; } }
 body:is([data-view="plan"], [data-view="draw"]):has(.stage) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); overflow: hidden; }
 body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 -1rem; }
-.finder { flex: none; padding: .3rem 1rem .6rem; }
-.finder .search { height: 2.75rem; }
+.finder { flex: none; display: flex; gap: .6rem; }
+body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
+.finder .search { flex: 1; min-width: 0; height: 2.75rem; }
+.views { flex: none; display: flex; overflow: hidden; margin-left: auto; border: 1px solid var(--line); border-radius: 1.4rem; background: var(--card); }
+.views .chip { min-width: 2.6rem; justify-content: center; padding: 0 .7rem; border: 0; border-radius: 0; background: none; }
+.views .chip[aria-pressed="true"] { background: var(--tint); }
+.views .chip:focus-visible { outline-offset: -3px; border-radius: 1.4rem; }
 .results { flex: 0 1 auto; min-height: 3.25rem; max-height: 32dvh; margin: 0 1rem .6rem; overflow-y: auto; border-radius: 1.25rem; overscroll-behavior: contain; }
 .results .row { min-height: 3rem; padding-block: .35rem; }
 .results .help { padding: .25rem 1rem; }
@@ -269,7 +281,6 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .glass { fill: var(--glass); fill-opacity: .55; }
 .leaf { fill: var(--path); fill-opacity: .35; }
 .model [data-hit="house"]:focus-visible polygon { stroke: var(--accent); stroke-width: 3; }
-.stage .group [data-key="model"] { font-weight: 700; }
 .pin .disc { fill: var(--card); stroke: var(--soft); stroke-width: 1.5; }
 .pin svg { width: 18px; height: 18px; stroke: var(--ink); }
 .canvas .count { fill: var(--ink); font-size: 15px; font-weight: 700; }
