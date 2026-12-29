@@ -1,6 +1,6 @@
 // The plan of the home: its levels, what is drawn on them, and where the items are. Changes work as in model.js.
 import { AppError } from './errors.js';
-import { along, angle, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
+import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
 import { erase, find } from './model.js';
 import { itemOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
@@ -353,6 +353,41 @@ function carry(home, id, frame) {
 
 /** @type {(home: Home, id: string, right: number, down: number) => void} */
 export const moveShape = (home, id, right, down) => carry(home, id, { x: right, y: down, angle: 0, scale: 1 });
+
+// The level of the house that another one is put in line with: the closest one below that has rooms, or else above. The outside has none.
+/** @type {(home: Home, levelId: string) => Level | null} */
+export function besideOf(home, levelId) {
+  const house = levels(home).filter(({ floor }) => floor !== null);
+  const i = house.findIndex(({ id }) => id === levelId);
+  const hasRooms = (/** @type {Level} */ { id }) => shapesOn(home, id).some(({ kind }) => kind === 'room');
+  return i < 0 ? null : [...house.slice(0, i).reverse(), ...house.slice(i + 1)].find(hasRooms) ?? null;
+}
+
+// Moves all that is on a level, and turns it around its middle.
+/** @type {(home: Home, levelId: string, move: Point, degrees?: number) => void} */
+export function moveLevel(home, levelId, [right, down], degrees = 0) {
+  const [shapes, openings] = [shapesOn(home, levelId), openingsOn(home, levelId)];
+  const records = placeable(home).filter(({ spot }) => spot?.levelId === levelId);
+  if (!shapes.length || (!right && !down && !degrees)) return;
+  const box = bounds(shapes.flatMap(({ points }) => points));
+  const [[x, y]] = turned([[0, 0]], degrees, [(box.left + box.right) / 2, (box.top + box.bottom) / 2]);
+  const next = laid({ shapes, openings: [...openings, ...records.map(({ spot }) => ({ kind: '', x: spot?.x ?? 0, y: spot?.y ?? 0, angle: 0, width: 1 }))] }, { x: x + right, y: y + down, angle: degrees, scale: 1 });
+  shapes.forEach((one, i) => { one.points = next.shapes[i].points; stamp(one); });
+  openings.forEach((one, i) => { const { x: u, y: v, angle: turn } = next.openings[i]; Object.assign(one, { x: u, y: v, angle: rounded(turn % 360) }); stamp(one); });
+  records.forEach((one, i) => { const { x: u, y: v } = next.openings[openings.length + i]; one.spot = { levelId, x: rounded(u), y: rounded(v) }; stamp(one); });
+}
+
+// How far a level has to go to be in a corner of the one it is put in line with: the top left one, or the next one if it is already in one of them.
+// A smaller level can be over any part of the other one.
+/** @type {(home: Home, levelId: string) => Point} */
+export function gapOf(home, levelId) {
+  const beside = besideOf(home, levelId);
+  if (!beside || !shapesOn(home, levelId).length) return [0, 0];
+  const [from, to] = [levelId, beside.id].map((id) => { const all = shapesOn(home, id); const rooms = all.filter(({ kind }) => kind === 'room'); return bounds((rooms.length ? rooms : all).flatMap(({ points }) => points)); });
+  const gaps = /** @type {['left' | 'right', 'top' | 'bottom'][]} */ ([['left', 'top'], ['right', 'top'], ['right', 'bottom'], ['left', 'bottom']]).map(([x, y]) => /** @type {Point} */ ([rounded(to[x] - from[x]), rounded(to[y] - from[y])]));
+  const here = gaps.findIndex(([x, y]) => !x && !y);
+  return [...gaps.slice(here + 1), ...gaps].find(([x, y]) => x || y) ?? [0, 0];
+}
 
 /** @type {(home: Home, id: string, degrees: number) => void} */
 export function turnShape(home, id, degrees) {

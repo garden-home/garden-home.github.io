@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, GROUND, itemsOn, levels, linkRoom, linkShapes, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, itemsOn, levels, linkRoom, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -461,6 +461,38 @@ await test('a problem is about a door, a window or a wall, and is shown there', 
   deleteOpening(home, between);
   equal([partOf(home, { id: between }), pinOf(home, home.problems[0]), openProblems(home).length, partOf(home, undefined)], [null, null, 2, null]);
   equal([partOf(home, { id: kitchen, side: 9, at: 0 }), partOf(home, { id: kitchen })], [null, null]);
+});
+await test('a level is put over the one below, with all that is on it', () => {
+  const home = started();
+  room(home, 1, 1, 6, 4, 'Kitchen');
+  saveLevel(home, null, { name: 'Upstairs', below: false });
+  const up = home.plan.levels.find(({ name }) => name === 'Upstairs').id;
+  equal([besideOf(home, up).id, besideOf(home, GROUND), besideOf(home, OUTSIDE)], [GROUND, null, null]);
+  const id = addShape(home, { levelId: up, kind: 'room', points: rectangle(21, 11, 6, 4) });
+  addOpening(home, { levelId: up, kind: 'window', x: 24, y: 11, angle: 0, width: 1 });
+  const lamp = item(home, 'Lamp');
+  place(home, lamp, { levelId: up, x: 22, y: 12 });
+  const other = item(home, 'Boiler');
+  place(home, other, { levelId: GROUND, x: 2, y: 2 });
+  const before = snapshot(home);
+  equal(gapOf(home, up), [-20, -10]);
+  moveLevel(home, up, gapOf(home, up));
+  const at = () => { const { x, y, angle } = home.plan.openings[0]; const [a, b] = [lamp, other].map((one) => home.items.find((record) => record.id === one).spot); return [corner(home, id), [x, y, angle], [a.x, a.y], [b.x, b.y]]; };
+  equal([at(), gapOf(home, up)], [[[1, 1], [4, 1, 0], [2, 2], [2, 2]], [0, 0]]);
+  // A quarter turn, around the middle.
+  moveLevel(home, up, [0, 0], 90);
+  equal(at(), [[2, 0], [6, 3, 90], [5, 1], [2, 2]]);
+  restore(home, before);
+  equal(snapshot(home), before);
+  // A smaller one goes from corner to corner, and comes back to the first one.
+  reshape(home, id, rectangle(20, 20, 2, 1));
+  const corners = [1, 2, 3, 4, 5].map(() => { moveLevel(home, up, gapOf(home, up)); return corner(home, id); });
+  equal(corners, [[1, 1], [5, 1], [5, 4], [1, 4], [1, 1]]);
+  // Without anything drawn, there is nothing to move.
+  saveLevel(home, null, { name: 'Attic', below: false });
+  const attic = home.plan.levels.find(({ name }) => name === 'Attic').id;
+  moveLevel(home, attic, [1, 1]);
+  equal([gapOf(home, attic), besideOf(home, attic).id === up], [[0, 0], true]);
 });
 await test('undoing puts what is about a wall back on its own one, even if another is closer', () => {
   const home = started();
