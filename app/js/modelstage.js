@@ -11,18 +11,20 @@ import { alongAt, fitted, lens, shifted, swung, WALL_HEIGHT, zoomed } from './so
 
 /** @type {Map<string, ModelCamera>} From where each level is seen, and the whole home, as long as the app is open. */
 const cameras = new Map();
+/** @type {Set<string>} Those that were moved or zoomed by hand. The others show it all, whatever the size of the screen. */
+const byHand = new Set();
 /** @type {Map<string, string>} What each of them was made to see: once the plan is larger or smaller, it is seen as a whole again. */
 const contents = new Map();
 const FIRST = { turn: 330, tilt: 45 }; // degrees
 let size = { width: 0, height: 0 };
 
 /**
- * @param {{ floors: Floor[], states: Map<string, State[]>, only: State | null, selected: Selected | null, found: string | null }} shown "found" is the id of a pin to come close to
+ * @param {{ floors: Floor[], states: Map<string, State[]>, only: State | null, selected: Selected | null, found: string | null, named: boolean }} shown "found" is the id of a pin to come close to
  * @param {(hit: string | undefined, id: string, pointOn: (level: string) => Point, part?: Part) => void} touch "part" is the wall that was touched
  * @param {Node} switcher goes back to the plan seen from above
  * @param {...Node} over
  */
-export function modelStage({ floors, states, only, selected, found }, touch, switcher, ...over) {
+export function modelStage({ floors, states, only, selected, found, named }, touch, switcher, ...over) {
   const key = floors.length > 1 ? 'whole' : floors[0].level;
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas model', tabindex: 0, role: 'group', 'aria-label': t('drawing.modelCanvas'), 'data-key': 'canvas' }));
   const storeys = storeysOf(store.state, floors); // the stage is built again when the plan changes
@@ -37,7 +39,7 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
       ...[...shapesOn(state, level).filter(({ kind }) => kind === 'room'), ...(level === OUTSIDE ? houseOf(state) : [])].flatMap(({ points }) => points.map((point) => /** @type {[Point, number]} */ ([point, z + WALL_HEIGHT]))),
     ]);
   };
-  const fit = () => { cameras.set(key, fitted(cameras.get(key) ?? FIRST, size, content())); };
+  const fit = () => { byHand.delete(key); cameras.set(key, fitted(cameras.get(key) ?? FIRST, size, content())); };
   function show() {
     if (!size.width || !size.height) return; // not on screen yet: see the observer below
     if (!checked) {
@@ -50,13 +52,14 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
     for (const { pins, z } of floors) {
       const pin = pins.find(({ id }) => id === sought);
       if (!pin) continue;
+      byHand.add(key);
       cameras.set(key, { ...camera(), scale: Math.max(35, camera().scale), x: pin.spot.x, y: pin.spot.y, z });
     }
     sought = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset : null;
     const { key: focusedKey, hit = '', id = '' } = focused ?? {};
-    paintModel(canvas, { home: store.state, floors, storeys, camera: camera(), ...size, selected, states, only });
+    paintModel(canvas, { home: store.state, floors, storeys, camera: camera(), ...size, selected, states, only, named });
     if (!focusedKey) return;
     // Pins that come close to each other are put together, and the other way round: the focus follows the first of them.
     const idsOf = (/** @type {string} */ kind, /** @type {string} */ text) => /** @type {string[]} */ (kind === 'group' ? JSON.parse(text) : [text]);
@@ -65,7 +68,12 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
     /** @type {SVGElement} */ (canvas.querySelector(`[data-key="${CSS.escape(focusedKey)}"]`) ?? (first ? pin : null) ?? canvas).focus({ preventScroll: true });
   }
   /** @param {ModelCamera} next */
-  const see = (next) => { cameras.set(key, next); show(); };
+  const see = (next) => {
+    const { x, y, scale } = camera();
+    if (next.x !== x || next.y !== y || next.scale !== scale) byHand.add(key); // and not only turned
+    cameras.set(key, next);
+    show();
+  };
   const middle = () => /** @type {Point} */ ([size.width / 2, size.height / 2]);
   /** @type {(event: { clientX: number, clientY: number }) => Point} */
   const placeOf = ({ clientX, clientY }) => { const { left, top } = canvas.getBoundingClientRect(); return [clientX - left, clientY - top]; };
@@ -143,6 +151,7 @@ export function modelStage({ floors, states, only, selected, found }, touch, swi
   new ResizeObserver(([{ contentRect: { width, height } }]) => {
     if (!width || !height || (width === size.width && height === size.height && canvas.firstChild)) return;
     size = { width, height };
+    if (cameras.has(key) && !byHand.has(key)) fit();
     show();
   }).observe(canvas);
   show();

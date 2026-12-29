@@ -341,6 +341,15 @@ Off until the person gives the position of the device, in the settings. It works
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
 
+### Search
+
+A search at the top of the plan leaves only the items found on it, in 2D and in 3D. The words are looked for as in the list of the items: in the name, the place, the notes, and the name of the room or the group.
+
+- The problems and the walls are left out meanwhile. The levels tell how many results they have, and not what is to do. The choice of what is late or to do is hidden, to leave room.
+- While typing, all but the search itself is drawn again: replacing the field would close the keyboard of a phone.
+- Asking to see something else on the plan empties the search, and so does adding something where the plan is touched: it would not be seen otherwise.
+- A level that was neither moved nor zoomed is shown as a whole again when the size of the screen changes, such as once the keyboard is gone.
+
 ### Model
 
 The plan can also be seen in 3D, as a model that is turned with a finger, moved and zoomed with two. It is only looked at: the plan is drawn from above.
