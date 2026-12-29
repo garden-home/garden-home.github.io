@@ -2,7 +2,7 @@
 import { AppError } from './errors.js';
 import { GUIDE, SECTIONS } from './guide.js';
 import { erase, find } from './model.js';
-import { ITEM_ICONS, newId, now, present, stamp, UNITS } from './records.js';
+import { ITEM_ICONS, membersOf, newId, now, present, stamp, UNITS } from './records.js';
 import { spaced } from './text.js';
 
 export const OTHER = 'other'; // the section of an added entry whose own one is not known
@@ -32,6 +32,17 @@ export function cardsOf(home) {
     id, section: Object.hasOwn(SECTIONS, section) ? section : OTHER, icon: ITEM_ICONS.includes(icon) ? icon : 'other', own: true, changed: false, name, words, note, noted: false, tender, thirsty, tasks: tasksOf(id, tasks),
   }));
   return [...originals, ...added];
+}
+
+// How many items have each entry. A group whose items have the same one is not counted on top of them.
+/** @type {(home: Home) => Map<string, number>} */
+export function usesOf(home) {
+  /** @type {Map<string, number>} */
+  const uses = new Map();
+  for (const item of present(home.items)) {
+    if (item.guide && !membersOf(home, item).some(({ guide }) => guide === item.guide)) uses.set(item.guide, (uses.get(item.guide) ?? 0) + 1);
+  }
+  return uses;
 }
 
 /** @param {{ name: string, repeat: Repeat | null, season: Season | null }} task */
