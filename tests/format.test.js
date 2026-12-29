@@ -108,3 +108,20 @@ await test('a photo is checked: its id is the name of a file', () => {
   for (const wrong of [{ id: '../x' }, { id: 'a/b' }, { id: '' }, { id: 'a.b' }, { id: 'x'.repeat(65) }, { about: null }, { width: 0 }, { height: 1.5 }, { width: '4' }, { createdAt: 'x' }]) throws(() => parseHome(pictured((photo) => Object.assign(photo, wrong))), 'invalidData');
   throws(() => parseHome(changed((home) => { home.photos = {}; })), 'invalidData');
 });
+await test('the data at the limits of what is accepted can still be read', () => {
+  const updatedAt = '2026-12-01T10:00:00.000Z';
+  const base = { updatedAt, createdAt: updatedAt, name: 'X', notes: '', areaId: 'garden', itemId: null };
+  const item = (id, more) => ({ id, areaId: 'garden', name: 'X', place: '', notes: '', updatedAt, ...more });
+  const entry = (id, skipped) => ({ ...base, id, taskId: null, date: '2026-12-01', comment: '', skipped, byId: 'h1' });
+  const home = {
+    ...createHome(),
+    items: [item('i1', { part: { id: 's1', side: 0, at: 0 }, holds: false, gathers: false }), item('i2', { part: { id: 's1', side: 0, at: 1 } }), item('i3', { part: { id: 'w1' } })],
+    entries: [entry('e1', true), entry('e2', false)],
+    people: [{ id: 'h1', name: 'A', outside: false, updatedAt }, { id: 'h2', name: 'B', outside: true, trade: '', updatedAt }],
+    guides: [{ id: 'bed', name: '', tasks: [{ id: 'a', name: '', repeat: null, season: null }, { id: 'b', name: '', season: { from: 1, to: 12 } }], updatedAt }],
+  };
+  equal(parseHome(JSON.stringify(home)), home);
+  const wrong = [{ items: [item('i1', { part: { id: 's1', side: 0, at: 1.1 } })] }, { items: [item('i1', { part: { id: 's1', side: -1, at: 0 } })] }, { items: [item('i1', { part: { id: 's1', side: 0, at: '0' } })] },
+    { guides: [{ ...home.guides[0], tasks: [{ id: 'a', name: '', season: { from: 1, to: 13 } }] }] }];
+  for (const more of wrong) throws(() => parseHome(JSON.stringify({ ...home, ...more })), 'invalidData');
+});
