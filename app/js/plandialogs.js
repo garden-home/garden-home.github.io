@@ -97,11 +97,13 @@ const openLevel = (level) => openForm(level ? t('drawing.editLevel') : t('drawin
 // The items that are not on the plan yet.
 /** @type {(choose: (id: string) => void, start?: { spot?: Spot, areaId?: string, insideId?: string, shapeId?: string }) => void} "start" is for a new one: with its spot, it needs no other place */
 export function openUnplaced(choose, start = {}) {
+  // A room of the plan was perhaps chosen in the form: it is then already there.
+  const added = (/** @type {string} */ id) => { const item = searchItems(store.state, null).find((one) => one.id === id); if (item && !spotOf(store.state, item)) choose(id); };
   const left = searchItems(store.state, null).filter((item) => !spotOf(store.state, item));
   showDialog(
     heading(t('drawing.place'), left.length ? '' : t('drawing.allPlaced')),
     group(
-      el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, start, start.spot ? undefined : choose) }, icon('add'), rowText(t('item.add'))),
+      el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, start, start.spot ? undefined : added) }, icon('add'), rowText(t('item.add'))),
       ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item.id); }, itemPlace(item)))),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }

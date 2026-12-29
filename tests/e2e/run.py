@@ -1428,6 +1428,10 @@ def add_here(browser):
         act("tap(middle('[data-key=shape-s1]')); press('Ajouter un élément ici'); type('Lampe'); press('Enregistrer')")
         ready('[data-hit=item]')
         equal(act("const { spot: { levelId, x, y }, areaId } = item('Lampe'); return [levelId, Math.abs(x - 2.5) < 0.1, Math.abs(y - 2.5) < 0.1, areaId !== 'garden', $('#title').textContent]"), ['ground', True, True, True, 'Plan'])
+        # Even while something else is searched.
+        act("key('plan-search').value = 'lampe'; key('plan-search').dispatchEvent(new Event('input', { bubbles: true })); key('shape-s1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici'); type('Chaise'); press('Enregistrer')")
+        ready('[data-hit]')
+        equal(act("return [key('plan-search').value, Boolean(key(`item-${item('Chaise').id}`) ?? $('.pin.group'))]"), ['', True])
         # The name of a usual room, in a room that is not declared yet: it is this one.
         act("tap(middle('[data-key=shape-s2]')); press('Ajouter un élément ici'); type('Garage'); press('Enregistrer')")
         ready('[data-hit=item]')
@@ -1451,7 +1455,11 @@ def add_here(browser):
         equal(act("return $('.status').textContent.includes('Radiateur')"), True)
         act("const [x, y] = middle('[data-key=shape-s1]'); tap([x, y + 30])")
         equal(act("return item('Radiateur').spot.levelId"), 'ground')
-        act("tool('undo').click()")
+        # Unless it was given a room of the plan in the form: it is there already.
+        act("add('item'); press('Ajouter un élément'); type('Sauna'); fill('shapeId', 's1'); press('Enregistrer')")
+        ready('[data-key=shape-s1]')
+        equal(act("return [item('Sauna').shapeId, $('.status').textContent.includes('Sauna'), Boolean($('#toast')?.textContent)]"), ['s1', False, False])
+        act("tool('undo').click(); tool('undo').click()")
         equal(act("return [item('Radiateur').spot ?? null, Boolean(item('Radiateur').deletedAt)]"), [None, False])
     finally:
         site.close()
