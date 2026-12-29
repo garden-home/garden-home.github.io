@@ -1,4 +1,5 @@
 // What a filter keeps: the items, the tasks, the problems and what was done, by where they are, what they are and what they need.
+import { cardsOf } from './guides.js';
 import { leftOf, plan } from './planning.js';
 import { peopleOf } from './people.js';
 import { ACTIONS, areaOf, groupOf, itemOf, present, roomOf } from './records.js';
@@ -19,7 +20,7 @@ export function stillThere(home, filter) {
     area: known(present(home.areas), filter.area),
     room: known(items.filter(({ holds }) => holds), filter.room),
     group: known(items.filter(({ gathers }) => gathers), filter.group),
-    guide: items.some(({ guide }) => guide === filter.guide) ? filter.guide : '',
+    guide: items.some(({ guide }) => guide === filter.guide) ? known(cardsOf(home), filter.guide) : '',
     person: known(peopleOf(home), filter.person),
     needs: filter.needs,
   };
@@ -43,13 +44,21 @@ export function matcher(home, { area, room, group, guide, person, needs }, today
   const isNeeded = (/** @type {string} */ need) => !needs.length || needs.includes(need);
   const task = (/** @type {Task} */ one) => isAbout(one) && isFor(one.forId) && isNeeded(states.get(one.id) ?? '');
   const problem = (/** @type {Problem} */ one) => isAbout(one) && isFor(one.solved ? one.byId : one.forId) && isNeeded(one.solved ? '' : ACTIONS.includes(one.action) ? one.action : ACTIONS[0]);
+  // The items that something is still needed for: only looked for once, as it goes through all that was done.
+  /** @type {Set<string> | undefined} */
+  let needy;
+  const isNeedy = (/** @type {string} */ id) => {
+    needy ??= new Set([
+      ...present(home.problems ?? []).flatMap((one) => (one.itemId && !one.solved && isFor(one.forId) && isNeeded(ACTIONS.includes(one.action) ? one.action : ACTIONS[0]) ? [one.itemId] : [])),
+      ...present(home.tasks).flatMap((one) => (one.itemId && states.has(one.id) && isFor(one.forId) && isNeeded(states.get(one.id) ?? '') ? [one.itemId, ...leftOf(home, one, today).map((item) => item.id)] : [])),
+    ]);
+    return needy.has(id);
+  };
   return {
     task, problem,
     // Something done for a part of a group is about these items too.
     entry: (one) => (isAbout(one) || (one.doneIds ?? []).some((itemId) => isAbout({ areaId: one.areaId, itemId }))) && isFor(one.byId) && isNeeded(''),
     // An item needs what its tasks and its problems need, and those of its group that are left for it.
-    item: (one) => isAbout({ areaId: one.areaId, itemId: one.id }) && ((!person && !needs.length)
-      || present(home.problems ?? []).some((other) => other.itemId === one.id && !other.solved && isFor(other.forId) && isNeeded(ACTIONS.includes(other.action) ? other.action : ACTIONS[0]))
-      || present(home.tasks).some((other) => states.has(other.id) && isFor(other.forId) && isNeeded(states.get(other.id) ?? '') && (other.itemId === one.id || leftOf(home, other, today).some(({ id }) => id === one.id)))),
+    item: (one) => isAbout({ areaId: one.areaId, itemId: one.id }) && ((!person && !needs.length) || isNeedy(one.id)),
   };
 }

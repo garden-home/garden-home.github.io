@@ -1,8 +1,8 @@
 // The items as a list, beside the plan: by area, then by room, then by group.
 import { chip, group, icon, row } from './components.js';
-import { areaName, attempt, store, ui } from './context.js';
+import { areaName, attempt, partName, store, ui } from './context.js';
 import { $, button, el } from './dom.js';
-import { GROUND, levels, startPlan } from './drawing.js';
+import { GROUND, levels, mountOf, startPlan } from './drawing.js';
 import { isFiltered } from './filter.js';
 import { filterBar, filtered } from './filterbar.js';
 import { t } from './i18n.js';
@@ -57,7 +57,7 @@ function itemLine(item, under) {
   const { state } = store;
   const inside = contentsOf(state, item).length;
   const around = [groupOf(state, item), roomOf(state, item)].map((one) => one?.name);
-  const line = row(iconOf(state, item), item.name, () => openItem(item), [(item.gathers || (inside && !isOpen(item))) && t('group.count', inside), ...around, item.place].filter(Boolean).join(' · '));
+  const line = row(iconOf(state, item), item.name, () => openItem(item), [(item.gathers || (inside && !isOpen(item))) && t('group.count', inside), ...around, partName(mountOf(state, item) ?? undefined), item.place].filter(Boolean).join(' · '));
   if (under) line.classList.add('inside');
   if (!inside || narrowed) return line;
   const open = isOpen(item);

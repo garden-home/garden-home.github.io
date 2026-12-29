@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, itemsOn, levels, linkRoom, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, insidesOn, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -527,4 +527,98 @@ await test('what is about a wall stays on it when corners are added, removed or 
   const { updatedAt } = home.problems[0];
   reshape(home, id, rectangle(0, 0, 8, 3)); // the same walls, longer
   equal([here(), home.problems[0].updatedAt === updatedAt], [[2, 6, 3], true]);
+});
+await test('an item on a wall, a door or a window is beside it, in its room, and follows it', () => {
+  const home = started();
+  const [living, kitchen] = [room(home, 0, 0, 4, 3), room(home, 4, 0, 4, 3)];
+  const frame = addOpening(home, { levelId: GROUND, kind: 'window', ...wallAt(home, GROUND, [2, 0], 0.5, 1) });
+  const [socket, shutter, other] = [item(home, 'Socket'), item(home, 'Shutter'), item(home, 'Other')];
+  mount(home, socket, { id: living, side: 1, at: 0.5 }); // the wall between the two rooms
+  mount(home, other, { id: kitchen, side: 3, at: 0.5 });
+  mount(home, shutter, { id: frame });
+  const at = (id) => { const spot = spotOf(home, home.items.find((one) => one.id === id)); return spot && [spot.x, spot.y]; };
+  equal([at(socket), at(other), at(shutter)], [[3.7, 1.5], [4.3, 1.5], [2, 0.3]]);
+  equal(itemsOn(home, GROUND).length, 3);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+  moveShape(home, living, 10, 0);
+  equal([at(socket), at(shutter)], [[13.7, 1.5], [12, 0.3]]);
+  // A corner more: it stays on its wall. Without the window, the item stays and has no place any more.
+  reshape(home, living, [[10, 0], [12, 0], [14, 0], [14, 3], [10, 3]]);
+  equal(at(socket), [13.7, 1.5]);
+  deleteOpening(home, frame);
+  equal([at(shutter), mountOf(home, home.items[1]), home.items[1].name], [null, null, 'Shutter']);
+  throws(() => mount(home, shutter, { id: frame }), 'notFound');
+  mount(home, socket, null);
+  equal([at(socket), 'part' in home.items[0]], [null, false]);
+});
+await test('an item that is moved goes along the walls of its room, or leaves them', () => {
+  const home = started();
+  const living = room(home, 0, 0, 4, 3);
+  const id = item(home, 'Radiator');
+  const [record] = home.items;
+  mount(home, id, { id: living, side: 0, at: 0.5 });
+  const plan = snapshot(home);
+  const move = (x, y) => { place(home, id, { levelId: GROUND, x, y }); return [record.part ?? null, record.spot ?? null]; };
+  equal(move(1, 0.4), [{ id: living, side: 0, at: 0.25 }, null]);
+  equal(move(3.8, 1.5), [{ id: living, side: 1, at: 0.5 }, null]);
+  equal(move(2, 1.5), [null, { levelId: GROUND, x: 2, y: 1.5 }]);
+  equal(move(2, 0.1), [null, { levelId: GROUND, x: 2, y: 0.1 }]); // a wall is only chosen on purpose
+  restore(home, plan);
+  equal([record.part, 'spot' in record], [{ id: living, side: 0, at: 0.5 }, false]);
+  // A version that does not know the walls gives it a place: it is the one that counts.
+  record.spot = { levelId: GROUND, x: 1, y: 1 };
+  equal([mountOf(home, record), spotOf(home, record).x], [null, 1]);
+  place(home, id, null);
+  equal(['part' in record, 'spot' in record], [false, false]);
+});
+await test('an item on a wall is in the room that the plan has there, unless it is in another one', () => {
+  const home = started();
+  const garden = { areaId: 'garden', place: '', notes: '' };
+  const shape = room(home, 0, 0, 4, 3);
+  const hall = saveItem(home, null, { ...garden, name: 'Hall', holds: true });
+  const shed = saveItem(home, null, { ...garden, name: 'Shed', holds: true });
+  linkRoom(home, hall, shape);
+  const [socket, tool] = [item(home, 'Socket'), saveItem(home, null, { ...garden, name: 'Tool', insideId: shed })];
+  for (const id of [socket, tool]) mount(home, id, { id: shape, side: 0, at: 0.5 });
+  equal(home.items.slice(2).map(({ insideId, heldIn }) => [insideId, heldIn]), [[hall, 'garden'], [shed, 'garden']]);
+  throws(() => mount(home, shed, { id: shape, side: 0, at: 0.5 }), 'notFound');
+});
+await test('with small steps, an item leaves its wall or its window by going away from it', () => {
+  const home = started();
+  const living = room(home, 0, 0, 4, 3);
+  const frame = addOpening(home, { levelId: GROUND, kind: 'window', ...wallAt(home, GROUND, [2, 0], 0.5, 1) });
+  const [heater, shutter] = [item(home, 'Heater'), item(home, 'Shutter')];
+  mount(home, heater, { id: living, side: 0, at: 0.5 });
+  mount(home, shutter, { id: frame });
+  const step = (id, right, down) => { const { x, y } = spotOf(home, home.items.find((one) => one.id === id)); place(home, id, { levelId: GROUND, x: x + right, y: y + down }, 0.35); };
+  step(heater, 0.1, 0);
+  equal(home.items[0].part, { id: living, side: 0, at: 0.525 });
+  step(heater, 0, 0.1);
+  equal([home.items[0].part, home.items[0].spot], [undefined, { levelId: GROUND, x: 2.1, y: 0.4 }]);
+  step(shutter, 0.1, 0);
+  equal([home.items[1].part, home.items[1].spot.x], [undefined, 2.1]);
+});
+await test('undoing takes an item out of the room that its wall gave, and not out of the one that was chosen', () => {
+  const home = started();
+  const shape = room(home, 0, 0, 4, 3);
+  const [hall, shed] = ['Hall', 'Shed'].map((name) => saveItem(home, null, { areaId: 'garden', name, place: '', notes: '', holds: true }));
+  linkRoom(home, hall, shape);
+  const id = item(home, 'Radiator');
+  const [, , radiator] = home.items;
+  const step = () => [snapshot(home), partsOn(home), insidesOn(home)];
+  const part = { id: shape, side: 0, at: 0.5 };
+  const before = step();
+  mount(home, id, part);
+  const after = step();
+  equal(radiator.insideId, hall);
+  restore(home, ...before);
+  equal(['part' in radiator, 'insideId' in radiator, 'heldIn' in radiator], [false, false, false]);
+  restore(home, ...after);
+  equal([radiator.part, radiator.insideId], [part, hall]);
+  radiator.insideId = shed; // chosen meanwhile
+  restore(home, ...before);
+  equal(['part' in radiator, radiator.insideId], [false, shed]);
+  // The form of a new item tells its room, or that it has none.
+  mount(home, item(home, 'Socket'), part, false);
+  equal('insideId' in home.items[3], false);
 });

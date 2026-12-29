@@ -3,7 +3,7 @@ import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
 import { gathered, lastEntries, nextDue, planned, roundOf, seasonInstead, skippedSeason } from './planning.js';
-import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
+import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemOf, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
 import { compare, fold, spaced } from './text.js';
 
 /**
@@ -297,15 +297,22 @@ export function addTasks(home, areaId, tasks, today) {
 
 const datesKey = (/** @type {{ repeat: Repeat | null, season: Season | null }} */ { repeat, season }) => JSON.stringify([repeat && [repeat.every, repeat.unit], season && [season.from, season.to]]);
 
+// A task was saved with its name in the language of the device that added it, which can be another one.
+/** @type {(task: Task, plain: PlainTask) => boolean} */
+const isCalled = (task, { name, names = [] }) => [name, ...names].some((text) => fold(text) === fold(task.name));
+
 // What it takes for the tasks of an item to follow an entry of the guide that was changed. Only what changed counts: a task that the item does not
 // have was the choice of the person, like a period that the entry did not touch. A task without "next" is to delete, and "next" alone is to add.
+// What is new goes to the group when it has the same entry, and not to each of its items too.
 /** @type {(home: Home, itemId: string, before: PlainTask[], after: PlainTask[]) => { task?: Task, next?: PlainTask }[]} */
 export function stepsToFollow(home, itemId, before, after) {
+  const item = itemOf(home, { itemId });
+  const around = item && groupOf(home, item);
   const own = tasksAbout(home, itemId);
-  const named = (/** @type {string} */ name) => own.find((task) => fold(task.name) === fold(name));
+  const shared = around ? tasksAbout(home, around.id) : [];
   return [
     ...before.flatMap((former) => {
-      const task = named(former.name);
+      const task = own.find((one) => isCalled(one, former));
       const wanted = after.find(({ id }) => id === former.id);
       if (!task) return [];
       if (!wanted) return [{ task }];
@@ -313,20 +320,26 @@ export function stepsToFollow(home, itemId, before, after) {
       const next = { ...wanted, name: former.name === wanted.name ? task.name : wanted.name, repeat, season };
       return next.name === task.name && datesKey(next) === datesKey(task) ? [] : [{ task, next }];
     }),
-    ...after.filter((next) => !before.some(({ id }) => id === next.id) && !named(next.name)).map((next) => ({ next })),
+    ...(around?.guide && around.guide === item?.guide ? [] : after).filter((next) => !before.some(({ id }) => id === next.id) && ![...own, ...shared].some((one) => isCalled(one, next))).map((next) => ({ next })),
   ];
 }
 
-// Whether an item has all the tasks of an entry, with its dates.
+// Whether an item has all the tasks of an entry, with its dates, by itself or with its group.
 /** @type {(home: Home, itemId: string, tasks: PlainTask[]) => boolean} */
-export const followsEntry = (home, itemId, tasks) => tasks.every((wanted) => tasksAbout(home, itemId).some((task) => fold(task.name) === fold(wanted.name) && datesKey(task) === datesKey(wanted)));
+export function followsEntry(home, itemId, tasks) {
+  const item = itemOf(home, { itemId });
+  const around = item && groupOf(home, item);
+  const own = [...tasksAbout(home, itemId), ...(around ? tasksAbout(home, around.id) : [])];
+  return tasks.every((wanted) => own.some((task) => isCalled(task, wanted) && datesKey(task) === datesKey(wanted)));
+}
 
 // Gives to these items the changes of an entry. What was done stays in the journal.
 /** @type {(home: Home, itemIds: string[], before: PlainTask[], after: PlainTask[], today: string) => void} */
 export function followEntry(home, itemIds, before, after, today) {
   for (const item of present(home.items).filter(({ id }) => itemIds.includes(id))) {
     for (const { task, next } of stepsToFollow(home, item.id, before, after)) {
-      if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, due: nextDue(task, lastEntries(home).get(task.id)) }, today);
+      // The date of a repeated task means nothing for a season.
+      if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, due: next.season && !task.season ? null : nextDue(task, lastEntries(home).get(task.id)) }, today);
       else if (task) erase(task);
       else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, due: next.due ?? null, forId: next.forId }, today);
     }

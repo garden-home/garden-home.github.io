@@ -258,6 +258,14 @@ export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
 /** @type {Record<string, string>} */
 export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 'sauna' };
 
+// What a part of the plan usually has, with their icon. Their names are in i18n.js, as "fitting.<name>".
+/** @type {Record<string, Record<string, string>>} */
+export const FITTINGS = {
+  wall: { socket: 'socket', switch: 'lamp', radiator: 'radiator', picture: 'picture' },
+  window: { shutter: 'shutter', blind: 'shutter', screen: '' },
+  door: { lock: 'lock', doorShutter: 'shutter' },
+};
+
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;
 

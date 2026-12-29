@@ -125,3 +125,36 @@ await test('the items that are chosen follow an entry that changed, and the othe
   equal([followsEntry(home, one, after), stepsToFollow(home, one, before, after).length, home.entries.find(({ id }) => id === done).name], [true, 0, 'Sheets']);
   equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
 });
+await test('what a newer version saved in an entry stays when it is changed here', () => {
+  const home = createHome();
+  const updatedAt = '2026-12-01T10:00:00.000Z';
+  home.guides = [{ id: 'smokeDetector', name: '', tasks: [{ id: 'smokeNew', name: '' }, { id: 'smokeTest', name: '' }], updatedAt }, { id: 'own', name: 'Robot', section: 'robots', icon: 'robot', tasks: [{ id: 'r1', name: 'Clean' }], updatedAt }];
+  saveCard(home, 'smokeDetector', { note: 'High.', tasks: fields(home, 'smokeDetector') });
+  equal(home.guides[0].tasks.map(({ id }) => id).sort(), ['smokeNew', 'smokeTest']);
+  const change = (more) => saveCard(home, 'own', { name: 'Robot', tasks: fields(home, 'own'), section: 'other', icon: '', ...more });
+  change({});
+  equal([home.guides[1].section, home.guides[1].icon, card(home, 'own').section], ['robots', 'robot', 'other']);
+  change({ section: 'house', icon: 'tools' });
+  equal([home.guides[1].section, home.guides[1].icon], ['house', 'tools']);
+});
+await test('following an entry: the date of a repetition is not the one of a season', () => {
+  const home = createHome();
+  const id = saveItem(home, null, { areaId: 'garden', name: 'Hedge', place: '', notes: '' });
+  const plain = { id: 'a', name: 'Cut', repeat: { every: 1, unit: 'year' }, season: null };
+  saveTask(home, null, { areaId: 'garden', itemId: id, name: 'Cut', notes: '', repeat: plain.repeat, season: null, due: '2027-06-10' }, '2026-06-10');
+  followEntry(home, [id], [plain], [{ ...plain, repeat: null, season: { from: 9, to: 10 } }], '2026-06-10');
+  equal([home.tasks[0].due, planned(home.tasks[0], undefined, '2026-06-10').day], [null, '2026-09-01']);
+});
+await test('following an entry: a new task goes to the group once, and the language of the names does not matter', () => {
+  const home = createHome();
+  const add = (name, more) => saveItem(home, null, { areaId: 'garden', name, place: '', notes: '', guide: 'rose', ...more });
+  const group = add('Roses', { gathers: true });
+  const [red, white] = [add('Red', { groupId: group }), add('White', { groupId: group })];
+  const prune = { id: 'p', name: 'Prune', names: ['Tailler', 'Prune'], repeat: MONTH, season: null };
+  saveTask(home, null, { areaId: 'garden', itemId: group, name: 'Tailler', notes: '', repeat: MONTH, season: null, due: null }, '2026-06-10');
+  equal([group, red, white].map((id) => followsEntry(home, id, [prune])), [true, true, true]);
+  const after = [{ ...prune, repeat: { every: 2, unit: 'month' } }, { id: 'f', name: 'Feed', repeat: MONTH, season: null }];
+  equal([group, red, white].map((id) => stepsToFollow(home, id, [prune], after).length), [2, 0, 0]);
+  followEntry(home, [group, red, white], [prune], after, '2026-06-10');
+  equal(home.tasks.map(({ name, itemId, repeat }) => [name, itemId === group, repeat.every]), [['Tailler', true, 2], ['Feed', true, 1]]);
+});

@@ -6,7 +6,7 @@ import { el } from './dom.js';
 import { group, icon } from './components.js';
 import { entryFor, roomFor, SECTIONS } from './guide.js';
 import { cardsOf, OTHER } from './guides.js';
-import { t } from './i18n.js';
+import { inEveryLanguage, t } from './i18n.js';
 import { addTasks, saveItem } from './model.js';
 import { tasksAbout, tasksIn } from './records.js';
 import { openForm } from './sheets.js';
@@ -139,7 +139,7 @@ export function careFields(chosen, item, areaId, changed = () => {}, groupId = (
 // A task of an entry as an item gets it.
 /** @type {(card: Card, task: CardTask, place: Place | null) => PlainTask} */
 export const plainTask = (card, task, place) => ({
-  id: task.id, name: cardTaskName(task), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season,
+  id: task.id, name: cardTaskName(task), ...(!task.name && { names: inEveryLanguage(`care.${task.id}`) }), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season,
   due: task.later && task.repeat ? addTo(localDay(), task.repeat.every, task.repeat.unit) : null, forId: me()?.id,
 });
 

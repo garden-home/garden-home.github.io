@@ -32,7 +32,9 @@ function openPerson(person, outside = Boolean(person?.outside)) {
       : el('label', { className: 'row holds' }, el('input', { type: 'checkbox', name: 'me', checked: mine }), el('span', { className: 'text' }, el('span', { className: 'name', textContent: t('person.me') }), el('small', { textContent: t('person.meHelp') }))),
     person && button(t('person.delete'), () => ask(t('person.confirmDelete', person.name), t('common.delete'), () => attempt((home) => deletePerson(home, person.id))), 'danger-text'),
   ], (values) => {
-    store.change((home) => { id = savePerson(home, person?.id ?? null, { name: values.name, outside, trade: values.trade }); });
+    let saved = '';
+    store.change((home) => { saved = savePerson(home, id || null, { name: values.name, outside, trade: values.trade }); });
+    id = saved; // kept if what follows fails: saving again must not add another one
     if (!outside && Boolean(values.me) !== (me()?.id === id)) setMe(values.me ? id : null);
     ui.refresh();
   });

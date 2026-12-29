@@ -67,6 +67,7 @@ export const ui = {
   go: () => {},
   refresh: () => {},
   changeLanguage: () => {},
+  showPart: () => {},
 };
 
 /** @param {unknown} error */

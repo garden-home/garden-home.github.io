@@ -282,7 +282,7 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - Only what differs is saved: a task that was not touched still follows the app, with its later corrections, the climate and the language. Saving an entry as it was does not make it a changed one, and changing it back by hand makes it an original again.
 - The name and the other names of an entry of the app do not change: they are what finds it, in every language. An entry of the person has its own ones. For the same words, it is found before those of the app.
 - The months chosen by the person are not moved by the climate.
-- Once an entry is saved, or is back to the original, the person chooses which of its items follow (`stepsToFollow` and `followEntry` in `model.js`). A task of an item is found by the name it had in the entry. Only what changed in the entry changes in the task: a period that the person chose stays if the entry did not touch it, and a task that was left out is not added.
+- Once an entry is saved, or is back to the original, the person chooses which of its items follow (`stepsToFollow` and `followEntry` in `model.js`). A task of an item is found by the name it had in the entry, in any language. What is new goes to a group that has the same entry, and not to each of its items too. Only what changed in the entry changes in the task: a period that the person chose stays if the entry did not touch it, and a task that was left out is not added.
 - Nothing is saved to tell which items follow an entry: their tasks are compared with it.
 - Going back to the original deletes the record. So does deleting an entry of the person: the items that had it stay, with their tasks.
 
@@ -480,11 +480,19 @@ A problem or a task can be about a part of the plan: a door, a window or a wall 
 - `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
   when the room is moved on another device.
 - `keepWalls` keeps the wall when corners are added or removed: the closest one. Undoing takes the one there was before, from `partsOn`, unless the record was taken off the wall meanwhile. If two devices do both at the same time, it can be another wall of the same room.
-- When the drawing is deleted, the problem or the task stays, with its type.
+- When the drawing is deleted, the problem, the task or the item stays, the first two with their type.
 - A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door or a window within 16,
   less in a small room: its middle always opens the room. The walls are also in
   a list, for the keyboard and the small screens.
 - The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
+
+An item can also be on a part, such as a socket, a radiator or a shutter, with `mount`. It stays an item like the others: the part itself is not one.
+
+- It is shown 30 cm from its part, on the side of its room, so that the part can still be touched. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
+- Moved by hand, it goes along the walls of its room. From more than 70 cm, or with an arrow key that takes it away from them, it leaves them and has a place of its own. It is only put on a part on purpose, from the part.
+- An item that exists is put in the room that is drawn there, if this one is declared, in the same area, and if the item is neither in a room nor in a group. Undoing takes it out of it. A new one is in the room that its form tells.
+- `FITTINGS` in `guide.js` has the usual ones of each kind of part, which are only names and icons.
+- What its items need is told on the page of the part too. The part has no pin for it: its items have theirs.
 
 ## Photos
 

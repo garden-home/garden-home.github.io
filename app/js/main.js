@@ -9,6 +9,7 @@ import { openItemForm } from './itemdialogs.js';
 import { hasPlan } from './itemlist.js';
 import { openEntryForm } from './journaldialogs.js';
 import { forgetPhotos } from './photodialogs.js';
+import { openPart } from './plandialogs.js';
 import { forgetPictures } from './planscreens.js';
 import { ask, openMessage } from './sheets.js';
 import { KEY } from './store.js';
@@ -41,7 +42,7 @@ const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add',
 let waiting = false; // whether something received is not on screen yet
 function render() {
   waiting = false;
-  if (ui.view === 'plan' && !hasPlan()) ui.view = 'items'; // nothing is drawn yet
+  if (['plan', 'draw'].includes(ui.view) && !hasPlan()) ui.view = 'items'; // nothing is drawn yet, or any more
   const active = /** @type {any} */ (document.activeElement);
   const focused = active?.dataset.key;
   const typedAt = active?.selectionStart; // only in the search
@@ -91,6 +92,7 @@ function translatePage() {
 }
 
 ui.refresh = render;
+ui.showPart = openPart;
 ui.changeLanguage = (code) => {
   setLanguage(code);
   tried(() => storage.setItem(LANGUAGE_KEY, code));

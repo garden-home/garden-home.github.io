@@ -1,9 +1,9 @@
 // The changes made to the plan, which can be undone and done again while the app is open.
 import { store } from './context.js';
-import { partsOn, restore, snapshot } from './drawing.js';
+import { insidesOn, partsOn, restore, snapshot } from './drawing.js';
 
-// The walls are apart: noting a problem on one does not change the plan.
-/** @typedef {{ plan: string, parts: Record<string, Part> }} Step */
+// The walls and the rooms are apart: noting a problem on one does not change the plan.
+/** @typedef {{ plan: string, parts: Record<string, Part>, insides: Record<string, string> }} Step */
 /** @typedef {{ past: Step[], future: Step[], known: string }} Trail */
 /** @type {Trail} */
 let trail = { past: [], future: [], known: '' }; // "known" is the plan after the last change made here
@@ -13,7 +13,7 @@ let trail = { past: [], future: [], known: '' }; // "known" is the plan after th
 function apply(work) {
   const before = trail;
   try {
-    store.change((home) => { trail = work(home, { plan: snapshot(home), parts: partsOn(home) }); }); // set at once: the screen is drawn again before this returns
+    store.change((home) => { trail = work(home, { plan: snapshot(home), parts: partsOn(home), insides: insidesOn(home) }); }); // set at once: the screen is drawn again before this returns
   } catch (error) {
     trail = before;
     throw error;
@@ -34,12 +34,12 @@ export const canUndo = () => trail.past.length > 0 && untouched();
 export const canRedo = () => trail.future.length > 0 && untouched();
 
 export const undo = () => apply((home, before) => {
-  const { plan, parts } = trail.past[trail.past.length - 1];
-  restore(home, plan, parts);
+  const { plan, parts, insides } = trail.past[trail.past.length - 1];
+  restore(home, plan, parts, insides);
   return { past: trail.past.slice(0, -1), future: [...trail.future, before], known: snapshot(home) };
 });
 export const redo = () => apply((home, before) => {
-  const { plan, parts } = trail.future[trail.future.length - 1];
-  restore(home, plan, parts);
+  const { plan, parts, insides } = trail.future[trail.future.length - 1];
+  restore(home, plan, parts, insides);
   return { past: [...trail.past, before], future: trail.future.slice(0, -1), known: snapshot(home) };
 });
