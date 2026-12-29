@@ -1,0 +1,86 @@
+// The entries of the maintenance guide as the person has them: those of the app, changed or not, and those that were added.
+import { AppError } from './errors.js';
+import { GUIDE, SECTIONS } from './guide.js';
+import { erase, find } from './model.js';
+import { ITEM_ICONS, newId, now, present, stamp, UNITS } from './records.js';
+import { spaced } from './text.js';
+
+export const OTHER = 'other'; // the section of an added entry whose own one is not known
+
+const isOriginal = (/** @type {string} */ id) => Object.hasOwn(GUIDE, id);
+const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+// The tasks of an entry. Of a task of the app, only what was changed is saved: the rest follows the app.
+/** @type {(id: string, tasks: GuideTask[]) => CardTask[]} */
+const tasksOf = (id, tasks) => tasks.flatMap(({ id: taskId, name, repeat, season }) => /** @type {CardTask[]} */ ((() => {
+  const base = isOriginal(id) ? GUIDE[id].tasks.find((task) => task.id === taskId) : undefined;
+  if (!base && !name) return []; // a task of another version
+  if (base && repeat === undefined && season === undefined) return [{ ...base, name, repeat: base.repeat ?? null, season: base.season ?? null, state: name ? 'changed' : null }];
+  return [{ id: taskId, name, repeat: repeat ?? null, season: season ?? null, fixed: true, state: base ? 'changed' : 'added', ...(base?.noted && { noted: base.noted }), ...(base?.later && { later: base.later }) }];
+})()));
+
+// All the entries, in the order of the sections. A record without a name, that is not about an entry of the app, is about one of a newer version.
+/** @type {(home: Home) => Card[]} */
+export function cardsOf(home) {
+  const records = new Map(present(home.guides ?? []).map((record) => [record.id, record]));
+  const originals = Object.entries(SECTIONS).flatMap(([section, ids]) => ids.map((id) => {
+    const record = records.get(id);
+    const { icon, noted, tasks } = GUIDE[id];
+    return { id, section, icon, own: false, changed: Boolean(record), name: '', words: '', note: record?.note, noted: Boolean(noted), tasks: tasksOf(id, record?.tasks ?? tasks.map((task) => ({ id: task.id, name: '' }))) };
+  }));
+  const added = [...records.values()].filter(({ id, name }) => name && !isOriginal(id)).map(({ id, name, section = OTHER, icon = '', words = '', note, tasks }) => ({
+    id, section: Object.hasOwn(SECTIONS, section) ? section : OTHER, icon: ITEM_ICONS.includes(icon) ? icon : 'other', own: true, changed: false, name, words, note, noted: false, tasks: tasksOf(id, tasks),
+  }));
+  return [...originals, ...added];
+}
+
+/** @param {{ name: string, repeat: Repeat | null, season: Season | null }} task */
+function checkTask({ repeat, season }) {
+  if (repeat && !(UNITS.includes(repeat.unit) && Number.isInteger(repeat.every) && repeat.every >= 1 && repeat.every <= 999)) throw new AppError('repeatInvalid');
+  if (season && ![season.from, season.to].every((month) => Number.isInteger(month) && month >= 1 && month <= 12)) throw new AppError('repeatInvalid');
+}
+
+// Changes an entry, or adds one without an id. Returns its id. An entry of the app that is as it was is no longer a changed one.
+// An empty name of a task of the app, or no note, stands for those of the app, in the language of each device.
+/**
+ * @param {Home} home
+ * @param {string | null} id
+ * @param {{ name?: string, words?: string, section?: string, icon?: string, note?: string, tasks: { id?: string, name: string, repeat: Repeat | null, season: Season | null }[] }} fields
+ */
+export function saveCard(home, id, { name = '', words = '', section = OTHER, icon = '', note, tasks }) {
+  const original = id !== null && isOriginal(id);
+  if (!original && !spaced(name)) throw new AppError('nameRequired');
+  if (!tasks.length) throw new AppError('guideTasks');
+  const base = original ? GUIDE[id].tasks : [];
+  const next = tasks.map((task) => {
+    checkTask(task);
+    const known = base.find((one) => one.id === task.id);
+    const text = spaced(task.name);
+    if (!known && !text) throw new AppError('nameRequired');
+    const kept = known && same(known.repeat, task.repeat) && same(known.season, task.season);
+    return { id: task.id ?? newId(), name: text, ...(!kept && { repeat: task.repeat, season: task.season }) };
+  });
+  const records = home.guides ?? [];
+  const known = id === null ? undefined : records.find((record) => record.id === id);
+  if (id !== null && !original && (!known || known.deletedAt)) throw new AppError('notFound');
+  if (original && note === undefined && same(next, base.map((task) => ({ id: task.id, name: '' })))) {
+    if (known && !known.deletedAt) erase(known);
+    return id;
+  }
+  /** @type {GuideRecord} */
+  const record = known ?? { id: id ?? newId(), name: '', tasks: [], updatedAt: now() };
+  Object.assign(record, { name: original ? '' : spaced(name), tasks: next });
+  const texts = { note: note?.trim(), ...(!original && { words: spaced(words), section, icon }) };
+  for (const [key, value] of Object.entries(texts)) {
+    if (value === undefined) delete record[/** @type {'note'} */ (key)];
+    else record[/** @type {'note'} */ (key)] = value;
+  }
+  delete record.deletedAt;
+  if (known) stamp(record);
+  else home.guides = [...records, record];
+  return record.id;
+}
+
+// An entry of the app is then as it was, and an added one is gone. The items that had it stay, with their tasks.
+/** @type {(home: Home, id: string) => void} */
+export const removeCard = (home, id) => erase(find(home.guides ?? [], id));

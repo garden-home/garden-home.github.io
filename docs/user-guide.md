@@ -72,6 +72,13 @@ open its page and touch **Propose tasks**.
 
 Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. The [list and its sources](templates.md#maintenance-guide) are public.
 
+The **Guide** tab has all the entries, with a search. Open one to read its advice, its tasks and which of your items it is for. There, you can also:
+
+- **change it**: touch **Edit**, then change, add or remove tasks. The entry is then marked **Changed**, and its page tells which tasks are. **Back to the original entry** undoes all of it;
+- **add your own** with **+**, such as your vacuum cleaner or a rare plant. It is marked **Added**. Give it other names, so that it is proposed when you add such an item.
+
+A change only counts for the tasks proposed from then on: those your items already have stay as they are.
+
 ## Climate and weather
 
 Roses do not wait for the same day in the mountains and by the sea. In *Settings > Climate and weather*, **Use my position** lets the app:

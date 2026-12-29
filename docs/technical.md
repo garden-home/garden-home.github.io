@@ -50,6 +50,7 @@ classDiagram
     areadialogs.js
     caredialogs.js
     filedialogs.js
+    guideview.js
     itemdialogs.js
     journaldialogs.js
     modelstage.js
@@ -103,6 +104,7 @@ classDiagram
     problems.js
     drawing.js
     solid.js
+    guides.js
     calendar.js
     planfile.js
     merge.js
@@ -153,6 +155,7 @@ classDiagram
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
+| | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | | `modelstage.js` | Turning and touching the [model](#model) of the plan |
@@ -173,6 +176,7 @@ classDiagram
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `solid.js` | The [model](#model) of the plan: its walls, what hides what, and where it is on the screen |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
+| | `guides.js` | The entries of the [maintenance guide](#entries-of-the-guide) as the person has them |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `climate.js` | What the frosts and the weather of a [place](#climate-and-weather) change |
 | | `planning.js` | When each task has to be done |
@@ -260,6 +264,15 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - What the item already has is not proposed again. What its area already has is shown, but not ticked.
 - `SECTIONS` tells where each entry is in the list. The list opens inside the form, as there is a single dialog: what was typed stays. Its search also looks in the other names and in the sections.
 - An entry that only a newer version knows is kept.
+
+### Entries of the guide
+
+`guides.js` puts together the entries of `guide.js` and what the person changed or added, in [`guides`](data-format.md#entries-of-the-guide). Everything that shows or proposes an entry goes through `cardsOf`.
+
+- Only what differs is saved: a task that was not touched still follows the app, with its later corrections, the climate and the language. Saving an entry as it was does not make it a changed one, and changing it back by hand makes it an original again.
+- The name and the other names of an entry of the app do not change: they are what finds it, in every language. An entry of the person has its own ones. For the same words, it is found before those of the app.
+- The months chosen by the person are not moved by the climate.
+- Going back to the original deletes the record. So does deleting an entry of the person: the items that had it stay, with their tasks.
 
 ## Rooms
 

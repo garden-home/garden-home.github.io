@@ -1,0 +1,122 @@
+// The entries of the maintenance guide: the list, the page of each one, and its form.
+import { cardName, cardNote, cardOf, cardsFor, cardTaskName, datesOf, sectionName } from './caredialogs.js';
+import { group, icon, iconButton, row, rowText } from './components.js';
+import { attempt, formatRepeat, itemPlace, monthName, store, weather } from './context.js';
+import { button, closeDialog, el, showDialog } from './dom.js';
+import { SECTIONS } from './guide.js';
+import { OTHER, removeCard, saveCard } from './guides.js';
+import { t } from './i18n.js';
+import { iconChoice, openItem } from './itemdialogs.js';
+import { iconOf, ITEM_ICONS, present, UNITS } from './records.js';
+import { ask, field, heading, openForm } from './sheets.js';
+
+let query = '';
+
+/** @param {Card} card */
+const stateOf = (card) => (card.own ? t('card.own') : card.changed ? t('card.changed') : '');
+/** @param {CardTask} task */
+const whenOf = (task) => formatRepeat({ repeat: task.repeat, season: datesOf(task, weather.place).season }) || t('task.once');
+
+export function renderGuide() {
+  const list = el('div');
+  const search = el('input', { type: 'search', className: 'search', value: query, placeholder: t('care.search'), ariaLabel: t('care.search'), oninput: () => { query = search.value; fill(); } });
+  search.dataset.key = 'guide-search';
+  // Only the list is drawn again while typing, so that the search keeps the focus.
+  const fill = () => {
+    const found = cardsFor(query);
+    list.replaceChildren(...(found.length
+      ? found.flatMap(({ section, cards }) => [el('h2', { className: 'section', textContent: sectionName(section) }), group(...cards.map((card) => {
+        const line = row(card.icon, cardName(card), () => openCard(card.id), [stateOf(card), t('card.tasks', card.tasks.length)].filter(Boolean).join(' · '));
+        if (stateOf(card)) line.classList.add('changed');
+        return line;
+      }))])
+      : [el('p', { className: 'empty', textContent: t('care.nothing') })]));
+  };
+  fill();
+  return [search, list];
+}
+
+/** @param {string} id */
+export function openCard(id) {
+  const card = cardOf(id);
+  if (!card) return;
+  const items = present(store.state.items).filter(({ guide }) => guide === id);
+  const states = { changed: t('card.taskChanged'), added: t('card.taskAdded') };
+  const note = cardNote(card);
+  const reset = () => ask(t('card.confirmReset', cardName(card)), t('card.reset'), () => { if (attempt((home) => removeCard(home, id))) openCard(id); });
+  showDialog(
+    heading(cardName(card), [sectionName(card.section), stateOf(card)].filter(Boolean).join(' · ')),
+    ...(note ? [el('p', { textContent: note })] : []),
+    el('h3', { className: 'section', textContent: t('item.tasks') }),
+    group(...card.tasks.map((task) => el('div', { className: 'row' }, rowText(cardTaskName(task), [whenOf(task), task.state && !card.own ? states[task.state] : ''].filter(Boolean).join(' · '))))),
+    el('p', { className: 'help', textContent: t('care.help') }),
+    ...(items.length ? [el('h3', { className: 'section', textContent: t('card.items') }), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), itemPlace(item))))] : []),
+    ...(card.changed ? [button(t('card.reset'), reset, 'tonal wide')] : []),
+    el('div', { className: 'tools' },
+      iconButton('edit', t('common.edit'), () => openCardForm(card)),
+      ...(card.own ? [iconButton('remove', t('common.delete'), () => ask(t('card.confirmDelete', cardName(card)), t('common.delete'), () => attempt((home) => removeCard(home, id))), 'danger-text')] : [])),
+    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
+}
+
+// A task in the form: its name, and how often or when. "key" makes the names of its fields.
+/** @type {(task: CardTask | null, key: number, remove: (node: HTMLElement) => void) => HTMLElement} */
+function taskFields(task, key, remove) {
+  const season = task && datesOf(task, weather.place).season;
+  const chosen = season ? 'season' : task?.repeat?.unit ?? (task ? '' : 'year');
+  const unit = el('select', { name: `unit-${key}`, onchange: () => show() }, ...['', ...UNITS, 'season'].map((value) => el('option', { value, textContent: value ? t(`unit.${value}`) : t('task.once'), selected: value === chosen })));
+  const every = field(t('task.interval'), el('input', { type: 'number', name: `every-${key}`, value: String(task?.repeat?.every ?? 1), min: '1', max: '999', step: '1', inputMode: 'numeric', required: true }));
+  const month = (/** @type {string} */ name, /** @type {number} */ value) => el('select', { name: `${name}-${key}` }, ...Array.from({ length: 12 }, (_, i) => el('option', { value: String(i + 1), textContent: monthName(i + 1), selected: i + 1 === value })));
+  const months = el('div', { className: 'pair' }, field(t('task.from'), month('from', season?.from ?? 3)), field(t('task.to'), month('to', season?.to ?? 4)));
+  const show = () => { every.hidden = unit.value === 'season' || !unit.value; months.hidden = unit.value !== 'season'; };
+  show();
+  const node = el('fieldset', { className: 'card-task' },
+    field(t('card.task'), el('input', { name: `task-${key}`, value: task ? cardTaskName(task) : '', placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
+    el('div', { className: 'pair' }, field(t('task.repeat'), unit), every), months,
+    button(t('card.removeTask'), () => remove(node), 'danger-text'));
+  return node;
+}
+
+// Without an entry, adds one. The name of one of the app stays, as it is in every language.
+/** @param {Card | null} card */
+export function openCardForm(card) {
+  const own = !card || card.own;
+  /** @type {Map<number, CardTask | null>} */
+  const tasks = new Map();
+  const list = el('div', { className: 'card-tasks' });
+  let next = 0;
+  const add = (/** @type {CardTask | null} */ task) => {
+    const key = next;
+    next += 1;
+    tasks.set(key, task);
+    const node = taskFields(task, key, () => { tasks.delete(key); node.remove(); });
+    list.append(node);
+    return node;
+  };
+  for (const task of card?.tasks ?? [null]) add(task);
+  let saved = card?.id ?? '';
+  openForm(card ? t('card.edit') : t('card.add'), [
+    own ? field(t('common.name'), el('input', { name: 'name', value: card?.name ?? '', placeholder: t('card.example'), required: true, maxLength: 80, autocomplete: 'off' })) : el('p', { className: 'message', textContent: cardName(card) }),
+    own && field(t('card.words'), el('input', { name: 'words', value: card?.words ?? '', placeholder: t('card.wordsExample'), maxLength: 200, autocomplete: 'off' })),
+    own && field(t('card.section'), el('select', { name: 'section' }, ...[...Object.keys(SECTIONS), OTHER].map((section) => el('option', { value: section, textContent: sectionName(section), selected: section === (card?.section ?? OTHER) })))),
+    el('h3', { className: 'section', textContent: t('item.tasks') }),
+    list,
+    button(t('task.add'), () => { add(null).querySelector('input')?.focus(); }, 'tonal wide'),
+    field(t('card.note'), el('textarea', { name: 'note', value: card ? cardNote(card) : '', rows: 3, maxLength: 1000 })),
+    own && el('fieldset', {}, el('legend', { textContent: t('item.icon') }), el('div', { className: 'choices' }, ...ITEM_ICONS.map((name) => iconChoice(name, name === card?.icon, icon(name))))),
+    el('p', { className: 'help', textContent: t('card.help') }),
+  ], (values) => store.change((home) => {
+    const chosen = [...tasks].map(([key, task]) => {
+      const kind = values[`unit-${key}`];
+      const season = kind === 'season' ? { from: Number(values[`from-${key}`]), to: Number(values[`to-${key}`]) } : null;
+      const repeat = kind && !season ? { every: Number(values[`every-${key}`]), unit: kind } : null;
+      const name = values[`task-${key}`].trim();
+      if (!task) return { name, repeat, season };
+      // Months that were left as they were shown, moved by the climate, are still those of the app.
+      const shown = datesOf(task, weather.place).season;
+      const kept = season && shown && season.from === shown.from && season.to === shown.to;
+      return { id: task.id, name: own || name !== t(`care.${task.id}`) || task.state === 'added' ? name : '', repeat, season: kept ? task.season : season };
+    });
+    const note = values.note.trim();
+    saved = saveCard(home, card?.id ?? null, { tasks: chosen, note: !own && card && note === (card.noted ? t(`guide.${card.id}.note`) : '') ? undefined : note, ...(own && { name: values.name, words: values.words, section: values.section, icon: values.icon ?? '' }) });
+  }), () => openCard(saved));
+}

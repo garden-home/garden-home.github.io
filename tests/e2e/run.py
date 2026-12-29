@@ -531,6 +531,58 @@ def guide(browser):
         site.close()
 
 
+def guide_tab(browser):
+    """The entries of the guide: read, changed, given back as they were, and added."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); }; const data = () => JSON.parse(localStorage['garden-home']); const search = (text) => { const s = $('main .search'); s.value = text; s.dispatchEvent(new Event('input')); }; const rows = (at) => [...document.querySelectorAll(`${at} .row`)].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent]); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); tab('guide')")
+        tasks = act("return data().tasks")
+        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [66, 0, 'Salle de bain'])
+        # The search keeps the focus while typing.
+        browser.type('main .search', 'wc')
+        equal(act("return [rows('main').map(([name]) => name), document.activeElement === $('main .search')]"), [['Toilettes'], True])
+
+        # An entry of the app, with the items that have it. Its name cannot be changed.
+        act("search('matelas'); press('Lit', 'main')")
+        equal(act("return [rows('dialog').at(-1)[0], $('dialog').textContent.includes('Revenir'), $('dialog').textContent.includes('Supprimer')]"), ['Lit', False, False])
+        act("press('Modifier')")
+        equal(act("return $('dialog [name=name]') === null"), True)
+        # Saved as it was, it is not a changed one.
+        act("press('Enregistrer')")
+        equal(act("return [data().guides ?? [], $('dialog').textContent.includes('Revenir')]"), [[], False])
+        act("press('Modifier'); fill('every-0', '2'); press('Ajouter une tâche'); fill('task-6', 'Resserrer les vis'); fill('unit-6', 'season'); [...document.querySelectorAll('dialog .card-task')][5].querySelector('.danger-text').click(); press('Enregistrer')")
+        equal(act("const all = rows('dialog'); return [$('dialog').textContent.includes('Modifiée'), all.length, all[0][1], all[1][1].includes('modifiée'), all[5]]"), [True, 7, 'Toutes les 2 semaines · modifiée', False, ['Resserrer les vis', 'Chaque année, de mars à avril · ajoutée']])
+        act("press('Fermer')")
+        equal(act("return [rows('main')[0], document.querySelectorAll('main .row.changed').length, $('main .search').value]"), [['Lit', 'Modifiée · 6 tâches'], 1, 'matelas'])
+        # The tasks of the item do not change. The next ones proposed do.
+        equal(act("return data().tasks"), tasks)
+        act("tab('items'); $('#add').click(); type('Lit bébé')")
+        equal(act("const all = [...document.querySelectorAll('dialog [name^=care-]')].map((x) => x.closest('label').textContent); return [all.length, all.some((x) => x.includes('Resserrer les vis'))]"), [6, True])
+        act("press('Annuler'); tab('guide'); search('matelas'); press('Lit', 'main'); press(\"Revenir à la fiche d'origine\"); press(\"Revenir à la fiche d'origine\")")
+        equal(act("return [$('dialog').textContent.includes('Modifiée'), rows('dialog')[0][1]]"), [False, 'Toutes les semaines'])
+        act("press('Fermer')")
+
+        # One of the person, found by its other names and proposed for a new item, in both screens.
+        act("search(''); $('#add').click(); fill('name', 'Robot de tonte'); fill('words', 'tondeuse automatique, robot'); fill('section', 'outdoors'); fill('task-0', 'Changer les lames'); fill('unit-0', 'month'); fill('every-0', '3'); fill('note', 'Couper le courant avant.'); press('Enregistrer')")
+        equal(act("return [$('dialog h2').textContent, rows('dialog'), $('dialog').textContent.includes('Couper le courant')]"), ['Robot de tonte', [['Changer les lames', 'Tous les 3 mois']], True])
+        page.open(url)
+        act("tab('guide'); search('tondeuse automatique')")
+        equal(act("return rows('main')"), [['Robot de tonte', 'Ajoutée · 1 tâche']])
+        act("tab('items'); $('#add').click(); type('Robot du fond')")
+        equal(act("return [$('dialog .opener').textContent.includes('Robot de tonte'), document.querySelectorAll('dialog [name^=care-]').length]"), [True, 1])
+        act("press('Enregistrer')")
+        equal(act("const { guides, items, tasks } = data(); return [guides.find((g) => g.name).id === items.at(-1).guide, tasks.at(-1).name, tasks.at(-1).repeat]"), [True, 'Changer les lames', {'every': 3, 'unit': 'month'}])
+        # Once deleted, the item and its task stay.
+        act("tab('guide'); search('tondeuse automatique'); press('Robot de tonte', 'main'); press('Supprimer'); press('Supprimer')")
+        equal(act("search('tondeuse automatique'); return [rows('main').length, data().items.length, data().tasks.at(-1).name]"), [0, 2, 'Changer les lames'])
+    finally:
+        site.close()
+
+
 def weather(browser):
     """The climate and the weather: off until the position is given, then followed by the guide, told above the tasks, and erased."""
     service, page = FakeWeather(), Page(browser)
@@ -1856,7 +1908,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, photos, two_phones, updates)
 
 
 def main(names):

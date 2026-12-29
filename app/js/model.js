@@ -82,7 +82,7 @@ export function saveItem(home, id, fields) {
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (fields.guide === '') delete item.guide;
-  else if (fields.guide && Object.hasOwn(GUIDE, fields.guide)) item.guide = fields.guide;
+  else if (fields.guide && (Object.hasOwn(GUIDE, fields.guide) || present(home.guides ?? []).some(({ id: entry }) => entry === fields.guide))) item.guide = fields.guide;
   if (fields.holds) item.holds = true;
   else if (fields.holds === false) delete item.holds;
   if (item.holds) delete item.gathers;

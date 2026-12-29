@@ -24,6 +24,8 @@
   "js/format.js",
   "js/geometry.js",
   "js/guide.js",
+  "js/guides.js",
+  "js/guideview.js",
   "js/i18n.js",
   "js/itemdialogs.js",
   "js/journaldialogs.js",

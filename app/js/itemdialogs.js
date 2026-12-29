@@ -1,5 +1,5 @@
 // The dialogs about the items.
-import { addCare, careFields, openCare, suggested, suggestedRoom } from './caredialogs.js';
+import { addCare, cardOf, careFields, openCare, suggested, suggestedRoom } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
 import { areaName, attempt, formatRepeat, itemPlace, levelName, shapeName, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
 import { freeShapes, levels, linkRoom, place, shapeOf, spotOf } from './drawing.js';
 import { change } from './edits.js';
-import { GUIDE, ROOMS } from './guide.js';
+import { ROOMS } from './guide.js';
 import { deleteItem, joinTasks, saveItem, saveMembers, sharedTasks } from './model.js';
 import { localDay } from './days.js';
 import { photoSection } from './photodialogs.js';
@@ -69,7 +69,7 @@ export function openItem(item) {
 }
 
 /** @type {(name: string, checked: boolean, shown: Node | string) => HTMLElement} */
-const iconChoice = (name, checked, shown) => {
+export const iconChoice = (name, checked, shown) => {
   const text = name ? t(`icon.${name}`) : t('item.sameIcon');
   return el('label', { className: 'chip', title: text }, el('input', { type: 'radio', name: 'icon', value: name, checked, ariaLabel: text }), shown);
 };
@@ -103,7 +103,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
   const groups = el('select', { name: 'groupId', onchange: () => care?.fill() });
   const groupField = field(t('group.inside'), groups);
   /** @type {CareFields | null} */
-  const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(GUIDE[entry]?.icon ?? ''); fillMembers(); }, () => groups.value);
+  const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(cardOf(entry)?.icon ?? ''); fillMembers(); }, () => groups.value);
   const name = el('input', { name: 'name', oninput: () => follow(), value: item?.name ?? start.name ?? '', placeholder: gathers ? t('group.example') : start.holds ? t('room.example') : t('item.example'), required: true, maxLength: 80, autocomplete: 'off' });
   const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; follow(); } });
   const holdsRow = el('label', { className: 'row holds' }, holds, rowText(t('room.holds'), t('room.help')));
@@ -156,7 +156,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
     if (!care || ownEntry) return;
     const entry = holds.checked ? '' : suggested(name.value);
     care.choose(entry);
-    showIcon((holds.checked && room ? ROOMS[room] : GUIDE[entry]?.icon) ?? '');
+    showIcon((holds.checked && room ? ROOMS[room] : cardOf(entry)?.icon) ?? '');
     fillMembers();
   };
   fillRooms();
