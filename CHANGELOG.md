@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.11.0 - 2026-12-29
+
 ### Added
 
 - 15 more entries in the maintenance guide: gas cooker, hob, microwave, coffee machine, kettle, radiators, windows, roller shutter, and a section for the plants in a pot: lemon tree, ficus, monstera, aloe vera, papyrus, orchid and peace lily. ([#149](https://github.com/garden-home/garden-home.github.io/issues/149))
