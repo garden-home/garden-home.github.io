@@ -17,7 +17,7 @@ Prune the roses at the right time. Have the boiler serviced before the winter. K
 
 - **Tasks**, once, every so often, or every year in a season, sorted by late, to do now, coming and later, with a **filter** to find what matters.
 - **Agenda** of the month, with what is to do and what was done.
-- **Maintenance guide** of more than 60 appliances, trees and plants. Every piece of advice links to the [page it comes from](docs/templates.md#maintenance-guide), and you can change the entries or add yours.
+- **Maintenance guide** of more than 80 appliances, trees and plants. Every piece of advice links to the [page it comes from](docs/templates.md#maintenance-guide), and you can change the entries or add yours.
 - **Climate and weather**, if you give the place of your home: dates adapted to your frosts, and a warning before a frost or during a dry spell.
 - **Plan** of the home, drawn with a finger or imported from a DXF file, that shows where something needs you, in 2D or in 3D, or lists your items.
 - **Problems**, such as a leak or a crack, to repair or to watch until they are solved.

@@ -1,9 +1,9 @@
 // The entries of the guide that the person changed or added.
 import { parseHome } from '../app/js/format.js';
 import { entryFor, GUIDE } from '../app/js/guide.js';
-import { cardsOf, removeCard, saveCard } from '../app/js/guides.js';
+import { cardsOf, removeCard, saveCard, usesOf } from '../app/js/guides.js';
 import { merge } from '../app/js/merge.js';
-import { completeTask, followEntry, followsEntry, saveItem, saveTask, stepsToFollow } from '../app/js/model.js';
+import { completeTask, deleteItem, followEntry, followsEntry, saveItem, saveTask, stepsToFollow } from '../app/js/model.js';
 import { planned } from '../app/js/planning.js';
 import { createHome, tasksAbout } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
@@ -188,4 +188,14 @@ await test('an added entry tells if it fears frost or dryness, and those of the 
   saveCard(home, 'dahlia', { note: 'X', tender: false, tasks: fields(home, 'dahlia') });
   equal([card(home, 'dahlia').tender, 'tender' in home.guides[1]], [true, false]);
   throws(() => parseHome(JSON.stringify({ ...home, guides: [{ ...home.guides[0], tender: 'yes' }] })), 'invalidData');
+});
+await test('each entry tells how many items have it, without counting a group on top of them', () => {
+  const home = createHome();
+  const add = (guide, more) => saveItem(home, null, { areaId: 'garden', name: 'X', place: '', notes: '', guide, ...more });
+  const [first] = [add('bed'), add('bed'), add('')];
+  const roses = add('rose', { gathers: true });
+  equal([...usesOf(home)], [['bed', 2], ['rose', 1]]); // a group alone counts
+  for (const guide of ['rose', 'rose', 'lavender']) add(guide, { groupId: roses });
+  deleteItem(home, first);
+  equal([...usesOf(home)].sort(), [['bed', 1], ['lavender', 1], ['rose', 2]]);
 });
