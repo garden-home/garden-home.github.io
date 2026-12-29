@@ -1,7 +1,17 @@
 // What a place changes to the maintenance guide: the usual frosts move the dates, and the days ahead tell what to protect or to water.
+import { AppError } from './errors.js';
 import { addTo } from './days.js';
 import { GUIDE } from './guide.js';
 import { groupOf, present } from './records.js';
+
+// The place that was typed, with a comma or a point. The apps of maps copy both numbers at once, such as "48.8566, 2.3522": the first field then has the two.
+/** @type {(latitude: string, longitude: string) => Position} */
+export function positionOf(latitude, longitude) {
+  const both = latitude.match(/^\s*(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)\s*$/);
+  const [y, x] = (both ? [both[1], both[2]] : [latitude, longitude]).map((text) => (/^\s*[-+]?\d+([.,]\d+)?\s*°?\s*$/.test(text) ? parseFloat(text.replace(',', '.')) : NaN));
+  if (!(Math.abs(y) <= 90 && Math.abs(x) <= 180)) throw new AppError('placeInvalid');
+  return { latitude: y, longitude: x };
+}
 
 const COLD = 0; // °C, the lowest of the day
 const AHEAD = 7; // days in which a frost is told

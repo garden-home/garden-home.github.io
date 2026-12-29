@@ -158,8 +158,10 @@ interface WeatherWatch {
   error: unknown;
   readonly place: Place | null;
   subscribe(listener: () => void): void;
-  /** Asks for the position and keeps it, unless "cancelled" says no by then. */
+  /** Asks once for the position of the device and keeps it, unless "cancelled" says no by then. */
   start(cancelled?: () => boolean): Promise<void>;
+  /** Keeps this place, made less precise. */
+  settle(position: Position): void;
   stop(): void;
   refresh(): Promise<void>;
 }
