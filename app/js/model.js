@@ -3,7 +3,7 @@ import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
 import { gathered, lastEntries, nextDue, planned, roundOf, seasonInstead, skippedSeason } from './planning.js';
-import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
+import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemOf, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
 import { compare, fold, spaced } from './text.js';
 
 /**
@@ -82,7 +82,7 @@ export function saveItem(home, id, fields) {
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (fields.guide === '') delete item.guide;
-  else if (fields.guide && Object.hasOwn(GUIDE, fields.guide)) item.guide = fields.guide;
+  else if (fields.guide && (Object.hasOwn(GUIDE, fields.guide) || present(home.guides ?? []).some(({ id: entry }) => entry === fields.guide))) item.guide = fields.guide;
   if (fields.holds) item.holds = true;
   else if (fields.holds === false) delete item.holds;
   if (item.holds) delete item.gathers;
@@ -163,6 +163,7 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
     }, today);
     const task = find(home.tasks, id);
     if (!known) Object.assign(task, located(first));
+    if (!known && tasks.every(({ forId }) => forId === first.forId)) assign(task, first); // or else it is for nobody
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
     const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
     if (!known || fresh.includes(id)) {
@@ -215,6 +216,15 @@ export function locate(record, { kind, part }) {
   else if (part) record.part = part;
 }
 
+// Who something is for, and who did it. Empty is for nobody, and what is missing stays as it was.
+/** @type {(record: Assigned, fields: Assigned) => void} */
+export function assign(record, fields) {
+  for (const key of /** @type {const} */ (['forId', 'byId'])) {
+    if (fields[key]) record[key] = fields[key];
+    else if (fields[key] === '') delete record[key];
+  }
+}
+
 // The same trade and part of the plan, for another record. Unlike what a person chooses, a trade of a newer version is copied too.
 /** @type {(record: Located) => Located} */
 const located = ({ kind, part }) => structuredClone({ ...(kind && { kind }), ...(part && { part }) });
@@ -246,7 +256,7 @@ function setDue(home, task, due) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null, forId?: string }} fields
  * @param {string} today
  */
 export function saveTask(home, id, fields, today) {
@@ -267,6 +277,7 @@ export function saveTask(home, id, fields, today) {
   if (due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, due);
   Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: season ? null : fields.repeat });
   locate(task, fields);
+  assign(task, { forId: fields.forId });
   if (id) stamp(task);
   else home.tasks.push(task);
   return task.id;
@@ -276,12 +287,63 @@ export function saveTask(home, id, fields, today) {
 /**
  * @param {Home} home
  * @param {string} areaId
- * @param {{ name: string, repeat: Repeat | null, season: Season | null, itemId?: string, notes?: string, due?: string | null }[]} tasks
+ * @param {{ name: string, repeat: Repeat | null, season: Season | null, itemId?: string, notes?: string, due?: string | null, forId?: string }[]} tasks
  * @param {string} today
  */
 export function addTasks(home, areaId, tasks, today) {
   if (!tasks.length) throw new AppError('nothingChosen');
   for (const task of tasks) saveTask(home, null, { areaId, itemId: null, notes: '', due: null, ...task }, today);
+}
+
+const datesKey = (/** @type {{ repeat: Repeat | null, season: Season | null }} */ { repeat, season }) => JSON.stringify([repeat && [repeat.every, repeat.unit], season && [season.from, season.to]]);
+
+// A task was saved with its name in the language of the device that added it, which can be another one.
+/** @type {(task: Task, plain: PlainTask) => boolean} */
+const isCalled = (task, { name, names = [] }) => [name, ...names].some((text) => fold(text) === fold(task.name));
+
+// What it takes for the tasks of an item to follow an entry of the guide that was changed. Only what changed counts: a task that the item does not
+// have was the choice of the person, like a period that the entry did not touch. A task without "next" is to delete, and "next" alone is to add.
+// What is new goes to the group when it has the same entry, and not to each of its items too.
+/** @type {(home: Home, itemId: string, before: PlainTask[], after: PlainTask[]) => { task?: Task, next?: PlainTask }[]} */
+export function stepsToFollow(home, itemId, before, after) {
+  const item = itemOf(home, { itemId });
+  const around = item && groupOf(home, item);
+  const own = tasksAbout(home, itemId);
+  const shared = around ? tasksAbout(home, around.id) : [];
+  return [
+    ...before.flatMap((former) => {
+      const task = own.find((one) => isCalled(one, former));
+      const wanted = after.find(({ id }) => id === former.id);
+      if (!task) return [];
+      if (!wanted) return [{ task }];
+      const { repeat, season } = datesKey(former) === datesKey(wanted) ? task : wanted;
+      const next = { ...wanted, name: former.name === wanted.name ? task.name : wanted.name, repeat, season };
+      return next.name === task.name && datesKey(next) === datesKey(task) ? [] : [{ task, next }];
+    }),
+    ...(around?.guide && around.guide === item?.guide ? [] : after).filter((next) => !before.some(({ id }) => id === next.id) && ![...own, ...shared].some((one) => isCalled(one, next))).map((next) => ({ next })),
+  ];
+}
+
+// Whether an item has all the tasks of an entry, with its dates, by itself or with its group.
+/** @type {(home: Home, itemId: string, tasks: PlainTask[]) => boolean} */
+export function followsEntry(home, itemId, tasks) {
+  const item = itemOf(home, { itemId });
+  const around = item && groupOf(home, item);
+  const own = [...tasksAbout(home, itemId), ...(around ? tasksAbout(home, around.id) : [])];
+  return tasks.every((wanted) => own.some((task) => isCalled(task, wanted) && datesKey(task) === datesKey(wanted)));
+}
+
+// Gives to these items the changes of an entry. What was done stays in the journal.
+/** @type {(home: Home, itemIds: string[], before: PlainTask[], after: PlainTask[], today: string) => void} */
+export function followEntry(home, itemIds, before, after, today) {
+  for (const item of present(home.items).filter(({ id }) => itemIds.includes(id))) {
+    for (const { task, next } of stepsToFollow(home, item.id, before, after)) {
+      // The date of a repeated task means nothing for a season.
+      if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, due: next.season && !task.season ? null : nextDue(task, lastEntries(home).get(task.id)) }, today);
+      else if (task) erase(task);
+      else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, due: next.due ?? null, forId: next.forId }, today);
+    }
+  }
 }
 
 /**
@@ -311,13 +373,15 @@ export function postponeTask(home, id, due) {
  * @param {string} id
  * @param {string} date
  * @param {string[] | null} ids null for all of them
+ * @param {string} byId who did it, if it is known
  */
-export function completeTask(home, id, date, ids = null) {
+export function completeTask(home, id, date, ids = null, byId = '') {
   const task = find(home.tasks, id);
   if (planned(task, lastEntries(home).get(id), date).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
   /** @type {Entry} */
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
   Object.assign(entry, located(task));
+  assign(entry, { byId });
   if (gathered(home, task).length) {
     const { left, round } = roundOf(home, task, date);
     entry.doneIds = left.map((item) => item.id).filter((one) => !ids || ids.includes(one));
@@ -343,10 +407,10 @@ export function skipTask(home, id, date) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ date: string, comment: string, about: (Subject & { name: string }) | null }} fields
+ * @param {{ date: string, comment: string, about: (Subject & { name: string }) | null, byId?: string }} fields
  * @param {string} today
  */
-export function saveEntry(home, id, { date, comment, about }, today) {
+export function saveEntry(home, id, { date, comment, about, byId }, today) {
   /** @type {Entry} */
   const entry = id ? find(home.entries, id) : { id: newId(), taskId: null, areaId: '', itemId: null, name: '', date, comment: '', createdAt: now(), updatedAt: now() };
   if (!isDay(date)) throw new AppError('dateInvalid');
@@ -358,6 +422,7 @@ export function saveEntry(home, id, { date, comment, about }, today) {
     Object.assign(entry, { areaId: about.areaId, itemId: about.itemId, name });
   }
   Object.assign(entry, { date, comment: comment.trim() });
+  assign(entry, { byId });
   if (id) stamp(entry);
   else home.entries.push(entry);
 }

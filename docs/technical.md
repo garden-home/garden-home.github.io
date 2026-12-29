@@ -50,9 +50,13 @@ classDiagram
     areadialogs.js
     caredialogs.js
     filedialogs.js
+    filterbar.js
+    guideview.js
     itemdialogs.js
+    itemlist.js
     journaldialogs.js
     modelstage.js
+    peopledialogs.js
     photodialogs.js
     plandialogs.js
     planscreens.js
@@ -103,10 +107,13 @@ classDiagram
     problems.js
     drawing.js
     solid.js
+    guides.js
     calendar.js
     planfile.js
     merge.js
     photos.js
+    people.js
+    filter.js
   }
   class base["Base"] {
     <<layer>>
@@ -153,6 +160,10 @@ classDiagram
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
+| | `peopledialogs.js` | The [people](#people): their list and the dialog about each of them |
+| | `filterbar.js` | The [filter](#filter) at the top of a screen, and the dialog to choose it |
+| | `itemlist.js` | The [items as a list](#list-of-the-items), beside the plan |
+| | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | | `modelstage.js` | Turning and touching the [model](#model) of the plan |
@@ -168,11 +179,14 @@ classDiagram
 | | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `filter.js` | What the [filter](#filter) keeps |
+| | `people.js` | The [people](#people), who something is for and who did it |
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `solid.js` | The [model](#model) of the plan: its walls, what hides what, and where it is on the screen |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
+| | `guides.js` | The entries of the [maintenance guide](#entries-of-the-guide) as the person has them |
 | | `calendar.js` | The [calendar file](#calendar-file) |
 | | `climate.js` | What the frosts and the weather of a [place](#climate-and-weather) change |
 | | `planning.js` | When each task has to be done |
@@ -261,6 +275,17 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - `SECTIONS` tells where each entry is in the list. The list opens inside the form, as there is a single dialog: what was typed stays. Its search also looks in the other names and in the sections.
 - An entry that only a newer version knows is kept.
 
+### Entries of the guide
+
+`guides.js` puts together the entries of `guide.js` and what the person changed or added, in [`guides`](data-format.md#entries-of-the-guide). Everything that shows or proposes an entry goes through `cardsOf`.
+
+- Only what differs is saved: a task that was not touched still follows the app, with its later corrections, the climate and the language. Saving an entry as it was does not make it a changed one, and changing it back by hand makes it an original again.
+- The name and the other names of an entry of the app do not change: they are what finds it, in every language. An entry of the person has its own ones. For the same words, it is found before those of the app.
+- The months chosen by the person are not moved by the climate.
+- Once an entry is saved, or is back to the original, the person chooses which of its items follow (`stepsToFollow` and `followEntry` in `model.js`). A task of an item is found by the name it had in the entry, in any language. What is new goes to a group that has the same entry, and not to each of its items too. Only what changed in the entry changes in the task: a period that the person chose stays if the entry did not touch it, and a task that was left out is not added.
+- Nothing is saved to tell which items follow an entry: their tasks are compared with it.
+- Going back to the original deletes the record. So does deleting an entry of the person: the items that had it stay, with their tasks.
+
 ## Rooms
 
 A room, such as the garage or the pool room, is an item that contains others. It is not a kind of record of its own, so that it has everything an item has: tasks, problems, photos, a place on the
@@ -285,6 +310,27 @@ A group, such as the roses, is an item that gathers others, for the same reasons
 - Joining identical tasks, with the same name and the same repetition, makes one task of the group and deletes the others, whose entries stay. It takes the earliest of their dates. In a season, it
   waits for the next one only if it was done for all of them.
 - On the plan, the task of a group shows on each item it is left for. The weather names the group rather than each of its items.
+
+## Filter
+
+The list of the items, what is to do and the journal share one filter, until the app is closed. The plan keeps its own: the search, the levels and what is to do.
+
+- The fields are the area, the room, the group, the entry of the guide, the person and what is needed: late, to do now, to repair or to watch. Every field that is filled has to match, and any of the needs will do.
+- Only what the home has is proposed. What was deleted since is taken out of the filter.
+- An item needs what its tasks, its open problems and its group need. A task or a problem is in the room, the group and the entry of its item.
+- The journal and the agenda leave the needs out: they are only about what is still to do. The person is there the one who did it, and the one it is for in the days to come.
+- A task is still planned from all that was done: the filter only takes lines off, at the end.
+- With a filter other than the area, a room or a group that is closed does not hide what matches.
+
+## People
+
+The household and those from outside, such as a craftsman, are in the [data](data-format.md#people), shared like the rest. Who uses a device is only on this device.
+
+- Without anyone, no screen asks or shows anything about it.
+- What is added on a device, from a form, the guide or the usual tasks, is for the person of this device, unless another one is chosen.
+- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Either can be corrected in the journal. What is skipped was done by nobody.
+- The tasks joined for a group keep their person if it is the same one for all of them.
+- Only a name and a trade are asked. A deleted person keeps their name in the data, for the journal.
 
 ## Climate and weather
 
@@ -341,11 +387,28 @@ Off until the person gives the position of the device, in the settings. It works
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
 
+### Levels over each other
+
+Every level has the same coordinates: what is at the same place on two levels is one over the other in the [model](#model).
+
+- While a level of the house is changed, `besideOf` gives the closest one below that has rooms, or else above. Its rooms are dotted, and what is drawn is put in line with them.
+- `moveLevel` moves or turns all that is on a level at once: shapes, doors, windows, items and problems. *Put over* brings the top left corner of the rooms onto the one of the other level, then each time the next corner: a smaller level can be over any part of the other one.
+- The picture under a level goes with it. As it is only on this device, undoing does not bring it back.
+
 ### Adding an item where the plan is touched
 
 - The spot is given to the form of the item, which places it in the same change as it is saved: undoing takes it off the plan, but does not delete it.
 - It goes in the room that the shape is, if it was declared. Otherwise, the shape can become this item: *Garage* typed in a room of the plan is this room.
 - While the plan is changed, the form has no spot: once the item is saved, the next touch gives it.
+
+### List of the items
+
+The tab of the plan shows either the plan or the items as a list, in `itemlist.js`. They are two screens, `plan` and `items`, that share the search and the choice at the top.
+
+- The tab opens the last one that was shown. Without any level, `plan` gives way to `items`, which has the button that starts the plan.
+- The items are always by area, then by room, then by group: in an area, the rooms come first, then the groups, then the rest.
+- A room is open and a group is closed at first. A search looks in both, and shows what it finds even when it is closed.
+- An item always tells its room and its group, so that a line makes sense on its own. What was opened or closed stays so until the app is closed.
 
 ### Search
 
@@ -417,11 +480,19 @@ A problem or a task can be about a part of the plan: a door, a window or a wall 
 - `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
   when the room is moved on another device.
 - `keepWalls` keeps the wall when corners are added or removed: the closest one. Undoing takes the one there was before, from `partsOn`, unless the record was taken off the wall meanwhile. If two devices do both at the same time, it can be another wall of the same room.
-- When the drawing is deleted, the problem or the task stays, with its type.
+- When the drawing is deleted, the problem, the task or the item stays, the first two with their type.
 - A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door or a window within 16,
   less in a small room: its middle always opens the room. The walls are also in
   a list, for the keyboard and the small screens.
 - The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
+
+An item can also be on a part, such as a socket, a radiator or a shutter, with `mount`. It stays an item like the others: the part itself is not one.
+
+- It is shown 30 cm from its part, on the side of its room, so that the part can still be touched. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
+- Moved by hand, it goes along the walls of its room. From more than 70 cm, or with an arrow key that takes it away from them, it leaves them and has a place of its own. It is only put on a part on purpose, from the part.
+- An item that exists is put in the room that is drawn there, if this one is declared, in the same area, and if the item is neither in a room nor in a group. Undoing takes it out of it. A new one is in the room that its form tells.
+- `FITTINGS` in `guide.js` has the usual ones of each kind of part, which are only names and icons.
+- What its items need is told on the page of the part too. The part has no pin for it: its items have theirs.
 
 ## Photos
 
@@ -443,7 +514,7 @@ would come back from the shared file: the backup is merged instead.
 
 ## Interface
 
-- "Areas" and "About" are screens inside the settings, and drawing is inside the plan: they have an entry of their own in the browser's history, so that the back gesture of the
+- "Areas", "People" and "About" are screens inside the settings, and drawing is inside the plan: they have an entry of their own in the browser's history, so that the back gesture of the
   phone leaves them. Tabs never add an entry.
 - Forms, choices and questions open in the single `<dialog>` of the page, a sheet at the bottom of a phone and a window on a wide
   screen. A tap outside closes it, except a form: what has been typed would be lost.

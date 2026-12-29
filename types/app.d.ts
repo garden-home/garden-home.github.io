@@ -6,10 +6,16 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 /** A part of the household. "name" is empty for the first one, until it is renamed. */
 interface Area extends Dated { name: string; icon: string }
 
+/** Someone of the household, or from outside with "outside", such as a craftsman. "trade" is what they do. */
+interface Person extends Dated { name: string; outside?: boolean; trade?: string }
+/** Who something is for, and who did it: ids of people. */
+interface Assigned { forId?: string; byId?: string }
+
 /** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. "shapeId" is the room of the plan it is.
  * With "gathers", it is a group, such as all the roses: "groupId" is the id of theirs.
+ * "part" is the wall, the door or the window it is on. It only counts without a "spot".
  * "heldIn" is the area where it was put in its room or group: another area tells that a version that does not know them took it out. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string; heldIn?: string }
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; part?: Part; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string; heldIn?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];
@@ -61,11 +67,21 @@ interface Template { id: string; repeat?: Repeat; season?: Season }
 /** A usual task of the maintenance guide. */
 interface Care extends Template { noted?: true; later?: true; frost?: 'last' | 'after' | 'later' | 'before' | 'first' }
 
+/** An entry of the maintenance guide that the person changed or added. The id is the one of the entry of the app, whose name is then empty. What is missing is as in the app. */
+interface GuideTask { id: string; name: string; repeat?: Repeat | null; season?: Season | null }
+interface GuideRecord extends Dated { name: string; words?: string; section?: string; icon?: string; note?: string; tasks: GuideTask[] }
+/** An entry as it is shown. An empty name, or no note, stands for the one of the app. "fixed" when the dates were chosen by the person: the climate does not move them. */
+interface CardTask { id: string; name: string; repeat: Repeat | null; season: Season | null; state: 'changed' | 'added' | null; fixed?: true; noted?: true; later?: true; frost?: Care['frost'] }
+interface Card { id: string; section: string; icon: string; own: boolean; changed: boolean; name: string; words: string; note?: string; noted: boolean; tasks: CardTask[] }
+
+/** A task of an entry as it is given to an item: with the name and the dates that are shown. "names" are those it has in every language. */
+interface PlainTask { id: string; name: string; names?: string[]; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null; forId?: string }
+
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
 interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
 
 /** Something to do, about an area or one of its items. */
-interface Task extends Dated, Subject, Located {
+interface Task extends Dated, Subject, Located, Assigned {
   name: string; notes: string; createdAt: string;
   /** Without any of the two, the task is only done once. A task never has both. */
   repeat: Repeat | null;
@@ -79,10 +95,10 @@ interface Task extends Dated, Subject, Located {
  * its id is in "partOf", and not in "taskId", and "leftIds" are these items. "round" is the number of times the task was over before, from 0.
  * With "skipped", it was given up this time and not done: "season" is
  * then the year of the last season that this counts for. */
-interface Entry extends Dated, Subject, Located { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number; skipped?: boolean; season?: number }
+interface Entry extends Dated, Subject, Located, Assigned { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number; skipped?: boolean; season?: number }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
-interface Problem extends Dated, Subject, Located { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
+interface Problem extends Dated, Subject, Located, Assigned { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
 
 /** A photo of an item, a problem or something done: "about" is its id. The picture itself is a file of its own. */
 interface Photo extends Dated { about: string; width: number; height: number; createdAt: string }
@@ -99,7 +115,7 @@ interface PlannedTask extends Planned { task: Task }
 interface AgendaDay { late: PlannedTask[]; problems: Problem[]; noticed: Problem[]; todo: PlannedTask[]; expected: PlannedTask[]; over: { date: string; entry?: Entry; problem?: Problem }[] }
 
 /** Everything the app saves, except what is only about this device. */
-interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[] }
+interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[]; guides?: GuideRecord[]; people?: Person[] }
 
 /** Where a change comes from: the person, another device, or the data read again. */
 type ChangeOrigin = 'user' | 'sync' | 'reload';
@@ -190,6 +206,8 @@ interface Selected { hit: string; id: string; corner?: number; side?: number }
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
   states: Map<string, State[]>; only: State | null; parts: PartPin[];
+  /** The rooms of the level that this one is put in line with, while it is changed. */
+  beside: Shape[];
   /** The items that are searched, or null for all of them. */
   wanted: Set<string> | null;
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
@@ -210,15 +228,21 @@ interface Scene {
   marks: Point[];
 }
 
+/** What the lists are limited to: the ids of what is chosen, or an empty text. "needs" are among NEEDS: any of them will do. */
+interface Filter { area: string; room: string; group: string; guide: string; person: string; needs: string[] }
+
 interface Interface {
+  showPart(part: Part): void;
   view: string;
   area: string | null;
   later: boolean;
   query: string;
+  model: boolean;
   level: string | null;
   found: string | null;
   placing: string | null;
   agenda: boolean;
+  filter: Filter;
   day: string | null;
   refresh(): void;
   go(view: string): void;

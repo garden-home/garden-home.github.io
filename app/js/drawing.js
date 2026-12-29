@@ -1,8 +1,8 @@
 // The plan of the home: its levels, what is drawn on them, and where the items are. Changes work as in model.js.
 import { AppError } from './errors.js';
-import { along, angle, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
+import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
 import { erase, find } from './model.js';
-import { itemOf, newId, now, openProblems, present, stamp } from './records.js';
+import { hold, itemOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
 
 export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
@@ -56,7 +56,29 @@ const isIn = (shape, spot) => spot?.levelId === shape.levelId && inside([spot.x,
 /** @type {(home: Home, shapes: Shape[]) => (Item & { spot: Spot })[]} */
 const placedIn = (home, shapes) => /** @type {any[]} */ (present(home.items).filter((item) => { const shape = shapeOf(home, item); return shape && shapes.includes(shape) && item.spot; }));
 
-// Where an item is on the plan, unless its level was deleted. What is a room of the plan is always in it, and follows it.
+const BESIDE = 0.3; // meters, from a wall, a door or a window to the items on it
+const REACH = 0.7; // from further away, an item that is moved leaves them
+
+// The part of the plan that an item is on, if it is still there. A place of its own comes first: only a version that does not know the parts gives both.
+/** @type {(home: Home, item: Item) => Part | null} */
+export const mountOf = (home, { part, spot, holds }) => (part && !spot && !holds && partOf(home, part) ? part : null);
+
+// What is on a part is shown just beside it, in its room: the part can still be touched, and the two sides of a wall are told apart.
+/** @type {(home: Home, part: Part) => Spot | null} */
+function besidePart(home, part) {
+  const found = partOf(home, part);
+  if (!found) return null;
+  const { spot, rooms: [room] } = found;
+  if (!room) return spot;
+  const { side } = part.side === undefined ? wallOf(room, [spot.x, spot.y]).part : part;
+  const [[x, y], [u, v]] = edges(room.points)[side ?? 0];
+  const long = Math.max(SMALLEST, distance([x, y], [u, v]));
+  const [right, down] = [((v - y) / long) * BESIDE, ((x - u) / long) * BESIDE];
+  const next = [[spot.x + right, spot.y + down], [spot.x - right, spot.y - down]].find((point) => inside(/** @type {Point} */ (point), room.points));
+  return next ? { levelId: spot.levelId, x: rounded(next[0]), y: rounded(next[1]) } : spot;
+}
+
+// Where an item is on the plan, unless its level was deleted. What is a room of the plan is always in it, and follows it, like what is on a wall.
 /** @type {(home: Home, record: Item | Problem) => Spot | null} */
 export function spotOf(home, record) {
   const { spot } = record;
@@ -65,6 +87,8 @@ export function spotOf(home, record) {
     const [x, y] = heart(shape.points);
     return { levelId: shape.levelId, x, y };
   }
+  const on = shape || 'since' in record ? null : mountOf(home, record);
+  if (on) return besidePart(home, on);
   return spot && levels(home).some(({ id }) => id === spot.levelId) ? spot : null;
 }
 /** @type {(home: Home, levelId: string) => (Item & { spot: Spot })[]} */
@@ -99,7 +123,7 @@ export function wallOf(shape, point) {
 
 // All that can be about a wall.
 /** @param {Home} home */
-const located = (home) => [...home.tasks, ...(home.problems ?? []), ...home.entries];
+const located = (home) => [...home.items, ...home.tasks, ...(home.problems ?? []), ...home.entries];
 
 // The wall that each record is about, by id of the record, to come back to it later with "restore".
 /** @type {(home: Home) => Record<string, Part>} */
@@ -354,6 +378,41 @@ function carry(home, id, frame) {
 /** @type {(home: Home, id: string, right: number, down: number) => void} */
 export const moveShape = (home, id, right, down) => carry(home, id, { x: right, y: down, angle: 0, scale: 1 });
 
+// The level of the house that another one is put in line with: the closest one below that has rooms, or else above. The outside has none.
+/** @type {(home: Home, levelId: string) => Level | null} */
+export function besideOf(home, levelId) {
+  const house = levels(home).filter(({ floor }) => floor !== null);
+  const i = house.findIndex(({ id }) => id === levelId);
+  const hasRooms = (/** @type {Level} */ { id }) => shapesOn(home, id).some(({ kind }) => kind === 'room');
+  return i < 0 ? null : [...house.slice(0, i).reverse(), ...house.slice(i + 1)].find(hasRooms) ?? null;
+}
+
+// Moves all that is on a level, and turns it around its middle.
+/** @type {(home: Home, levelId: string, move: Point, degrees?: number) => void} */
+export function moveLevel(home, levelId, [right, down], degrees = 0) {
+  const [shapes, openings] = [shapesOn(home, levelId), openingsOn(home, levelId)];
+  const records = placeable(home).filter(({ spot }) => spot?.levelId === levelId);
+  if (!shapes.length || (!right && !down && !degrees)) return;
+  const box = bounds(shapes.flatMap(({ points }) => points));
+  const [[x, y]] = turned([[0, 0]], degrees, [(box.left + box.right) / 2, (box.top + box.bottom) / 2]);
+  const next = laid({ shapes, openings: [...openings, ...records.map(({ spot }) => ({ kind: '', x: spot?.x ?? 0, y: spot?.y ?? 0, angle: 0, width: 1 }))] }, { x: x + right, y: y + down, angle: degrees, scale: 1 });
+  shapes.forEach((one, i) => { one.points = next.shapes[i].points; stamp(one); });
+  openings.forEach((one, i) => { const { x: u, y: v, angle: turn } = next.openings[i]; Object.assign(one, { x: u, y: v, angle: rounded(turn % 360) }); stamp(one); });
+  records.forEach((one, i) => { const { x: u, y: v } = next.openings[openings.length + i]; one.spot = { levelId, x: rounded(u), y: rounded(v) }; stamp(one); });
+}
+
+// How far a level has to go to be in a corner of the one it is put in line with: the top left one, or the next one if it is already in one of them.
+// A smaller level can be over any part of the other one.
+/** @type {(home: Home, levelId: string) => Point} */
+export function gapOf(home, levelId) {
+  const beside = besideOf(home, levelId);
+  if (!beside || !shapesOn(home, levelId).length) return [0, 0];
+  const [from, to] = [levelId, beside.id].map((id) => { const all = shapesOn(home, id); const rooms = all.filter(({ kind }) => kind === 'room'); return bounds((rooms.length ? rooms : all).flatMap(({ points }) => points)); });
+  const gaps = /** @type {['left' | 'right', 'top' | 'bottom'][]} */ ([['left', 'top'], ['right', 'top'], ['right', 'bottom'], ['left', 'bottom']]).map(([x, y]) => /** @type {Point} */ ([rounded(to[x] - from[x]), rounded(to[y] - from[y])]));
+  const here = gaps.findIndex(([x, y]) => !x && !y);
+  return [...gaps.slice(here + 1), ...gaps].find(([x, y]) => x || y) ?? [0, 0];
+}
+
 /** @type {(home: Home, id: string, degrees: number) => void} */
 export function turnShape(home, id, degrees) {
   if (!degrees) return;
@@ -446,11 +505,45 @@ export const deleteOpening = (home, id) => erase(find(planOf(home).openings, id)
 /** @type {(home: Home) => (Item | Problem)[]} */
 const placeable = (home) => [...present(home.items), ...present(home.problems ?? [])];
 
+// Puts an item on a wall, a door or a window, or takes it off with null. In the room that this part is, if it has no other one.
+/** @type {(home: Home, id: string, part: Part | null, inRoom?: boolean) => void} without "inRoom", its room was just chosen */
+export function mount(home, id, part, inRoom = true) {
+  const item = find(home.items, id);
+  if (part && (item.holds || !partOf(home, part))) throw new AppError('notFound');
+  if (part) {
+    item.part = structuredClone(part);
+    delete item.spot; // it is where the part is
+    const room = partOf(home, part)?.rooms.map((shape) => roomAt(home, shape.id)).find((one) => one?.areaId === item.areaId);
+    if (inRoom && room && !item.insideId && !item.groupId) { item.insideId = room.id; hold(home, item); }
+  } else delete item.part;
+  stamp(item);
+}
+
+// The part that an item is on once it is moved to a spot: further along the same walls, or none any more.
+/** @type {(home: Home, part: Part, spot: Spot, reach: number) => Part | null} */
+function movedAlong(home, part, { levelId, x, y }, reach) {
+  const [found, beside] = [partOf(home, part), besidePart(home, part)];
+  if (!found || !beside || found.spot.levelId !== levelId) return null;
+  if (part.side === undefined) return distance([x, y], [beside.x, beside.y]) <= reach - BESIDE ? part : null;
+  const { part: next, away } = wallOf(found.rooms[0], [x, y]);
+  return away <= reach ? next : null;
+}
+
 // Puts an item or a problem on the plan, moves it there, or takes it off with null: it is then no longer a room of the plan.
 // What is a room of the plan stays in it: a place elsewhere changes nothing.
-/** @type {(home: Home, id: string, spot: Spot | null) => void} */
-export function place(home, id, spot) {
+/** @type {(home: Home, id: string, spot: Spot | null, reach?: number) => void} */
+export function place(home, id, spot, reach = REACH) {
   const record = find(placeable(home), id);
+  if (!('since' in record)) {
+    const on = spot && mountOf(home, record);
+    const next = on && movedAlong(home, on, spot, reach);
+    if (next) {
+      record.part = next;
+      stamp(record);
+      return;
+    }
+    delete record.part;
+  }
   if (spot) {
     find(planOf(home).levels, spot.levelId);
     const shape = shapeOf(home, record);
@@ -489,14 +582,21 @@ export const snapshot = (home) => JSON.stringify({
   // Only what is on the plan: adding an item elsewhere does not change it.
   spots: Object.fromEntries(placeable(home).flatMap(({ id, spot }) => (spot ? [[id, spot]] : []))),
   rooms: Object.fromEntries(present(home.items).flatMap(({ id, shapeId }) => (shapeId ? [[id, shapeId]] : []))),
+  mounts: Object.fromEntries(present(home.items).flatMap(({ id, part }) => (part ? [[id, part]] : []))),
 });
 
-// Only what differs is changed, as a new change: another device must see it as the most recent one. "parts" comes from "partsOn", at the same time as the plan.
-/** @type {(home: Home, text: string, parts?: Record<string, Part>) => void} */
-export const restore = (home, text, parts) => keepWalls(home, () => comeBack(home, JSON.parse(text)), parts);
+// The room of each item, or an empty text, to come back to it with the wall that put it there.
+/** @type {(home: Home) => Record<string, string>} */
+export const insidesOn = (home) => Object.fromEntries(present(home.items).map(({ id, insideId = '' }) => [id, insideId]));
 
-/** @type {(home: Home, wanted: { lists: Record<string, Dated[]>, spots: Record<string, Spot>, rooms: Record<string, string> }) => void} */
-function comeBack(home, wanted) {
+// Only what differs is changed, as a new change: another device must see it as the most recent one. "parts" comes from "partsOn" and "insides" from "insidesOn", at the same time as the plan.
+/** @type {(home: Home, text: string, parts?: Record<string, Part>, insides?: Record<string, string>) => void} */
+export const restore = (home, text, parts, insides) => keepWalls(home, () => comeBack(home, JSON.parse(text), insides), parts);
+
+/** @type {(home: Home, wanted: { lists: Record<string, Dated[]>, spots: Record<string, Spot>, rooms: Record<string, string>, mounts: Record<string, Part> }, insides?: Record<string, string>) => void} */
+function comeBack(home, wanted, insides) {
+  // The rooms that the walls gave: one that was chosen since is not one of them.
+  const given = new Map(present(home.items).map((item) => [item.id, (partOf(home, item.part)?.rooms ?? []).flatMap((shape) => roomAt(home, shape.id)?.id ?? [])]));
   for (const [name, records] of Object.entries(lists(home))) {
     for (const record of records) {
       const before = wanted.lists[name].find((/** @type {Dated} */ { id }) => id === record.id);
@@ -516,9 +616,17 @@ function comeBack(home, wanted) {
   }
   for (const item of present(home.items)) {
     const before = item.holds ? wanted.rooms[item.id] : undefined;
-    if (item.shapeId === before) continue;
+    const part = wanted.mounts[item.id];
+    if (item.shapeId === before && JSON.stringify(item.part) === JSON.stringify(part)) continue;
     if (before) item.shapeId = before;
     else delete item.shapeId;
+    if (insides?.[item.id] !== undefined && Boolean(item.part) !== Boolean(part) && (!item.insideId || given.get(item.id)?.includes(item.insideId))) {
+      if (insides[item.id]) item.insideId = insides[item.id];
+      else delete item.insideId;
+      hold(home, item);
+    }
+    if (part) item.part = part;
+    else delete item.part;
     stamp(item);
   }
 }

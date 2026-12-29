@@ -48,7 +48,7 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
   tasks and its open problems.
 - `icon` is one of `ITEM_ICONS` in `app/js/records.js`. Without it, or if it is unknown, the one of the area is shown. An unknown one is kept until the person chooses
   another. Versions before 0.5 keep it without showing it.
-- `guide` is the entry of the [maintenance guide](templates.md#maintenance-guide) chosen for the item, one of `GUIDE` in `app/js/guide.js`. It is missing without any. An unknown one is kept, and
+- `guide` is the entry of the [maintenance guide](templates.md#maintenance-guide) chosen for the item, one of `GUIDE` in `app/js/guide.js` or one that was [added](#entries-of-the-guide). It is missing without any. An unknown one is kept, and
   versions before 0.6 keep it too. The tasks it proposed are like any others: they do not depend on it.
 
 ## Tasks and what was done
@@ -84,6 +84,9 @@ know them keeps them.
   something was put in it elsewhere: nothing is out of reach.
 - It is ignored on a room: a room is not in another one.
 - `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
+
+- `part`, optional, is the wall, the door or the window of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
+  a version that does not know it has then moved the item.
 
 ## Groups
 
@@ -192,6 +195,42 @@ A problem, a task and an entry have two optional fields:
 - `id` is also the name of its [file](synchronization.md#photos) in the shared repository: it only has letters, digits, `-` and `_`.
 - They are records of their own, so that two devices can each add one at the same time.
 
+## Entries of the guide
+
+`guides` is optional: it is missing until an entry of the [maintenance guide](technical.md#entries-of-the-guide) is changed or added. A version of the app that does not know it keeps it.
+
+```json
+{
+  "guides": [
+    { "id": "bed", "name": "", "tasks": [{ "id": "bedSheets", "name": "", "repeat": { "every": 2, "unit": "week" }, "season": null }, { "id": "bedVacuum", "name": "" }], "updatedAt": "2026-12-29T10:00:00.000Z" },
+    { "id": "g1", "name": "Robot mower", "words": "robot", "section": "outdoors", "icon": "mower", "note": "", "tasks": [{ "id": "gt1", "name": "Change the blades", "repeat": { "every": 3, "unit": "month" }, "season": null }], "updatedAt": "2026-12-29T10:00:00.000Z" }
+  ]
+}
+```
+
+- A record whose `id` is one of `GUIDE` in `app/js/guide.js` changes this entry, and its `name` is empty. Any other one was added by the person. Without a name, it is about an entry of a newer version: it is kept and not shown.
+- `tasks` are all the tasks of the entry: one of the app that is missing was removed. An empty `name`, or `repeat` and `season` both missing, stand for those of the app. A task that has neither a name nor a known `id` is not shown.
+- `note` is the advice. Without it, the one of the app is shown.
+- `words` are the other names, separated by commas. `section` is one of `SECTIONS` in `app/js/guide.js`, or `other`. An unknown section or icon is kept, and shown as `other`.
+
+## People
+
+`people` is optional: it is missing until someone is added. A version of the app that does not know it keeps it.
+
+```json
+{
+  "people": [
+    { "id": "h1", "name": "Alice", "updatedAt": "2026-12-29T10:00:00.000Z" },
+    { "id": "h2", "name": "Mr Smith", "outside": true, "trade": "Plumber", "updatedAt": "2026-12-29T10:00:00.000Z" }
+  ]
+}
+```
+
+- `outside` tells someone who is not of the household, and `trade` what they do. Both are optional.
+- A task and a problem have an optional `forId`: the person they are for. It counts as nobody once this person is deleted.
+- An entry, and a problem that is solved, have an optional `byId`: the person who did it. Their name is still shown once they are deleted: it stays in the data.
+- A version that does not know the people records what is done without `byId`.
+
 ## Reading
 
 | Situation | Behavior |
@@ -222,6 +261,7 @@ A problem, a task and an entry have two optional fields:
 |---|---|
 | `garden-home` | The data |
 | `garden-home-language` | Language chosen on this device |
+| `garden-home-person` | Who uses this device, the `id` of one of the [people](#people): neither in the backup nor in the shared file |
 | `garden-home-weather` | Rounded position, its usual frosts and its forecast, only on this device: neither in the backup nor in the shared file |
 | `garden-home-sync` | Repository and token, only on this device: neither in the backup nor in the shared file |
 | `garden-home-vN` | Copy of the data in format N, before migration |

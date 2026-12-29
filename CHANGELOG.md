@@ -5,6 +5,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-29
+
+### Added
+
+- A whole level of the plan can be put over the one below, whose outline is seen while drawing. ([#122](https://github.com/garden-home/garden-home.github.io/issues/122))
+- A *Guide* tab to read the entries of the maintenance guide, change them and add your own. A changed entry is marked, and can go back to the original one. You choose which of its items follow the change.
+  ([#124](https://github.com/garden-home/garden-home.github.io/issues/124))
+- The people who look after the home, in the settings. Each task and each problem can be for someone, and the journal tells who did it. Each device knows who uses it. Craftsmen and repairers can be added too.
+  ([#126](https://github.com/garden-home/garden-home.github.io/issues/126))
+- Items can be put on a wall, a door or a window of the plan, such as a socket, a radiator or a shutter. They follow it, and its page lists them with what they need.
+  ([#128](https://github.com/garden-home/garden-home.github.io/issues/128))
+
+### Changed
+
+- The buttons that chose an area give way to a filter: by area, room, group, entry of the guide, person, and what is late, to do, to repair or to watch. ([#127](https://github.com/garden-home/garden-home.github.io/issues/127))
+- The *Items* tab is gone: the *Plan* tab shows the items as a list, in 2D or in 3D. The list is by area, by room, then by group, and a room or a group opens and closes.
+  ([#125](https://github.com/garden-home/garden-home.github.io/issues/125))
+
+### Fixed
+
+- The first task of an item no longer looks done when its page is opened. ([#123](https://github.com/garden-home/garden-home.github.io/issues/123))
+
 ## 0.8.0 - 2026-12-29
 
 ### Added

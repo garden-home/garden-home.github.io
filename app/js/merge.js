@@ -27,6 +27,8 @@ export function merge(own, shared) {
     areas: latest(own.areas, shared.areas), items: latest(own.items, shared.items), tasks: latest(own.tasks, shared.tasks), entries: latest(own.entries, shared.entries),
   };
   if (own.problems && shared.problems) home.problems = latest(own.problems, shared.problems);
+  if (own.guides && shared.guides) home.guides = latest(own.guides, shared.guides);
+  if (own.people && shared.people) home.people = latest(own.people, shared.people);
   if (own.photos && shared.photos) home.photos = latest(own.photos, shared.photos);
   if (own.plan && shared.plan) {
     home.plan = {

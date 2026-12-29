@@ -1,9 +1,10 @@
 // The choice of what a task, or something done, is about: an area, or one of its items. A single list says both,
 // with the area, and the room and the group if any, in front of each item: a title for each area would show its name twice.
-import { areaName, partName, shownArea, store, tradeName, ui } from './context.js';
+import { areaName, me, partName, shownArea, store, tradeName, ui } from './context.js';
 import { closeDialog, el } from './dom.js';
 import { partOf, roomAt } from './drawing.js';
 import { t } from './i18n.js';
+import { peopleOf, personOf } from './people.js';
 import { areas, arranged, groupOf, PART_TRADES, roomOf, searchItems, TRADES } from './records.js';
 import { field } from './sheets.js';
 
@@ -41,6 +42,17 @@ export function locatedFields({ kind = '', part }) {
     field(t('trade.title'), el('select', { name: 'kind' }, el('option', { value: '', textContent: t('trade.none') }), ...trades.map((trade) => el('option', { value: trade, textContent: tradeName(trade), selected: trade === kind })))),
     ...(found ? [field(t('part.title'), el('select', { name: 'part' }, el('option', { value: 'kept', textContent: partName(part) }), el('option', { value: '', textContent: t('part.none') })))] : []),
   ];
+}
+
+// The choice of a person, once there are some. One that was deleted since stays for what they did, and can no longer be given something to do.
+/** @type {(name: 'forId' | 'byId', chosen: string | undefined) => HTMLElement[]} */
+export function personFields(name, chosen) {
+  const all = peopleOf(store.state);
+  const former = name === 'byId' ? personOf(store.state, chosen) : undefined;
+  const people = former?.deletedAt ? [...all, former] : all;
+  if (!people.length) return [];
+  return [field(name === 'forId' ? t('person.assigned') : t('person.doneBy'), el('select', { name }, el('option', { value: '', textContent: t('person.nobody') }),
+    ...people.map((person) => el('option', { value: person.id, textContent: [person.name, person.trade, person.id === me()?.id && t('person.you')].filter(Boolean).join(' · '), selected: person.id === chosen }))))];
 }
 
 // What these fields tell. A trade or a part that is not shown stays as it was.

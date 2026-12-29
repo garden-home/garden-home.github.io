@@ -111,3 +111,11 @@ await test('a problem and a task can have a trade and a part of the plan, kept i
   equal([home.entries[0].kind, home.entries[0].part, home.entries[0].part === home.tasks[0].part], ['plumbing', { id: 's1', side: 0, at: 0.5 }, false]);
   equal(Object.values(PART_TRADES).flat().filter((trade) => !TRADES.includes(trade)), []);
 });
+await test('solving a problem, and opening it again, is a change that the other devices receive', () => {
+  const home = createHome();
+  const id = saveProblem(home, null, { areaId: 'garden', itemId: null, name: 'Leak', notes: '', action: 'repair', priority: 'normal', since: '2026-12-02' }, '2026-12-02');
+  const [problem] = home.problems;
+  const dates = [problem.updatedAt];
+  for (const day of ['2026-12-03', null]) { solveProblem(home, id, day); dates.push(problem.updatedAt); }
+  equal([new Set(dates).size, [...dates].sort()], [3, dates]);
+});

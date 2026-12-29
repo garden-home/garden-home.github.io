@@ -15,7 +15,7 @@ Always open it from the same place: on an iPhone, the installed app and the page
 
 ## The first five minutes
 
-1. In **Items**, touch **+** and type what you look after, such as "Boiler" or "Climbing rose".
+1. In **Plan**, touch **+** and type what you look after, such as "Boiler" or "Climbing rose".
 2. If the app knows it, its tasks appear, already ticked. Untick what you do not want, then save.
 3. In **To do**, touch the circle beside a task when it is done. The next date is found on its own.
 
@@ -44,9 +44,12 @@ The first screen answers one question: what needs me today?
 An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
 
+They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
+Touch the arrow of a room or a group to open or close it, and its name to see its page.
+
 A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.
 
-1. In **Items**, touch **Add a room** and choose a usual one, or type its name.
+1. In the list of the **Plan** tab, touch **Add a room** and choose a usual one, or type its name.
 2. Open it, then touch **Add an item here** for what is inside, such as the mower. For an item that already exists, touch **Edit** and choose **In the room**.
 
 If it is drawn on the plan, choose it in **Room of the plan**, or touch it in **Plan**, then **Keep items in this room**. It then moves with the drawing, and touching the room on the plan lists what it contains.
@@ -58,7 +61,7 @@ A garage that you had added as an area still works, and can stay as it is.
 
 Ten roses, and one task to prune them all: put similar items in a **group**.
 
-1. In **Items**, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
+1. In the list of the **Plan** tab, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
 2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
 3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
 
@@ -71,6 +74,13 @@ The guide knows the usual appliances, trees and plants, and tells what they need
 open its page and touch **Propose tasks**.
 
 Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. The [list and its sources](templates.md#maintenance-guide) are public.
+
+The **Guide** tab has all the entries, with a search. Open one to read its advice, its tasks and which of your items it is for. There, you can also:
+
+- **change it**: touch **Edit**, then change, add or remove tasks. The entry is then marked **Changed**, and its page tells which tasks are. **Back to the original entry** undoes all of it;
+- **add your own** with **+**, such as your vacuum cleaner or a rare plant. It is marked **Added**. Give it other names, so that it is proposed when you add such an item.
+
+If some of your items already use the entry, the app then lists them, with what would change for each one. Those you leave ticked follow the change; the others keep the tasks they had. The journal keeps what was done. The page of the entry tells which items follow it and which have other tasks.
 
 ## Climate and weather
 
@@ -89,6 +99,10 @@ Draw your home, and see at a glance where something needs you.
 1. In **Plan**, touch **Start the plan**, choose a level, then **Edit**.
 2. **Add** a room, a zone such as a lawn or a pool, a door or a window. Drag the corners and the walls. Touch the length of a side to type the exact one.
 3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem.
+
+A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
+
+A socket, a radiator, a picture on a wall, a shutter on a window: touch the wall, the door or the window, then **Add an item here**. The usual ones are proposed. They follow the wall when you move it, and stay in your list if you delete it. If a wall is hard to touch, touch the room, then **Choose a wall**. To move one along the wall, touch **Edit** and drag it.
 
 **Search** at the top of the plan: only the items found stay on it, with their name. The list of the results tells the level of each one: touch one to see it on the plan. What is not on the plan yet opens its page.
 
@@ -129,6 +143,22 @@ An item, a problem or something done can have up to 10 photos. They are made lig
 
 *Settings > Add to the calendar* gives a file with the next date of each task and a reminder in the morning. Open it with the calendar of the phone. Export it again from time to time: the calendar does not follow what changes afterwards.
 
+## Finding what matters
+
+**Filter**, at the top of the list, of **To do** and of the **Journal**, only shows what you choose: an area, a room, a group, an entry of the guide, a person, or what is late, to do now, to repair or to watch.
+Several choices can be combined, such as what is to repair in the house. They stay from one screen to the other. What is chosen is written beside **Filter**: touch it to take it off.
+
+## Who does what
+
+In *Settings > People*, add those who look after the home. On your own phone, open your name and tick **This is me**: each device has its own.
+
+- A new task or problem is for you. Choose someone else in **For**, or nobody in particular.
+- What you tick is recorded under your name, and the journal tells who did it. If it was someone else, open it there, then **Edit**.
+- **Add a craftsman or a repairer** is for people from outside, such as your plumber. When you tick something that is for them, it is recorded that they did it.
+- **For me**, at the top of **To do**, only shows what is for you.
+
+The names are shared with your other devices, and are in the backup. Do not write more than you need.
+
 ## Sharing with the family
 
 Several phones can share the same home, through a private GitHub repository that belongs to you. It takes about ten minutes, once: see [Synchronization](synchronization.md). Whoever does a task, everyone sees it.
@@ -139,10 +169,10 @@ Your data is yours, which also means that nobody else keeps a copy of it.
 
 | | Backup file | Synchronization |
 |---|---|---|
-| Tasks, items, journal, problems, plan | Yes | Yes |
+| Tasks, items, journal, problems, plan, people, your entries of the guide | Yes | Yes |
 | Photos | No | Yes |
 | Picture under the plan | No | No |
-| Position | No | No |
+| Position, and who uses the device | No | No |
 
 - Without synchronization, **export a backup** from time to time in *Settings*, and keep it somewhere other than on the phone. Clearing the data of the browser erases everything.
 - *Import a backup* replaces what is on the device. With synchronization, it is added to it instead.

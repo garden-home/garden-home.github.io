@@ -247,16 +247,24 @@ export const GUIDE = {
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
 // The entry that a name is about, such as "Old boiler", or null. Each word can be plural. The longest words win: a cypress hedge is not any hedge.
-/** @type {(name: string, wordsOf: (entry: string) => string) => string | null} */
-export function entryFor(name, wordsOf) {
+/** @type {(name: string, wordsOf: (entry: string) => string, entries?: string[]) => string | null} */
+export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
   const text = ` ${plain(name)} `;
-  const found = Object.keys(GUIDE).flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
+  const found = entries.flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => word && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
   return found.sort((a, b) => b.word.length - a.word.length)[0]?.entry ?? null;
 }
 
 // The rooms that are proposed, with their icon. Only the whole name tells one: the door of the garage is not a room.
 /** @type {Record<string, string>} */
 export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 'sauna' };
+
+// What a part of the plan usually has, with their icon. Their names are in i18n.js, as "fitting.<name>".
+/** @type {Record<string, Record<string, string>>} */
+export const FITTINGS = {
+  wall: { socket: 'socket', switch: 'lamp', radiator: 'radiator', picture: 'picture' },
+  window: { shutter: 'shutter', blind: 'shutter', screen: '' },
+  door: { lock: 'lock', doorShutter: 'shutter' },
+};
 
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;

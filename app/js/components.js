@@ -17,9 +17,11 @@ const PATHS = {
   syncing: 'M19.500 9A8 8 0 0 0 5 8M4.500 4v4.500H9M4.500 15A8 8 0 0 0 19 16M19.500 20v-4.500H15',
   offline: 'M7 18.500a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 11a3.800 3.800 0 0 1-.5 7.500zM4 4l16 16',
   import: 'M12 15V4M8 8l4-4 4 4M5 20h14',
+  guide: 'M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13',
   journal: 'M6 4h12v16H6zM9 8.500h6M9 12h6M9 15.500h3',
   add: 'M12 5v14M5 12h14',
   garden: 'M12 21v-9M12 14C6 14 4 10.500 4 6c5 0 8 3 8 8zM12 17c5 0 8-2.500 8-7-5 0-8 2.500-8 7z',
+  person: 'M12 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM5 20c0-4 3-6 7-6s7 2 7 6',
   house: 'M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6',
   pool: 'M3 17c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M3 21c1.500 1.200 3 1.200 4.500 0s3-1.200 4.500 0 3 1.200 4.500 0 3-1.200 4.500 0M8 14V5.500a2 2 0 0 1 4 0M16 14V5.500a2 2 0 0 1 4 0M8 10h8',
   garage: 'M3 10l9-6 9 6v10H3zM7 20v-7h10v7M7 16.500h10',
@@ -57,6 +59,8 @@ const PATHS = {
   frost: 'M12 3v18M4.200 7.500l15.600 9M4.200 16.500l15.600-9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500',
   plan: 'M4 4h16v16H4zM4 11h7M11 4v10M11 18v2M15 14h5',
   minus: 'M5 12h14',
+  close: 'M7 7l10 10M17 7L7 17',
+  filter: 'M4 6h16M7 12h10M10 18h4',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   undo: 'M9 5 4 10l5 5M4 10h11a5 5 0 0 1 0 10h-3',
   turn: 'M19 12a7 7 0 1 1-2.500-5.300M17 2.500v4.500h-4.500',
@@ -69,6 +73,8 @@ const PATHS = {
   select: 'M6 3l12 9-5.500 1L10 19z',
   room: 'M9 20H4V4h16v16h-5M9 20v-6a6 6 0 0 1 6 6',
   zone: 'M3 19h18M6 19c0-3-1-5-2.500-6M6 19c0-4 .500-7 2.500-9M12 19c0-3-1-5-2-6.500M12 19c0-5 1-8 3.500-10M18 19c0-3-.500-5-1.500-6.500M18 19c0-3 1-5 2.500-6',
+  shutter: 'M5 4h14v16H5zM5 8h14M5 12h14M5 16h14',
+  lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3M12 14.500v2',
   wall: 'M4 5h16v14H4zM4 9.700h16M4 14.300h16M12 5v4.700M8 9.700v4.600M16 9.700v4.600M12 14.300V19',
   door: 'M4 20h16M7 20V4h10v16M14 12v.500',
   window: 'M5 4h14v16H5zM12 4v16M5 12h14',
@@ -107,3 +113,19 @@ export const iconButton = (name, text, onclick, className = '') => el('button', 
 
 /** @param {...Node} rows */
 export const group = (...rows) => el('div', { className: 'group' }, ...rows);
+
+// A line of choices, with its name for a screen reader.
+/** @param {string} text */
+export const chipsNamed = (text, /** @type {Node[]} */ ...chips) => {
+  const node = el('div', { className: 'choices bar', ariaLabel: text }, ...chips);
+  node.setAttribute('role', 'group');
+  return node;
+};
+// "key" gives the focus back once the screen is drawn again.
+/** @type {(key: string, pressed: boolean, onclick: () => void, ...content: (Node | string | false)[]) => HTMLButtonElement} */
+export const chip = (key, pressed, onclick, ...content) => {
+  const node = el('button', { type: 'button', className: 'chip', onclick }, ...content);
+  node.setAttribute('aria-pressed', String(pressed));
+  node.dataset.key = key;
+  return node;
+};

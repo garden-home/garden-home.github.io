@@ -4,9 +4,12 @@ import { errorText, formatTime, storage, store, syncer, tried, ui, weather } fro
 import { $, $$, closeDialog, el } from './dom.js';
 import { codeOf } from './errors.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
+import { openCardForm } from './guideview.js';
 import { openItemForm } from './itemdialogs.js';
+import { hasPlan } from './itemlist.js';
 import { openEntryForm } from './journaldialogs.js';
 import { forgetPhotos } from './photodialogs.js';
+import { openPart } from './plandialogs.js';
 import { forgetPictures } from './planscreens.js';
 import { ask, openMessage } from './sheets.js';
 import { KEY } from './store.js';
@@ -18,28 +21,32 @@ const LANGUAGE_KEY = 'garden-home-language'; // on this device only: each person
 /** @type {Record<string, () => string>} */
 const TITLES = {
   tasks: () => t('tab.tasks'),
-  items: () => t('tab.items'),
+  items: () => t('tab.plan'),
+  guide: () => t('tab.guide'),
   journal: () => t('tab.journal'),
   plan: () => t('tab.plan'),
   draw: () => t('drawing.edit'),
   settings: () => t('tab.settings'),
   areas: () => t('area.title'),
+  people: () => t('person.title'),
   about: () => t('tab.about'),
 };
 /** @type {Record<string, string>} Screens opened from another one, with a "back" button, and the tab they belong to. */
-const INSIDE = { areas: 'settings', about: 'settings', draw: 'plan' };
+const INSIDE = { areas: 'settings', people: 'settings', about: 'settings', draw: 'plan' };
+let onPlan = 'plan'; // what the tab of the plan shows: the plan, or the list of the items
 
 // What the button of a screen adds.
 /** @type {Record<string, [string, () => void]>} */
-const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)], journal: ['journal.add', () => openEntryForm(null)] };
+const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)], guide: ['card.add', () => openCardForm(null)], journal: ['journal.add', () => openEntryForm(null)] };
 
 let waiting = false; // whether something received is not on screen yet
 function render() {
   waiting = false;
+  if (['plan', 'draw'].includes(ui.view) && !hasPlan()) ui.view = 'items'; // nothing is drawn yet, or any more
   const active = /** @type {any} */ (document.activeElement);
   const focused = active?.dataset.key;
   const typedAt = active?.selectionStart; // only in the search
-  const tabShown = INSIDE[ui.view] ?? ui.view;
+  const tabShown = INSIDE[ui.view] ?? (ui.view === 'items' ? 'plan' : ui.view);
   document.body.dataset.view = ui.view;
   $('#back').hidden = !INSIDE[ui.view];
   $('#title').textContent = TITLES[ui.view]();
@@ -85,6 +92,7 @@ function translatePage() {
 }
 
 ui.refresh = render;
+ui.showPart = openPart;
 ui.changeLanguage = (code) => {
   setLanguage(code);
   tried(() => storage.setItem(LANGUAGE_KEY, code));
@@ -112,6 +120,7 @@ function record() {
 
 /** @param {string} view */
 function show(view) {
+  if (view === 'plan' || view === 'items') onPlan = view;
   ui.view = view;
   render();
   scrollTo(0, 0);
@@ -120,7 +129,7 @@ function show(view) {
 for (const tab of $$('nav button')) {
   const view = tab.dataset.view ?? 'tasks';
   tab.prepend(icon(view));
-  tab.onclick = () => ui.go(view);
+  tab.onclick = () => ui.go(view === 'plan' ? onPlan : view);
 }
 $('#add').append(icon('add'));
 $('#add').onclick = () => ADD[ui.view][1]();

@@ -19,6 +19,8 @@ const isText = (v) => typeof v === 'string';
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) && !Number.isNaN(Date.parse(v));
 /** @param {unknown} v */
 const isMonth = (v) => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 12;
+/** @param {any} v */
+const isRepeat = (v) => v === null || (Number.isInteger(v?.every) && v.every >= 1 && UNITS.includes(v.unit));
 /** @param {unknown} v */
 const isIdOrNull = (v) => v === null || isId(v);
 // A door, a window or a wall. An unknown kind is accepted.
@@ -26,7 +28,7 @@ const isIdOrNull = (v) => v === null || isId(v);
 const isLocated = ({ kind, part }) => (kind === undefined || isId(kind))
   && (part === undefined || (isId(part?.id) && (part.side === undefined ? part.at === undefined : Number.isInteger(part.side) && part.side >= 0 && isNumber(part.at) && part.at >= 0 && part.at <= 1)));
 /** @param {any} r */
-const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId) && isLocated(r);
+const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId) && isLocated(r) && [r.forId, r.byId].every((id) => id === undefined || isId(id));
 /** @param {any} r */
 const isRecord = (r) => isId(r?.id) && isDate(r.updatedAt) && (r.deletedAt === undefined || isDate(r.deletedAt)) && isText(r.name);
 
@@ -51,6 +53,15 @@ const isProblem = (p) => isRecord(p) && isPlaced(p) && isText(p.notes) && isId(p
 /** @param {any} p */
 const isPhoto = (p) => isRecord({ name: '', ...p }) && /^[\w-]{1,64}$/.test(p.id) && isId(p.about) && [p.width, p.height].every((size) => Number.isInteger(size) && size > 0) && isDate(p.createdAt);
 
+// Someone who looks after the home, or from outside.
+/** @param {any} p */
+const isPerson = (p) => isRecord(p) && [undefined, true, false].includes(p.outside) && (p.trade === undefined || isText(p.trade));
+
+// An entry of the guide. An unknown section or icon is accepted.
+/** @param {any} g */
+const isGuide = (g) => isRecord(g) && [g.words, g.section, g.icon, g.note].every((value) => value === undefined || isText(value)) && Array.isArray(g.tasks)
+  && g.tasks.every((/** @type {any} */ x) => isId(x?.id) && isText(x.name) && (x.repeat === undefined || isRepeat(x.repeat)) && (x.season === undefined || x.season === null || (isMonth(x.season.from) && isMonth(x.season.to))));
+
 // Validates saved or imported data before it is used. What this version does not know is kept.
 // An older format is migrated; a newer one is rejected with the "newerData" error.
 /**
@@ -68,9 +79,9 @@ export function parseHome(text) {
   try { data = migrate(data); } catch { fail(); }
   if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && isText(a.icon))) fail();
   if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText)
-    && (i.spot === undefined || isSpot(i.spot)) && [i.icon, i.guide, i.insideId, i.shapeId, i.groupId, i.heldIn].every((value) => value === undefined || isId(value)) && [i.holds, i.gathers].every((value) => [undefined, true, false].includes(value)))) fail();
+    && (i.spot === undefined || isSpot(i.spot)) && isLocated({ part: i.part }) && [i.icon, i.guide, i.insideId, i.shapeId, i.groupId, i.heldIn].every((value) => value === undefined || isId(value)) && [i.holds, i.gathers].every((value) => [undefined, true, false].includes(value)))) fail();
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
-    && (x.repeat === null || (Number.isInteger(x.repeat?.every) && x.repeat.every >= 1 && UNITS.includes(x.repeat.unit)))
+    && isRepeat(x.repeat)
     && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))
     && (x.due === null || isDay(x.due)) && isIdOrNull(x.dueFrom))) fail();
   if (!Array.isArray(data.entries) || !data.entries.every((/** @type {any} */ e) => isRecord(e) && isPlaced(e) && isIdOrNull(e.taskId)
@@ -79,6 +90,8 @@ export function parseHome(text) {
     && [e.doneIds, e.leftIds].every((ids) => ids === undefined || (Array.isArray(ids) && ids.every(isId))))) fail();
   if (data.plan !== undefined && !isPlan(data.plan)) fail();
   if (data.problems !== undefined && !(Array.isArray(data.problems) && data.problems.every(isProblem))) fail();
+  if (data.guides !== undefined && !(Array.isArray(data.guides) && data.guides.every(isGuide))) fail();
+  if (data.people !== undefined && !(Array.isArray(data.people) && data.people.every(isPerson))) fail();
   if (data.photos !== undefined && !(Array.isArray(data.photos) && data.photos.every(isPhoto))) fail();
   if (data.areas.every((/** @type {any} */ a) => a.deletedAt)) fail();
   return data;

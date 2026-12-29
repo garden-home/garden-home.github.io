@@ -2,8 +2,10 @@
 import { toast } from './dom.js';
 import { KINDS, partOf } from './drawing.js';
 import { AppError } from './errors.js';
+import { noFilter } from './filter.js';
 import { locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
+import { assignedTo, peopleOf } from './people.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
@@ -41,21 +43,31 @@ export async function photoOf(id) {
   return blob;
 }
 
+// The person who uses this device, once they said so. It stays on the device.
+const ME = 'garden-home-person';
+/** @returns {Person | null} */
+export const me = () => peopleOf(store.state).find(({ id, outside }) => !outside && id === storage.getItem(ME)) ?? null;
+/** @param {string | null} id */
+export const setMe = (id) => (id ? storage.setItem(ME, id) : storage.removeItem(ME));
+
 /** @type {Interface} */
 export const ui = {
   view: 'tasks',
   area: null, // id of the only area shown, or null for all of them
   later: false, // whether the tasks of a distant date are shown
-  query: '', // what is searched among the items
+  query: '', // what is searched among the items, in their list and on the plan
+  model: false, // whether the plan is shown as a model
   level: null, // id of the level of the plan that is shown
   found: null, // id of an item or a problem to show on the plan
   placing: null, // id of the item or the problem being put on the plan
   agenda: false, // whether the journal shows the agenda
+  filter: noFilter(), // what else the lists are limited to, besides the area
   day: null, // the day chosen in the agenda, or null for today
   // All are set by main.js.
   go: () => {},
   refresh: () => {},
   changeLanguage: () => {},
+  showPart: () => {},
 };
 
 /** @param {unknown} error */
@@ -123,6 +135,13 @@ export function whereabouts(record) {
   const item = itemOf(store.state, record);
   const part = partName(record.part);
   return [part && record.kind === partOf(store.state, record.part)?.kind ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+}
+
+// Who a task or a problem is for, unless it is the person of this device.
+/** @param {Assigned} record */
+export function forWhom(record) {
+  const person = assignedTo(store.state, record);
+  return person && person.id !== me()?.id ? t('person.for', person.name) : '';
 }
 
 // The year is only useful when it is another one.

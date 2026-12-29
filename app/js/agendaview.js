@@ -1,9 +1,10 @@
 // The agenda: a month, and what there is on the day that is chosen.
 import { agenda, daysOf, monthOf } from './agenda.js';
 import { group, icon, row } from './components.js';
-import { formatDay, formatMonth, formatRepeat, shownArea, store, ui, whereabouts } from './context.js';
+import { formatDay, formatMonth, formatRepeat, store, ui, whereabouts } from './context.js';
 import { addTo, localDay } from './days.js';
 import { $, button, el } from './dom.js';
+import { filtered } from './filterbar.js';
 import { locale, t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
 import { problemRow, solvedRow } from './problemdialogs.js';
@@ -54,11 +55,24 @@ export function renderAgenda() {
   const today = localDay();
   const chosen = ui.day ?? today;
   const month = monthOf(chosen);
-  const { days, seasons } = agenda(store.state, today, month, { areaId: shownArea() });
+  const { keeps } = filtered(false);
+  // What the filter keeps of a month. What was done still tells the dates of the tasks.
+  const shown = (/** @type {string} */ one) => {
+    const { days: all, seasons: during } = agenda(store.state, today, one);
+    const tasks = (/** @type {PlannedTask[]} */ lines) => lines.filter(({ task }) => keeps.task(task));
+    return {
+      days: new Map([...all].map(([day, { late, problems, noticed, todo, expected, over }]) => [day, {
+        late: tasks(late), problems: problems.filter(keeps.problem), noticed: noticed.filter(keeps.problem), todo: tasks(todo), expected: tasks(expected),
+        over: over.filter(({ entry, problem }) => (entry ? keeps.entry(entry) : problem && keeps.problem(problem))),
+      }])),
+      seasons: during.filter(({ line }) => keeps.task(line.task)),
+    };
+  };
+  const { days, seasons } = shown(month);
   // Another month opens on today, or else on its first day with something.
   const turn = (/** @type {number} */ count) => {
     const next = addTo(month, count, 'month');
-    const found = agenda(store.state, today, next, { areaId: shownArea() }).days;
+    const found = shown(next).days;
     choose(found.has(today) ? today : [...found].find(([, lines]) => MARKS.some((mark) => lines[mark].length))?.[0] ?? next);
   };
   const turner = (/** @type {string} */ key, /** @type {string} */ glyph, /** @type {string} */ label, /** @type {number} */ count) => {

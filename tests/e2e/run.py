@@ -29,7 +29,13 @@ const $ = (s) => document.querySelector(s);
 const press = (text, root = 'dialog') => [...document.querySelectorAll(root + ' button')].find((b) => (b.querySelector('.name') ?? b).textContent === text).click();
 const fill = (name, value) => { const f = $('dialog form').elements[name]; f.value = value; f.dispatchEvent?.(new Event('change', { bubbles: true })); };
 const names = () => [...document.querySelectorAll('main .name')].map((n) => n.textContent);
-const tab = (view) => $(`nav [data-view=${view}]`).click();
+const tab = (view) => {
+  $(`nav [data-view=${view === 'items' ? 'plan' : view}]`).click();
+  if (view === 'items') $('[data-key=view-items]')?.click();
+  if (view === 'plan' && document.body.dataset.view === 'items') $('[data-key=view-flat]')?.click();
+};
+const filterBy = (fields) => { $('[data-key=filter]').click(); for (const [name, value] of Object.entries(fields)) { const f = $(`dialog [name=${name}]`); if (f.type === 'checkbox') f.checked = value; else f.value = [...f.options].find((o) => o.textContent === value).value; } press('Appliquer'); };
+const turn = () => $('.views [aria-pressed=false]:not([data-key=view-items])').click(); // from 2D to 3D, and back
 """
 
 
@@ -132,13 +138,13 @@ def items(browser):
     try:
         page.open(url)
         page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); fill('place', 'Côté nord'); press('Enregistrer')")
-        equal(page.js("return [names(), $('main .chip')]"), [['Haie'], None])
+        equal(page.js("return [names(), $('[data-key^=filter-]')]"), [['Haie'], None])
         page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Piscine'); press('Enregistrer')")
-        page.js("tab('items'); press('Piscine', 'main'); $('#add').click()")
+        page.js("tab('items'); filterBy({ area: 'Piscine' }); $('#add').click()")
         # The area shown is proposed.
         equal(page.js("return $('dialog').querySelector('select').selectedOptions[0].textContent"), 'Piscine')
         page.js("fill('name', 'Pompe'); press('Enregistrer')")
-        equal(page.js("const one = names(); press('Tout', 'main'); return [one, names()]"), [['Pompe'], ['Haie', 'Pompe']])
+        equal(page.js("const one = names(); $('[data-key=filter-area]').click(); return [one, names()]"), [['Pompe'], ['Haie', 'Pompe']])
 
         # Typing in the search keeps the focus.
         page.js("$('main .search').focus()")
@@ -155,6 +161,58 @@ def items(browser):
         page.open(url)
         page.js("tab('items'); press('Haie', 'main'); press('Supprimer'); press('Supprimer')")
         equal(page.js("return $('main .empty').textContent.startsWith('Aucun élément.')"), True)
+    finally:
+        site.close()
+
+
+def item_list(browser):
+    """The items as a list, in the tab of the plan: without a plan, then beside it, by area, room and group."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const lines = () => [...document.querySelectorAll('main .section, main .group .row')].map((x) => (x.matches('.section') ? `# ${x.textContent}` : [x.querySelector('.name').textContent, x.querySelector('small')?.textContent ?? '', x.matches('.inside')])); const fold = (name) => [...document.querySelectorAll('main .holder')].find((h) => h.querySelector('.name').textContent === name).querySelector('.fold'); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        # Without a plan, the tab shows the list, and what starts the plan. Nothing to choose yet.
+        act("tab('plan')")
+        equal(act("return [document.querySelectorAll('nav button').length, $('nav [aria-current]').dataset.view, $('.views'), $('#add').hidden, [...document.querySelectorAll('main button')].map((b) => b.textContent)]"),
+              [5, 'plan', None, False, ['Ajouter un local', 'Commencer le plan', 'Importer un plan']])
+        act("$('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.areas.push({ id: 'a2', name: 'Maison', icon: 'house', updatedAt });
+          const put = (id, name, more = {}) => home.items.push({ id, areaId: 'garden', name, place: '', notes: '', updatedAt, ...more });
+          put('shed', 'Cabanon', { holds: true }); put('mower', 'Tondeuse', { insideId: 'shed', heldIn: 'garden' }); put('roses', 'Rosiers', { gathers: true });
+          put('r1', 'Rose blanche', { groupId: 'roses', heldIn: 'garden' }); put('bed', 'Lit', { areaId: 'a2' });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        everything = ['# Jardin', ['Cabanon', '', False], ['Tondeuse', 'Cabanon', True], ['Rosiers', '1 élément', False], ['Haie', '', False], '# Maison', ['Lit', '', False]]
+        equal(act("return lines()"), everything)
+        # A group opens, a room closes, and both stay so.
+        act("fold('Rosiers').focus(); fold('Rosiers').click()")
+        equal(act("return [fold('Rosiers').ariaExpanded, document.activeElement === fold('Rosiers'), lines()[4]]"), ['true', True, ['Rose blanche', 'Rosiers', True]])
+        act("fold('Rosiers').click(); fold('Cabanon').click(); tab('tasks'); tab('plan')")
+        equal(act("return lines().slice(1, 3)"), [['Cabanon', '1 élément', False], ['Rosiers', '1 élément', False]])
+        # A search finds what is closed too.
+        act("const s = $('main .search'); s.value = 'tond'; s.dispatchEvent(new Event('input'))")
+        equal(act("return lines()"), ['# Jardin', ['Tondeuse', 'Cabanon', False]])
+        act("const s = $('main .search'); s.value = ''; s.dispatchEvent(new Event('input')); fold('Cabanon').click()")
+        # A single area.
+        act("filterBy({ area: 'Maison' })")
+        equal(act("return lines()"), ['# Maison', ['Lit', '', False]])
+        act("$('[data-key=filter-area]').click()")
+
+        # Once the plan is started, leaving the drawing shows it. The list is one touch away, and the tab goes back to the last one shown.
+        act("press('Commencer le plan', 'main')")
+        browser.wait("document.body.dataset.view === 'draw'", 'the drawing to be shown')
+        act("$('#back').click()")
+        browser.wait("document.body.dataset.view === 'plan'", 'the plan to be shown')
+        equal(act("return [$('.views [aria-pressed=true]').textContent, $('#add').hidden]"), ['2D', True])
+        act("$('[data-key=view-items]').click()")
+        equal(act("return [$('.views [aria-pressed=true]').textContent, $('#add').hidden, $('nav [aria-current]').dataset.view, lines()]"), ['Liste', False, 'plan', everything])
+        act("tab('tasks'); $('nav [data-view=plan]').click()")
+        equal(act("return document.body.dataset.view"), 'items')
+        # The search follows from one to the other.
+        act("const s = $('main .search'); s.value = 'lit'; s.dispatchEvent(new Event('input')); $('[data-key=view-model]').click()")
+        equal(act("return [$('main .search').value, $('.views [aria-pressed=true]').textContent, $('.canvas.model') !== null]"), ['lit', '3D', True])
     finally:
         site.close()
 
@@ -241,7 +299,7 @@ def groups(browser):
         # The tasks that both have are joined, once it is accepted.
         equal(act("return [$('dialog h2').textContent, boxes(), open().length]"), ['Réunir les tâches identiques', [['Arroser', True, False]], 2])
         act("press('Enregistrer')")
-        equal(act("return [open().map((x) => x.name), details()]"), [['Arroser'], [['Haie', ''], ['Rosiers', '2 éléments']]])
+        equal(act("return [open().map((x) => x.name), details()]"), [['Arroser'], [['Rosiers', '2 éléments'], ['Haie', '']]])
         equal(act("$('main .search').value = 'rouge'; $('main .search').dispatchEvent(new Event('input')); const found = details(); $('main .search').value = ''; $('main .search').dispatchEvent(new Event('input')); return found"), [['Rosier rouge', 'Rosiers']])
         # Done for one of them: a line in the journal, and the task stays for the other.
         act("tab('tasks'); $('main .task .done').click()")
@@ -268,7 +326,7 @@ def groups(browser):
         act("press('Fermer'); press('Rosiers', 'main'); press('Modifier')")
         page.js("const home = JSON.parse(localStorage['garden-home']); const group = home.items.find((x) => x.gathers); home.items.push({ ...home.items[2], id: 'elsewhere', name: 'Rosier vert', groupId: group.id }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         act("type('Mes rosiers'); press('Enregistrer')")
-        equal(act("return details()"), [['Haie', ''], ['Mes rosiers', '3 éléments']])
+        equal(act("return details()"), [['Mes rosiers', '3 éléments'], ['Haie', '']])
         # Moved to another area, with what it contains, even opened from the plan.
         page.js("const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; home.areas.push({ id: 'a2', name: 'Terrasse', icon: 'garden', updatedAt }); home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt }], openings: [], shapes: [{ id: 's1', name: 'Serre', levelId: 'ground', kind: 'room', points: [[0, 0], [9, 0], [9, 9], [0, 9]], updatedAt }] }; home.items.find((x) => x.gathers).spot = { levelId: 'ground', x: 4, y: 4 }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         act("tab('plan')")
@@ -279,7 +337,7 @@ def groups(browser):
         act("press('Rosiers', 'main'); press('Rosier vert'); press('Supprimer'); press('Supprimer'); press('Rosiers', 'main'); press('Rosier rouge')")
         # Something added in the group is in it. Deleting the group keeps what it contains.
         act("press('Fermer'); press('Rosiers', 'main'); press('Ajouter un élément ici'); type('Rosier jaune'); press('Enregistrer')")
-        equal(act("return details()"), [['Haie', ''], ['Rosiers', '3 éléments']])
+        equal(act("return details()"), [['Rosiers', '3 éléments'], ['Haie', '']])
         act("press('Rosiers', 'main'); press('Supprimer'); press('Supprimer')")
         equal(act("return names()"), ['Haie', 'Rosier blanc', 'Rosier jaune', 'Rosier rouge'])
     finally:
@@ -301,6 +359,20 @@ def tasks(browser):
         page.js(f"$('#add').click(); fill('name', 'Semer'); fill('due', {day}(60)); press('Enregistrer')")
         equal(page.js(plan), [['En retard', ['Tondre']], ['À faire maintenant', ['Ranger']], ['Plus tard (1)', ['Semer']]])
         equal(page.js("return [window.onceHidden, $('main .task small').textContent.startsWith('Pelouse · Jardin · ')]"), [True, True])
+
+        # On the page of the item, no task looks done, even the one whose button has the focus: the page has it first.
+        page.js("$('dialog').style.maxHeight = '12rem'; tab('items'); press('Pelouse', 'main')")  # too long for its dialog, whatever the size of the window
+        # A long page starts at its top.
+        equal(page.js("const dialog = $('dialog'); return [dialog.scrollHeight > dialog.clientHeight, dialog.scrollTop]"), [True, 0])
+        ticked = "getComputedStyle($('dialog .done svg')).color !== 'rgba(0, 0, 0, 0)'"
+        equal(page.js(f"const first = [document.activeElement.className, {ticked}]; $('dialog .done').focus(); return [...first, document.activeElement.className, {ticked}]"), ['sheet', False, 'done', False])
+        page.js("$('dialog').style.maxHeight = ''")
+        # The page that takes its place has the focus too.
+        equal(page.js("press('Tondre'); return [$('dialog h2').textContent, document.activeElement.className]"), ['Tondre', 'sheet'])
+        # A form still starts in its first field.
+        page.js("$('dialog').close(); $('#add').click()")
+        equal(page.js("return document.activeElement.name"), 'name')
+        page.js("press('Annuler'); tab('tasks')")
 
         # Done with one tap, then undone. The next date is counted from today.
         page.js("$('main .done').click()")
@@ -531,6 +603,183 @@ def guide(browser):
         site.close()
 
 
+def guide_tab(browser):
+    """The entries of the guide: read, changed, given back as they were, and added."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const type = (text) => { const f = $('dialog [name=name]'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); }; const data = () => JSON.parse(localStorage['garden-home']); const search = (text) => { const s = $('main .search'); s.value = text; s.dispatchEvent(new Event('input')); }; const rows = (at) => [...document.querySelectorAll(`${at} .row`)].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent]); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); $('#add').click(); type('Lit du haut'); press('Enregistrer'); tab('guide')")
+        mine = "const mine = (name) => { const { items, tasks } = data(); const { id } = items.find((x) => x.name === name); return tasks.filter((x) => x.itemId === id && !x.deletedAt).map((x) => [x.name, x.repeat?.every ?? null]); }; "
+        kept = act(mine + "return mine('Lit du haut')")
+        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [66, 0, 'Salle de bain'])
+        # The search keeps the focus while typing.
+        browser.type('main .search', 'wc')
+        equal(act("return [rows('main').map(([name]) => name), document.activeElement === $('main .search')]"), [['Toilettes'], True])
+
+        # An entry of the app, with the items that have it. Its name cannot be changed.
+        act("search('matelas'); press('Lit', 'main')")
+        equal(act("return [rows('dialog').slice(-2), $('dialog').textContent.includes('Revenir'), $('dialog').textContent.includes('Supprimer')]"), [[['Lit', 'Suit la fiche · Jardin'], ['Lit du haut', 'Suit la fiche · Jardin']], False, False])
+        act("press('Modifier')")
+        equal(act("return $('dialog [name=name]') === null"), True)
+        # Saved as it was, it is not a changed one.
+        act("press('Enregistrer')")
+        equal(act("return [data().guides ?? [], $('dialog').textContent.includes('Revenir')]"), [[], False])
+        act("press('Modifier'); fill('every-0', '2'); press('Ajouter une tâche'); fill('task-6', 'Resserrer les vis'); fill('unit-6', 'season'); [...document.querySelectorAll('dialog .card-task')][5].querySelector('.danger-text').click(); press('Enregistrer')")
+        # The items that have it are listed, with what changes. The one that is unticked keeps its tasks.
+        equal(act("return [...document.querySelectorAll('dialog label.row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent, r.querySelector('input').checked])"),
+              [[name, 'Changer les draps et les taies\u00a0: Toutes les 2 semaines · Tourner le matelas\u00a0: retirée · Resserrer les vis\u00a0: Chaque année, de mars à avril', True] for name in ('Lit', 'Lit du haut')])
+        act("document.querySelectorAll('dialog label.row input')[1].click(); press('Enregistrer')")
+        equal(act(mine + "const one = mine('Lit'); return [one[0], one.at(-1), one.length, mine('Lit du haut')]"), [['Changer les draps et les taies', 2], ['Resserrer les vis', None], 6, kept])
+        equal(act("return rows('dialog').slice(-2)"), [['Lit', 'Suit la fiche · Jardin'], ['Lit du haut', 'Tâches différentes de la fiche · Jardin']])
+        equal(act("const all = rows('dialog'); return [$('dialog').textContent.includes('Modifiée'), all.length, all[0][1], all[1][1].includes('modifiée'), all[5]]"), [True, 8, 'Toutes les 2 semaines · modifiée', False, ['Resserrer les vis', 'Chaque année, de mars à avril · ajoutée']])
+        act("press('Fermer')")
+        equal(act("return [rows('main')[0], document.querySelectorAll('main .row.changed').length, $('main .search').value]"), [['Lit', 'Modifiée · 6 tâches'], 1, 'matelas'])
+        # The next tasks proposed follow the entry too.
+        act("tab('items'); $('#add').click(); type('Lit bébé')")
+        equal(act("const all = [...document.querySelectorAll('dialog [name^=care-]')].map((x) => x.closest('label').textContent); return [all.length, all.some((x) => x.includes('Resserrer les vis'))]"), [6, True])
+        act("press('Annuler'); tab('guide'); search('matelas'); press('Lit', 'main'); press(\"Revenir à la fiche d'origine\"); press(\"Revenir à la fiche d'origine\")")
+        # The item that had followed can go back too. The other one has nothing to change.
+        equal(act("return [...document.querySelectorAll('dialog label.row .name')].map((n) => n.textContent)"), ['Lit'])
+        act("press('Enregistrer')")
+        equal(act(mine + "return mine('Lit').sort().join() === mine('Lit du haut').sort().join()"), True)
+        equal(act("return [$('dialog').textContent.includes('Modifiée'), rows('dialog')[0][1]]"), [False, 'Toutes les semaines'])
+        act("press('Fermer')")
+
+        # One of the person, found by its other names and proposed for a new item, in both screens.
+        act("search(''); $('#add').click(); fill('name', 'Robot de tonte'); fill('words', 'tondeuse automatique, robot'); fill('section', 'outdoors'); fill('task-0', 'Changer les lames'); fill('unit-0', 'month'); fill('every-0', '3'); fill('note', 'Couper le courant avant.'); press('Enregistrer')")
+        equal(act("return [$('dialog h2').textContent, rows('dialog'), $('dialog').textContent.includes('Couper le courant')]"), ['Robot de tonte', [['Changer les lames', 'Tous les 3 mois']], True])
+        page.open(url)
+        act("tab('guide'); search('tondeuse automatique')")
+        equal(act("return rows('main')"), [['Robot de tonte', 'Ajoutée · 1 tâche']])
+        act("tab('items'); $('#add').click(); type('Robot du fond')")
+        equal(act("return [$('dialog .opener').textContent.includes('Robot de tonte'), document.querySelectorAll('dialog [name^=care-]').length]"), [True, 1])
+        act("press('Enregistrer')")
+        equal(act("const { guides, items, tasks } = data(); return [guides.find((g) => g.name).id === items.at(-1).guide, tasks.at(-1).name, tasks.at(-1).repeat]"), [True, 'Changer les lames', {'every': 3, 'unit': 'month'}])
+        # Once deleted, the item and its task stay.
+        act("tab('guide'); search('tondeuse automatique'); press('Robot de tonte', 'main'); press('Supprimer'); press('Supprimer')")
+        equal(act("search('tondeuse automatique'); return [rows('main').length, data().items.length, data().tasks.at(-1).name]"), [0, 3, 'Changer les lames'])
+    finally:
+        site.close()
+
+
+def people(browser):
+    """Who a task is for, and who did it: the people, the one of this device, and a craftsman."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const data = () => JSON.parse(localStorage['garden-home']); const lines = () => [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? '']); const who = (name) => data().people.find((p) => p.name === name)?.id; const create = (name) => { $('#add').click(); fill('name', name); }; "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        # Without anyone, nothing is asked.
+        act("create('Avant'); window.asked = $('dialog [name=forId]'); press('Enregistrer')")
+        equal(act("return [window.asked, $('[data-key=mine]'), 'people' in data()]"), [None, None, False])
+        act("tab('settings'); $('main [data-view=people]').click(); press('Ajouter une personne', 'main'); fill('name', 'Alice')")
+        # The first one is most likely the person who is typing.
+        equal(act("const { checked } = $('dialog [name=me]'); press('Enregistrer'); return [checked, lines(), localStorage['garden-home-person'] === who('Alice')]"), [True, [['Alice', "C'est moi, sur cet appareil"]], True])
+        # When the device has no room left to tell who uses it, saving again does not add the person twice.
+        act("press('Alice', 'main'); $('dialog [name=me]').click(); press('Enregistrer'); press('Ajouter une personne', 'main'); fill('name', 'Zoé'); $('dialog [name=me]').checked = true; const { setItem } = Storage.prototype; Storage.prototype.setItem = function (key, value) { if (key === 'garden-home-person') throw new Error('full'); setItem.call(this, key, value); }; press('Enregistrer'); window.stayed = $('dialog').open; Storage.prototype.setItem = setItem; press('Enregistrer')")
+        equal(act("return [window.stayed, lines().map(([name]) => name)]"), [True, ['Alice', 'Zoé']])
+        act("press('Zoé', 'main'); press('Supprimer la personne'); press('Supprimer'); press('Alice', 'main'); $('dialog [name=me]').click(); press('Enregistrer')")
+        act("press('Ajouter une personne', 'main'); fill('name', 'Bruno'); window.mine = $('dialog [name=me]').checked; press('Enregistrer'); press('Ajouter un artisan ou un réparateur', 'main'); fill('name', 'Mme Martin'); fill('trade', 'Plombier'); press('Enregistrer')")
+        equal(act("return [window.mine, lines()]"), [False, [['Alice', "C'est moi, sur cet appareil"], ['Bruno', ''], ['Mme Martin', 'Plombier']]])
+
+        # A new task is for the person who adds it, unless another one is chosen.
+        act("tab('tasks'); create('Ranger'); window.options = [...$('dialog [name=forId]').options].map((o) => [o.textContent, o.selected]); press('Enregistrer'); create('Balayer'); fill('forId', who('Bruno')); press('Enregistrer'); create('Purger'); fill('forId', who('Mme Martin')); press('Enregistrer')")
+        equal(act("return window.options"), [['Personne en particulier', False], ['Alice · vous', True], ['Bruno', False], ['Mme Martin · Plombier', False]])
+        equal(act("return lines()"), [['Avant', 'Jardin'], ['Balayer', 'Jardin · pour Bruno'], ['Purger', 'Jardin · pour Mme Martin'], ['Ranger', 'Jardin']])
+        act("$('[data-key=mine]').click()")
+        equal(act("return [$('[data-key=mine]').ariaPressed, lines()]"), ['true', [['Ranger', 'Jardin']]])
+        act("$('[data-key=mine]').click(); press('Balayer', 'main')")
+        equal(act("return $('dialog dl').textContent.includes('Attribuée àBruno')"), True)
+        act("press('Modifier')")
+        equal(act("return $('dialog [name=forId]').selectedOptions[0].textContent"), 'Bruno')
+        act("press('Annuler')")
+
+        # Ticked here, it was done by the person of this device, or by the craftsman it is for.
+        act("for (const name of ['Balayer', 'Purger']) $(`main [aria-label*='${name}']`).click()")
+        equal(act("return data().entries.map((e) => [e.name, e.byId === who('Alice'), e.byId === who('Mme Martin')])"), [['Balayer', True, False], ['Purger', False, True]])
+        act("tab('journal')")
+        equal(act("return lines().map(([name, detail]) => [name, detail.split(' · ').at(-1)]).sort()"), [['Balayer', 'par Alice'], ['Purger', 'par Mme Martin']])
+        # It can be corrected.
+        act("press('Balayer', 'main'); press('Modifier'); fill('byId', who('Bruno')); press('Enregistrer')")
+        equal(act("return data().entries[0].byId === who('Bruno')"), True)
+
+        # A problem works the same way, and so does the task made from it.
+        act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Fuite'); fill('forId', who('Mme Martin')); press('Enregistrer'); press('Fuite', 'main'); press('Créer une tâche')")
+        equal(act("return $('dialog [name=forId]').selectedOptions[0].textContent"), 'Mme Martin · Plombier')
+        act("press('Annuler'); $('main .problem .done').click()")
+        equal(act("return data().problems[0].byId === who('Mme Martin')"), True)
+
+        # Someone who is deleted stays in the journal, and nothing is for them any more.
+        act("tab('tasks'); create('Peindre'); fill('forId', who('Bruno')); press('Enregistrer'); tab('settings'); $('main [data-view=people]').click(); press('Bruno', 'main'); press('Supprimer la personne'); press('Supprimer'); tab('tasks')")
+        equal(act("return lines().find(([name]) => name === 'Peindre')"), ['Peindre', 'Jardin'])
+        act("tab('journal'); press('Balayer', 'main')")
+        equal(act("return $('dialog dl').textContent.includes('Fait parBruno')"), True)
+        # Who uses the device stays on it, once opened again.
+        page.open(url)
+        equal(act("return [$('[data-key=mine]') !== null, JSON.stringify(data()).includes('garden-home-person')]"), [True, False])
+        act("tab('settings'); $('main [data-view=people]').click(); press('Alice', 'main'); $('dialog [name=me]').click(); press('Enregistrer'); tab('tasks')")
+        equal(act("return [$('[data-key=mine]'), 'garden-home-person' in localStorage]"), [None, False])
+    finally:
+        site.close()
+
+
+def filters(browser):
+    """The filter of the lists: on the items, on what is to do and on the journal."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const chips = () => [...document.querySelectorAll('main [data-key^=filter-]')].map((c) => c.textContent); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const base = { updatedAt, createdAt: updatedAt, notes: '' };
+          home.areas.push({ id: 'a2', name: 'Maison', icon: 'house', updatedAt });
+          const put = (id, name, more = {}) => home.items.push({ ...base, id, areaId: 'garden', name, place: '', ...more });
+          put('shed', 'Cabanon', { holds: true }); put('mower', 'Tondeuse', { insideId: 'shed', heldIn: 'garden', guide: 'mower' }); put('roses', 'Rosiers', { gathers: true });
+          put('r1', 'Rose blanche', { groupId: 'roses', heldIn: 'garden' }); put('boiler', 'Chaudière', { areaId: 'a2', guide: 'boiler' });
+          const task = (id, name, itemId, due) => home.tasks.push({ ...base, id, areaId: 'garden', itemId, name, repeat: null, season: null, due, dueFrom: null });
+          task('t1', 'Vidanger', 'mower', '2026-01-01'); task('t2', 'Ratisser', null, null); task('t3', 'Tailler', 'roses', null);
+          home.problems = [{ ...base, id: 'p1', areaId: 'a2', itemId: 'boiler', name: 'Fuite', action: 'repair', priority: 'normal', since: '2026-01-01', solved: null }];
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        # Only what this home has is proposed.
+        act("$('[data-key=filter]').click()")
+        equal(act("return [[...document.querySelectorAll('dialog select')].map((s) => [s.name, ...[...s.options].slice(1).map((o) => o.textContent)]), [...document.querySelectorAll('dialog .chip')].map((c) => c.textContent)]"),
+              [[['area', 'Jardin', 'Maison'], ['room', 'Cabanon'], ['group', 'Rosiers'], ['guide', 'Chaudière', 'Tondeuse']], ['En retard', 'À faire maintenant', 'À réparer', 'À surveiller']])
+        act("press('Annuler')")
+        # A closed group does not hide what matches.
+        act("filterBy({ group: 'Rosiers' })")
+        equal(act("return [names(), chips()]"), [['Rosiers', 'Rose blanche'], ['Rosiers']])
+        act("filterBy({ group: 'Tous', 'need-late': true, 'need-repair': true })")
+        equal(act("return [names(), chips()]"), [['Tondeuse', 'Chaudière'], ['En retard', 'À réparer']])
+        # The same filter is on what is to do. Each part is taken off with one touch.
+        act("tab('tasks')")
+        equal(act("return [names().sort(), chips()]"), [['Fuite', 'Vidanger'], ['En retard', 'À réparer']])
+        act("$('[data-key=filter-repair]').click(); filterBy({ guide: 'Chaudière' })")
+        equal(act("return [$('main .empty').textContent, chips()]"), ['Rien ne correspond à ce filtre.', ['Chaudière', 'En retard']])
+        act("$('[data-key=filter-late]').click(); $('[data-key=filter-guide]').click(); filterBy({ room: 'Cabanon' })")
+        equal(act("return names()"), ['Vidanger'])
+        # In the journal and the agenda too, without what only makes sense for what is still to do.
+        act("$('main .task .done').click(); $('[data-key=filter-room]').click(); press('Ratisser', 'main'); press(\"C'est fait\"); filterBy({ room: 'Cabanon', 'need-late': true }); tab('journal')")
+        equal(act("return [names(), chips()]"), [['Vidanger'], ['Cabanon']])
+        act("$('[data-key=filter]').click()")
+        equal(act("return document.querySelector('dialog [type=checkbox]')"), None)
+        act("press('Annuler'); $('[data-key=journal-agenda]').click()")
+        equal(act("return [names(), document.querySelectorAll('.day.today .marks i').length]"), [['Vidanger'], 1])
+        act("$('[data-key=filter-room]').click()")
+        equal(act("return names().sort()"), ['Fuite', 'Ratisser', 'Tailler', 'Vidanger'])
+        # All at once. What was chosen for what is to do had stayed.
+        act("tab('items')")
+        equal(act("return [$('main .empty').textContent, chips()]"), ['Aucun élément ne correspond à ce filtre.', ['En retard']])
+        act("$('[data-key=filter]').click(); press('Tout effacer')")
+        equal(act("return [$('dialog').open, chips(), names().length]"), [False, [], 5])
+    finally:
+        site.close()
+
+
 def weather(browser):
     """The climate and the weather: off until the position is given, then followed by the guide, told above the tasks, and erased."""
     service, page = FakeWeather(), Page(browser)
@@ -658,7 +907,7 @@ def drawing(browser):
         equal(page.js("return $('dialog').textContent.includes('plan')"), False)  # no plan yet
         page.js("press('Ajouter une tâche'); fill('name', 'Entretenir'); press('Enregistrer'); tab('plan'); press('Commencer le plan', 'main')")
         ready()
-        equal(act("return [$('#title').textContent, $('#back').hidden, $('main .chip[aria-pressed=true]').textContent]"), ['Modifier le plan', False, 'Rez-de-chaussée'])
+        equal(act("return [$('#title').textContent, $('#back').hidden, $('main .bar .chip[aria-pressed=true]').textContent]"), ['Modifier le plan', False, 'Rez-de-chaussée'])
 
         # A room is drawn, then named and measured. Undone and done again.
         act("add('room'); drag([200, 50], [320, 130])")
@@ -741,9 +990,9 @@ def drawing(browser):
         page.open(url)
         page.js("tab('plan')")
         ready()
-        equal(act("return [$('main .chip[aria-pressed=true]').textContent, $('[data-hit=house]').textContent]"), ['Extérieur', 'Maison'])
+        equal(act("return [$('main .bar [aria-pressed=true]').textContent, $('[data-hit=house]').textContent]"), ['Extérieur', 'Maison'])
         act("tap(middle('.house .floor'))")
-        equal(act("return [$('main .chip[aria-pressed=true]').textContent, document.querySelectorAll('.pin').length]"), ['Rez-de-chaussée1', 1])
+        equal(act("return [$('main .bar .chip[aria-pressed=true]').textContent, document.querySelectorAll('.pin').length]"), ['Rez-de-chaussée1', 1])
 
         # From the page of an item, to its place on the plan. Then a level is added and deleted.
         page.js("tab('items'); press('Chaudière', 'main'); press('Voir sur le plan')")
@@ -1232,11 +1481,11 @@ def model(browser):
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click()""")
         ready('[data-key=shape-s1]')
         saved = page.js("return localStorage['garden-home']")
-        equal(act("return [walls().length, key('model').textContent, key('model').ariaLabel, key('level-whole')]"), [0, '3D', 'Voir en 3D', None])
-        act("key('model').click()")
+        equal(act("return [walls().length, [...document.querySelectorAll('.views button')].map((b) => [b.textContent, b.ariaLabel, b.ariaPressed]), key('level-whole')]"), [0, [['Liste', 'Liste', 'false'], ['2D', 'Voir en 2D', 'true'], ['3D', 'Voir en 3D', 'false']], None])
+        act("turn()")
         ready()
         # Two of the four walls hide the room: they are seen through, and touched through.
-        equal(act("return [walls().length, hidden(), document.querySelectorAll('.glass').length, key('model').textContent, document.querySelectorAll('[data-hit=item]').length]"), [4, 2, 1, '2D', 1])
+        equal(act("return [walls().length, hidden(), document.querySelectorAll('.glass').length, key('view-model').ariaPressed, document.querySelectorAll('[data-hit=item]').length]"), [4, 2, 1, 'true', 1])
 
         # Turned with a finger, or the arrows. Seen from above, no wall is in front of the room.
         act("window.before = at(key('shape-s1')); drag([60, 60], [120, 60])")
@@ -1290,17 +1539,17 @@ def model(browser):
         # Drawing is done from above, and looking changes nothing.
         act("press('Modifier', 'main')")
         ready('[data-key=tool-select]')
-        equal(act("return [walls().length, key('model')]"), [0, None])
+        equal(act("return [walls().length, $('.views')]"), [0, None])
         act("$('#back').click()")
         ready()
-        act("key('model').click()")
+        act("turn()")
         ready('[data-key=shape-s1]')
         before, after = json.loads(saved), json.loads(page.js("return localStorage['garden-home']"))
         equal([after['plan'] == before['plan'], after['items'] == before['items'], act("return walls().length")], [True, True, 0])
 
         # A door between two rooms opens from both of them. With the keyboard, what is reported from a room is in it.
         put = "const put = (shapes, openings = []) => { const home = data(); const updatedAt = '2026-12-03T10:00:00.000Z'; home.plan.shapes.push(...shapes.map(([id, name, levelId, x, y, w, h]) => ({ id, name, levelId, kind: 'room', points: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], updatedAt }))); home.plan.openings.push(...openings.map((one) => ({ ...one, updatedAt }))); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); };"
-        act("key('model').click()")
+        act("turn()")
         ready()
         act(put + "put([['k1', 'Cuisine', 'ground', 0, 5, 3, 3], ['h1', 'Abri', 'outside', 0, 8.5, 3, 2]], [{ id: 'd1', levelId: 'ground', kind: 'door', x: 1.5, y: 5, angle: 0, width: 0.9 }])")
         ready('[data-key=shape-k1]')
@@ -1370,10 +1619,10 @@ def search(browser):
         ready('.pin.selected')
         equal(act("return [pins(), key('level-outside').ariaPressed, listed(), key('plan-search').value]"), [['Lavande'], 'true', [], 'la'])
         # The same in 3D.
-        act("key('model').click(); key('level-ground').click()")
+        act("turn(); key('level-ground').click()")
         ready()
         equal(act("return [pins(), $('.model .pin .name').textContent]"), [['Lampe'], 'Lampe'])
-        act("key('model').click()")
+        act("turn()")
         # What is not on the plan opens its page. Nothing found is told.
         act("type('banc')")
         equal(act("return listed()"), ['Banc - Pas sur le plan'])
@@ -1399,7 +1648,7 @@ def search(browser):
             small = act("return key('shape-s1').getBoundingClientRect().width")
             act("document.body.style.cssText = 'min-height: 0; height: 800px'")
             browser.wait(f"document.querySelector('[data-key=shape-s1]').getBoundingClientRect().width > {small} * 1.2", 'the plan to be larger')
-            act("document.body.style.cssText = ''; key('model').click()")
+            act("document.body.style.cssText = ''; turn()")
         # Looking for something else from its page brings everything back, and so does an empty search.
         act("tab('items'); press('Lit', 'main'); press('Voir sur le plan')")
         ready('.pin.selected')
@@ -1438,7 +1687,7 @@ def add_here(browser):
         ready('[data-hit=item]')
         equal(act("return [item('Garage').holds, item('Garage').shapeId]"), [True, 's2'])
         # What is not on the plan yet is proposed too. In 3D, and in a room that contains items.
-        act("tab('items'); $('#add').click(); type('Vélo'); press('Enregistrer'); tab('plan'); key('model').click()")
+        act("tab('items'); $('#add').click(); type('Vélo'); press('Enregistrer'); tab('plan'); turn()")
         ready('.wall')
         act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici')")
         equal(act("return lines()"), ['Ajouter un élément', 'Vélo'])
@@ -1449,7 +1698,7 @@ def add_here(browser):
         ready('.wall')
         equal(act("return [item('Établi').insideId === item('Garage').id, item('Établi').spot.levelId]"), [True, 'ground'])
         # While the plan is changed, only the place of a new item is left to touch.
-        act("key('model').click(); press('Modifier', 'main')")
+        act("turn(); press('Modifier', 'main')")
         ready('[data-key=shape-s1]')
         act("add('item'); press('Ajouter un élément'); type('Radiateur'); press('Enregistrer')")
         ready('[data-key=shape-s1]')
@@ -1462,6 +1711,67 @@ def add_here(browser):
         equal(act("return [item('Sauna').shapeId, $('.status').textContent.includes('Sauna'), Boolean($('#toast')?.textContent)]"), ['s1', False, False])
         act("tool('undo').click(); tool('undo').click()")
         equal(act("return [item('Radiateur').spot ?? null, Boolean(item('Radiateur').deletedAt)]"), [None, False])
+    finally:
+        site.close()
+
+
+def stacked_levels(browser):
+    """A level drawn beside the one below: it is seen, and put over it with a button, a finger or the arrows."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const key = (name) => $(`[data-key=${name}]`); const data = () => JSON.parse(localStorage['garden-home']); const at = () => { const { plan, items } = data(); return [...plan.shapes.find((one) => one.id === 'u1').points[0], plan.openings[0].x, items[0].spot.x]; };" + script)  # noqa: E731
+    ready = lambda what: browser.wait(f"document.querySelector('{what}')", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Lampe'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const box = (id, name, levelId, x, y) => ({ id, name, levelId, kind: 'room', points: [[x, y], [x + 6, y], [x + 6, y + 5], [x, y + 5]], updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0], ['up', 1]].map(([id, floor]) => ({ id, name: id === 'up' ? 'Étage' : '', floor, updatedAt })), shapes: [box('s1', 'Salon', 'ground', 0, 0), box('u1', 'Bureau', 'up', 9, 2)],
+            openings: [{ id: 'w1', levelId: 'up', kind: 'window', x: 12, y: 2, angle: 0, width: 1.4, updatedAt }] };
+          home.items[0].spot = { levelId: 'up', x: 10, y: 4 }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-up]').click()""")
+        ready('[data-key=shape-u1]')
+        equal(act("return $('.beside')"), None)
+        act("press('Modifier', 'main')")
+        ready('.beside')
+        # The button puts it over the ground floor, with its window and its item. Undone and done again.
+        act("key('levels').click(); press('Aligner ce niveau sur « Rez-de-chaussée »')")
+        ready('[data-key=lay-fit]')
+        inside = "const box = canvas().getBoundingClientRect(); return [...document.querySelectorAll('.beside, [data-key=shape-u1]')].every((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom; })"
+        equal(act(inside), True)
+        act("press('Superposer', 'main')")
+        equal(act("return at()"), [0, 0, 3, 1])
+        act("tool('undo').click()")
+        equal(act("return at()"), [9, 2, 12, 10])
+        act("tool('redo').click()")
+        ready('[data-key=shape-u1]')
+        # With a finger, from anywhere, it stops when it is in line. A tap does nothing.
+        act("const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x + 3 * meter, y + 2 * meter]); tap([x, y])")
+        ready('[data-key=shape-u1]')
+        moved = act("return at()")
+        equal([moved[0] > 2.5, round(moved[2] - moved[0], 6), round(moved[3] - moved[0], 6), page.js("return $('dialog').open")], [True, 3, 1, False])
+        act("const meters = at()[0], down = data().plan.shapes.find((one) => one.id === 'u1').points[0][1]; const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x - meters * meter + 4, y - down * meter + 4])")
+        equal(act("return at()"), [0, 0, 3, 1])
+        act("canvas().focus(); canvas().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
+        equal(act("return at()"), [0.1, 0, 3.1, 1.1])
+        act("tool('undo').click()")
+        # Turned by a quarter: the window is on the right.
+        act("press('Tourner', 'main')")
+        equal(act("const { x, angle } = data().plan.openings[0]; return [x, angle]"), [5.5, 90])
+        act("tool('undo').click(); press('Terminer', 'main')")
+        ready('[data-key=tool-select]')
+        equal(act("return at()"), [0, 0, 3, 1])
+        # Not while a picture is put in its place: the two would be moved at once.
+        page.js("const c = document.createElement('canvas'); c.width = c.height = 40; c.toBlob((blob) => { const data = new DataTransfer(); data.items.add(new File([blob], 'photo.png')); const input = $('main input[accept]'); input.files = data.files; input.dispatchEvent(new Event('change')); })")
+        browser.wait("document.querySelector('.picture')", 'the picture to be shown')
+        act("key('levels').click()")
+        equal(act("return $('dialog').textContent.includes('Aligner')"), False)
+        act("press('Fermer')")
+        # The ground floor and the outside have nothing below to be put over, and the outline is only for drawing.
+        act("key('level-outside').click(); key('levels').click()")
+        equal(act("return $('dialog').textContent.includes('Aligner')"), False)
+        act("press('Fermer'); $('#back').click()")
+        ready('[data-key=level-up]')
+        act("key('level-up').click()")
+        equal(act("return $('.beside')"), None)
     finally:
         site.close()
 
@@ -1508,7 +1818,7 @@ def parts(browser):
         act("tab('tasks'); press('Purger le tuyau', 'main'); press(\"C'est fait\"); tab('plan')")
         ready()
         act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 3')")
-        equal(act("return [document.querySelectorAll('dialog .task').length, [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)]"), [0, ['Ajouter une tâche', 'Signaler un problème', 'Purger le tuyau']])
+        equal(act("return [document.querySelectorAll('dialog .task').length, [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)]"), [0, ['Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème', 'Purger le tuyau']])
         # Trying a corner on the next one, then coming back, changes nothing: neither the walls nor what is about them.
         act("press('Fermer'); $('[data-key=shape-s1]').focus(); press('Modifier', 'main')")
         browser.wait("document.querySelector('[data-key=tool-select]')", 'the plan to be changed')
@@ -1542,6 +1852,83 @@ def parts(browser):
         equal(act("return [kinds().length, $('dialog [name=part]')]"), [10, None])
         act("fill('kind', 'roof'); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent.split(' · depuis')[0])"), ['À réparer · Volet ou portail · Maison', 'À réparer · Toiture · Jardin'])
+    finally:
+        site.close()
+
+
+def fittings(browser):
+    """What is on a wall or a window: a socket, a radiator, a shutter. They are items, that follow the plan."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = FINGERS + "const data = () => JSON.parse(localStorage['garden-home']); const enter = (selector) => { $(selector).focus(); $(selector).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }; const lines = (at = 'dialog') => [...document.querySelectorAll(`${at} .name`)].map((n) => n.textContent); const usual = () => [...document.querySelectorAll('dialog .usual button')].map((b) => b.textContent); const one = (name) => data().items.find((x) => x.name === name); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    ready = lambda: browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); press('Ajouter un local', 'main'); fill('name', 'Salon'); press('Enregistrer'); const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; home.items[0].shapeId = 's1'; home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt }], shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [6, 0], [6, 5], [0, 5]], updatedAt }], openings: [{ id: 'w1', levelId: 'ground', kind: 'window', x: 3, y: 0, angle: 0, width: 1.4, updatedAt }] }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan')")
+        ready()
+        # A window: what it usually has is proposed.
+        act("enter('[data-key=opening-w1]'); press('Ajouter un élément ici')")
+        equal(act("return [usual(), $('dialog [name=insideId]').selectedOptions[0].textContent, $('dialog [name=part]').selectedOptions[0].textContent]"), [['Volet', 'Store', 'Moustiquaire'], 'Salon', 'Fenêtre (Salon)'])
+        act("press('Volet'); press('Enregistrer')")
+        ready()
+        equal(act("const { part, icon, insideId, spot } = one('Volet'); return [part, icon, insideId === one('Salon').id, spot ?? null]"), [{'id': 'w1'}, 'shutter', True, None])
+        # The window can still be opened, and the item leads to it.
+        act("enter('[data-key=opening-w1]')")
+        equal(act("return lines()"), ['Volet', 'Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème'])
+        act("press('Volet'); press('Signaler un problème'); fill('name', 'Lame cassée'); press('Enregistrer'); enter('[data-key=opening-w1]')")
+        equal(act("return [lines().slice(0, 3), $('dialog .problem small').textContent.includes('Volet')]"), [['Volet', 'Ajouter un élément ici', 'Lame cassée'], True])
+        act("press('Volet'); press('Fenêtre (Salon)')")
+        equal(act("return $('dialog h2').textContent"), 'Fenêtre (Salon)')
+
+        # A wall, where it was touched.
+        act("press('Fermer'); const [x, y] = middle('[data-key=shape-s1]'); const { width, height } = $('[data-key=shape-s1]').getBoundingClientRect(); tap([x - width / 4, y + height / 2 - 6])")
+        act("press('Ajouter un élément ici')")
+        equal(act("const all = usual(); press('Radiateur'); press('Enregistrer'); return all"), ['Prise', 'Interrupteur', 'Radiateur', 'Cadre'])
+        ready()
+        equal(act("const { part } = one('Radiateur'); return [part.id, part.side, Math.abs(part.at - 0.75) < 0.05]"), ['s1', 2, True])
+        # Opened from its room, it still leads to its window.
+        act("enter('[data-key=shape-s1]'); press('Volet')")
+        equal(act("const inside = lines().includes('Fenêtre (Salon)'); press('Modifier'); const { value } = $('dialog [name=part]'); press('Annuler'); return [inside, value]"), [True, 'kept'])
+        # In the list, it is in its room and tells its wall.
+        act("tab('items')")
+        equal(act("return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? ''])"), [['Salon', ''], ['Radiateur', 'Salon · Mur 3 (Salon)'], ['Volet', 'Salon · Fenêtre (Salon)']])
+        # One that exists can be put there.
+        act("press('Ajouter un local', 'main'); fill('name', 'Garage'); press('Enregistrer'); $('#add').click(); fill('name', 'Tableau'); press('Enregistrer'); tab('plan')")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 1'); press('Ajouter un élément ici'); window.offered = lines(); press('Tableau')")
+        equal(act("return window.offered"), ['Ajouter un élément', 'Tableau'])  # and not the garage
+        equal(act("return [one('Tableau').part, one('Tableau').insideId === one('Salon').id]"), [{'id': 's1', 'side': 0, 'at': 0.5}, True])
+
+        # On the plan, it goes along the walls, then leaves them. Undoing puts it back.
+        act("$('#toast')?.remove(); $('.edit').click()")
+        browser.wait("document.querySelector('[data-key=tool-select]')", 'the plan to be changed')
+        ready()
+        act("window.before = JSON.stringify(one('Radiateur').part); window.item = `[data-id=\"${one('Radiateur').id}\"]`; const [from, room] = [middle(window.item), middle('[data-key=shape-s1]')]; finger('pointerdown', from); finger('pointermove', [room[0], from[1]]); finger('pointerup', [room[0], from[1]])")
+        equal(act("const { part, spot } = one('Radiateur'); return [part.side, Math.abs(part.at - 0.5) < 0.06, spot ?? null]"), [2, True, None])
+        act("const [from, room] = [middle(window.item), middle('[data-key=shape-s1]')]; finger('pointerdown', from); finger('pointermove', room); finger('pointerup', room)")
+        equal(act("const { part, spot } = one('Radiateur'); return [part ?? null, spot.levelId]"), [None, 'ground'])
+        act("$('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click()")
+        equal(act("return JSON.stringify(one('Radiateur').part) === window.before"), True)
+        act("$('#back').click()")
+        ready()
+        # Taken off in its form, or once the window is deleted: the item stays.
+        act("tab('items'); press('Radiateur', 'main'); press('Modifier'); fill('part', ''); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return [one('Radiateur').part ?? null, [...document.querySelectorAll('main .row small')].map((n) => n.textContent)]"), [None, ['Salon', 'Salon · Mur 1 (Salon)', 'Salon']])
+        # No room was wanted. What is to do for its group is told by the wall too.
+        act("tab('plan')")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 2'); press('Ajouter un élément ici'); press('Ajouter un élément'); fill('name', 'Prise'); fill('insideId', ''); press('Enregistrer')")
+        equal(act("const { part, insideId } = one('Prise'); return [part.side, insideId ?? null]"), [1, None])
+        page.js("const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2099-01-01T00:00:00.000Z'; home.items.push({ id: 'g', areaId: 'garden', name: 'Prises', place: '', notes: '', gathers: true, updatedAt }); Object.assign(home.items.find((x) => x.name === 'Prise'), { groupId: 'g', heldIn: 'garden', updatedAt }); home.tasks.push({ id: 't', areaId: 'garden', itemId: 'g', name: 'Tester', notes: '', repeat: null, season: null, due: null, dueFrom: null, createdAt: updatedAt, updatedAt }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 2')")
+        equal(act("return [...document.querySelectorAll('dialog .task')].map((x) => [x.querySelector('.name').textContent, x.querySelector('small').textContent.startsWith('Prise')])"), [['Tester', True]])
+        # Without any plan any more, the drawing gives way to the list.
+        act("press('Fermer'); $('.edit').click()")
+        browser.wait("document.body.dataset.view === 'draw'", 'the drawing to be shown')
+        page.js("const home = JSON.parse(localStorage['garden-home']); delete home.plan; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return [document.body.dataset.view, lines('main').length > 0]"), ['items', True])
     finally:
         site.close()
 
@@ -1856,7 +2243,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):
