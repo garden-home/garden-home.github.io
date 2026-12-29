@@ -29,7 +29,12 @@ const $ = (s) => document.querySelector(s);
 const press = (text, root = 'dialog') => [...document.querySelectorAll(root + ' button')].find((b) => (b.querySelector('.name') ?? b).textContent === text).click();
 const fill = (name, value) => { const f = $('dialog form').elements[name]; f.value = value; f.dispatchEvent?.(new Event('change', { bubbles: true })); };
 const names = () => [...document.querySelectorAll('main .name')].map((n) => n.textContent);
-const tab = (view) => $(`nav [data-view=${view}]`).click();
+const tab = (view) => {
+  $(`nav [data-view=${view === 'items' ? 'plan' : view}]`).click();
+  if (view === 'items') $('[data-key=view-items]')?.click();
+  if (view === 'plan' && document.body.dataset.view === 'items') $('[data-key=view-flat]')?.click();
+};
+const turn = () => $('.views [aria-pressed=false]:not([data-key=view-items])').click(); // from 2D to 3D, and back
 """
 
 
@@ -155,6 +160,65 @@ def items(browser):
         page.open(url)
         page.js("tab('items'); press('Haie', 'main'); press('Supprimer'); press('Supprimer')")
         equal(page.js("return $('main .empty').textContent.startsWith('Aucun élément.')"), True)
+    finally:
+        site.close()
+
+
+def item_list(browser):
+    """The items as a list, in the tab of the plan: without a plan, then beside it, put together as the person chooses."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const by = (kind) => $(`[data-key=by-${kind}]`); const lines = () => [...document.querySelectorAll('main .section, main .group .row')].map((x) => (x.matches('.section') ? `# ${x.textContent}` : [x.querySelector('.name').textContent, x.querySelector('small')?.textContent ?? '', x.matches('.inside')])); const fold = (name) => [...document.querySelectorAll('main .holder')].find((h) => h.querySelector('.name').textContent === name).querySelector('.fold'); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        # Without a plan, the tab shows the list, and what starts the plan. Nothing to choose yet.
+        act("tab('plan')")
+        equal(act("return [document.querySelectorAll('nav button').length, $('nav [aria-current]').dataset.view, $('.views'), $('.grouping'), $('#add').hidden, [...document.querySelectorAll('main button')].map((b) => b.textContent)]"),
+              [5, 'plan', None, None, False, ['Ajouter un local', 'Commencer le plan', 'Importer un plan']])
+        act("$('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.areas.push({ id: 'a2', name: 'Maison', icon: 'house', updatedAt });
+          const put = (id, name, more = {}) => home.items.push({ id, areaId: 'garden', name, place: '', notes: '', updatedAt, ...more });
+          put('shed', 'Cabanon', { holds: true }); put('mower', 'Tondeuse', { insideId: 'shed', heldIn: 'garden' }); put('roses', 'Rosiers', { gathers: true });
+          put('r1', 'Rose blanche', { groupId: 'roses', heldIn: 'garden' }); put('bed', 'Lit', { areaId: 'a2' });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        everything = ['# Jardin', ['Cabanon', '', False], ['Tondeuse', 'Cabanon', True], ['Haie', '', False], ['Rosiers', '1 élément', False], '# Maison', ['Lit', '', False]]
+        equal(act("return lines()"), everything)
+        # A group opens, a room closes, and both stay so.
+        act("fold('Rosiers').focus(); fold('Rosiers').click()")
+        equal(act("return [fold('Rosiers').ariaExpanded, document.activeElement === fold('Rosiers'), lines()[5]]"), ['true', True, ['Rose blanche', 'Rosiers', True]])
+        act("fold('Rosiers').click(); fold('Cabanon').click(); tab('tasks'); tab('plan')")
+        equal(act("return lines().slice(1, 3)"), [['Cabanon', '1 élément', False], ['Haie', '', False]])
+        # A search finds what is closed too.
+        act("const s = $('main .search'); s.value = 'tond'; s.dispatchEvent(new Event('input'))")
+        equal(act("return lines()"), ['# Jardin', ['Tondeuse', 'Cabanon', False]])
+        act("const s = $('main .search'); s.value = ''; s.dispatchEvent(new Event('input')); fold('Cabanon').click()")
+        # One or several ways to put them together, or none: nothing is hidden then.
+        act("by('group').click()")
+        equal(act("return [by('group').ariaPressed, lines().slice(3, 6)]"), ['false', [['Haie', '', False], ['Rose blanche', 'Rosiers', False], ['Rosiers', '1 élément', False]]])
+        act("by('room').click(); by('area').click()")
+        equal(act("return lines()"), [['Cabanon', '1 élément · Jardin', False], ['Haie', 'Jardin', False], ['Lit', 'Maison', False], ['Rose blanche', 'Rosiers · Jardin', False], ['Rosiers', '1 élément · Jardin', False], ['Tondeuse', 'Cabanon · Jardin', False]])
+        act("for (const kind of ['area', 'room', 'group']) by(kind).click()")
+        equal(act("return lines()"), everything)
+        # An area alone needs no choice of areas.
+        act("$('[data-key=area-a2]').click()")
+        equal(act("return [lines(), $('.grouping')]"), [['# Maison', ['Lit', '', False]], None])
+        act("$('[data-key=area-null]').click()")
+
+        # Once the plan is started, leaving the drawing shows it. The list is one touch away, and the tab goes back to the last one shown.
+        act("press('Commencer le plan', 'main')")
+        browser.wait("document.body.dataset.view === 'draw'", 'the drawing to be shown')
+        act("$('#back').click()")
+        browser.wait("document.body.dataset.view === 'plan'", 'the plan to be shown')
+        equal(act("return [$('.views [aria-pressed=true]').textContent, $('#add').hidden]"), ['2D', True])
+        act("$('[data-key=view-items]').click()")
+        equal(act("return [$('.views [aria-pressed=true]').textContent, $('#add').hidden, $('nav [aria-current]').dataset.view, lines()]"), ['Liste', False, 'plan', everything])
+        act("tab('tasks'); $('nav [data-view=plan]').click()")
+        equal(act("return document.body.dataset.view"), 'items')
+        # The search follows from one to the other.
+        act("const s = $('main .search'); s.value = 'lit'; s.dispatchEvent(new Event('input')); $('[data-key=view-model]').click()")
+        equal(act("return [$('main .search').value, $('.views [aria-pressed=true]').textContent, $('.canvas.model') !== null]"), ['lit', '3D', True])
     finally:
         site.close()
 
@@ -723,7 +787,7 @@ def drawing(browser):
         equal(page.js("return $('dialog').textContent.includes('plan')"), False)  # no plan yet
         page.js("press('Ajouter une tâche'); fill('name', 'Entretenir'); press('Enregistrer'); tab('plan'); press('Commencer le plan', 'main')")
         ready()
-        equal(act("return [$('#title').textContent, $('#back').hidden, $('main .chip[aria-pressed=true]').textContent]"), ['Modifier le plan', False, 'Rez-de-chaussée'])
+        equal(act("return [$('#title').textContent, $('#back').hidden, $('main .bar .chip[aria-pressed=true]').textContent]"), ['Modifier le plan', False, 'Rez-de-chaussée'])
 
         # A room is drawn, then named and measured. Undone and done again.
         act("add('room'); drag([200, 50], [320, 130])")
@@ -806,9 +870,9 @@ def drawing(browser):
         page.open(url)
         page.js("tab('plan')")
         ready()
-        equal(act("return [$('main .chip[aria-pressed=true]').textContent, $('[data-hit=house]').textContent]"), ['Extérieur', 'Maison'])
+        equal(act("return [$('main .bar [aria-pressed=true]').textContent, $('[data-hit=house]').textContent]"), ['Extérieur', 'Maison'])
         act("tap(middle('.house .floor'))")
-        equal(act("return [$('main .chip[aria-pressed=true]').textContent, document.querySelectorAll('.pin').length]"), ['Rez-de-chaussée1', 1])
+        equal(act("return [$('main .bar .chip[aria-pressed=true]').textContent, document.querySelectorAll('.pin').length]"), ['Rez-de-chaussée1', 1])
 
         # From the page of an item, to its place on the plan. Then a level is added and deleted.
         page.js("tab('items'); press('Chaudière', 'main'); press('Voir sur le plan')")
@@ -1297,11 +1361,11 @@ def model(browser):
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click()""")
         ready('[data-key=shape-s1]')
         saved = page.js("return localStorage['garden-home']")
-        equal(act("return [walls().length, key('model').textContent, key('model').ariaLabel, key('level-whole')]"), [0, '3D', 'Voir en 3D', None])
-        act("key('model').click()")
+        equal(act("return [walls().length, [...document.querySelectorAll('.views button')].map((b) => [b.textContent, b.ariaLabel, b.ariaPressed]), key('level-whole')]"), [0, [['Liste', 'Liste', 'false'], ['2D', 'Voir en 2D', 'true'], ['3D', 'Voir en 3D', 'false']], None])
+        act("turn()")
         ready()
         # Two of the four walls hide the room: they are seen through, and touched through.
-        equal(act("return [walls().length, hidden(), document.querySelectorAll('.glass').length, key('model').textContent, document.querySelectorAll('[data-hit=item]').length]"), [4, 2, 1, '2D', 1])
+        equal(act("return [walls().length, hidden(), document.querySelectorAll('.glass').length, key('view-model').ariaPressed, document.querySelectorAll('[data-hit=item]').length]"), [4, 2, 1, 'true', 1])
 
         # Turned with a finger, or the arrows. Seen from above, no wall is in front of the room.
         act("window.before = at(key('shape-s1')); drag([60, 60], [120, 60])")
@@ -1355,17 +1419,17 @@ def model(browser):
         # Drawing is done from above, and looking changes nothing.
         act("press('Modifier', 'main')")
         ready('[data-key=tool-select]')
-        equal(act("return [walls().length, key('model')]"), [0, None])
+        equal(act("return [walls().length, $('.views')]"), [0, None])
         act("$('#back').click()")
         ready()
-        act("key('model').click()")
+        act("turn()")
         ready('[data-key=shape-s1]')
         before, after = json.loads(saved), json.loads(page.js("return localStorage['garden-home']"))
         equal([after['plan'] == before['plan'], after['items'] == before['items'], act("return walls().length")], [True, True, 0])
 
         # A door between two rooms opens from both of them. With the keyboard, what is reported from a room is in it.
         put = "const put = (shapes, openings = []) => { const home = data(); const updatedAt = '2026-12-03T10:00:00.000Z'; home.plan.shapes.push(...shapes.map(([id, name, levelId, x, y, w, h]) => ({ id, name, levelId, kind: 'room', points: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], updatedAt }))); home.plan.openings.push(...openings.map((one) => ({ ...one, updatedAt }))); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); };"
-        act("key('model').click()")
+        act("turn()")
         ready()
         act(put + "put([['k1', 'Cuisine', 'ground', 0, 5, 3, 3], ['h1', 'Abri', 'outside', 0, 8.5, 3, 2]], [{ id: 'd1', levelId: 'ground', kind: 'door', x: 1.5, y: 5, angle: 0, width: 0.9 }])")
         ready('[data-key=shape-k1]')
@@ -1435,10 +1499,10 @@ def search(browser):
         ready('.pin.selected')
         equal(act("return [pins(), key('level-outside').ariaPressed, listed(), key('plan-search').value]"), [['Lavande'], 'true', [], 'la'])
         # The same in 3D.
-        act("key('model').click(); key('level-ground').click()")
+        act("turn(); key('level-ground').click()")
         ready()
         equal(act("return [pins(), $('.model .pin .name').textContent]"), [['Lampe'], 'Lampe'])
-        act("key('model').click()")
+        act("turn()")
         # What is not on the plan opens its page. Nothing found is told.
         act("type('banc')")
         equal(act("return listed()"), ['Banc - Pas sur le plan'])
@@ -1464,7 +1528,7 @@ def search(browser):
             small = act("return key('shape-s1').getBoundingClientRect().width")
             act("document.body.style.cssText = 'min-height: 0; height: 800px'")
             browser.wait(f"document.querySelector('[data-key=shape-s1]').getBoundingClientRect().width > {small} * 1.2", 'the plan to be larger')
-            act("document.body.style.cssText = ''; key('model').click()")
+            act("document.body.style.cssText = ''; turn()")
         # Looking for something else from its page brings everything back, and so does an empty search.
         act("tab('items'); press('Lit', 'main'); press('Voir sur le plan')")
         ready('.pin.selected')
@@ -1503,7 +1567,7 @@ def add_here(browser):
         ready('[data-hit=item]')
         equal(act("return [item('Garage').holds, item('Garage').shapeId]"), [True, 's2'])
         # What is not on the plan yet is proposed too. In 3D, and in a room that contains items.
-        act("tab('items'); $('#add').click(); type('Vélo'); press('Enregistrer'); tab('plan'); key('model').click()")
+        act("tab('items'); $('#add').click(); type('Vélo'); press('Enregistrer'); tab('plan'); turn()")
         ready('.wall')
         act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici')")
         equal(act("return lines()"), ['Ajouter un élément', 'Vélo'])
@@ -1514,7 +1578,7 @@ def add_here(browser):
         ready('.wall')
         equal(act("return [item('Établi').insideId === item('Garage').id, item('Établi').spot.levelId]"), [True, 'ground'])
         # While the plan is changed, only the place of a new item is left to touch.
-        act("key('model').click(); press('Modifier', 'main')")
+        act("turn(); press('Modifier', 'main')")
         ready('[data-key=shape-s1]')
         act("add('item'); press('Ajouter un élément'); type('Radiateur'); press('Enregistrer')")
         ready('[data-key=shape-s1]')
@@ -1976,7 +2040,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

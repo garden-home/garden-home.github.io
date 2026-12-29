@@ -19,7 +19,7 @@ Prune the roses at the right time. Have the boiler serviced before the winter. K
 - **Agenda** of the month, with what is to do and what was done.
 - **Maintenance guide** of more than 60 appliances, trees and plants. Every piece of advice links to the [page it comes from](docs/templates.md#maintenance-guide), and you can change the entries or add yours.
 - **Climate and weather**, if you give your position: dates adapted to your frosts, and a warning before a frost or during a dry spell.
-- **Plan** of the home, drawn with a finger or imported from a DXF file, that shows where something needs you, in 2D or in 3D.
+- **Plan** of the home, drawn with a finger or imported from a DXF file, that shows where something needs you, in 2D or in 3D, or lists your items.
 - **Problems**, such as a leak or a crack, to repair or to watch until they are solved.
 - **Journal** of what was done, and **photos** to remember what it looked like.
 - **Areas**: the garden to start with, then the house, the pool… with their **rooms**, such as the garage, and **groups**, such as all the roses.

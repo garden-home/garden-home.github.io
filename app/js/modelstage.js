@@ -21,10 +21,9 @@ let size = { width: 0, height: 0 };
 /**
  * @param {{ floors: Floor[], states: Map<string, State[]>, only: State | null, selected: Selected | null, found: string | null, named: boolean }} shown "found" is the id of a pin to come close to
  * @param {(hit: string | undefined, id: string, pointOn: (level: string) => Point, part?: Part) => void} touch "part" is the wall that was touched
- * @param {Node} switcher goes back to the plan seen from above
  * @param {...Node} over
  */
-export function modelStage({ floors, states, only, selected, found, named }, touch, switcher, ...over) {
+export function modelStage({ floors, states, only, selected, found, named }, touch, ...over) {
   const key = floors.length > 1 ? 'whole' : floors[0].level;
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas model', tabindex: 0, role: 'group', 'aria-label': t('drawing.modelCanvas'), 'data-key': 'canvas' }));
   const storeys = storeysOf(store.state, floors); // the stage is built again when the plan changes
@@ -160,5 +159,5 @@ export function modelStage({ floors, states, only, selected, found, named }, tou
   return el('div', { className: 'stage' }, canvas, group(
     control('add', t('drawing.zoomIn'), () => see(zoomed(camera(), size, 1.35, middle()))),
     control('minus', t('drawing.zoomOut'), () => see(zoomed(camera(), size, 1 / 1.35, middle()))),
-    control('fit', t('drawing.fit'), () => { fit(); show(); }), switcher), ...over);
+    control('fit', t('drawing.fit'), () => { fit(); show(); })), ...over);
 }

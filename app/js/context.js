@@ -46,7 +46,8 @@ export const ui = {
   view: 'tasks',
   area: null, // id of the only area shown, or null for all of them
   later: false, // whether the tasks of a distant date are shown
-  query: '', // what is searched among the items
+  query: '', // what is searched among the items, in their list and on the plan
+  model: false, // whether the plan is shown as a model
   level: null, // id of the level of the plan that is shown
   found: null, // id of an item or a problem to show on the plan
   placing: null, // id of the item or the problem being put on the plan
