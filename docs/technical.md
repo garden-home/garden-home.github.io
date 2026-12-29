@@ -248,6 +248,7 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
 - A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Planned on a day, it is on this day.
 - Past days have the entries and the problems that were solved. A problem is also on the day it was noticed, even once it is solved. As long as it is open, it is on today too, like what is late.
+- A swipe on the month changes it, like the arrows at the top. `touch-action` leaves the browser what goes up or down: the page still scrolls from there.
 - Only one day can be reached with Tab. The arrows go from one to the next, and to the next month.
 
 ## Maintenance guide
