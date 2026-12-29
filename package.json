@@ -1,6 +1,6 @@
 {
   "name": "garden-home",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Web app to look after a garden and a home",
   "license": "MIT",
   "private": true,
