@@ -377,9 +377,9 @@ Every level has the same coordinates: what is at the same place on two levels is
 The tab of the plan shows either the plan or the items as a list, in `itemlist.js`. They are two screens, `plan` and `items`, that share the search and the choice at the top.
 
 - The tab opens the last one that was shown. Without any level, `plan` gives way to `items`, which has the button that starts the plan.
-- The items can be put together by area, by room and by group, each one on its own. Only the kinds that the home has can be chosen.
+- The items are always by area, then by room, then by group: in an area, the rooms come first, then the groups, then the rest.
 - A room is open and a group is closed at first. A search looks in both, and shows what it finds even when it is closed.
-- An item always tells its room and its group, so that a line makes sense on its own. The choices last until the app is closed, like the others about what is shown.
+- An item always tells its room and its group, so that a line makes sense on its own. What was opened or closed stays so until the app is closed.
 
 ### Search
 

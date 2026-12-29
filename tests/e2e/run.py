@@ -165,17 +165,17 @@ def items(browser):
 
 
 def item_list(browser):
-    """The items as a list, in the tab of the plan: without a plan, then beside it, put together as the person chooses."""
+    """The items as a list, in the tab of the plan: without a plan, then beside it, by area, room and group."""
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
-    tools = "const by = (kind) => $(`[data-key=by-${kind}]`); const lines = () => [...document.querySelectorAll('main .section, main .group .row')].map((x) => (x.matches('.section') ? `# ${x.textContent}` : [x.querySelector('.name').textContent, x.querySelector('small')?.textContent ?? '', x.matches('.inside')])); const fold = (name) => [...document.querySelectorAll('main .holder')].find((h) => h.querySelector('.name').textContent === name).querySelector('.fold'); "
+    tools = "const lines = () => [...document.querySelectorAll('main .section, main .group .row')].map((x) => (x.matches('.section') ? `# ${x.textContent}` : [x.querySelector('.name').textContent, x.querySelector('small')?.textContent ?? '', x.matches('.inside')])); const fold = (name) => [...document.querySelectorAll('main .holder')].find((h) => h.querySelector('.name').textContent === name).querySelector('.fold'); "
     act = lambda script: page.js(tools + script)  # noqa: E731
     try:
         page.open(url)
         # Without a plan, the tab shows the list, and what starts the plan. Nothing to choose yet.
         act("tab('plan')")
-        equal(act("return [document.querySelectorAll('nav button').length, $('nav [aria-current]').dataset.view, $('.views'), $('.grouping'), $('#add').hidden, [...document.querySelectorAll('main button')].map((b) => b.textContent)]"),
-              [5, 'plan', None, None, False, ['Ajouter un local', 'Commencer le plan', 'Importer un plan']])
+        equal(act("return [document.querySelectorAll('nav button').length, $('nav [aria-current]').dataset.view, $('.views'), $('#add').hidden, [...document.querySelectorAll('main button')].map((b) => b.textContent)]"),
+              [5, 'plan', None, False, ['Ajouter un local', 'Commencer le plan', 'Importer un plan']])
         act("$('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
         page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
           home.areas.push({ id: 'a2', name: 'Maison', icon: 'house', updatedAt });
@@ -183,27 +183,20 @@ def item_list(browser):
           put('shed', 'Cabanon', { holds: true }); put('mower', 'Tondeuse', { insideId: 'shed', heldIn: 'garden' }); put('roses', 'Rosiers', { gathers: true });
           put('r1', 'Rose blanche', { groupId: 'roses', heldIn: 'garden' }); put('bed', 'Lit', { areaId: 'a2' });
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
-        everything = ['# Jardin', ['Cabanon', '', False], ['Tondeuse', 'Cabanon', True], ['Haie', '', False], ['Rosiers', '1 élément', False], '# Maison', ['Lit', '', False]]
+        everything = ['# Jardin', ['Cabanon', '', False], ['Tondeuse', 'Cabanon', True], ['Rosiers', '1 élément', False], ['Haie', '', False], '# Maison', ['Lit', '', False]]
         equal(act("return lines()"), everything)
         # A group opens, a room closes, and both stay so.
         act("fold('Rosiers').focus(); fold('Rosiers').click()")
-        equal(act("return [fold('Rosiers').ariaExpanded, document.activeElement === fold('Rosiers'), lines()[5]]"), ['true', True, ['Rose blanche', 'Rosiers', True]])
+        equal(act("return [fold('Rosiers').ariaExpanded, document.activeElement === fold('Rosiers'), lines()[4]]"), ['true', True, ['Rose blanche', 'Rosiers', True]])
         act("fold('Rosiers').click(); fold('Cabanon').click(); tab('tasks'); tab('plan')")
-        equal(act("return lines().slice(1, 3)"), [['Cabanon', '1 élément', False], ['Haie', '', False]])
+        equal(act("return lines().slice(1, 3)"), [['Cabanon', '1 élément', False], ['Rosiers', '1 élément', False]])
         # A search finds what is closed too.
         act("const s = $('main .search'); s.value = 'tond'; s.dispatchEvent(new Event('input'))")
         equal(act("return lines()"), ['# Jardin', ['Tondeuse', 'Cabanon', False]])
         act("const s = $('main .search'); s.value = ''; s.dispatchEvent(new Event('input')); fold('Cabanon').click()")
-        # One or several ways to put them together, or none: nothing is hidden then.
-        act("by('group').click()")
-        equal(act("return [by('group').ariaPressed, lines().slice(3, 6)]"), ['false', [['Haie', '', False], ['Rose blanche', 'Rosiers', False], ['Rosiers', '1 élément', False]]])
-        act("by('room').click(); by('area').click()")
-        equal(act("return lines()"), [['Cabanon', '1 élément · Jardin', False], ['Haie', 'Jardin', False], ['Lit', 'Maison', False], ['Rose blanche', 'Rosiers · Jardin', False], ['Rosiers', '1 élément · Jardin', False], ['Tondeuse', 'Cabanon · Jardin', False]])
-        act("for (const kind of ['area', 'room', 'group']) by(kind).click()")
-        equal(act("return lines()"), everything)
-        # An area alone needs no choice of areas.
+        # A single area.
         act("$('[data-key=area-a2]').click()")
-        equal(act("return [lines(), $('.grouping')]"), [['# Maison', ['Lit', '', False]], None])
+        equal(act("return lines()"), ['# Maison', ['Lit', '', False]])
         act("$('[data-key=area-null]').click()")
 
         # Once the plan is started, leaving the drawing shows it. The list is one touch away, and the tab goes back to the last one shown.
@@ -305,7 +298,7 @@ def groups(browser):
         # The tasks that both have are joined, once it is accepted.
         equal(act("return [$('dialog h2').textContent, boxes(), open().length]"), ['Réunir les tâches identiques', [['Arroser', True, False]], 2])
         act("press('Enregistrer')")
-        equal(act("return [open().map((x) => x.name), details()]"), [['Arroser'], [['Haie', ''], ['Rosiers', '2 éléments']]])
+        equal(act("return [open().map((x) => x.name), details()]"), [['Arroser'], [['Rosiers', '2 éléments'], ['Haie', '']]])
         equal(act("$('main .search').value = 'rouge'; $('main .search').dispatchEvent(new Event('input')); const found = details(); $('main .search').value = ''; $('main .search').dispatchEvent(new Event('input')); return found"), [['Rosier rouge', 'Rosiers']])
         # Done for one of them: a line in the journal, and the task stays for the other.
         act("tab('tasks'); $('main .task .done').click()")
@@ -332,7 +325,7 @@ def groups(browser):
         act("press('Fermer'); press('Rosiers', 'main'); press('Modifier')")
         page.js("const home = JSON.parse(localStorage['garden-home']); const group = home.items.find((x) => x.gathers); home.items.push({ ...home.items[2], id: 'elsewhere', name: 'Rosier vert', groupId: group.id }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         act("type('Mes rosiers'); press('Enregistrer')")
-        equal(act("return details()"), [['Haie', ''], ['Mes rosiers', '3 éléments']])
+        equal(act("return details()"), [['Mes rosiers', '3 éléments'], ['Haie', '']])
         # Moved to another area, with what it contains, even opened from the plan.
         page.js("const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; home.areas.push({ id: 'a2', name: 'Terrasse', icon: 'garden', updatedAt }); home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt }], openings: [], shapes: [{ id: 's1', name: 'Serre', levelId: 'ground', kind: 'room', points: [[0, 0], [9, 0], [9, 9], [0, 9]], updatedAt }] }; home.items.find((x) => x.gathers).spot = { levelId: 'ground', x: 4, y: 4 }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         act("tab('plan')")
@@ -343,7 +336,7 @@ def groups(browser):
         act("press('Rosiers', 'main'); press('Rosier vert'); press('Supprimer'); press('Supprimer'); press('Rosiers', 'main'); press('Rosier rouge')")
         # Something added in the group is in it. Deleting the group keeps what it contains.
         act("press('Fermer'); press('Rosiers', 'main'); press('Ajouter un élément ici'); type('Rosier jaune'); press('Enregistrer')")
-        equal(act("return details()"), [['Haie', ''], ['Rosiers', '3 éléments']])
+        equal(act("return details()"), [['Rosiers', '3 éléments'], ['Haie', '']])
         act("press('Rosiers', 'main'); press('Supprimer'); press('Supprimer')")
         equal(act("return names()"), ['Haie', 'Rosier blanc', 'Rosier jaune', 'Rosier rouge'])
     finally:

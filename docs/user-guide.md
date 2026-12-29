@@ -44,7 +44,7 @@ The first screen answers one question: what needs me today?
 An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
 
-They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. **Group by** puts the items together by area, by room or by group, one or several at once.
+They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
 Touch the arrow of a room or a group to open or close it, and its name to see its page.
 
 A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.

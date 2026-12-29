@@ -116,9 +116,9 @@ export function hold(home, item) {
 }
 
 // Each group and each room is followed by what is in it. The rest keeps its order.
-/** @type {(home: Home, items: Item[], parentOf?: (item: Item) => Item | undefined) => { item: Item, parent: Item | undefined }[]} */
-export function arranged(home, items, parentOf = (/** @type {Item} */ item) => groupOf(home, item) ?? roomOf(home, item)) {
-  const all = items.map((item) => ({ item, parent: parentOf(item) }));
+/** @type {(home: Home, items: Item[]) => { item: Item, parent: Item | undefined }[]} */
+export function arranged(home, items) {
+  const all = items.map((item) => ({ item, parent: groupOf(home, item) ?? roomOf(home, item) }));
   /** @type {(one: { item: Item, parent: Item | undefined }) => { item: Item, parent: Item | undefined }[]} */
   const withContents = (one) => [one, ...all.filter(({ parent }) => parent === one.item).flatMap(withContents)];
   return all.filter(({ parent }) => !parent || !items.includes(parent)).flatMap(withContents);

@@ -69,9 +69,6 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .fold:focus-visible { outline-offset: -3px; border-radius: 1.25rem; }
 .fold svg { transition: transform .15s; }
 .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
-.grouping { align-items: center; gap: .4rem; }
-.grouping .chip { padding: 0 .75rem; }
-.grouping > span { padding-left: .25rem; font-size: .9rem; color: var(--soft); }
 label.row.holds { border: 0; margin-bottom: 1rem; padding-inline: 0; }
 .usual, .members { margin-bottom: 1rem; }
 .picker { margin-bottom: .75rem; border-radius: 1rem; background: var(--bg); }

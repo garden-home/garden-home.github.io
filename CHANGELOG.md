@@ -13,7 +13,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
-- The *Items* tab is gone: the *Plan* tab shows the items as a list, in 2D or in 3D. The list can be put together by area, by room and by group, and a room or a group opens and closes.
+- The *Items* tab is gone: the *Plan* tab shows the items as a list, in 2D or in 3D. The list is by area, by room, then by group, and a room or a group opens and closes.
   ([#125](https://github.com/garden-home/garden-home.github.io/issues/125))
 
 ### Fixed
