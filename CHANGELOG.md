@@ -11,6 +11,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - A search on the plan: only the items found stay on it, with a short list of the results that tells their level. ([#114](https://github.com/garden-home/garden-home.github.io/issues/114))
 - An item can be added where the plan is touched, without going through the list of the items. ([#115](https://github.com/garden-home/garden-home.github.io/issues/115))
 
+### Changed
+
+- The month of the agenda also changes with a swipe. ([#112](https://github.com/garden-home/garden-home.github.io/issues/112))
+
 ## 0.7.0 - 2026-12-28
 
 ### Added

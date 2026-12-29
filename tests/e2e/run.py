@@ -398,6 +398,10 @@ def agenda(browser):
         # With the keyboard, over the end of a month too.
         act("goTo(40); cell(40).focus(); for (let i = 0; i < 40; i++) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))")
         equal(act("return [document.activeElement === cell(0), cell(0).getAttribute('aria-pressed'), document.querySelectorAll('.day[tabindex=\"0\"]').length]"), [True, 'true', 1])
+        # Another month with a finger that goes to one side: to the left for the next one. Neither what scrolls nor what is short changes it.
+        swipe = "const swipe = (right, down, pointerType = 'touch') => { const on = $('.month'); const { left, top } = on.getBoundingClientRect(); const send = (type, x, y) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 5, pointerType, clientX: left + 150 + x, clientY: top + 80 + y })); send('pointerdown', 0, 0); send('pointerup', right, down); return $('.months h2').textContent; };"
+        equal(act(swipe + "const first = $('.months h2').textContent; $('[data-key=agenda-after]').click(); const next = $('.months h2').textContent; $('[data-key=agenda-before]').click(); return [next !== first, swipe(-90, 20) === next, swipe(90, -20) === first, swipe(-30, 0) === first, swipe(-90, 80) === first, swipe(-90, 0, 'mouse') === first]"), [True] * 6)
+        act("goTo(0)")
         # Given up this time: no longer late, in the journal, and back the next time. It can be undone.
         act("press('Tailler', 'main'); press('Abandonner cette fois')")
         equal(act("return [titles(), names(), document.querySelector('main .group:last-of-type small').textContent]"), [['En retard', 'Déjà fait'], ['Peindre', 'Tailler'], 'Abandonnée · Jardin'])
