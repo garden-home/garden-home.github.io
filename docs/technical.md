@@ -248,7 +248,7 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
 - A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Planned on a day, it is on this day.
 - Past days have the entries and the problems that were solved. A problem is also on the day it was noticed, even once it is solved. As long as it is open, it is on today too, like what is late.
-- A swipe on the month changes it, like the arrows at the top. `touch-action` leaves the browser what goes up or down: the page still scrolls from there.
+- A swipe on the month changes it, like the arrows at the top. `touch-action` leaves the browser what goes up or down: the page still scrolls from there. Once the page is zoomed in, a finger moves it to the side too, and the arrows change the month.
 - Only one day can be reached with Tab. The arrows go from one to the next, and to the next month.
 
 ## Maintenance guide
@@ -357,8 +357,9 @@ The plan can also be seen in 3D, as a model that is turned with a finger, moved 
 - The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window. Nothing about them is saved.
 - What is far is drawn first. Two walls are compared where one is in front of the other, as the middle of a long one tells nothing. Rooms that are drawn one over the other can be in the wrong order.
   What is at the same height is compared together, such as the house and a shed in the garden.
-- A wall that hides its room is seen through, and touched through. The pins are over everything.
+- A wall that hides its room is seen through, and touched through. So is the one that another room has at the same place. The pins are over everything.
 - *The whole house* puts the levels on top of each other. A level then hides a part of those under it, and the garden hides the cellar: each level is still seen alone.
+- It turns around the middle of what is shown, at half its height. What does not depend on the side it is seen from is found once, and not each time the finger moves.
 - The model is turned as it was left, and seen as a whole again once the plan has another size.
 - With the keyboard, the arrows turn the model, and move it with Shift. A wall is reached from its room, as on the plan.
 

@@ -401,6 +401,8 @@ def agenda(browser):
         # Another month with a finger that goes to one side: to the left for the next one. Neither what scrolls nor what is short changes it.
         swipe = "const swipe = (right, down, pointerType = 'touch') => { const on = $('.month'); const { left, top } = on.getBoundingClientRect(); const send = (type, x, y) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 5, pointerType, clientX: left + 150 + x, clientY: top + 80 + y })); send('pointerdown', 0, 0); send('pointerup', right, down); return $('.months h2').textContent; };"
         equal(act(swipe + "const first = $('.months h2').textContent; $('[data-key=agenda-after]').click(); const next = $('.months h2').textContent; $('[data-key=agenda-before]').click(); return [next !== first, swipe(-90, 20) === next, swipe(90, -20) === first, swipe(-30, 0) === first, swipe(-90, 80) === first, swipe(-90, 0, 'mouse') === first]"), [True] * 6)
+        # Once the page is zoomed in, the finger moves it.
+        equal(act(swipe + "const first = $('.months h2').textContent; Object.defineProperty(visualViewport, 'scale', { value: 2, configurable: true }); visualViewport.dispatchEvent(new Event('resize')); const kept = [swipe(-90, 0) === first, getComputedStyle($('.pages')).touchAction]; delete visualViewport.scale; visualViewport.dispatchEvent(new Event('resize')); return [...kept, getComputedStyle($('.pages')).touchAction]"), [True, 'auto', 'pan-y pinch-zoom'])
         act("goTo(0)")
         # Given up this time: no longer late, in the journal, and back the next time. It can be undone.
         act("press('Tailler', 'main'); press('Abandonner cette fois')")
@@ -1309,12 +1311,21 @@ def model(browser):
         act("key('shape-k1').focus(); key('shape-k1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Signaler un problème'); fill('name', 'Fuite'); press('Enregistrer')")
         ready()
         equal(act("const { spot: { levelId, x, y } } = data().problems[0]; return [levelId, x > 0 && x < 3, y > 5 && y < 8]"), ['ground', True, True])
+        # The wall between two rooms does not hide the one behind, whichever room it is drawn for.
+        equal(act("return ['k1', 's1'].map((id) => walls().filter((one) => one.dataset.id === JSON.stringify([id, id === 'k1' ? 0 : 2])).length)"), [0, 0])
+        # Turned with the keyboard, the focus follows a pin that is put with others, and comes back out of them.
+        equal(act("$('.stage .group button:nth-child(3)').click(); $('[data-hit=item], .pin').focus(); const seen = new Set(); for (let i = 0; i < 108; i++) { if (i % 36 === 35) $('.stage .group button').click(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); seen.add(document.activeElement.classList.contains('group') ? 'group' : document.activeElement.classList.contains('pin') ? 'pin' : document.activeElement.tagName); } return [...seen].sort()"), ['group', 'pin'])
+        equal(act("window.failed = 0; addEventListener('error', () => { window.failed += 1; }); canvas().focus(); press3('ArrowLeft'); press3('ArrowRight'); return [document.activeElement === canvas(), window.failed]"), [True, 0])
         # A shed in front of the house hides it, and is the one that is touched.
         shed = "for (const pin of document.querySelectorAll('.pin')) pin.remove(); const wall = walls().find((one) => one.dataset.id === JSON.stringify(['h1', 0])).getBoundingClientRect(); return document.elementFromPoint(wall.left + wall.width / 2, wall.top + wall.height / 2).dataset.id"
         for level in ('outside', 'whole'):
             act(f"key('level-{level}').click()")
             ready('[data-key=shape-h1]')
             equal([level, act(shed)], [level, '["h1",0]'])
+        # So are storeys that were added over the others, even from low.
+        act("for (let i = 0; i < 3; i++) press3('ArrowUp'); $('.stage .group button:nth-child(3)').click(); const home = data(); const updatedAt = '2026-12-04T10:00:00.000Z'; for (const floor of [2, 3, 4, 5]) home.plan.levels.push({ id: floor === 5 ? 'top' : `l${floor}`, name: `N${floor}`, floor, updatedAt }); home.plan.shapes.push({ id: 't1', name: 'Combles', levelId: 'top', kind: 'room', points: [[0, 0], [6, 0], [6, 5], [0, 5]], updatedAt }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        ready('[data-key=shape-t1]')
+        equal(act("const { top, bottom } = canvas().getBoundingClientRect(); return walls().every((wall) => { const box = wall.getBoundingClientRect(); return box.top >= top && box.bottom <= bottom; })"), True)
         # What was drawn far away since is seen too.
         act("key('level-ground').click()")
         ready('[data-key=shape-k1]')

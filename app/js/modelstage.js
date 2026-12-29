@@ -5,7 +5,7 @@ import { draw, el } from './dom.js';
 import { OUTSIDE, shapesOn } from './drawing.js';
 import { bounds, clearest, edges } from './geometry.js';
 import { t } from './i18n.js';
-import { paintModel } from './modelcanvas.js';
+import { paintModel, storeysOf } from './modelcanvas.js';
 import { contentOf, houseOf } from './plancanvas.js';
 import { alongAt, fitted, lens, shifted, swung, WALL_HEIGHT, zoomed } from './solid.js';
 
@@ -25,6 +25,7 @@ let size = { width: 0, height: 0 };
 export function modelStage({ floors, states, only, selected, found, named }, touch, switcher, ...over) {
   const key = floors.length > 1 ? 'whole' : floors[0].level;
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas model', tabindex: 0, role: 'group', 'aria-label': t('drawing.modelCanvas'), 'data-key': 'canvas' }));
+  const storeys = storeysOf(store.state, floors); // the stage is built again when the plan changes
   let sought = found;
   let checked = false;
 
@@ -41,7 +42,8 @@ export function modelStage({ floors, states, only, selected, found, named }, tou
     if (!size.width || !size.height) return; // not on screen yet: see the observer below
     if (!checked) {
       checked = true;
-      const now = JSON.stringify(bounds(content().map(([point]) => point)));
+      const all = content();
+      const now = JSON.stringify([bounds(all.map(([point]) => point)), Math.max(0, ...all.map(([, high]) => high))]);
       if (contents.get(key) !== now) fit();
       contents.set(key, now);
     }
@@ -52,9 +54,15 @@ export function modelStage({ floors, states, only, selected, found, named }, tou
     }
     sought = null;
     const { activeElement } = document;
-    const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paintModel(canvas, { home: store.state, floors, camera: camera(), ...size, selected, states, only, named });
-    if (focused) /** @type {SVGElement | null} */ (canvas.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
+    const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset : null;
+    const { key: focusedKey, hit = '', id = '' } = focused ?? {};
+    paintModel(canvas, { home: store.state, floors, storeys, camera: camera(), ...size, selected, states, only, named });
+    if (!focusedKey) return;
+    // Pins that come close to each other are put together, and the other way round: the focus follows the first of them.
+    const idsOf = (/** @type {string} */ kind, /** @type {string} */ text) => /** @type {string[]} */ (kind === 'group' ? JSON.parse(text) : [text]);
+    const [first] = idsOf(hit, id);
+    const pin = [...canvas.querySelectorAll('.pin')].map((node) => /** @type {SVGElement} */ (node)).find(({ dataset }) => idsOf(dataset.hit ?? '', dataset.id ?? '').includes(first));
+    /** @type {SVGElement} */ (canvas.querySelector(`[data-key="${CSS.escape(focusedKey)}"]`) ?? (first ? pin : null) ?? canvas).focus({ preventScroll: true });
   }
   /** @param {ModelCamera} next */
   const see = (next) => { cameras.set(key, next); show(); };
