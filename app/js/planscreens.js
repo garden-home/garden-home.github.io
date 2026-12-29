@@ -218,7 +218,7 @@ function select(next) {
   ui.refresh();
 }
 
-const levelBar = () => chipsNamed(t('drawing.shown'), ...levelChips(null), chip('levels', false, () => { const beside = besideOf(store.state, shownLevel()); openLevels(beside && shapesOn(store.state, shownLevel()).length ? { level: shownLevel(), beside, lay: startLaying } : null); }, icon('edit'), t('drawing.levels')));
+const levelBar = () => chipsNamed(t('drawing.shown'), ...levelChips(null), chip('levels', false, () => { const beside = besideOf(store.state, shownLevel()); openLevels(beside && !adjusting && !imported && shapesOn(store.state, shownLevel()).length ? { level: shownLevel(), beside, lay: startLaying } : null); }, icon('edit'), t('drawing.levels')));
 
 // Nothing is added yet: the block is shown beside what is already there, to be put in its place.
 /** @param {any} event the choice of a file */
@@ -979,7 +979,7 @@ function stage(editing, states, ...over) {
         reshape(home, shape.id, pushed(shape.points, Number(id), (arrow[0] * x + arrow[1] * y) / 10));
       } else if (hit === 'turn' && shape) turnShape(home, shape.id, arrow[0] + arrow[1]);
       else if (shape) moveShape(home, id, arrow[0] / 10, arrow[1] / 10);
-      else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); place(home, id, { levelId: level, x, y }); }
+      else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); place(home, id, { levelId: level, x, y }, 0.35); } // 5 cm more than where it is beside a wall: going away from it leaves it
       else if (opening) { const [x, y] = next([opening.x, opening.y]); const wall = wallAt(home, level, [x, y], 1, opening.width); if (wall) changeOpening(home, id, wall); }
       if (hit !== 'corner' && hit !== 'turn' && hit !== 'middle') selected = { hit, id };
     }));

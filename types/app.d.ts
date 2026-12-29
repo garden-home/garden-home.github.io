@@ -74,8 +74,8 @@ interface GuideRecord extends Dated { name: string; words?: string; section?: st
 interface CardTask { id: string; name: string; repeat: Repeat | null; season: Season | null; state: 'changed' | 'added' | null; fixed?: true; noted?: true; later?: true; frost?: Care['frost'] }
 interface Card { id: string; section: string; icon: string; own: boolean; changed: boolean; name: string; words: string; note?: string; noted: boolean; tasks: CardTask[] }
 
-/** A task of an entry as it is given to an item: with the name and the dates that are shown. */
-interface PlainTask { id: string; name: string; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null; forId?: string }
+/** A task of an entry as it is given to an item: with the name and the dates that are shown. "names" are those it has in every language. */
+interface PlainTask { id: string; name: string; names?: string[]; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null; forId?: string }
 
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
 interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }

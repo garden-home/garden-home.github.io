@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, insidesOn, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -582,4 +582,43 @@ await test('an item on a wall is in the room that the plan has there, unless it 
   for (const id of [socket, tool]) mount(home, id, { id: shape, side: 0, at: 0.5 });
   equal(home.items.slice(2).map(({ insideId, heldIn }) => [insideId, heldIn]), [[hall, 'garden'], [shed, 'garden']]);
   throws(() => mount(home, shed, { id: shape, side: 0, at: 0.5 }), 'notFound');
+});
+await test('with small steps, an item leaves its wall or its window by going away from it', () => {
+  const home = started();
+  const living = room(home, 0, 0, 4, 3);
+  const frame = addOpening(home, { levelId: GROUND, kind: 'window', ...wallAt(home, GROUND, [2, 0], 0.5, 1) });
+  const [heater, shutter] = [item(home, 'Heater'), item(home, 'Shutter')];
+  mount(home, heater, { id: living, side: 0, at: 0.5 });
+  mount(home, shutter, { id: frame });
+  const step = (id, right, down) => { const { x, y } = spotOf(home, home.items.find((one) => one.id === id)); place(home, id, { levelId: GROUND, x: x + right, y: y + down }, 0.35); };
+  step(heater, 0.1, 0);
+  equal(home.items[0].part, { id: living, side: 0, at: 0.525 });
+  step(heater, 0, 0.1);
+  equal([home.items[0].part, home.items[0].spot], [undefined, { levelId: GROUND, x: 2.1, y: 0.4 }]);
+  step(shutter, 0.1, 0);
+  equal([home.items[1].part, home.items[1].spot.x], [undefined, 2.1]);
+});
+await test('undoing takes an item out of the room that its wall gave, and not out of the one that was chosen', () => {
+  const home = started();
+  const shape = room(home, 0, 0, 4, 3);
+  const [hall, shed] = ['Hall', 'Shed'].map((name) => saveItem(home, null, { areaId: 'garden', name, place: '', notes: '', holds: true }));
+  linkRoom(home, hall, shape);
+  const id = item(home, 'Radiator');
+  const [, , radiator] = home.items;
+  const step = () => [snapshot(home), partsOn(home), insidesOn(home)];
+  const part = { id: shape, side: 0, at: 0.5 };
+  const before = step();
+  mount(home, id, part);
+  const after = step();
+  equal(radiator.insideId, hall);
+  restore(home, ...before);
+  equal(['part' in radiator, 'insideId' in radiator, 'heldIn' in radiator], [false, false, false]);
+  restore(home, ...after);
+  equal([radiator.part, radiator.insideId], [part, hall]);
+  radiator.insideId = shed; // chosen meanwhile
+  restore(home, ...before);
+  equal(['part' in radiator, radiator.insideId], [false, shed]);
+  // The form of a new item tells its room, or that it has none.
+  mount(home, item(home, 'Socket'), part, false);
+  equal('insideId' in home.items[3], false);
 });

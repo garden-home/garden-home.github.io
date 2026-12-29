@@ -47,7 +47,7 @@ await test('the diagram of the layers in docs/technical.md is the one of the cod
 await test('the logic knows nothing about the interface or the language', () => {
   const allowed = { errors: [], version: [], dom: [], calendar: ['days', 'planning'], i18n: [], storage: ['errors'], pictures: ['errors'],
     geometry: [], snapping: ['geometry'], dxf: ['errors'], outlines: ['errors', 'geometry'], planfile: ['dxf', 'errors', 'geometry', 'outlines', 'text'], drawing: ['errors', 'geometry', 'model', 'records', 'text'], solid: ['drawing', 'geometry'],
-    problems: ['days', 'errors', 'model', 'records', 'text'], photos: ['errors', 'model', 'records'], filter: ['people', 'planning', 'records'], people: ['errors', 'model', 'records', 'text'], guides: ['errors', 'guide', 'model', 'records', 'text'],
+    problems: ['days', 'errors', 'model', 'records', 'text'], photos: ['errors', 'model', 'records'], filter: ['guides', 'people', 'planning', 'records'], people: ['errors', 'model', 'records', 'text'], guides: ['errors', 'guide', 'model', 'records', 'text'],
     templates: [], guide: ['text'], text: [], records: ['text'], days: [], planning: ['days', 'records', 'text'], agenda: ['days', 'planning', 'records', 'text'], format: ['days', 'errors', 'records'], model: ['days', 'errors', 'guide', 'planning', 'records', 'text'], store: ['errors', 'format', 'records'],
     merge: ['records', 'text'], sync: ['errors', 'format', 'merge'], syncer: ['errors', 'merge', 'sync'],
     climate: ['days', 'guide', 'records'], openmeteo: ['climate', 'errors'], weather: ['days'] };

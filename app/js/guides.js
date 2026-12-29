@@ -58,10 +58,16 @@ export function saveCard(home, id, { name = '', words = '', section = OTHER, ico
     const text = spaced(task.name);
     if (!known && !text) throw new AppError('nameRequired');
     const kept = known && same(known.repeat, task.repeat) && same(known.season, task.season);
-    return { id: task.id ?? newId(), name: text, ...(!kept && { repeat: task.repeat, season: task.season }) };
+    return /** @type {GuideTask} */ ({ id: task.id ?? newId(), name: text, ...(!kept && { repeat: task.repeat, season: task.season }) });
   });
   const records = home.guides ?? [];
   const known = id === null ? undefined : records.find((record) => record.id === id);
+  // What a newer version saved, and is not shown here, stays: its tasks, its section and its icon.
+  const former = known && !known.deletedAt ? known : undefined;
+  next.push(...(former?.tasks ?? []).filter((task) => !next.some((one) => one.id === task.id) && !tasksOf(former?.id ?? '', [task]).length));
+  const newer = (/** @type {string | undefined} */ value, /** @type {string[]} */ all) => (value && !all.includes(value) ? value : undefined);
+  if (section === OTHER) section = newer(former?.section, Object.keys(SECTIONS)) ?? section;
+  if (!icon) icon = newer(former?.icon, ITEM_ICONS) ?? icon;
   if (id !== null && !original && (!known || known.deletedAt)) throw new AppError('notFound');
   if (original && note === undefined && same(next, base.map((task) => ({ id: task.id, name: '' })))) {
     if (known && !known.deletedAt) erase(known);

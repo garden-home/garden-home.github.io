@@ -1670,3 +1670,7 @@ export function t(key, ...values) {
   const message = MESSAGES[current][key];
   return typeof message === 'function' ? message(...values) : message ?? key;
 }
+
+// A fixed text in every language, to recognize what was saved in another one.
+/** @type {(key: string) => string[]} */
+export const inEveryLanguage = (key) => Object.values(MESSAGES).flatMap((messages) => { const text = messages[key]; return typeof text === 'string' ? [text] : []; });

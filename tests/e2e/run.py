@@ -678,6 +678,10 @@ def people(browser):
         act("tab('settings'); $('main [data-view=people]').click(); press('Ajouter une personne', 'main'); fill('name', 'Alice')")
         # The first one is most likely the person who is typing.
         equal(act("const { checked } = $('dialog [name=me]'); press('Enregistrer'); return [checked, lines(), localStorage['garden-home-person'] === who('Alice')]"), [True, [['Alice', "C'est moi, sur cet appareil"]], True])
+        # When the device has no room left to tell who uses it, saving again does not add the person twice.
+        act("press('Alice', 'main'); $('dialog [name=me]').click(); press('Enregistrer'); press('Ajouter une personne', 'main'); fill('name', 'Zoé'); $('dialog [name=me]').checked = true; const { setItem } = Storage.prototype; Storage.prototype.setItem = function (key, value) { if (key === 'garden-home-person') throw new Error('full'); setItem.call(this, key, value); }; press('Enregistrer'); window.stayed = $('dialog').open; Storage.prototype.setItem = setItem; press('Enregistrer')")
+        equal(act("return [window.stayed, lines().map(([name]) => name)]"), [True, ['Alice', 'Zoé']])
+        act("press('Zoé', 'main'); press('Supprimer la personne'); press('Supprimer'); press('Alice', 'main'); $('dialog [name=me]').click(); press('Enregistrer')")
         act("press('Ajouter une personne', 'main'); fill('name', 'Bruno'); window.mine = $('dialog [name=me]').checked; press('Enregistrer'); press('Ajouter un artisan ou un réparateur', 'main'); fill('name', 'Mme Martin'); fill('trade', 'Plombier'); press('Enregistrer')")
         equal(act("return [window.mine, lines()]"), [False, [['Alice', "C'est moi, sur cet appareil"], ['Bruno', ''], ['Mme Martin', 'Plombier']]])
 
@@ -1754,6 +1758,12 @@ def stacked_levels(browser):
         act("tool('undo').click(); press('Terminer', 'main')")
         ready('[data-key=tool-select]')
         equal(act("return at()"), [0, 0, 3, 1])
+        # Not while a picture is put in its place: the two would be moved at once.
+        page.js("const c = document.createElement('canvas'); c.width = c.height = 40; c.toBlob((blob) => { const data = new DataTransfer(); data.items.add(new File([blob], 'photo.png')); const input = $('main input[accept]'); input.files = data.files; input.dispatchEvent(new Event('change')); })")
+        browser.wait("document.querySelector('.picture')", 'the picture to be shown')
+        act("key('levels').click()")
+        equal(act("return $('dialog').textContent.includes('Aligner')"), False)
+        act("press('Fermer')")
         # The ground floor and the outside have nothing below to be put over, and the outline is only for drawing.
         act("key('level-outside').click(); key('levels').click()")
         equal(act("return $('dialog').textContent.includes('Aligner')"), False)
@@ -1876,13 +1886,17 @@ def fittings(browser):
         equal(act("const all = usual(); press('Radiateur'); press('Enregistrer'); return all"), ['Prise', 'Interrupteur', 'Radiateur', 'Cadre'])
         ready()
         equal(act("const { part } = one('Radiateur'); return [part.id, part.side, Math.abs(part.at - 0.75) < 0.05]"), ['s1', 2, True])
+        # Opened from its room, it still leads to its window.
+        act("enter('[data-key=shape-s1]'); press('Volet')")
+        equal(act("const inside = lines().includes('Fenêtre (Salon)'); press('Modifier'); const { value } = $('dialog [name=part]'); press('Annuler'); return [inside, value]"), [True, 'kept'])
         # In the list, it is in its room and tells its wall.
         act("tab('items')")
         equal(act("return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? ''])"), [['Salon', ''], ['Radiateur', 'Salon · Mur 3 (Salon)'], ['Volet', 'Salon · Fenêtre (Salon)']])
         # One that exists can be put there.
-        act("$('#add').click(); fill('name', 'Tableau'); press('Enregistrer'); tab('plan')")
+        act("press('Ajouter un local', 'main'); fill('name', 'Garage'); press('Enregistrer'); $('#add').click(); fill('name', 'Tableau'); press('Enregistrer'); tab('plan')")
         ready()
-        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 1'); press('Ajouter un élément ici'); press('Tableau')")
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 1'); press('Ajouter un élément ici'); window.offered = lines(); press('Tableau')")
+        equal(act("return window.offered"), ['Ajouter un élément', 'Tableau'])  # and not the garage
         equal(act("return [one('Tableau').part, one('Tableau').insideId === one('Salon').id]"), [{'id': 's1', 'side': 0, 'at': 0.5}, True])
 
         # On the plan, it goes along the walls, then leaves them. Undoing puts it back.
@@ -1900,6 +1914,20 @@ def fittings(browser):
         # Taken off in its form, or once the window is deleted: the item stays.
         act("tab('items'); press('Radiateur', 'main'); press('Modifier'); fill('part', ''); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         equal(act("return [one('Radiateur').part ?? null, [...document.querySelectorAll('main .row small')].map((n) => n.textContent)]"), [None, ['Salon', 'Salon · Mur 1 (Salon)', 'Salon']])
+        # No room was wanted. What is to do for its group is told by the wall too.
+        act("tab('plan')")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 2'); press('Ajouter un élément ici'); press('Ajouter un élément'); fill('name', 'Prise'); fill('insideId', ''); press('Enregistrer')")
+        equal(act("const { part, insideId } = one('Prise'); return [part.side, insideId ?? null]"), [1, None])
+        page.js("const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2099-01-01T00:00:00.000Z'; home.items.push({ id: 'g', areaId: 'garden', name: 'Prises', place: '', notes: '', gathers: true, updatedAt }); Object.assign(home.items.find((x) => x.name === 'Prise'), { groupId: 'g', heldIn: 'garden', updatedAt }); home.tasks.push({ id: 't', areaId: 'garden', itemId: 'g', name: 'Tester', notes: '', repeat: null, season: null, due: null, dueFrom: null, createdAt: updatedAt, updatedAt }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 2')")
+        equal(act("return [...document.querySelectorAll('dialog .task')].map((x) => [x.querySelector('.name').textContent, x.querySelector('small').textContent.startsWith('Prise')])"), [['Tester', True]])
+        # Without any plan any more, the drawing gives way to the list.
+        act("press('Fermer'); $('.edit').click()")
+        browser.wait("document.body.dataset.view === 'draw'", 'the drawing to be shown')
+        page.js("const home = JSON.parse(localStorage['garden-home']); delete home.plan; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return [document.body.dataset.view, lines('main').length > 0]"), ['items', True])
     finally:
         site.close()
 

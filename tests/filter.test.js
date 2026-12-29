@@ -1,6 +1,7 @@
 // The filter of the lists.
 import { isFiltered, matcher, noFilter, stillThere } from '../app/js/filter.js';
 import { completeTask, deleteItem, saveArea, saveItem, saveTask } from '../app/js/model.js';
+import { removeCard, saveCard } from '../app/js/guides.js';
 import { savePerson } from '../app/js/people.js';
 import { saveProblem, solveProblem } from '../app/js/problems.js';
 import { createHome, present } from '../app/js/records.js';
@@ -71,4 +72,26 @@ await test('what was deleted since is no longer in the filter', () => {
   deleteItem(data, mower);
   deleteItem(data, shed);
   equal(stillThere(data, { ...filter, area: 'gone', person: 'gone' }), { ...filter, area: '', room: '', guide: '', person: '' });
+});
+await test('an entry of the guide that was deleted is no longer in the filter, even if items still have it', () => {
+  const data = structuredClone(home);
+  const guide = saveCard(data, null, { name: 'Vacuum', tasks: [{ name: 'Empty it', repeat: null, season: null }] });
+  data.items[0].guide = guide;
+  equal(stillThere(data, { ...noFilter(), guide }).guide, guide);
+  removeCard(data, guide);
+  equal(stillThere(data, { ...noFilter(), guide }).guide, '');
+});
+await test('filtering a large home by person is quick', () => {
+  const data = createHome();
+  const person = savePerson(data, null, { name: 'Bob', outside: false });
+  for (let i = 0; i < 16; i += 1) {
+    const group = saveItem(data, null, { areaId: 'garden', name: `G${i}`, place: '', notes: '', gathers: true });
+    for (let j = 0; j < 8; j += 1) saveItem(data, null, { areaId: 'garden', name: `I${i}-${j}`, place: '', notes: '', groupId: group });
+    saveTask(data, null, { areaId: 'garden', itemId: group, name: 'T', notes: '', repeat: null, season: null, due: null, forId: person }, TODAY);
+  }
+  // Each item is asked for, but what was done is only gone through once for each task.
+  let reads = 0;
+  const watched = new Proxy(data, { get(target, key) { if (key === 'entries') reads += 1; return target[key]; } });
+  const keeps = matcher(watched, { ...noFilter(), person }, TODAY);
+  equal([present(data.items).filter(keeps.item).length, reads < 100], [144, true]);
 });

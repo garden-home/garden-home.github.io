@@ -205,7 +205,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
     } else saved = !values.holds && values.groupId !== formerGroup ? values.groupId : '';
     if (values.holds && (!item || values.shapeId !== linked)) linkRoom(home, id, values.shapeId || null);
     if (start.spot) place(home, id, start.spot);
-    if (part && (values.holds || !values.part)) { if (item) mount(home, id, null); } else if (part && !item) mount(home, id, part);
+    if (part && (values.holds || !values.part)) { if (item) mount(home, id, null); } else if (part && !item) mount(home, id, part, false);
     itemId = id;
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
     fresh = gathers && !item ? tasksAbout(home, id).map((task) => task.id) : [];

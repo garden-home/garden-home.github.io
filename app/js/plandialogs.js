@@ -10,9 +10,9 @@ import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { entryRow } from './journaldialogs.js';
 import { glyphOf } from './plancanvas.js';
-import { plan as planOf } from './planning.js';
+import { leftOf, plan as planOf } from './planning.js';
 import { openProblem, problemRow, reportRow, solvedRow } from './problemdialogs.js';
-import { areas, iconOf, itemsInside, openProblems, past, searchItems } from './records.js';
+import { areas, groupOf, iconOf, itemOf, itemsInside, openProblems, past, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 import { aboutPart } from './subject.js';
 import { openTaskForm, taskRow } from './taskdialogs.js';
@@ -96,12 +96,16 @@ const openLevel = (level) => openForm(level ? t('drawing.editLevel') : t('drawin
   level && levels(store.state).length > 1 && button(t('drawing.deleteLevel'), () => ask(t('drawing.confirmDeleteLevel', levelName(level)), t('common.delete'), () => tried(() => change((home) => deleteLevel(home, level.id)))), 'danger-text'),
 ], ({ name, where }) => change((home) => { saveLevel(home, level?.id ?? null, { name, below: where === 'below' }); }));
 
+// Without a place on the plan yet. A room is not on a wall.
+/** @param {Part} [part] */
+const unplaced = (part) => searchItems(store.state, null).filter((item) => !spotOf(store.state, item) && !(part && item.holds));
+
 // The items that are not on the plan yet.
 /** @type {(choose: (id: string) => void, start?: { spot?: Spot, part?: Part, areaId?: string, insideId?: string, shapeId?: string }) => void} "start" is for a new one: with its spot or its part, it needs no other place */
 export function openUnplaced(choose, start = {}) {
   // A room of the plan was perhaps chosen in the form: it is then already there.
   const added = (/** @type {string} */ id) => { const item = searchItems(store.state, null).find((one) => one.id === id); if (item && !spotOf(store.state, item)) choose(id); };
-  const left = searchItems(store.state, null).filter((item) => !spotOf(store.state, item));
+  const left = unplaced(start.part);
   showDialog(
     heading(t('drawing.place'), left.length ? '' : t('drawing.allPlaced')),
     group(
@@ -116,7 +120,7 @@ function addHere(shape, spot) {
   const room = roomAt(store.state, shape.id);
   const areaId = room?.areaId ?? ui.area ?? (shape.kind === 'room' ? areas(store.state).find((area) => area.icon === 'house')?.id : undefined);
   const start = { spot, areaId, ...(room ? { insideId: room.id } : shape.kind === 'room' && { shapeId: shape.id }) }; // it can also be the room itself, such as the garage
-  if (searchItems(store.state, null).some((item) => !spotOf(store.state, item))) openUnplaced((id) => tried(() => change((home) => place(home, id, spot))), start);
+  if (unplaced().length) openUnplaced((id) => tried(() => change((home) => place(home, id, spot))), start);
   else openItemForm(null, start);
 }
 
@@ -141,7 +145,7 @@ export function openShape(shape, content, tell, spot) {
 export function openPin(record) {
   if ('onPart' in record) openPart(record.onPart);
   else if ('since' in record) openProblem(record);
-  else openItem(record);
+  else openItem(itemOf(store.state, { itemId: record.id }) ?? record); // a pin has the place where it is shown, and not only the one that was saved
 }
 
 // The walls of a room, for those who do not touch them on the plan.
@@ -158,7 +162,7 @@ function openWalls(shape) {
 function addOnPart(part) {
   const { about: { areaId, itemId } } = aboutPart(part);
   const start = { part, areaId, ...(itemId && { insideId: itemId }) };
-  if (searchItems(store.state, null).some((item) => !spotOf(store.state, item))) openUnplaced((id) => tried(() => change((home) => mount(home, id, part))), start);
+  if (unplaced(part).length) openUnplaced((id) => tried(() => change((home) => mount(home, id, part))), start);
   else openItemForm(null, start);
 }
 
@@ -170,25 +174,32 @@ export function openPart(part) {
   const again = () => openPart(part);
   const items = searchItems(store.state, null).filter((item) => { const on = mountOf(store.state, item); return on && partKey(on) === partKey(part); });
   const itemHere = (/** @type {{ itemId?: string | null }} */ { itemId }) => items.find(({ id }) => id === itemId);
+  // Those that a task is still to do for, by themselves or with their group.
+  const concerned = (/** @type {Task} */ task) => {
+    const item = itemHere(task);
+    if (item || !task.itemId || !items.some((one) => groupOf(store.state, one)?.id === task.itemId)) return item ? [item] : [];
+    const left = leftOf(store.state, task, localDay());
+    return items.filter((one) => left.some(({ id }) => id === one.id));
+  };
   const isHere = (/** @type {Located} */ record) => Boolean(record.part) && partKey(/** @type {Part} */ (record.part)) === partKey(part);
-  const told = (/** @type {Located & { itemId: string | null }} */ record) => [itemHere(record)?.name, tradeName(record.kind)].filter(Boolean).join(' · ');
+  const told = (/** @type {Located} */ record, /** @type {(Item | undefined)[]} */ about) => [about.map((item) => item?.name).filter(Boolean).join(', '), tradeName(record.kind)].filter(Boolean).join(' · ');
   const { late, now, coming, later } = planOf(store.state, localDay());
-  const tasks = [...late, ...now, ...coming, ...later].filter(({ task }) => isHere(task) || itemHere(task));
+  const tasks = [...late, ...now, ...coming, ...later].filter(({ task }) => isHere(task) || concerned(task).length);
   const problems = openProblems(store.state).filter((problem) => isHere(problem) || itemHere(problem));
   const over = past(store.state).filter(({ entry, problem }) => isHere(entry ?? problem ?? {}));
-  const { about, located } = aboutPart(part);
+  const { about: house, located } = aboutPart(part);
   showDialog(
     heading(partName(part), t('drawing.length', formatNumber(found.length, 2))),
     el('h3', { className: 'section', textContent: t('part.items') }),
     group(
       ...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), item.place)),
       el('button', { type: 'button', className: 'row', onclick: () => addOnPart(part) }, icon('add'), rowText(t('room.addInside')))),
-    ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, told(problem), again)))] : []),
+    ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, told(problem, [itemHere(problem)]), again)))] : []),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(
-      ...tasks.map((planned) => taskRow(planned, told(planned.task), again)),
-      el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, about, '', located) }, icon('add'), rowText(t('task.add'))),
-      reportRow(about, undefined, located)),
+      ...tasks.map((planned) => { const here = concerned(planned.task); return taskRow(planned, told(planned.task, here), again, here.length === 1 && here[0].id !== planned.task.itemId ? here[0].id : undefined); }),
+      el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, house, '', located) }, icon('add'), rowText(t('task.add'))),
+      reportRow(house, undefined, located)),
     ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : [])))] : []),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
