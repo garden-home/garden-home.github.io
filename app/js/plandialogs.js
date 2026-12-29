@@ -79,11 +79,13 @@ export function openBlockForm(block, frame, save) {
   ], ({ width, angle }) => save(resized(frame, right - left, numberOf(width), numberOf(angle))));
 }
 
-export function openLevels() {
+/** @type {(over: { level: string, beside: Level, lay: () => void } | null) => void} "over" when the level that is shown can be put over another one */
+export function openLevels(over) {
   showDialog(
     heading(t('drawing.levels')),
     group(...levels(store.state).map((level) => row('edit', levelName(level), () => openLevel(level)))),
     button(t('drawing.addLevel'), () => openLevel(null), 'tonal wide'),
+    ...(over ? [button(t('drawing.lay', levelName(over.beside)), () => { closeDialog(); over.lay(); }, 'tonal wide')] : []),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }
 
