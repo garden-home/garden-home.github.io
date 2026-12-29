@@ -92,7 +92,7 @@ Draw your home, and see at a glance where something needs you.
 
 **Search** at the top of the plan: only the items found stay on it, with their name. The list of the results tells the level of each one: touch one to see it on the plan. What is not on the plan yet opens its page.
 
-**3D** shows the plan as a model. Turn it with one finger, move and zoom it with two. Walls, rooms and items open when you touch them, as on the plan, and **The whole house** shows all the levels at once. **2D** goes back to the plan.
+**3D** shows the plan as a model. Turn it with one finger, move and zoom it with two. Rooms, items and outer walls open when you touch them, as on the plan. For a wall between two rooms, touch the room, then **Choose a wall**. **The whole house** shows all the levels at once. **2D** goes back to the plan.
 Every wall has the same height: the app does not know the real ones.
 
 To save time, **Import** brings a plan in DXF, a format many measuring apps and architects can export, or puts a picture under your drawing, such as a map or an old plan, to draw over it. That picture stays on this device.
