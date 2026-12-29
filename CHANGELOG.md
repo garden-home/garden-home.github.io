@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- The buttons that chose an area give way to a filter: by area, room, group, entry of the guide, person, and what is late, to do, to repair or to watch. ([#127](https://github.com/garden-home/garden-home.github.io/issues/127))
 - The *Items* tab is gone: the *Plan* tab shows the items as a list, in 2D or in 3D. The list is by area, by room, then by group, and a room or a group opens and closes.
   ([#125](https://github.com/garden-home/garden-home.github.io/issues/125))
 

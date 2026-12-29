@@ -21,6 +21,8 @@
   "js/edits.js",
   "js/errors.js",
   "js/filedialogs.js",
+  "js/filter.js",
+  "js/filterbar.js",
   "js/format.js",
   "js/geometry.js",
   "js/guide.js",

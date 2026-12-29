@@ -1,14 +1,17 @@
 // The items as a list, beside the plan: by area, then by room, then by group.
-import { chip, chipsNamed, group, icon, row } from './components.js';
-import { areaName, attempt, shownArea, store, ui } from './context.js';
+import { chip, group, icon, row } from './components.js';
+import { areaName, attempt, store, ui } from './context.js';
 import { $, button, el } from './dom.js';
 import { GROUND, levels, startPlan } from './drawing.js';
+import { isFiltered } from './filter.js';
+import { filterBar, filtered } from './filterbar.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { areas, arranged, contentsOf, groupOf, iconOf, roomOf, searchItems } from './records.js';
 
 export const hasPlan = () => levels(store.state).length > 0;
 
+let narrowed = false; // whether a search or a filter leaves some items out: what is closed is then shown too
 /** @type {Map<string, boolean>} The rooms and the groups that were opened or closed. */
 const opened = new Map();
 
@@ -31,18 +34,6 @@ export function viewChoice() {
   return [node];
 }
 
-// The choice of an area. Useless with a single one.
-/** @type {(...others: Node[]) => Node[]} */
-export function areaChips(...others) {
-  const all = areas(store.state);
-  const shown = shownArea();
-  if (all.length === 1 && !others.length) return [];
-  const choice = (/** @type {string | null} */ id, /** @type {string} */ text) => chip(`area-${id}`, id === shown, () => { ui.area = id; ui.refresh(); }, text);
-  const chips = chipsNamed(t('area.filter'), ...(all.length > 1 ? [choice(null, t('area.all')), ...all.map((area) => choice(area.id, areaName(area)))] : []), ...others);
-  chips.className = 'choices filter';
-  return [chips];
-}
-
 function planInvitation() {
   if (hasPlan()) return [];
   // The plan is under the drawing: leaving this one shows it.
@@ -56,7 +47,7 @@ const rank = (item) => (item.holds ? 0 : item.gathers ? 1 : 2);
 /** @param {Item} item */
 const parentOf = (item) => groupOf(store.state, item) ?? roomOf(store.state, item);
 /** @param {Item} item */
-const isOpen = (item) => Boolean(ui.query.trim()) || (opened.get(item.id) ?? !item.gathers); // a search looks everywhere
+const isOpen = (item) => narrowed || (opened.get(item.id) ?? !item.gathers); // a search looks everywhere
 /** @type {(item: Item) => boolean} */
 const isHidden = (item) => { const parent = parentOf(item); return Boolean(parent && (!isOpen(parent) || isHidden(parent))); };
 
@@ -68,7 +59,7 @@ function itemLine(item, under) {
   const around = [groupOf(state, item), roomOf(state, item)].map((one) => one?.name);
   const line = row(iconOf(state, item), item.name, () => openItem(item), [(item.gathers || (inside && !isOpen(item))) && t('group.count', inside), ...around, item.place].filter(Boolean).join(' · '));
   if (under) line.classList.add('inside');
-  if (!inside || ui.query.trim()) return line;
+  if (!inside || narrowed) return line;
   const open = isOpen(item);
   const fold = el('button', { type: 'button', className: 'fold', ariaLabel: t('list.inside', item.name), ariaExpanded: String(open), onclick: () => { opened.set(item.id, !open); ui.refresh(); } }, icon('down'));
   fold.dataset.key = `fold-${item.id}`;
@@ -77,7 +68,6 @@ function itemLine(item, under) {
 }
 
 export function renderItems() {
-  const shown = shownArea();
   const rooms = button(t('room.add'), () => openItemForm(null, { holds: true }), 'quiet wide');
   if (!searchItems(store.state, null).length) return [el('div', { className: 'finder' }, ...viewChoice()), el('p', { className: 'empty', textContent: t('item.empty') }), rooms, ...(hasPlan() ? [] : [el('p', { className: 'empty', textContent: t('drawing.empty') })]), ...planInvitation()];
   const list = el('div');
@@ -85,12 +75,14 @@ export function renderItems() {
   search.dataset.key = 'search';
   // Only the list is drawn again while typing, so that the search keeps the focus.
   const fill = () => {
-    const found = areas(store.state).filter(({ id }) => !shown || id === shown).map((area) => {
-      const items = searchItems(store.state, area.id, ui.query).filter((item) => !isHidden(item)).sort((x, y) => rank(x) - rank(y));
+    const { filter: { area: only, ...others }, active, keeps } = filtered();
+    narrowed = Boolean(ui.query.trim()) || isFiltered({ ...others, area: '' });
+    const found = areas(store.state).filter(({ id }) => !only || id === only).map((area) => {
+      const items = searchItems(store.state, area.id, ui.query).filter((item) => keeps.item(item) && !isHidden(item)).sort((x, y) => rank(x) - rank(y));
       return { title: areaName(area), rows: arranged(store.state, items).map(({ item, parent }) => itemLine(item, parent && items.includes(parent))) };
     }).filter(({ rows }) => rows.length);
-    list.replaceChildren(...(found.length ? found.flatMap(({ title, rows }) => [el('h2', { className: 'section', textContent: title }), group(...rows)]) : [el('p', { className: 'empty', textContent: t('item.none') })]));
+    list.replaceChildren(...(found.length ? found.flatMap(({ title, rows }) => [el('h2', { className: 'section', textContent: title }), group(...rows)]) : [el('p', { className: 'empty', textContent: active && !ui.query.trim() ? t('filter.none') : t('item.none') })]));
   };
   fill();
-  return [el('div', { className: 'finder' }, search, ...viewChoice()), ...planInvitation(), ...areaChips(), list, button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide'), rooms];
+  return [el('div', { className: 'finder' }, search, ...viewChoice()), ...planInvitation(), ...filterBar(), list, button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide'), rooms];
 }

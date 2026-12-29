@@ -17,8 +17,9 @@ export const field = (label, input) => el('label', { className: 'field' }, label
  * @param {(Node | false | null)[]} fields
  * @param {(values: Record<string, string>) => void} save
  * @param {() => void} after
+ * @param {string} confirm
  */
-export function openForm(title, fields, save, after = () => {}) {
+export function openForm(title, fields, save, after = () => {}, confirm = t('common.save')) {
   /** @type {HTMLFormElement} */
   const form = el('form', {
     onsubmit: (e) => {
@@ -30,7 +31,7 @@ export function openForm(title, fields, save, after = () => {}) {
     },
   },
   heading(title), ...fields,
-  el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet'), el('button', { textContent: t('common.save'), className: 'primary' })));
+  el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet'), el('button', { textContent: confirm, className: 'primary' })));
   showDialog(form);
 }
 

@@ -50,6 +50,7 @@ classDiagram
     areadialogs.js
     caredialogs.js
     filedialogs.js
+    filterbar.js
     guideview.js
     itemdialogs.js
     itemlist.js
@@ -112,6 +113,7 @@ classDiagram
     merge.js
     photos.js
     people.js
+    filter.js
   }
   class base["Base"] {
     <<layer>>
@@ -159,6 +161,7 @@ classDiagram
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
 | | `peopledialogs.js` | The [people](#people): their list and the dialog about each of them |
+| | `filterbar.js` | The [filter](#filter) at the top of a screen, and the dialog to choose it |
 | | `itemlist.js` | The [items as a list](#list-of-the-items), beside the plan |
 | | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
@@ -176,6 +179,7 @@ classDiagram
 | | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `filter.js` | What the [filter](#filter) keeps |
 | | `people.js` | The [people](#people), who something is for and who did it |
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
@@ -306,6 +310,17 @@ A group, such as the roses, is an item that gathers others, for the same reasons
 - Joining identical tasks, with the same name and the same repetition, makes one task of the group and deletes the others, whose entries stay. It takes the earliest of their dates. In a season, it
   waits for the next one only if it was done for all of them.
 - On the plan, the task of a group shows on each item it is left for. The weather names the group rather than each of its items.
+
+## Filter
+
+The list of the items, what is to do and the journal share one filter, until the app is closed. The plan keeps its own: the search, the levels and what is to do.
+
+- The fields are the area, the room, the group, the entry of the guide, the person and what is needed: late, to do now, to repair or to watch. Every field that is filled has to match, and any of the needs will do.
+- Only what the home has is proposed. What was deleted since is taken out of the filter.
+- An item needs what its tasks, its open problems and its group need. A task or a problem is in the room, the group and the entry of its item.
+- The journal and the agenda leave the needs out: they are only about what is still to do. The person is there the one who did it, and the one it is for in the days to come.
+- A task is still planned from all that was done: the filter only takes lines off, at the end.
+- With a filter other than the area, a room or a group that is closed does not hide what matches.
 
 ## People
 
