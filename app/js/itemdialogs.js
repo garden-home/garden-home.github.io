@@ -1,13 +1,13 @@
 // The dialogs about the items.
 import { addCare, cardOf, careFields, openCare, suggested, suggestedRoom } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { areaName, attempt, formatRepeat, itemPlace, levelName, shapeName, store, ui } from './context.js';
+import { areaName, attempt, formatRepeat, itemPlace, levelName, partName, shapeName, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
-import { freeShapes, levels, linkRoom, place, shapeOf, spotOf } from './drawing.js';
+import { freeShapes, levels, linkRoom, mount, mountOf, partOf, place, shapeOf, spotOf } from './drawing.js';
 import { change } from './edits.js';
-import { ROOMS } from './guide.js';
+import { FITTINGS, ROOMS } from './guide.js';
 import { deleteItem, joinTasks, saveItem, saveMembers, sharedTasks } from './model.js';
 import { localDay } from './days.js';
 import { photoSection } from './photodialogs.js';
@@ -34,9 +34,11 @@ export function openItem(item) {
   const over = past(store.state, { itemId: item.id });
   const spot = spotOf(store.state, item);
   const shape = shapeOf(store.state, item);
+  const mounted = mountOf(store.state, item);
   showDialog(
     heading(item.name, itemPlace(item)),
     terms([[t('room.shape'), shape ? shapeLabel(shape) : ''], [t('item.place'), item.place], [t('common.notes'), item.notes]]),
+    ...(mounted ? [group(row(partOf(store.state, mounted)?.kind ?? 'wall', partName(mounted), () => ui.showPart(mounted), t('part.title')))] : []),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, '', again)))] : []),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(
@@ -86,14 +88,14 @@ function openJoin(groupId, after = () => {}, fresh = []) {
 }
 
 // "start" is what is already chosen for a new one: a room, a group, or something in one of them, and its place on the plan. "added" is told its id.
-/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, shapeId?: string, spot?: Spot }, added?: (id: string) => void) => void} null to add one */
+/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, shapeId?: string, spot?: Spot, part?: Part }, added?: (id: string) => void) => void} null to add one */
 export function openItemForm(item, start = {}, added = () => {}) {
   const all = areas(store.state);
   const gathers = Boolean(item ? item.gathers : start.gathers);
   const chosen = item?.areaId ?? start.areaId ?? ui.area ?? all[0].id;
   const icons = el('div', { className: 'choices' }, iconChoice('', !item?.icon, t('item.sameIcon')), ...ITEM_ICONS.map((name) => iconChoice(name, name === item?.icon, icon(name))));
   // The icon follows the entry of the guide or the usual room, which follow the name, until the person chooses another one.
-  let [ownIcon, ownEntry, ownKind] = [false, false, Boolean(start.holds || start.insideId || start.groupId || gathers)]; // what is added in a room or a group stays in it, whatever its name
+  let [ownIcon, ownEntry, ownKind] = [false, false, Boolean(start.holds || start.insideId || start.part || start.groupId || gathers)]; // what is added in a room or a group stays in it, whatever its name
   icons.addEventListener('change', () => { ownIcon = true; });
   const showIcon = (/** @type {string} */ name) => {
     const input = ownIcon ? null : /** @type {HTMLInputElement | null} */ (icons.querySelector(`[value="${name}"]`));
@@ -107,7 +109,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
   const name = el('input', { name: 'name', oninput: () => follow(), value: item?.name ?? start.name ?? '', placeholder: gathers ? t('group.example') : start.holds ? t('room.example') : t('item.example'), required: true, maxLength: 80, autocomplete: 'off' });
   const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; follow(); } });
   const holdsRow = el('label', { className: 'row holds' }, holds, rowText(t('room.holds'), t('room.help')));
-  holdsRow.hidden = gathers;
+  holdsRow.hidden = gathers || Boolean(start.part);
   // A room is not in another one. Without any room in the area, there is nothing to choose.
   const rooms = el('select', { name: 'insideId' });
   const roomField = field(t('room.inside'), rooms);
@@ -165,11 +167,20 @@ export function openItemForm(item, start = {}, added = () => {}) {
   rooms.value = (item ? roomOf(store.state, item)?.id : start.insideId) ?? '';
   if (start.name) follow();
   const usual = Object.keys(ROOMS).map((room) => button(t(`room.${room}`), () => { name.value = t(`room.${room}`); follow(); }, 'chip'));
+  // The wall, the door or the window it is on: it can only be taken off here.
+  const part = item ? mountOf(store.state, item) : start.part;
+  const partField = part ? field(t('part.title'), el('select', { name: 'part' }, el('option', { value: 'kept', textContent: partName(part) }), el('option', { value: '', textContent: t('part.none') }))) : null;
+  const fittings = Object.entries((!item && part && FITTINGS[partOf(store.state, part)?.kind ?? '']) || {}).map(([fitting, glyph]) => button(t(`fitting.${fitting}`), () => {
+    name.value = t(`fitting.${fitting}`);
+    follow();
+    if (!care?.entry() && glyph) showIcon(glyph);
+  }, 'chip'));
   let [saved, itemId] = ['', ''];
   /** @type {string[]} */
   let fresh = [];
   openForm(gathers ? (item ? t('group.edit') : t('group.add')) : item ? t('item.edit') : start.holds ? t('room.add') : t('item.add'), [
     start.holds ? el('div', { className: 'choices usual' }, ...usual) : null,
+    fittings.length ? el('div', { className: 'choices usual' }, ...fittings) : null,
     field(t('common.name'), name),
     holdsRow,
     field(t('item.area'), area),
@@ -177,6 +188,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
     roomField,
     groupField,
     shapeField,
+    partField,
     ...(care?.nodes ?? []),
     field(t('item.place'), el('input', { name: 'place', value: item?.place ?? '', maxLength: 80, autocomplete: 'off' })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: item?.notes ?? '', rows: 3, maxLength: 2000 })),
@@ -193,6 +205,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
     } else saved = !values.holds && values.groupId !== formerGroup ? values.groupId : '';
     if (values.holds && (!item || values.shapeId !== linked)) linkRoom(home, id, values.shapeId || null);
     if (start.spot) place(home, id, start.spot);
+    if (part && (values.holds || !values.part)) { if (item) mount(home, id, null); } else if (part && !item) mount(home, id, part);
     itemId = id;
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
     fresh = gathers && !item ? tasksAbout(home, id).map((task) => task.id) : [];

@@ -79,7 +79,7 @@ export function parseHome(text) {
   try { data = migrate(data); } catch { fail(); }
   if (!Array.isArray(data.areas) || !data.areas.every((/** @type {any} */ a) => isRecord(a) && isText(a.icon))) fail();
   if (!Array.isArray(data.items) || !data.items.every((/** @type {any} */ i) => isRecord(i) && isId(i.areaId) && [i.place, i.notes].every(isText)
-    && (i.spot === undefined || isSpot(i.spot)) && [i.icon, i.guide, i.insideId, i.shapeId, i.groupId, i.heldIn].every((value) => value === undefined || isId(value)) && [i.holds, i.gathers].every((value) => [undefined, true, false].includes(value)))) fail();
+    && (i.spot === undefined || isSpot(i.spot)) && isLocated({ part: i.part }) && [i.icon, i.guide, i.insideId, i.shapeId, i.groupId, i.heldIn].every((value) => value === undefined || isId(value)) && [i.holds, i.gathers].every((value) => [undefined, true, false].includes(value)))) fail();
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
     && isRepeat(x.repeat)
     && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))

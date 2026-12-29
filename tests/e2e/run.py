@@ -1807,7 +1807,7 @@ def parts(browser):
         act("tab('tasks'); press('Purger le tuyau', 'main'); press(\"C'est fait\"); tab('plan')")
         ready()
         act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 3')")
-        equal(act("return [document.querySelectorAll('dialog .task').length, [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)]"), [0, ['Ajouter une tâche', 'Signaler un problème', 'Purger le tuyau']])
+        equal(act("return [document.querySelectorAll('dialog .task').length, [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)]"), [0, ['Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème', 'Purger le tuyau']])
         # Trying a corner on the next one, then coming back, changes nothing: neither the walls nor what is about them.
         act("press('Fermer'); $('[data-key=shape-s1]').focus(); press('Modifier', 'main')")
         browser.wait("document.querySelector('[data-key=tool-select]')", 'the plan to be changed')
@@ -1841,6 +1841,65 @@ def parts(browser):
         equal(act("return [kinds().length, $('dialog [name=part]')]"), [10, None])
         act("fill('kind', 'roof'); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent.split(' · depuis')[0])"), ['À réparer · Volet ou portail · Maison', 'À réparer · Toiture · Jardin'])
+    finally:
+        site.close()
+
+
+def fittings(browser):
+    """What is on a wall or a window: a socket, a radiator, a shutter. They are items, that follow the plan."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = FINGERS + "const data = () => JSON.parse(localStorage['garden-home']); const enter = (selector) => { $(selector).focus(); $(selector).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }; const lines = (at = 'dialog') => [...document.querySelectorAll(`${at} .name`)].map((n) => n.textContent); const usual = () => [...document.querySelectorAll('dialog .usual button')].map((b) => b.textContent); const one = (name) => data().items.find((x) => x.name === name); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    ready = lambda: browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); press('Ajouter un local', 'main'); fill('name', 'Salon'); press('Enregistrer'); const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; home.items[0].shapeId = 's1'; home.plan = { levels: [{ id: 'ground', name: '', floor: 0, updatedAt }], shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [6, 0], [6, 5], [0, 5]], updatedAt }], openings: [{ id: 'w1', levelId: 'ground', kind: 'window', x: 3, y: 0, angle: 0, width: 1.4, updatedAt }] }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan')")
+        ready()
+        # A window: what it usually has is proposed.
+        act("enter('[data-key=opening-w1]'); press('Ajouter un élément ici')")
+        equal(act("return [usual(), $('dialog [name=insideId]').selectedOptions[0].textContent, $('dialog [name=part]').selectedOptions[0].textContent]"), [['Volet', 'Store', 'Moustiquaire'], 'Salon', 'Fenêtre (Salon)'])
+        act("press('Volet'); press('Enregistrer')")
+        ready()
+        equal(act("const { part, icon, insideId, spot } = one('Volet'); return [part, icon, insideId === one('Salon').id, spot ?? null]"), [{'id': 'w1'}, 'shutter', True, None])
+        # The window can still be opened, and the item leads to it.
+        act("enter('[data-key=opening-w1]')")
+        equal(act("return lines()"), ['Volet', 'Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème'])
+        act("press('Volet'); press('Signaler un problème'); fill('name', 'Lame cassée'); press('Enregistrer'); enter('[data-key=opening-w1]')")
+        equal(act("return [lines().slice(0, 3), $('dialog .problem small').textContent.includes('Volet')]"), [['Volet', 'Ajouter un élément ici', 'Lame cassée'], True])
+        act("press('Volet'); press('Fenêtre (Salon)')")
+        equal(act("return $('dialog h2').textContent"), 'Fenêtre (Salon)')
+
+        # A wall, where it was touched.
+        act("press('Fermer'); const [x, y] = middle('[data-key=shape-s1]'); const { width, height } = $('[data-key=shape-s1]').getBoundingClientRect(); tap([x - width / 4, y + height / 2 - 6])")
+        act("press('Ajouter un élément ici')")
+        equal(act("const all = usual(); press('Radiateur'); press('Enregistrer'); return all"), ['Prise', 'Interrupteur', 'Radiateur', 'Cadre'])
+        ready()
+        equal(act("const { part } = one('Radiateur'); return [part.id, part.side, Math.abs(part.at - 0.75) < 0.05]"), ['s1', 2, True])
+        # In the list, it is in its room and tells its wall.
+        act("tab('items')")
+        equal(act("return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? ''])"), [['Salon', ''], ['Radiateur', 'Salon · Mur 3 (Salon)'], ['Volet', 'Salon · Fenêtre (Salon)']])
+        # One that exists can be put there.
+        act("$('#add').click(); fill('name', 'Tableau'); press('Enregistrer'); tab('plan')")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 1'); press('Ajouter un élément ici'); press('Tableau')")
+        equal(act("return [one('Tableau').part, one('Tableau').insideId === one('Salon').id]"), [{'id': 's1', 'side': 0, 'at': 0.5}, True])
+
+        # On the plan, it goes along the walls, then leaves them. Undoing puts it back.
+        act("$('#toast')?.remove(); $('.edit').click()")
+        browser.wait("document.querySelector('[data-key=tool-select]')", 'the plan to be changed')
+        ready()
+        act("window.before = JSON.stringify(one('Radiateur').part); window.item = `[data-id=\"${one('Radiateur').id}\"]`; const [from, room] = [middle(window.item), middle('[data-key=shape-s1]')]; finger('pointerdown', from); finger('pointermove', [room[0], from[1]]); finger('pointerup', [room[0], from[1]])")
+        equal(act("const { part, spot } = one('Radiateur'); return [part.side, Math.abs(part.at - 0.5) < 0.06, spot ?? null]"), [2, True, None])
+        act("const [from, room] = [middle(window.item), middle('[data-key=shape-s1]')]; finger('pointerdown', from); finger('pointermove', room); finger('pointerup', room)")
+        equal(act("const { part, spot } = one('Radiateur'); return [part ?? null, spot.levelId]"), [None, 'ground'])
+        act("$('[data-key=tool-undo]').click(); $('[data-key=tool-undo]').click()")
+        equal(act("return JSON.stringify(one('Radiateur').part) === window.before"), True)
+        act("$('#back').click()")
+        ready()
+        # Taken off in its form, or once the window is deleted: the item stays.
+        act("tab('items'); press('Radiateur', 'main'); press('Modifier'); fill('part', ''); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return [one('Radiateur').part ?? null, [...document.querySelectorAll('main .row small')].map((n) => n.textContent)]"), [None, ['Salon', 'Salon · Mur 1 (Salon)', 'Salon']])
     finally:
         site.close()
 
@@ -2155,7 +2214,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

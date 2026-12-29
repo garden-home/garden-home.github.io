@@ -85,6 +85,9 @@ know them keeps them.
 - It is ignored on a room: a room is not in another one.
 - `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
 
+- `part`, optional, is the wall, the door or the window of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
+  a version that does not know it has then moved the item.
+
 ## Groups
 
 An item with `gathers` set to `true` is a [group](technical.md#groups), and `groupId` is the `id` of the group an item is in. They are optional and follow the same rules as `holds` and `insideId`. An item

@@ -102,6 +102,8 @@ Draw your home, and see at a glance where something needs you.
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 
+A socket, a radiator, a picture on a wall, a shutter on a window: touch the wall, the door or the window, then **Add an item here**. The usual ones are proposed. They follow the wall when you move it, and stay in your list if you delete it. If a wall is hard to touch, touch the room, then **Choose a wall**. To move one along the wall, touch **Edit** and drag it.
+
 **Search** at the top of the plan: only the items found stay on it, with their name. The list of the results tells the level of each one: touch one to see it on the plan. What is not on the plan yet opens its page.
 
 **3D** shows the plan as a model. Turn it with one finger, move and zoom it with two. Rooms, items and outer walls open when you touch them, as on the plan. For a wall between two rooms, touch the room, then **Choose a wall**. **The whole house** shows all the levels at once. **2D** goes back to the plan.

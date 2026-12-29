@@ -2,7 +2,7 @@
 import { LANGUAGES, MESSAGES, preferredLanguage, setLanguage, t } from '../app/js/i18n.js';
 import { KINDS } from '../app/js/drawing.js';
 import { ACTIONS, ICONS, ITEM_ICONS, PRIORITIES, TRADES, UNITS } from '../app/js/records.js';
-import { GUIDE, ROOMS, SECTIONS } from '../app/js/guide.js';
+import { FITTINGS, GUIDE, ROOMS, SECTIONS } from '../app/js/guide.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, read, test } from './harness.js';
 import { modules } from './modules.js';
@@ -17,6 +17,7 @@ await test('every message used exists, and every message is used', async () => {
   const sources = (await Promise.all(['index.html', ...files].map((f) => read(`../app/${f}`)))).join('\n');
   const used = new Set([...sources.matchAll(/\bt\('([^']+)'|data-i18n(?:-label)?="([^"]+)"/g)].map((m) => m[1] ?? m[2]));
   for (const [, code] of sources.matchAll(/new AppError\('(\w+)'/g)) used.add(`error.${code}`);
+  for (const names of Object.values(FITTINGS)) for (const name of Object.keys(names)) used.add(`fitting.${name}`);
   for (const icon of [...ICONS, ...ITEM_ICONS]) used.add(`icon.${icon}`);
   for (const { id } of Object.values(TEMPLATES).flat()) used.add(`template.${id}`);
   for (const [entry, { noted, tasks }] of Object.entries(GUIDE)) {

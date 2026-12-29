@@ -13,8 +13,9 @@ interface Assigned { forId?: string; byId?: string }
 
 /** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. "shapeId" is the room of the plan it is.
  * With "gathers", it is a group, such as all the roses: "groupId" is the id of theirs.
+ * "part" is the wall, the door or the window it is on. It only counts without a "spot".
  * "heldIn" is the area where it was put in its room or group: another area tells that a version that does not know them took it out. */
-interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string; heldIn?: string }
+interface Item extends Dated { areaId: string; name: string; place: string; notes: string; spot?: Spot; part?: Part; icon?: string; guide?: string; holds?: boolean; insideId?: string; shapeId?: string; gathers?: boolean; groupId?: string; heldIn?: string }
 
 /** In meters, from above: x goes to the right and y down. */
 type Point = [number, number];
@@ -231,6 +232,7 @@ interface Scene {
 interface Filter { area: string; room: string; group: string; guide: string; person: string; needs: string[] }
 
 interface Interface {
+  showPart(part: Part): void;
   view: string;
   area: string | null;
   later: boolean;

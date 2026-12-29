@@ -12,6 +12,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   ([#124](https://github.com/garden-home/garden-home.github.io/issues/124))
 - The people who look after the home, in the settings. Each task and each problem can be for someone, and the journal tells who did it. Each device knows who uses it. Craftsmen and repairers can be added too.
   ([#126](https://github.com/garden-home/garden-home.github.io/issues/126))
+- Items can be put on a wall, a door or a window of the plan, such as a socket, a radiator or a shutter. They follow it, and its page lists them with what they need.
+  ([#128](https://github.com/garden-home/garden-home.github.io/issues/128))
 
 ### Changed
 

@@ -480,11 +480,19 @@ A problem or a task can be about a part of the plan: a door, a window or a wall 
 - `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
   when the room is moved on another device.
 - `keepWalls` keeps the wall when corners are added or removed: the closest one. Undoing takes the one there was before, from `partsOn`, unless the record was taken off the wall meanwhile. If two devices do both at the same time, it can be another wall of the same room.
-- When the drawing is deleted, the problem or the task stays, with its type.
+- When the drawing is deleted, the problem, the task or the item stays, the first two with their type.
 - A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door or a window within 16,
   less in a small room: its middle always opens the room. The walls are also in
   a list, for the keyboard and the small screens.
 - The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
+
+An item can also be on a part, such as a socket, a radiator or a shutter, with `mount`. It stays an item like the others: the part itself is not one.
+
+- It is shown 30 cm from its part, on the side of its room, so that the part can still be touched. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
+- Moved by hand, it goes along the walls of its room. From more than 70 cm, it leaves them and has a place of its own. It is only put on a part on purpose, from the part.
+- It is put in the room that is drawn there, if this one is declared, in the same area, and if the item is neither in a room nor in a group.
+- `FITTINGS` in `guide.js` has the usual ones of each kind of part, which are only names and icons.
+- What its items need is told on the page of the part too. The part has no pin for it: its items have theirs.
 
 ## Photos
 

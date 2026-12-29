@@ -9,6 +9,7 @@ import { openItemForm } from './itemdialogs.js';
 import { hasPlan } from './itemlist.js';
 import { openEntryForm } from './journaldialogs.js';
 import { forgetPhotos } from './photodialogs.js';
+import { openPart } from './plandialogs.js';
 import { forgetPictures } from './planscreens.js';
 import { ask, openMessage } from './sheets.js';
 import { KEY } from './store.js';
@@ -91,6 +92,7 @@ function translatePage() {
 }
 
 ui.refresh = render;
+ui.showPart = openPart;
 ui.changeLanguage = (code) => {
   setLanguage(code);
   tried(() => storage.setItem(LANGUAGE_KEY, code));
