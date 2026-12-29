@@ -69,10 +69,10 @@ interface Care extends Template { noted?: true; later?: true; frost?: 'last' | '
 
 /** An entry of the maintenance guide that the person changed or added. The id is the one of the entry of the app, whose name is then empty. What is missing is as in the app. */
 interface GuideTask { id: string; name: string; repeat?: Repeat | null; season?: Season | null }
-interface GuideRecord extends Dated { name: string; words?: string; section?: string; icon?: string; note?: string; tasks: GuideTask[] }
+interface GuideRecord extends Dated { name: string; words?: string; section?: string; icon?: string; note?: string; tender?: boolean; thirsty?: boolean; tasks: GuideTask[] }
 /** An entry as it is shown. An empty name, or no note, stands for the one of the app. "fixed" when the dates were chosen by the person: the climate does not move them. */
 interface CardTask { id: string; name: string; repeat: Repeat | null; season: Season | null; state: 'changed' | 'added' | null; fixed?: true; noted?: true; later?: true; frost?: Care['frost'] }
-interface Card { id: string; section: string; icon: string; own: boolean; changed: boolean; name: string; words: string; note?: string; noted: boolean; tasks: CardTask[] }
+interface Card { id: string; section: string; icon: string; own: boolean; changed: boolean; name: string; words: string; note?: string; noted: boolean; tender: boolean; thirsty: boolean; tasks: CardTask[] }
 
 /** A task of an entry as it is given to an item: with the name and the dates that are shown. "names" are those it has in every language. */
 interface PlainTask { id: string; name: string; names?: string[]; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null; forId?: string }

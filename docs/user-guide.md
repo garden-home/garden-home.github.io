@@ -78,7 +78,7 @@ Its advice is a starting point: the instructions of your appliance come first, a
 The **Guide** tab has all the entries, with a search. Open one to read its advice, its tasks and which of your items it is for. There, you can also:
 
 - **change it**: touch **Edit**, then change, add or remove tasks. The entry is then marked **Changed**, and its page tells which tasks are. **Back to the original entry** undoes all of it;
-- **add your own** with **+**, such as your vacuum cleaner or a rare plant. It is marked **Added**. Give it other names, so that it is proposed when you add such an item.
+- **add your own** with **+**, such as your vacuum cleaner or a rare plant. It is marked **Added**. Give it other names, so that it is proposed when you add such an item. Choose **Fears frost** or **Thirsty in dry weather** to have the alerts of the [weather](#climate-and-weather) for it too.
 
 If some of your items already use the entry, the app then lists them, with what would change for each one. Those you leave ticked follow the change; the others keep the tasks they had. The journal keeps what was done. The page of the entry tells which items follow it and which have other tasks.
 

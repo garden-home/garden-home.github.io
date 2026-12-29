@@ -1,6 +1,7 @@
 // What a place changes to the guide, and what its weather asks for.
 import { adviceOf, frostsOf, seasonAt } from '../app/js/climate.js';
 import { GUIDE } from '../app/js/guide.js';
+import { removeCard, saveCard } from '../app/js/guides.js';
 import { saveItem, saveMembers } from '../app/js/model.js';
 import { createHome } from '../app/js/records.js';
 import { equal, test } from './harness.js';
@@ -70,4 +71,16 @@ await test('the weather names a group rather than each of its items', () => {
   equal(told(), ['Dahlia B', 'Dahlias']);
   saveItem(home, group, { areaId: 'garden', name: 'Dahlias', place: '', notes: '', guide: '' }); // it says nothing by itself
   equal(told(), ['Dahlia A', 'Dahlia B']);
+});
+await test('the weather tells about the entries that the person added and marked', () => {
+  const home = createHome();
+  const card = (name, more) => saveCard(home, null, { name, section: 'trees', icon: 'tree', tasks: [{ name: 'Look at it', repeat: null, season: null }], ...more });
+  const [lemon, fern, bench] = [card('Lemon', { tender: true }), card('Fern', { thirsty: true, tender: false }), card('Bench')];
+  for (const [name, guide] of [['A lemon', lemon], ['A fern', fern], ['A bench', bench]]) saveItem(home, null, { areaId: 'garden', name, place: '', notes: '', guide });
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: `2026-05-${String(3 + i).padStart(2, '0')}`, min: i === 9 ? -1 : 5, max: 24, rain: 0 }));
+  const told = () => { const { frost, dry } = adviceOf(home, days, '2026-05-10'); return [frost?.items.map(({ name }) => name) ?? null, dry.map(({ name }) => name)]; };
+  equal(told(), [['A lemon'], ['A fern']]);
+  // Once the entry is deleted, nothing tells it any more.
+  removeCard(home, lemon);
+  equal(told(), [null, ['A fern']]);
 });

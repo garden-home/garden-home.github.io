@@ -823,6 +823,13 @@ def weather(browser):
         # Told even without any task.
         page.js("const home = JSON.parse(localStorage['garden-home']); home.tasks = []; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks')")
         equal(act("return document.querySelectorAll('.advice').length"), 1)
+        # An entry that the person added is told too, once it is marked.
+        act("tab('guide'); $('#add').click(); fill('name', 'Citronnier'); fill('task-0', 'Rempoter'); $('dialog [name=tender]').click(); press('Enregistrer')")
+        equal(act("return [$('dialog').textContent.includes('Craint le gel'), $('dialog').textContent.includes('A soif')]"), [True, False])
+        act("press('Modifier')")
+        equal(act("return [$('dialog [name=tender]').checked, $('dialog [name=thirsty]').checked]"), [True, False])
+        act("press('Annuler'); tab('items'); $('#add').click(); type('Citronnier'); press('Enregistrer'); tab('tasks')")
+        equal(act("return $('.advice small').textContent.includes('Citronnier')"), True)
         # Opened again elsewhere, and without the permission: the place of the home stays, and the device is not asked where it is.
         page.open(f'http://localhost:{site.port}/')
         act("window.located = 0; give((yes, no) => { window.located += 1; no({ code: 1 }); }); navigator.permissions.query = async () => ({ state: 'denied' }); document.dispatchEvent(new Event('visibilitychange')); tab('settings'); press('Climat et météo', 'main')")

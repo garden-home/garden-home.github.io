@@ -346,6 +346,7 @@ Off until the person gives the place of the home, in the settings: the position 
   Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
 - A task that protects from frost is not ticked where none was recorded.
 - The forecast is asked for when the app opens or comes back, at most every 3 hours. A failure is silent and tried again after 10 minutes.
+- An entry that was added can be tender or thirsty too, when the person says so. Its dates are never moved: only the app knows which of its tasks depend on frost.
 - The tasks show a frost forecast within 7 days if an item is tender, and a dry spell if an item is thirsty: less than 5 mm over the last 7 days and the next 3, with 20 °C or more. These
   thresholds, the margins and the list of items are choices of ours. Low places can freeze when the forecast says 2 °C.
 - In the mountains, the rounded position can be much higher or lower than the home, and the frosts wrong: rounding Chamonix gives a point at 2,492 m. The dates can still be changed.
