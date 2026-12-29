@@ -9,6 +9,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 - A whole level of the plan can be put over the one below, whose outline is seen while drawing. ([#122](https://github.com/garden-home/garden-home.github.io/issues/122))
 
+### Fixed
+
+- The first task of an item no longer looks done when its page is opened. ([#123](https://github.com/garden-home/garden-home.github.io/issues/123))
+
 ## 0.8.0 - 2026-12-29
 
 ### Added
