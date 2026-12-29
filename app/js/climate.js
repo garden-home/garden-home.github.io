@@ -1,7 +1,7 @@
 // What a place changes to the maintenance guide: the usual frosts move the dates, and the days ahead tell what to protect or to water.
 import { AppError } from './errors.js';
 import { addTo } from './days.js';
-import { GUIDE } from './guide.js';
+import { cardsOf } from './guides.js';
 import { groupOf, present } from './records.js';
 
 // The place that was typed, with a comma or a point. The apps of maps copy both numbers at once, such as "48.8566, 2.3522": the first field then has the two.
@@ -54,7 +54,8 @@ export function seasonAt({ season = null, frost }, place) {
 // What the weather asks for: the items to protect from the first frost that is forecast, and those to water.
 /** @type {(home: Home, forecast: Weather[], today: string, areaId: string | null) => { frost: { day: string, min: number, items: Item[] } | null, dry: Item[] }} */
 export function adviceOf(home, forecast, today, areaId = null) {
-  const needing = (/** @type {'tender' | 'thirsty'} */ need) => present(home.items).filter((item) => (!areaId || item.areaId === areaId) && item.guide && Object.hasOwn(GUIDE, item.guide) && GUIDE[item.guide][need]);
+  const cards = new Map(cardsOf(home).map((card) => [card.id, card]));
+  const needing = (/** @type {'tender' | 'thirsty'} */ need) => present(home.items).filter((item) => (!areaId || item.areaId === areaId) && cards.get(item.guide ?? '')?.[need]);
   // The name of a group is enough for what it contains.
   const about = (/** @type {'tender' | 'thirsty'} */ need) => needing(need).filter((item, _, all) => !all.some(({ id }) => id === groupOf(home, item)?.id));
   const between = (/** @type {number} */ from, /** @type {number} */ to) => forecast.filter(({ day }) => day >= addTo(today, from, 'day') && day < addTo(today, to, 'day'));

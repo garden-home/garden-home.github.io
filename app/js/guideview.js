@@ -72,6 +72,7 @@ export function openCard(id) {
   showDialog(
     heading(cardName(card), [sectionName(card.section), stateOf(card)].filter(Boolean).join(' · ')),
     ...(note ? [el('p', { textContent: note })] : []),
+    ...(card.tender || card.thirsty ? [el('p', { className: 'help', textContent: [card.tender && t('card.tender'), card.thirsty && t('card.thirsty')].filter(Boolean).join(' · ') })] : []),
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(...card.tasks.map((task) => el('div', { className: 'row' }, rowText(cardTaskName(task), [whenOf(task), task.state && !card.own ? states[task.state] : ''].filter(Boolean).join(' · '))))),
     el('p', { className: 'help', textContent: t('care.help') }),
@@ -128,6 +129,8 @@ export function openCardForm(card) {
     list,
     button(t('task.add'), () => { add(null).querySelector('input')?.focus(); }, 'tonal wide'),
     field(t('card.note'), el('textarea', { name: 'note', value: card ? cardNote(card) : '', rows: 3, maxLength: 1000 })),
+    own && el('fieldset', {}, el('legend', { textContent: t('weather.title') }), el('div', { className: 'choices' },
+      ...[/** @type {const} */ (['tender', t('card.tender')]), /** @type {const} */ (['thirsty', t('card.thirsty')])].map(([name, text]) => el('label', { className: 'chip' }, el('input', { type: 'checkbox', name, checked: Boolean(card?.[name]) }), text))), el('p', { className: 'help', textContent: t('card.weatherHelp') })),
     own && el('fieldset', {}, el('legend', { textContent: t('item.icon') }), el('div', { className: 'choices' }, ...ITEM_ICONS.map((name) => iconChoice(name, name === card?.icon, icon(name))))),
     el('p', { className: 'help', textContent: t('card.help') }),
   ], (values) => store.change((home) => {
@@ -143,6 +146,6 @@ export function openCardForm(card) {
       return { id: task.id, name: own || name !== t(`care.${task.id}`) || task.state === 'added' ? name : '', repeat, season: kept ? task.season : season };
     });
     const note = values.note.trim();
-    saved = saveCard(home, card?.id ?? null, { tasks: chosen, note: !own && card && note === (card.noted ? t(`guide.${card.id}.note`) : '') ? undefined : note, ...(own && { name: values.name, words: values.words, section: values.section, icon: values.icon ?? '' }) });
+    saved = saveCard(home, card?.id ?? null, { tasks: chosen, note: !own && card && note === (card.noted ? t(`guide.${card.id}.note`) : '') ? undefined : note, ...(own && { name: values.name, words: values.words, section: values.section, icon: values.icon ?? '', tender: Boolean(values.tender), thirsty: Boolean(values.thirsty) }) });
   }), () => openFollow(saved, before));
 }
