@@ -1313,8 +1313,9 @@ def model(browser):
         equal(act("const { spot: { levelId, x, y } } = data().problems[0]; return [levelId, x > 0 && x < 3, y > 5 && y < 8]"), ['ground', True, True])
         # The wall between two rooms does not hide the one behind, whichever room it is drawn for.
         equal(act("return ['k1', 's1'].map((id) => walls().filter((one) => one.dataset.id === JSON.stringify([id, id === 'k1' ? 0 : 2])).length)"), [0, 0])
-        # Turned with the keyboard, the focus follows a pin that is put with others, and comes back out of them.
-        equal(act("$('.stage .group button:nth-child(3)').click(); $('[data-hit=item], .pin').focus(); const seen = new Set(); for (let i = 0; i < 108; i++) { if (i % 36 === 35) $('.stage .group button').click(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); seen.add(document.activeElement.classList.contains('group') ? 'group' : document.activeElement.classList.contains('pin') ? 'pin' : document.activeElement.tagName); } return [...seen].sort()"), ['group', 'pin'])
+        # The focus follows a pin that is put with others, from afar, and comes back out of them, from close.
+        equal(act("$('.pin').focus(); const seen = []; for (let i = 0; i < 40; i++) { $(`.stage .group button:nth-child(${i < 15 ? 2 : 1})`).click(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); if (i === 14 || i === 39) seen.push(document.activeElement.classList.contains('group') ? 'group' : document.activeElement.classList.contains('pin') ? 'pin' : document.activeElement.tagName); } return seen"), ['group', 'pin'])
+        act("$('.stage .group button:nth-child(3)').click()")
         equal(act("window.failed = 0; addEventListener('error', () => { window.failed += 1; }); canvas().focus(); press3('ArrowLeft'); press3('ArrowRight'); return [document.activeElement === canvas(), window.failed]"), [True, 0])
         # A shed in front of the house hides it, and is the one that is touched.
         shed = "for (const pin of document.querySelectorAll('.pin')) pin.remove(); const wall = walls().find((one) => one.dataset.id === JSON.stringify(['h1', 0])).getBoundingClientRect(); return document.elementFromPoint(wall.left + wall.width / 2, wall.top + wall.height / 2).dataset.id"
