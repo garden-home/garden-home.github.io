@@ -167,6 +167,7 @@ legend { padding: 0 0 .4rem .25rem; font-size: .85rem; color: var(--soft); }
 
 /* Agenda */
 .pages { touch-action: pan-y pinch-zoom; }
+.zoomed .pages { touch-action: auto; }
 .months { display: flex; align-items: center; margin: .5rem 0; }
 .months h2 { flex: 1; text-align: center; font-size: 1.1rem; }
 .months h2::first-letter { text-transform: uppercase; }
@@ -202,14 +203,14 @@ body:is([data-view="plan"], [data-view="draw"]):has(.stage) { display: flex; fle
 body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 -1rem; }
 .finder { flex: none; padding: .3rem 1rem .6rem; }
 .finder .search { height: 2.75rem; }
-.results { flex: none; max-height: 32dvh; margin: 0 1rem .6rem; overflow-y: auto; border-radius: 1.25rem; overscroll-behavior: contain; }
+.results { flex: 0 1 auto; min-height: 3.25rem; max-height: 32dvh; margin: 0 1rem .6rem; overflow-y: auto; border-radius: 1.25rem; overscroll-behavior: contain; }
 .results .row { min-height: 3rem; padding-block: .35rem; }
 .results .help { padding: .25rem 1rem; }
 .bar { flex: none; flex-wrap: nowrap; overflow-x: auto; padding: .2rem 1rem .6rem; scrollbar-width: none; }
 .count, .dot { display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: .7rem; background: var(--line); font-size: .8rem; font-weight: 700; line-height: 1; }
 .dot { width: 1.35rem; background: var(--accent); color: var(--on-accent); }
 .dot.late { background: var(--bad); color: var(--on-bad); }
-.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--ground); }
+.stage { position: relative; flex: 1; min-height: 7.5rem; container: stage / size; overflow: hidden; background: var(--ground); }
 .stage .group { position: absolute; top: .75rem; right: .75rem; border-radius: 1rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
 .stage .group button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
 .stage .group button + button { border-top: 1px solid var(--line); }
@@ -217,6 +218,12 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .stage .steps button + button { border: 0; border-left: 1px solid var(--line); }
 .stage .group button:disabled { color: var(--line); cursor: default; }
 .stage .group button:focus-visible { outline-offset: -3px; }
+/* Without the height for all of it on the right, the buttons are in a row over the one that changes the plan. */
+@container stage (max-height: 16.5rem) {
+  .stage .group:not(.steps) { display: flex; }
+  .stage .group:not(.steps) button + button { border-top: 0; border-left: 1px solid var(--line); }
+}
+@media (max-height: 30rem) { body[data-view="plan"]:has(.results) .bar { display: none; } }
 .edit { position: absolute; right: .75rem; bottom: .75rem; display: flex; align-items: center; gap: .5rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
 .over { position: absolute; right: .75rem; bottom: .75rem; display: flex; gap: .5rem; }
 .over button { display: flex; align-items: center; gap: .4rem; padding: 0 1rem; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }

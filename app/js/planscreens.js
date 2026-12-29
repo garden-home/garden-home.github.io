@@ -15,13 +15,15 @@ import { contentOf, hitOf, houseOf, paint, paintPicture, partsOn, pinned, STATES
 import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPart, openPictureForm, openPin, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
 import { leftOf, plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
-import { iconOf, itemOf, openProblems, problemOf, searchItems } from './records.js';
+import { iconOf, itemOf, openProblems, present, problemOf, searchItems } from './records.js';
 import { ask } from './sheets.js';
 import { stacked } from './solid.js';
 import { across, aligned, between, pushed, pushedTo, squared } from './snapping.js';
 
 /** @type {Map<string, Camera>} What is seen of each level, as long as the app is open. */
 const cameras = new Map();
+/** @type {Set<string>} The levels that were moved or zoomed by hand. The others are shown as a whole, whatever the size of the screen, such as once the keyboard is gone. */
+const byHand = new Set();
 let size = { width: 0, height: 0 };
 /** @type {Selected | null} */
 let selected = null;
@@ -77,6 +79,9 @@ function statesOf() {
 const shownOn = (level, states) => [...pinned(store.state, level), ...partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName)];
 /** @type {string | null} */
 let sought = null;
+/** @type {Set<string> | null} What had a place on the plan when it was last touched. */
+let known = null;
+const onPlan = () => new Set([...present(store.state.items).filter((item) => spotOf(store.state, item)), ...openProblems(store.state).filter(({ spot, part }) => spot ?? part), ...present(store.state.tasks).filter(({ part }) => part)].map(({ id }) => id));
 // The items that are searched, or null for all of them. The others, the problems and the walls are then left out.
 const wanted = () => (query.trim() ? new Set(searchItems(store.state, null, query).map(({ id }) => id)) : null);
 /** @type {(level: string, states: Map<string, State[]>) => Pin[]} */
@@ -99,6 +104,7 @@ function fit(home, level) {
   if (under) points.push(...cornersOf(under.picture));
   const box = points.length ? bounds(points) : { left: 0, top: 0, right: 12, bottom: 9 };
   const scale = Math.min(120, Math.max(4, Math.min((size.width - 48) / Math.max(1, box.right - box.left), (size.height - 72) / Math.max(1, box.bottom - box.top))));
+  byHand.delete(level);
   cameras.set(level, { scale, x: (box.left + box.right - size.width / scale) / 2, y: (box.top + box.bottom - size.height / scale) / 2 });
 }
 
@@ -133,10 +139,13 @@ export function renderPlan() {
   adjusting = null;
   ui.placing = null;
   if (ui.found && !wanted()?.has(ui.found)) query = ''; // looked for from elsewhere
+  // What was just added where the plan was touched has to be seen.
+  if (query && known && [...onPlan()].some((id) => !known?.has(id))) query = '';
+  if (!query) known = null;
   if (!isPin(selected?.hit) && selected?.hit !== 'part') selected = null;
   sought = ui.found?.startsWith(PART) ? ui.found : selected?.hit === 'part' ? selected.id : null;
   const search = el('input', { type: 'search', className: 'search', value: query, placeholder: t('item.search'), ariaLabel: t('item.search'),
-    oninput: () => { query = search.value; listed = true; selected = null; fill(); }, onfocus: () => { if (!listed && query.trim()) { listed = true; fill(); } } });
+    oninput: () => { known = null; query = search.value; listed = true; selected = null; fill(); }, onfocus: () => { if (!listed && query.trim()) { listed = true; fill(); } } });
   search.dataset.key = 'plan-search';
   // While typing, all but the search is drawn again: it keeps the focus, and the keyboard of the phone stays.
   let below = planBelow();
@@ -205,6 +214,7 @@ const toldOf = (/** @type {Map<string, State[]>} */ states) => (/** @type {Item 
 /** @type {(hit: string | undefined, id: string, shown: string[], states: Map<string, State[]>, where: { levelId: string, point: Point }, part?: Part) => void} */
 function look(hit, id, shown, states, { levelId, point: [x, y] }, part) {
   const { state } = store;
+  known = onPlan();
   const pins = shown.flatMap((level) => visibleOn(level, states));
   const close = hit === 'group' ? pins.filter((record) => JSON.parse(id).includes(record.id)) : [];
   const item = hit === 'item' && itemOf(state, { itemId: id });
@@ -513,19 +523,21 @@ function stage(editing, states, ...over) {
   let carried = null;
 
   const camera = () => /** @type {Camera} */ (cameras.get(level));
+  const searched = editing ? null : wanted(); // the stage is built again when the search changes
   function show() {
     if (!size.width || !size.height) return; // not on screen yet: see the observer below
     if (!cameras.has(level)) fit(store.state, level);
     const found = ui.found ? shownOn(level, states).find(({ id }) => id === ui.found) : undefined;
     if (found) {
       const scale = Math.max(35, camera().scale);
+      byHand.add(level);
       cameras.set(level, { scale, x: found.spot.x - size.width / 2 / scale, y: found.spot.y - size.height / 2 / scale });
       selected = { hit: hitOf(found), id: found.id };
     }
     ui.found = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paint(canvas, { home: trial ?? store.state, wanted: editing ? null : wanted(), parts: editing ? [] : partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName), level, camera: camera(), ...size, editing, selected: carried ?? selected, states, only: editing || query.trim() ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
+    paint(canvas, { home: trial ?? store.state, wanted: searched, parts: editing ? [] : partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName), level, camera: camera(), ...size, editing, selected: carried ?? selected, states, only: editing || query.trim() ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
     if (under && backdrop) paintPicture(backdrop, under, { camera: camera(), ...size });
     if (focused) /** @type {SVGElement | null} */ (canvas.parentElement?.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
     const { scale } = camera();
@@ -538,12 +550,14 @@ function stage(editing, states, ...over) {
   const zoom = (factor, x = size.width / 2, y = size.height / 2) => {
     const before = camera();
     const scale = Math.min(400, Math.max(3, before.scale * factor));
+    byHand.add(level);
     cameras.set(level, { scale, x: before.x + x / before.scale - x / scale, y: before.y + y / before.scale - y / scale });
     show();
   };
   /** @type {(right: number, down: number) => void} in pixels */
   const pan = (right, down) => {
     const { scale, x, y } = camera();
+    byHand.add(level);
     cameras.set(level, { scale, x: x - right / scale, y: y - down / scale });
   };
   /** @type {(event: { clientX: number, clientY: number }) => Point} */
@@ -937,6 +951,7 @@ function stage(editing, states, ...over) {
   // The middle of the view stays in the middle when the size of the screen changes.
   new ResizeObserver(([{ contentRect: { width, height } }]) => {
     if (!width || !height || (width === size.width && height === size.height && canvas.firstChild)) return;
+    for (const id of editing ? [] : [...cameras.keys()].filter((one) => !byHand.has(one))) cameras.delete(id);
     for (const [id, { x, y, scale }] of cameras) cameras.set(id, { scale, x: x - (width - size.width) / 2 / scale, y: y - (height - size.height) / 2 / scale });
     size = { width, height };
     show();

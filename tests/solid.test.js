@@ -1,6 +1,6 @@
 // The plan seen as a model.
 import { rectangle } from '../app/js/geometry.js';
-import { fitted, hides, lens, ordered, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
+import { fitted, hides, lens, ordered, shared, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
 import { equal, test } from './harness.js';
 
 const SIZE = { width: 400, height: 600 };
@@ -42,6 +42,21 @@ await test('everything is seen at first, from any side', () => {
     equal(near([(Math.min(...xs) + Math.max(...xs)) / 2]), [200]);
   }
   equal(fitted({ turn: 0, tilt: 45 }, SIZE, []).scale > 4, true);
+});
+await test('it turns in place, even when it is high and seen from low', () => {
+  const points = rectangle(10, 20, 10, 8).flatMap((point) => [[point, 0], [point, 8]]);
+  const first = fitted({ turn: 330, tilt: 25 }, SIZE, points);
+  for (const turn of [0, 90, 180]) {
+    const { at } = lens(swung(first, turn, 0), SIZE);
+    const seen = points.map(([point, high]) => at(point, high));
+    const middle = (axis) => { const all = seen.map((place) => place[axis]); return (Math.min(...all) + Math.max(...all)) / 2; };
+    equal([turn, ...near([middle(0), middle(1)])], [turn, 200, 300]);
+  }
+});
+await test('two rooms have the wall between them in common, and no other', () => {
+  const walls = wallsOf([room('a', 0, 0, 4, 3), room('b', 1, 3.2, 2, 3), room('c', 4, 3, 2, 2)], []);
+  const names = [...shared(walls)].filter(([, others]) => others.length).map(([{ shape, side }, others]) => [`${shape.id}${side}`, others.map((other) => `${other.shape.id}${other.side}`)]);
+  equal(names, [['a2', ['b0']], ['b0', ['a2']]]);
 });
 await test('the walls have the holes of their doors and windows, within their corners', () => {
   const walls = wallsOf([room('a', 0, 0, 4, 3), room('b', 4, 0, 4, 3)], [opening('window', 1, 0, 1.4), opening('door', 4, 0.3, 0.9)]);

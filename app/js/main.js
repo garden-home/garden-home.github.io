@@ -198,7 +198,9 @@ $('dialog').addEventListener('close', () => { if ($('dialog').open) return; $('d
 // The keyboard of an iPhone covers the page instead of resizing it: the open dialog is told what remains visible.
 function followKeyboard() {
   const view = window.visualViewport;
-  if (!view || view.scale > 1.01) return; // zoomed in: what is hidden is not the keyboard
+  if (!view) return;
+  document.body.classList.toggle('zoomed', view.scale > 1.01);
+  if (view.scale > 1.01) return; // zoomed in: what is hidden is not the keyboard
   const { style } = document.documentElement;
   style.setProperty('--visible', `${view.height}px`);
   style.setProperty('--keyboard', `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px`);
