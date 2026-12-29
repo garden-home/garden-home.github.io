@@ -76,6 +76,19 @@ export function taskRow(line, about = '', after = undefined, only = undefined) {
   return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, part && t('group.left', part.left.length, part.items.length), formatPlanned(line), forWhom(task)].filter(Boolean).join(' · ')));
 }
 
+// The tasks on the page of something: what is late, then what is to do now, under their own title. The others come after, with what can be added.
+/** @type {(lines: PlannedTask[], show: (line: PlannedTask) => HTMLElement, ...actions: HTMLElement[]) => HTMLElement[]} */
+export function taskSections(lines, show, ...actions) {
+  const [late, now, others] = [lines.filter((line) => line.group === 'late'), lines.filter((line) => line.group === 'now'), lines.filter((line) => line.group !== 'late' && line.group !== 'now')];
+  const section = (/** @type {string} */ title, /** @type {PlannedTask[]} */ some, className = '') => (some.length ? [el('h3', { className: `section ${className}`, textContent: title }), group(...some.map(show))] : []);
+  return [
+    ...section(t('plan.late'), late, 'late'),
+    ...section(t('plan.now'), now),
+    el('h3', { className: 'section', textContent: others.length && others.length < lines.length ? t('plan.coming') : t('item.tasks') }),
+    group(...others.map(show), ...actions),
+  ];
+}
+
 /** @param {Task} task */
 const dueOf = (task) => nextDue(task, lastEntries(store.state).get(task.id));
 

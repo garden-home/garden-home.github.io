@@ -5,7 +5,7 @@ import { attempt, formatRepeat, itemPlace, monthName, store, weather } from './c
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { SECTIONS } from './guide.js';
-import { OTHER, removeCard, saveCard } from './guides.js';
+import { OTHER, removeCard, saveCard, usesOf } from './guides.js';
 import { t } from './i18n.js';
 import { iconChoice, openItem } from './itemdialogs.js';
 import { followEntry, followsEntry, stepsToFollow } from './model.js';
@@ -20,6 +20,7 @@ const stateOf = (card) => (card.own ? t('card.own') : card.changed ? t('card.cha
 const whenOf = (task) => formatRepeat({ repeat: task.repeat, season: datesOf(task, weather.place).season }) || t('task.once');
 
 export function renderGuide() {
+  const uses = usesOf(store.state);
   const list = el('div');
   const search = el('input', { type: 'search', className: 'search', value: query, placeholder: t('care.search'), ariaLabel: t('care.search'), oninput: () => { query = search.value; fill(); } });
   search.dataset.key = 'guide-search';
@@ -28,7 +29,7 @@ export function renderGuide() {
     const found = cardsFor(query);
     list.replaceChildren(...(found.length
       ? found.flatMap(({ section, cards }) => [el('h2', { className: 'section', textContent: sectionName(section) }), group(...cards.map((card) => {
-        const line = row(card.icon, cardName(card), () => openCard(card.id), [stateOf(card), t('card.tasks', card.tasks.length)].filter(Boolean).join(' · '));
+        const line = row(card.icon, cardName(card), () => openCard(card.id), [stateOf(card), t('card.tasks', card.tasks.length), uses.has(card.id) && t('group.count', uses.get(card.id))].filter(Boolean).join(' · '));
         if (stateOf(card)) line.classList.add('changed');
         return line;
       }))])

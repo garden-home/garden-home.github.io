@@ -29,10 +29,10 @@ Mowing has no season: it can be put off until spring.
 ## Maintenance guide
 
 The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
-is [saved with the item](data-format.md#items). The plants are in open ground.
+is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
-Every task was checked on 28 December 2026 against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
-the dead wood of the fir were removed for that reason. When a page gives no month, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
+Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+the dead wood of the fir were removed for that reason. When a page gives no month or no frequency, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
 The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
 
@@ -141,6 +141,36 @@ The months are those proposed without a position. With one, the tasks that have 
 | Buddleja | `buddlejaPrune` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/buddleja/growing-guide): late March to the middle of April |
 | Garden hibiscus | `hibiscusPrune` | Mar to Apr | [NC State](https://plants.ces.ncsu.edu/plants/hibiscus-syriacus/): in spring. [RHS](https://www.rhs.org.uk/plants/types/shrubs/summer-autumn-pruning-guide): early to middle of spring for what flowers late |
 | Hebe | `hebeTidy` | Apr to May | [RHS](https://www.rhs.org.uk/plants/hebe/growing-guide): rarely needed, and lightly. [RHS](https://www.rhs.org.uk/plants/types/shrubs/evergreen-pruning-guide): April to May for evergreens |
+| Gas cooker | `cookerBurners` | every month | [Selectra](https://selectra.info/energie/actualites/marche/flamme-jaune-gaziniere-danger): soapy water and a soft brush, against a yellow flame. [Bosch](https://www.bosch-home.fr/nos-services/aide-en-ligne/nettoyage-plaque-de-cuisson), a manufacturer: soapy water. The frequency is a choice of ours |
+|  | `cookerHose` | every year | [Selectra](https://selectra.info/energie/actualites/marche/tuyau-gaz-detendeur-date-peremption): **law** in France, replaced before the date printed on it, or as soon as it is damaged. It proposes to check it in September: every year is a choice of ours |
+| Hob | `hobClean` | every month | [Bosch](https://www.bosch-home.fr/nos-services/aide-en-ligne/nettoyage-plaque-de-cuisson), a manufacturer: a scraper made for glass, then a cleaner for hobs and a soft cloth. The frequency is a choice of ours |
+| Microwave | `microwaveClean` | every month | [Bosch](https://www.bosch-home.fr/nos-services/aide-en-ligne/comment-nettoyer-four-a-micro-ondes), a manufacturer: wash the glass plate in soapy water, and wipe the inside with a damp cloth. The frequency is a choice of ours |
+| Coffee machine | `coffeeDescale` | every 3 months | [De'Longhi](https://www.delonghi.com/fr-fr/e/r/detartrage-machine-a-cafe), a manufacturer: when the machine asks for it, more often with hard water or daily use. The frequency is a choice of ours |
+| Kettle | `kettleDescale` | every 3 months | [De'Longhi](https://www.delonghi.com/fr-fr/faqs/Comment-puis-je-d%C3%A9tartrer-ma-bouilloire-/a/6854), a manufacturer: every three months with very soft water, every month with very hard water |
+| Radiators | `radiatorBleed` | Aug to Sep | [Selectra](https://selectra.info/energie/actualites/marche/purger-depoussierer-radiateurs-geste-aout-prepare-hiver): once a year, ideally at the end of the summer, then check the pressure of the boiler |
+|  | `radiatorDust` | Sep to Sep | [Selectra](https://selectra.info/energie/actualites/marche/purger-depoussierer-radiateurs-geste-aout-prepare-hiver): thoroughly before the heating season, then every month once they are on |
+| Windows | `windowsClean` | every 6 months | [K-Line](https://www.pro.k-line.fr/pdf/Documentation_commerciale/Entretien/entretien_menuiseries.pdf), a manufacturer: at least once a year for the frames, every six months in a dense town, by the sea or near industry. Every six months is a choice of ours |
+|  | `windowsGrease` | every year | [K-Line](https://www.pro.k-line.fr/pdf/Documentation_commerciale/Entretien/entretien_menuiseries.pdf), a manufacturer: some mechanical parts once a year, and check that the drain holes are clear |
+| Roller shutter | `shutterClean` | every year | [K-Line](https://www.pro.k-line.fr/pdf/Documentation_commerciale/Entretien/entretien_volets_roulants.pdf), a manufacturer: once or twice a year, every six months in a dense town, by the sea or near industry. It gives no frequency for the grease |
+| Lemon or citrus tree in a pot | `lemonRepot` | Mar to Apr | [RHS](https://www.rhs.org.uk/fruit/citrus/grow-your-own): in spring, once roots come out of the holes, and topdress in the other years |
+|  | `lemonFeed` | Mar to Apr | [RHS](https://www.rhs.org.uk/fruit/citrus/grow-your-own): from late March to October, rich in nitrogen |
+|  | `lemonOut` | May to Jun | [RHS](https://www.rhs.org.uk/fruit/citrus/grow-your-own): outdoors in summer, in a sunny and sheltered spot. The months are a choice of ours |
+|  | `lemonIn` | Oct to Oct | [RHS](https://www.rhs.org.uk/fruit/citrus/grow-your-own): as soon as the nights get colder in autumn. The months are a choice of ours |
+|  | `lemonWinterFeed` | Nov to Nov | [RHS](https://www.rhs.org.uk/fruit/citrus/grow-your-own): from November to the middle of March, more balanced |
+| Ficus in a pot | `ficusRepot` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/ornamental-figs/growing-guide): every couple of years in spring, and topdress in the other years |
+|  | `ficusFeed` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/ornamental-figs/growing-guide): from spring to late summer. [RHS](https://www.rhs.org.uk/plants/types/houseplants/growing-guide): once or twice a month for houseplants |
+| Monstera in a pot | `monsteraFeed` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/11192/monstera-deliciosa-f/details): every month while it grows. The months are a choice of ours |
+|  | `monsteraLeaves` | every month | [RHS](https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants): regularly, against dust and insects. The frequency is a choice of ours |
+|  | `monsteraRepot` | every 3 years | [RHS](https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants): after a year or two, then every few years. The frequency is a choice of ours |
+| Aloe vera in a pot | `aloeFeed` | May to May | [RHS](https://www.rhs.org.uk/plants/981/aloe-vera/details): every month from May to August |
+|  | `aloeDry` | Nov to Nov | [RHS](https://www.rhs.org.uk/plants/981/aloe-vera/details): very sparingly in winter. The months are a choice of ours |
+| Papyrus in a pot | `pottedPapyrusWater` | every week | [RHS](https://www.rhs.org.uk/plants/301707/cyperus-papyrus-graceful-grasses-king-tut/details): in a shallow tray of water at all times. The frequency is a choice of ours |
+|  | `pottedPapyrusFeed` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/301707/cyperus-papyrus-graceful-grasses-king-tut/details): every month while it grows. The months are a choice of ours |
+|  | `pottedPapyrusIn` | Oct to Oct | [RHS](https://www.rhs.org.uk/plants/301707/cyperus-papyrus-graceful-grasses-king-tut/details): outdoors in summer only, not below 5 °C (H1C). The months are a choice of ours |
+| Orchid | `orchidWater` | every week | [RHS](https://www.rhs.org.uk/plants/phalaenopsis/growing-guide): every week while it grows, a little less in winter, for the moth orchid |
+|  | `orchidRepot` | every 2 years | [RHS](https://www.rhs.org.uk/plants/phalaenopsis/growing-guide): after two years in the same compost, or once it is too large |
+| Peace lily | `peaceLilyRepot` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/peace-lilies/how-to-grow-peace-lilies): in spring, only when the roots are densely packed |
+|  | `peaceLilyFeed` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/peace-lilies/how-to-grow-peace-lilies): from April to October, every few weeks. [RHS](https://www.rhs.org.uk/plants/17623/spathiphyllum-wallisii/details): every month |
 
 ## Adding some
 

@@ -28,9 +28,13 @@ await test('every task has its source in docs/templates.md, with the same dates'
 await test('an entry is found from a name, whole words only, the most precise one first', () => {
   setLanguage('en');
   equal(['Old boiler', 'Roses', "Four o'clocks", 'Four o’clock by the gate', 'Smoke detector', 'Primrose', 'Bench', '', 'Garden tap', 'Bathroom', 'Bathroom sink', 'Shower room tap', 'Flower bed', 'Double bed', 'Toothbrushes', 'Towels', 'Towel rail'].map((name) => entryFor(name, words)), ['boiler', 'rose', 'fourOClock', 'fourOClock', 'smokeDetector', null, null, null, 'outdoorTap', null, 'washbasin', 'shower', null, 'bed', 'toothbrush', 'towels', null]);
+  equal(['Gas hob', 'Induction hob', 'Microwave oven', 'Papyrus in a pot', 'Papyrus', 'Lemon tree', 'Roller shutters', 'Peace lily'].map((name) => entryFor(name, words)), ['cooker', 'hob', 'microwave', 'pottedPapyrus', 'papyrus', 'pottedLemon', 'rollerShutter', 'peaceLily']);
+  for (const entry of Object.keys(GUIDE)) equal([entry, entryFor(t(`guide.${entry}`), words)], [entry, entry]);
   setLanguage('fr');
   equal(['Chaudière du garage', 'Haie de cyprès', 'Haie', 'Lauriers roses', 'Laurier-rose', 'ROSIER grimpant', 'Papirus', 'Lagerstromia', 'Sapins', 'Chauffe-eau', 'PAC', 'Pack de piles', 'Belles de nuit', 'Vache', 'Taille-haie', 'Haie de buis', 'Tondeuse à gazon', 'Poêle à granulés', 'Robinet de la cuisine', 'Géraniums', 'Robinet extérieur', 'WC du haut', 'Four à pizza', 'Fournil', 'Lave-linge', 'Sèche linge', 'Frigo congélateur', 'Salle de bain', 'Brosses à dents', 'Brosse', 'Lit de Zoé', 'Matelas', 'Litière', 'Serviettes de bain', 'Sèche-serviettes'].map((name) => entryFor(name, words)),
     ['boiler', 'cypress', 'hedge', 'oleander', 'oleander', 'rose', 'papyrus', 'crapeMyrtle', 'fir', 'waterHeater', 'heatPump', null, 'fourOClock', null, 'hedgeTrimmer', 'boxwood', 'mower', 'pelletStove', 'tap', 'pelargonium', 'outdoorTap', 'toilet', 'oven', null, 'washer', 'dryer', 'freezer', null, 'toothbrush', null, 'bed', 'bed', null, 'towels', null]);
+  equal(['Radiateur', 'Sèche-serviettes', 'Plaques de cuisson', 'Plaque de cuisson à gaz', 'Four à micro-ondes', 'Four', 'Citronnier', 'Papyrus', 'Papyrus en pot', 'Aloès', 'Volet', 'Volets roulants', 'Fenêtre du salon', 'Machine à laver', 'Cafetière'].map((name) => entryFor(name, words)),
+    ['radiator', null, 'hob', 'cooker', 'microwave', 'oven', 'pottedLemon', 'papyrus', 'pottedPapyrus', 'pottedAloe', null, 'rollerShutter', 'windows', 'washer', 'coffeeMachine']);
   for (const entry of Object.keys(GUIDE)) equal([entry, entryFor(t(`guide.${entry}`), words)], [entry, entry]);
 });
 await test('the entry of an item is kept until another one is chosen, even if it is not known', () => {
