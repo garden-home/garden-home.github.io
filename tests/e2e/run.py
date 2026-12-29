@@ -636,7 +636,7 @@ def guide_tab(browser):
         equal(act("return rows('dialog').slice(-2)"), [['Lit', 'Suit la fiche · Jardin'], ['Lit du haut', 'Tâches différentes de la fiche · Jardin']])
         equal(act("const all = rows('dialog'); return [$('dialog').textContent.includes('Modifiée'), all.length, all[0][1], all[1][1].includes('modifiée'), all[5]]"), [True, 8, 'Toutes les 2 semaines · modifiée', False, ['Resserrer les vis', 'Chaque année, de mars à avril · ajoutée']])
         act("press('Fermer')")
-        equal(act("return [rows('main')[0], document.querySelectorAll('main .row.changed').length, $('main .search').value]"), [['Lit', 'Modifiée · 6 tâches'], 1, 'matelas'])
+        equal(act("return [rows('main')[0], document.querySelectorAll('main .row.changed').length, $('main .search').value]"), [['Lit', 'Modifiée · 6 tâches · 2 éléments'], 1, 'matelas'])
         # The next tasks proposed follow the entry too.
         act("tab('items'); $('#add').click(); type('Lit bébé')")
         equal(act("const all = [...document.querySelectorAll('dialog [name^=care-]')].map((x) => x.closest('label').textContent); return [all.length, all.some((x) => x.includes('Resserrer les vis'))]"), [6, True])
