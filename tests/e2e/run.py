@@ -303,11 +303,12 @@ def tasks(browser):
         equal(page.js("return [window.onceHidden, $('main .task small').textContent.startsWith('Pelouse · Jardin · ')]"), [True, True])
 
         # On the page of the item, no task looks done, even the one whose button has the focus: the page has it first.
-        page.js("tab('items'); press('Pelouse', 'main')")
-        ticked = "getComputedStyle($('dialog .done svg')).color !== 'rgba(0, 0, 0, 0)'"
-        equal(page.js(f"const first = [document.activeElement.className, {ticked}]; $('dialog .done').focus(); return [...first, document.activeElement.className, {ticked}]"), ['sheet', False, 'done', False])
+        page.js("$('dialog').style.maxHeight = '12rem'; tab('items'); press('Pelouse', 'main')")  # too long for its dialog, whatever the size of the window
         # A long page starts at its top.
         equal(page.js("const dialog = $('dialog'); return [dialog.scrollHeight > dialog.clientHeight, dialog.scrollTop]"), [True, 0])
+        ticked = "getComputedStyle($('dialog .done svg')).color !== 'rgba(0, 0, 0, 0)'"
+        equal(page.js(f"const first = [document.activeElement.className, {ticked}]; $('dialog .done').focus(); return [...first, document.activeElement.className, {ticked}]"), ['sheet', False, 'done', False])
+        page.js("$('dialog').style.maxHeight = ''")
         # The page that takes its place has the focus too.
         equal(page.js("press('Tondre'); return [$('dialog h2').textContent, document.activeElement.className]"), ['Tondre', 'sheet'])
         # A form still starts in its first field.
