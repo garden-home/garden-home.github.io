@@ -48,16 +48,17 @@ export function zoomed(camera, size, factor, at) {
   return { ...next, x: next.x + x - u, y: next.y + y - v };
 }
 
-// The camera that sees all these points, from the same side.
+// The camera that sees all these points, from the same side. It turns around the middle of them all, as high as it is: they stay on the screen.
 /** @type {(camera: Pick<ModelCamera, 'turn' | 'tilt'>, size: { width: number, height: number }, points: [Point, number][]) => ModelCamera} */
 export function fitted({ turn, tilt }, size, points) {
   const all = points.length ? points : /** @type {[Point, number][]} */ ([[[0, 0], 0], [[12, 9], 0]]);
   const box = bounds(all.map(([point]) => point));
-  const camera = { turn, tilt, scale: 1, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2, z: 0 };
-  const seen = bounds(all.map(([point, high]) => lens(camera, size).at(point, high)));
-  const scale = Math.min(120, Math.max(4, Math.min((size.width - 48) / Math.max(1, seen.right - seen.left), (size.height - 72) / Math.max(1, seen.bottom - seen.top))));
-  const middle = /** @type {Point} */ ([(seen.left + seen.right) / 2, (seen.top + seen.bottom) / 2]);
-  return { ...shifted(camera, size, middle, [size.width / 2, size.height / 2]), scale };
+  const highs = all.map(([, high]) => high);
+  const camera = { turn, tilt, scale: 1, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2, z: (Math.min(...highs) + Math.max(...highs)) / 2 };
+  const { at } = lens(camera, { width: 0, height: 0 });
+  const seen = all.map(([point, high]) => at(point, high));
+  const [wide, tall] = [0, 1].map((axis) => 2 * Math.max(0.5, ...seen.map((place) => Math.abs(place[axis]))));
+  return { ...camera, scale: Math.min(120, Math.max(4, Math.min((size.width - 48) / wide, (size.height - 72) / tall))) };
 }
 
 // The walls of some rooms, with the holes of their doors and windows, in meters along the wall. "inward" is the side of the room.
@@ -88,6 +89,20 @@ export function alongAt(edge, { at }, [x]) {
 // Whether a wall hides its room: its inside is then on the other side.
 /** @type {(wall: Wall, camera: ModelCamera) => boolean} */
 export const hides = ({ inward: [x, y] }, { turn }) => x * Math.sin((turn * Math.PI) / 180) + y * Math.cos((turn * Math.PI) / 180) < -0.001;
+
+const THICK = 0.5; // meters: two rooms that are closer than that have the same wall between them
+
+// The walls of the other rooms that are at the same place as each one.
+/** @type {(walls: Wall[]) => Map<Wall, Wall[]>} */
+export const shared = (walls) => new Map(walls.map((wall) => [wall, walls.filter((other) => {
+  if (other.shape === wall.shape) return false;
+  const [from, to] = other.edge.map(([x, y]) => {
+    const [[a, b], [u, v]] = wall.edge;
+    const [right, down] = [(u - a) / (wall.long || 1), (v - b) / (wall.long || 1)];
+    return { far: (x - a) * right + (y - b) * down, away: Math.abs((x - a) * down - (y - b) * right) };
+  });
+  return Math.max(from.away, to.away) < THICK && Math.min(wall.long, Math.max(from.far, to.far)) - Math.max(0, Math.min(from.far, to.far)) > 0.1;
+})]));
 
 // The walls in the order they are drawn: the furthest first. The middle of a wall is not enough to compare a long one and a short one: they are
 // compared where one is in front of the other.

@@ -44,6 +44,7 @@ function swiped(node, turn) {
     if (!start || e.pointerId !== start.pointerId) return;
     const [right, down] = [e.clientX - start.clientX, e.clientY - start.clientY];
     start = null;
+    if ((globalThis.visualViewport?.scale ?? 1) > 1.01) return; // the page is zoomed in: the finger moves it
     if (Math.abs(right) >= SWIPE && Math.abs(right) > 2 * Math.abs(down)) turn(right > 0 ? -1 : 1);
   });
 }
