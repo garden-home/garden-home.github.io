@@ -6,6 +6,7 @@ import { areaName, formatMonth, shownArea, store, syncer, ui, whereabouts } from
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
+import { renderGuide } from './guideview.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
@@ -23,7 +24,7 @@ import { openWeather, weatherAdvice, weatherState } from './weatherdialogs.js';
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
 
 /** @type {Record<string, () => Node[]>} */
-export const views = { tasks: renderTasks, items: renderItems, journal: renderJournal, plan: renderPlan, draw: renderDraw, settings: renderSettings, areas: renderAreas, about: renderAbout };
+export const views = { tasks: renderTasks, items: renderItems, guide: renderGuide, journal: renderJournal, plan: renderPlan, draw: renderDraw, settings: renderSettings, areas: renderAreas, about: renderAbout };
 
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });

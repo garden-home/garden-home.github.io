@@ -4,7 +4,8 @@ import { formatRepeat, store, weather } from './context.js';
 import { addTo, localDay } from './days.js';
 import { el } from './dom.js';
 import { group, icon } from './components.js';
-import { entryFor, GUIDE, roomFor, SECTIONS } from './guide.js';
+import { entryFor, roomFor, SECTIONS } from './guide.js';
+import { cardsOf, OTHER } from './guides.js';
 import { t } from './i18n.js';
 import { addTasks, saveItem } from './model.js';
 import { tasksAbout, tasksIn } from './records.js';
@@ -13,13 +14,42 @@ import { compare, fold } from './text.js';
 import { frostText } from './weatherdialogs.js';
 
 /** @type {(name: string) => string} the entry a name is about, or an empty text */
-export const suggested = (name) => entryFor(name, (entry) => t(`guide.${entry}.words`)) ?? '';
+export const suggested = (name) => {
+  const cards = new Map(cardsOf(store.state).reverse().map((card) => [card.id, card])); // what the person added comes first
+  return entryFor(name, (entry) => cardWords(/** @type {Card} */ (cards.get(entry))), [...cards.keys()]) ?? '';
+};
 
 /** @type {(name: string) => string | null} the usual room that has this name */
 export const suggestedRoom = (name) => roomFor(name, (room) => t(`room.${room}.words`));
 
-const known = (/** @type {string} */ entry) => Object.hasOwn(GUIDE, entry);
-const nameOf = (/** @type {string} */ entry) => t(`guide.${entry}`);
+/** @param {string} entry */
+export const cardOf = (entry) => cardsOf(store.state).find(({ id }) => id === entry);
+const known = (/** @type {string} */ entry) => Boolean(cardOf(entry));
+/** @param {Card} card */
+export const cardName = (card) => card.name || t(`guide.${card.id}`);
+/** @type {(card: Card) => string} the names it is found by */
+const cardWords = (card) => (card.own ? `${card.name},${card.words}` : t(`guide.${card.id}.words`));
+/** @param {Card} card */
+export const cardNote = (card) => card.note ?? (card.noted ? t(`guide.${card.id}.note`) : '');
+/** @param {CardTask} task */
+export const cardTaskName = (task) => task.name || t(`care.${task.id}`);
+/** @param {string} section */
+export const sectionName = (section) => (section === OTHER ? t('care.section.other') : t(`care.section.${section}`));
+// The dates of a task where the person lives. Those that the person chose stay.
+/** @type {(task: CardTask, place: Place | null) => { season: Season | null, useless: boolean }} */
+export const datesOf = (task, place) => (task.fixed ? { season: task.season, useless: false } : seasonAt({ id: task.id, ...(task.season && { season: task.season }), ...(task.frost && { frost: task.frost }) }, place));
+
+// The entries by section. Every word of the search is in the name of the entry, in one of its other names or in the one of its section.
+/** @type {(query: string) => { section: string, cards: Card[] }[]} */
+export function cardsFor(query) {
+  const words = fold(query).split(/\s+/);
+  const all = cardsOf(store.state);
+  return [...Object.keys(SECTIONS), OTHER].map((section) => ({
+    section,
+    cards: all.filter((card) => card.section === section).filter((card) => { const text = fold([cardName(card), cardWords(card), sectionName(section)].join(' ')); return words.every((word) => text.includes(word)); })
+      .sort((a, b) => compare(fold(cardName(a)), fold(cardName(b)))),
+  })).filter(({ cards }) => cards.length);
+}
 
 // The choice of an entry in a list with a search and sections, which opens inside the form: what was typed there stays. "input" has the entry.
 /** @type {(changed: () => void) => { node: HTMLElement, input: HTMLInputElement, show: () => void }} */
@@ -32,7 +62,7 @@ function picker(changed) {
     if (e.key !== 'Enter') return;
     e.preventDefault(); // it would save the form
     const [first] = search.value.trim() ? matching() : [];
-    if (first) choose(first.entries[0]);
+    if (first) choose(first.cards[0].id);
   } });
   const panel = el('div', { className: 'panel', hidden: true }, search, found);
   const choose = (/** @type {string} */ entry) => {
@@ -41,25 +71,17 @@ function picker(changed) {
     open(false);
     opener.focus();
   };
-  // Every word of the search is in the name of the entry, in one of its other names or in the one of its section.
-  const matching = () => {
-    const words = fold(search.value).split(/\s+/);
-    return Object.entries(SECTIONS).map(([section, entries]) => ({
-      section,
-      entries: entries.filter((entry) => { const text = fold([nameOf(entry), t(`guide.${entry}.words`), t(`care.section.${section}`)].join(' ')); return words.every((word) => text.includes(word)); })
-        .sort((a, b) => compare(fold(nameOf(a)), fold(nameOf(b)))),
-    })).filter(({ entries }) => entries.length);
-  };
-  const line = (/** @type {string} */ entry) => {
-    const node = el('button', { type: 'button', className: 'row', onclick: () => choose(entry) }, icon(entry ? GUIDE[entry].icon : 'other'), el('span', { className: 'text' }, el('span', { className: 'name', textContent: entry ? nameOf(entry) : t('care.none') })));
-    node.setAttribute('aria-pressed', String(entry === input.value));
+  const matching = () => cardsFor(search.value);
+  const line = (/** @type {Card | null} */ card) => {
+    const node = el('button', { type: 'button', className: 'row', onclick: () => choose(card?.id ?? '') }, icon(card?.icon ?? 'other'), el('span', { className: 'text' }, el('span', { className: 'name', textContent: card ? cardName(card) : t('care.none') })));
+    node.setAttribute('aria-pressed', String((card?.id ?? '') === input.value));
     return node;
   };
   const fill = () => {
     const sections = matching();
     found.replaceChildren(
-      ...(search.value.trim() ? [] : [group(line(''))]),
-      ...sections.flatMap(({ section, entries }) => [el('h3', { className: 'section', textContent: t(`care.section.${section}`) }), group(...entries.map(line))]),
+      ...(search.value.trim() ? [] : [group(line(null))]),
+      ...sections.flatMap(({ section, cards }) => [el('h3', { className: 'section', textContent: sectionName(section) }), group(...cards.map(line))]),
       ...(sections.length ? [] : [el('p', { className: 'help', textContent: t('care.nothing') })]));
   };
   // The list is only made when it is seen.
@@ -70,7 +92,7 @@ function picker(changed) {
     if (wanted) fill();
     else found.replaceChildren();
   };
-  const show = () => { shown.textContent = known(input.value) ? nameOf(input.value) : t('care.none'); };
+  const show = () => { const card = cardOf(input.value); shown.textContent = card ? cardName(card) : t('care.none'); };
   open(false);
   return { node: el('div', { className: 'picker' }, input, opener, panel), input, show };
 }
@@ -90,22 +112,22 @@ export function careFields(chosen, item, areaId, changed = () => {}, groupId = (
   let touched = false;
   const { node: choice, input, show } = picker(() => { touched = true; fill(); changed(input.value); });
   const fill = () => {
-    const entry = known(input.value) ? GUIDE[input.value] : null;
-    note.textContent = entry?.noted ? t(`guide.${input.value}.note`) : '';
+    const entry = cardOf(input.value);
+    note.textContent = entry ? cardNote(entry) : '';
     for (const node of [list, help]) node.hidden = !entry;
-    note.hidden = !entry?.noted;
+    note.hidden = !note.textContent;
     climate.hidden = !place?.frosts || !entry?.tasks.some(({ frost }) => frost);
     if (place?.frosts) climate.textContent = t('care.climate', frostText(place.frosts));
     // A task of the whole area, such as a usual one added before the guide, can be enough. So can one of the group.
     const around = new Set([...tasksIn(store.state, areaId()).filter(({ itemId }) => !itemId), ...tasksAbout(store.state, groupId() || '-')].map(({ name }) => fold(name)));
     list.replaceChildren(...(entry?.tasks ?? []).map((task) => {
-      const { id, repeat = null } = task;
-      const { season, useless } = seasonAt(task, place);
-      const name = t(`care.${id}`);
+      const { id, repeat } = task;
+      const { season, useless } = datesOf(task, place);
+      const name = cardTaskName(task);
       const done = has.has(fold(name));
       const shared = around.has(fold(name));
       const box = el('input', { type: 'checkbox', name: `care-${id}`, checked: done || (ticked.get(id) ?? !(useless || shared)), disabled: done, onchange: () => ticked.set(id, box.checked) });
-      const detail = done || shared ? t('template.known') : useless ? t('care.useless') : formatRepeat({ repeat, season });
+      const detail = done || shared ? t('template.known') : useless ? t('care.useless') : formatRepeat({ repeat, season }) || t('task.once');
       return el('label', { className: 'row' }, box, el('span', { className: 'text' }, el('span', { className: 'name', textContent: name }), el('small', { textContent: detail })));
     }));
   };
@@ -114,15 +136,20 @@ export function careFields(chosen, item, areaId, changed = () => {}, groupId = (
   return { nodes: [choice, note, list, climate, help], entry: () => input.value, choose, fill, place, kept: () => Boolean(chosen) && !known(chosen) && !touched };
 }
 
+// A task of an entry as an item gets it.
+/** @type {(card: Card, task: CardTask, place: Place | null) => PlainTask} */
+export const plainTask = (card, task, place) => ({
+  id: task.id, name: cardTaskName(task), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season,
+  due: task.later && task.repeat ? addTo(localDay(), task.repeat.every, task.repeat.unit) : null,
+});
+
 // Adds the tasks that were ticked to an item, in the same change as the item itself.
 /** @type {(home: Home, item: Item, values: Record<string, string>, place: Place | null) => void} */
 export function addCare(home, item, values, place) {
-  const today = localDay();
-  const chosen = (known(values.guide) ? GUIDE[values.guide].tasks : []).filter(({ id }) => values[`care-${id}`]);
-  if (!chosen.length) return;
-  addTasks(home, item.areaId, chosen.map((task) => ({ ...task, season: seasonAt(task, place).season })).map(({ id, repeat = null, season, noted, later }) => ({
-    itemId: item.id, name: t(`care.${id}`), notes: noted ? t(`guide.${values.guide}.note`) : '', repeat, season, due: later && repeat ? addTo(today, repeat.every, repeat.unit) : null,
-  })), today);
+  const card = cardOf(values.guide);
+  const chosen = (card?.tasks ?? []).filter(({ id }) => values[`care-${id}`]);
+  if (!card || !chosen.length) return;
+  addTasks(home, item.areaId, chosen.map((task) => ({ ...plainTask(card, task, place), itemId: item.id })), localDay());
 }
 
 // For an item that already exists.

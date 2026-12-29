@@ -247,10 +247,10 @@ export const GUIDE = {
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
 // The entry that a name is about, such as "Old boiler", or null. Each word can be plural. The longest words win: a cypress hedge is not any hedge.
-/** @type {(name: string, wordsOf: (entry: string) => string) => string | null} */
-export function entryFor(name, wordsOf) {
+/** @type {(name: string, wordsOf: (entry: string) => string, entries?: string[]) => string | null} */
+export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
   const text = ` ${plain(name)} `;
-  const found = Object.keys(GUIDE).flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
+  const found = entries.flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => word && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
   return found.sort((a, b) => b.word.length - a.word.length)[0]?.entry ?? null;
 }
 

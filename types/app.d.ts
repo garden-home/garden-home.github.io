@@ -61,6 +61,16 @@ interface Template { id: string; repeat?: Repeat; season?: Season }
 /** A usual task of the maintenance guide. */
 interface Care extends Template { noted?: true; later?: true; frost?: 'last' | 'after' | 'later' | 'before' | 'first' }
 
+/** An entry of the maintenance guide that the person changed or added. The id is the one of the entry of the app, whose name is then empty. What is missing is as in the app. */
+interface GuideTask { id: string; name: string; repeat?: Repeat | null; season?: Season | null }
+interface GuideRecord extends Dated { name: string; words?: string; section?: string; icon?: string; note?: string; tasks: GuideTask[] }
+/** An entry as it is shown. An empty name, or no note, stands for the one of the app. "fixed" when the dates were chosen by the person: the climate does not move them. */
+interface CardTask { id: string; name: string; repeat: Repeat | null; season: Season | null; state: 'changed' | 'added' | null; fixed?: true; noted?: true; later?: true; frost?: Care['frost'] }
+interface Card { id: string; section: string; icon: string; own: boolean; changed: boolean; name: string; words: string; note?: string; noted: boolean; tasks: CardTask[] }
+
+/** A task of an entry as it is given to an item: with the name and the dates that are shown. */
+interface PlainTask { id: string; name: string; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null }
+
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
 interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
 
@@ -99,7 +109,7 @@ interface PlannedTask extends Planned { task: Task }
 interface AgendaDay { late: PlannedTask[]; problems: Problem[]; noticed: Problem[]; todo: PlannedTask[]; expected: PlannedTask[]; over: { date: string; entry?: Entry; problem?: Problem }[] }
 
 /** Everything the app saves, except what is only about this device. */
-interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[] }
+interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[]; guides?: GuideRecord[] }
 
 /** Where a change comes from: the person, another device, or the data read again. */
 type ChangeOrigin = 'user' | 'sync' | 'reload';

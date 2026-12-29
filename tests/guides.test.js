@@ -1,0 +1,127 @@
+// The entries of the guide that the person changed or added.
+import { parseHome } from '../app/js/format.js';
+import { entryFor, GUIDE } from '../app/js/guide.js';
+import { cardsOf, removeCard, saveCard } from '../app/js/guides.js';
+import { merge } from '../app/js/merge.js';
+import { completeTask, followEntry, followsEntry, saveItem, saveTask, stepsToFollow } from '../app/js/model.js';
+import { planned } from '../app/js/planning.js';
+import { createHome, tasksAbout } from '../app/js/records.js';
+import { equal, test, throws } from './harness.js';
+
+const card = (home, id) => cardsOf(home).find((one) => one.id === id);
+const fields = (home, id) => card(home, id).tasks.map(({ id: task, name, repeat, season }) => ({ id: task, name, repeat, season }));
+const MONTH = { every: 1, unit: 'month' };
+const VACUUM = { name: ' Vacuum  cleaner ', words: 'hoover', section: 'house', icon: 'appliance', note: 'Unplug it.', tasks: [{ name: 'Empty it', repeat: MONTH, season: null }] };
+
+await test('without any change, the entries are those of the app', () => {
+  const home = createHome();
+  equal([cardsOf(home).length, cardsOf(home).some(({ changed, own }) => changed || own)], [Object.keys(GUIDE).length, false]);
+  equal(fields(home, 'smokeDetector'), [{ id: 'smokeTest', name: '', repeat: MONTH, season: null }, { id: 'smokeReplace', name: '', repeat: { every: 10, unit: 'year' }, season: null }]);
+});
+await test('an entry of the app is changed, and only what differs is saved', () => {
+  const home = createHome();
+  const [first, second] = fields(home, 'smokeDetector');
+  equal(saveCard(home, 'smokeDetector', { tasks: [{ ...first, repeat: { every: 2, unit: 'month' } }, second, { name: 'Dust it', repeat: null, season: { from: 3, to: 4 } }] }), 'smokeDetector');
+  const { changed, own, name, note, tasks } = card(home, 'smokeDetector');
+  equal([changed, own, name, note, tasks.map(({ state, later, fixed }) => [state, later ?? false, fixed ?? false])], [true, false, '', undefined, [['changed', false, true], [null, true, false], ['added', false, true]]]);
+  equal(home.guides[0].tasks[1], { id: 'smokeReplace', name: '' }); // it still follows the app
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+  // Its note, and the name of a task.
+  saveCard(home, 'smokeDetector', { note: 'On the ceiling.', tasks: [{ ...first, name: 'Press the button' }] });
+  equal([card(home, 'smokeDetector').note, fields(home, 'smokeDetector')], ['On the ceiling.', [{ ...first, name: 'Press the button' }]]);
+});
+await test('an entry goes back to what it was, by asking it or by undoing each change', () => {
+  const home = createHome();
+  const before = fields(home, 'rose');
+  const change = () => saveCard(home, 'rose', { tasks: before.slice(1) });
+  change();
+  removeCard(home, 'rose');
+  equal([card(home, 'rose').changed, fields(home, 'rose')], [false, before]);
+  change();
+  equal([card(home, 'rose').changed, home.guides.length], [true, 1]);
+  saveCard(home, 'rose', { tasks: before });
+  equal([card(home, 'rose').changed, Boolean(home.guides[0].deletedAt)], [false, true]);
+  // As it was from the start: nothing is saved.
+  const other = createHome();
+  saveCard(other, 'rose', { tasks: before });
+  equal(other.guides, undefined);
+});
+await test('the months of the app follow the climate, and those that were chosen do not', () => {
+  const home = createHome();
+  const [first] = card(home, 'dahlia').tasks;
+  equal([first.frost, first.fixed], ['after', undefined]);
+  saveCard(home, 'dahlia', { tasks: fields(home, 'dahlia').map((task, i) => (i ? task : { ...task, season: { from: 4, to: 4 } })) });
+  equal(card(home, 'dahlia').tasks.map(({ frost, fixed }) => [frost ?? null, fixed ?? false]), [[null, true], ['first', false]]);
+});
+await test('an added entry is found by its names, given to an item, changed and deleted', () => {
+  const home = createHome();
+  const id = saveCard(home, null, VACUUM);
+  const own = card(home, id);
+  equal([own.own, own.name, own.section, own.icon, own.note, own.tasks.length], [true, 'Vacuum cleaner', 'house', 'appliance', 'Unplug it.', 1]);
+  const found = (name) => entryFor(name, (entry) => { const one = card(home, entry); return one.own ? `${one.name},${one.words}` : 'boiler'; }, [id, 'boiler']);
+  equal(['Old hoover', 'Vacuum cleaners', 'Boiler', 'Sofa', ''].map(found), [id, id, 'boiler', null, null]);
+  const item = saveItem(home, null, { areaId: 'garden', name: 'Hoover', place: '', notes: '', guide: id });
+  equal(home.items[0].guide, id);
+  saveCard(home, id, { ...VACUUM, words: '', tasks: fields(home, id) });
+  equal([card(home, id).words, card(home, id).tasks[0].id === own.tasks[0].id], ['', true]);
+  removeCard(home, id);
+  equal([card(home, id), home.items[0].id === item, home.items[0].guide], [undefined, true, id]);
+  throws(() => saveCard(home, id, VACUUM), 'notFound');
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+});
+await test('an entry needs a name, and tasks that make sense', () => {
+  const home = createHome();
+  throws(() => saveCard(home, null, { ...VACUUM, name: ' ' }), 'nameRequired');
+  throws(() => saveCard(home, null, { ...VACUUM, tasks: [] }), 'guideTasks');
+  throws(() => saveCard(home, null, { ...VACUUM, tasks: [{ name: ' ', repeat: MONTH, season: null }] }), 'nameRequired');
+  throws(() => saveCard(home, null, { ...VACUUM, tasks: [{ name: 'a', repeat: { every: 0, unit: 'month' }, season: null }] }), 'repeatInvalid');
+  throws(() => saveCard(home, null, { ...VACUUM, tasks: [{ name: 'a', repeat: null, season: { from: 0, to: 13 } }] }), 'repeatInvalid');
+  equal(home.guides, undefined);
+});
+await test('what a newer version added to the entries is kept, and does not break the list', () => {
+  const home = createHome();
+  const updatedAt = '2026-12-01T10:00:00.000Z';
+  home.guides = [{ id: 'spaceship', name: '', tasks: [{ id: 'x', name: '' }], updatedAt }, { id: 'g1', name: 'Kite', section: 'sky', icon: 'kite', color: 'red', tasks: [{ id: 'y', name: 'Fly', repeat: null, season: null }], updatedAt }, { id: 'boiler', name: '', tasks: [{ id: 'unknown', name: '' }, { id: 'boilerService', name: '' }], updatedAt }];
+  const read = parseHome(JSON.stringify(home));
+  equal([cardsOf(read).length, card(read, 'g1').section, card(read, 'g1').icon, card(read, 'boiler').tasks.length], [Object.keys(GUIDE).length + 1, 'other', 'other', 1]);
+  saveCard(read, 'g1', { name: 'Kite', section: 'house', icon: 'tools', tasks: fields(read, 'g1') });
+  equal(read.guides[1].color, 'red');
+  for (const wrong of [{ guides: 1 }, { guides: [{ id: 'g', name: '', updatedAt }] }, { guides: [{ id: 'g', name: '', tasks: [{ id: 'x', name: 'a', repeat: 1 }], updatedAt }] }, { guides: [{ id: 'g', name: '', note: 1, tasks: [], updatedAt }] }]) throws(() => parseHome(JSON.stringify({ ...home, ...wrong })), 'invalidData');
+});
+await test('two devices that change the same entry keep the latest, and what each one added', () => {
+  const [a, b] = [createHome(), createHome()];
+  saveCard(a, 'rose', { tasks: fields(a, 'rose').slice(1) });
+  const mine = saveCard(a, null, VACUUM);
+  saveCard(b, 'rose', { note: 'Later', tasks: fields(b, 'rose') });
+  b.guides[0].updatedAt = '2099-01-01T00:00:00.000Z';
+  for (const both of [merge(a, b), merge(b, a)]) equal([card(both, 'rose').note, card(both, mine).name, both.guides.length], ['Later', 'Vacuum cleaner', 2]);
+  equal(merge(a, createHome()).guides.length, 2); // a device that has none yet
+});
+await test('the items that are chosen follow an entry that changed, and the others keep their tasks', () => {
+  const home = createHome();
+  const areaId = home.areas[0].id;
+  const TODAY = '2026-06-10';
+  const WEEK = { every: 1, unit: 'week' };
+  const task = (id, name, repeat = null, season = null) => ({ id, name, repeat, season });
+  const before = [task('a', 'Sheets', WEEK), task('b', 'Vacuum', MONTH), task('c', 'Rotate', { every: 6, unit: 'month' }), task('d', 'Prune', null, { from: 3, to: 4 })];
+  const after = [task('a', 'Sheets', { every: 2, unit: 'week' }), task('b', 'Vacuum the bed', MONTH), task('d', 'Prune', null, { from: 9, to: 10 }), task('e', 'Screws', { every: 1, unit: 'year' })];
+  const add = (name, tasks) => {
+    const id = saveItem(home, null, { areaId, name, place: '', notes: '' });
+    for (const { name: text, repeat, season } of tasks) saveTask(home, null, { areaId, itemId: id, name: text, notes: 'Mine', repeat, season, due: null }, TODAY);
+    return id;
+  };
+  const shown = (id) => tasksAbout(home, id).map(({ name, repeat, season, notes }) => [name, repeat?.every ?? null, season?.from ?? null, notes]);
+  const [one, other] = [add('Bed', before), add('Other bed', before)];
+  // A period of the person that the entry did not touch stays, and a task that was left out is not added.
+  const own = add('Cot', [task('', 'vacuum', { every: 3, unit: 'month' }), task('', 'Wax', MONTH)]);
+  const done = completeTask(home, tasksAbout(home, one)[0].id, '2026-06-08');
+  const kept = shown(other);
+  equal([followsEntry(home, one, before), followsEntry(home, one, after), followsEntry(home, own, before)], [true, false, false]);
+  followEntry(home, [one, own], before, after, TODAY);
+  equal(shown(one), [['Sheets', 2, null, 'Mine'], ['Vacuum the bed', 1, null, 'Mine'], ['Prune', null, 9, 'Mine'], ['Screws', 1, null, '']]);
+  equal(shown(own), [['Vacuum the bed', 3, null, 'Mine'], ['Wax', 1, null, 'Mine'], ['Screws', 1, null, '']]);
+  equal(shown(other), kept);
+  equal(planned(tasksAbout(home, one)[0], home.entries[0], TODAY).day, '2026-06-22'); // two weeks after it was done
+  equal([followsEntry(home, one, after), stepsToFollow(home, one, before, after).length, home.entries.find(({ id }) => id === done).name], [true, 0, 'Sheets']);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+});

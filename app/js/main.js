@@ -4,6 +4,7 @@ import { errorText, formatTime, storage, store, syncer, tried, ui, weather } fro
 import { $, $$, closeDialog, el } from './dom.js';
 import { codeOf } from './errors.js';
 import { isLanguage, language, preferredLanguage, setLanguage, t } from './i18n.js';
+import { openCardForm } from './guideview.js';
 import { openItemForm } from './itemdialogs.js';
 import { openEntryForm } from './journaldialogs.js';
 import { forgetPhotos } from './photodialogs.js';
@@ -19,6 +20,7 @@ const LANGUAGE_KEY = 'garden-home-language'; // on this device only: each person
 const TITLES = {
   tasks: () => t('tab.tasks'),
   items: () => t('tab.items'),
+  guide: () => t('tab.guide'),
   journal: () => t('tab.journal'),
   plan: () => t('tab.plan'),
   draw: () => t('drawing.edit'),
@@ -31,7 +33,7 @@ const INSIDE = { areas: 'settings', about: 'settings', draw: 'plan' };
 
 // What the button of a screen adds.
 /** @type {Record<string, [string, () => void]>} */
-const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)], journal: ['journal.add', () => openEntryForm(null)] };
+const ADD = { tasks: ['task.add', () => openTaskForm(null)], items: ['item.add', () => openItemForm(null)], guide: ['card.add', () => openCardForm(null)], journal: ['journal.add', () => openEntryForm(null)] };
 
 let waiting = false; // whether something received is not on screen yet
 function render() {
