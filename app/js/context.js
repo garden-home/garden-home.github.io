@@ -20,17 +20,13 @@ export const pictures = pictureStorage(indexedDB);
 export const photos = photoStorage(indexedDB);
 export const syncer = createSyncer({ store, storage, synchronize, synchronizePhotos: (home, config) => synchronizePhotos(home, config, photos) });
 
-// Asked only when the person chooses it. A rough position is enough.
+// Asked only when the person chooses it. A rough position is enough, but not the one of a while ago: they are perhaps just back home.
 /** @type {() => Promise<Position>} */
 const locate = () => new Promise((resolve, reject) => {
   if (!navigator.geolocation) { reject(new AppError('placeUnknown')); return; }
-  navigator.geolocation.getCurrentPosition(({ coords }) => resolve(coords), ({ code }) => reject(code === 1 ? new AppError('placeRefused') : new AppError('placeUnknown')), { maximumAge: 3_600_000, timeout: 20_000 });
+  navigator.geolocation.getCurrentPosition(({ coords }) => resolve(coords), ({ code }) => reject(code === 1 ? new AppError('placeRefused') : new AppError('placeUnknown')), { maximumAge: 300_000, timeout: 20_000 });
 });
-// Some browsers do not tell.
-const refused = async () => {
-  try { return (await navigator.permissions.query({ name: 'geolocation' })).state === 'denied'; } catch { return false; }
-};
-export const weather = createWeather({ storage, locate, refused, receiveForecast, receiveFrosts });
+export const weather = createWeather({ storage, locate, receiveForecast, receiveFrosts });
 
 // A photo, from this device or else from the shared ones: it is then kept. Null if it is on another device and nothing is shared.
 /** @type {(id: string) => Promise<Blob | null>} */

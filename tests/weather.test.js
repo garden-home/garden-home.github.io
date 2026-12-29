@@ -1,8 +1,9 @@
 // The place and its weather, with a fake service: no network access.
+import { positionOf } from '../app/js/climate.js';
 import { AppError } from '../app/js/errors.js';
 import { receiveForecast, receiveFrosts } from '../app/js/openmeteo.js';
 import { createWeather } from '../app/js/weather.js';
-import { equal, rejects, test } from './harness.js';
+import { equal, rejects, test, throws } from './harness.js';
 
 const place = { latitude: 48.9, longitude: 2.4 };
 const answer = (daily, ok = true) => async () => ({ ok, status: ok ? 200 : 429, json: async () => ({ daily }) });
@@ -14,7 +15,7 @@ function fake(options = {}) {
   const clock = { time: Date.UTC(2026, 4, 10, 12) };
   const storage = memory();
   const weather = createWeather({
-    storage, locate: async () => ({ latitude: 48.87654, longitude: 2.41234 }), refused: async () => false, now: () => new Date(clock.time),
+    storage, locate: async () => ({ latitude: 48.87654, longitude: 2.41234 }), now: () => new Date(clock.time),
     receiveForecast: async (where) => { seen.push(['forecast', where.latitude, where.longitude]); return [{ day: '2026-05-10', min: 1, max: 2, rain: 3 }]; },
     receiveFrosts: async (where, year) => { seen.push(['frosts', year]); return { last: '04-01', first: '11-01' }; }, ...options,
   });
@@ -70,13 +71,34 @@ await test('a failure keeps what was known, and waits before trying again', asyn
   await weather.refresh();
   equal(fails, 2);
 });
-await test('withdrawing the permission or erasing the place leaves nothing, even while the weather arrives', async () => {
-  let refused = false;
-  const one = fake({ refused: async () => refused });
-  await one.weather.start(); await one.weather.refresh();
-  refused = true;
-  await one.weather.refresh();
-  equal([one.weather.place, one.storage.all.size], [null, 0]);
+await test('the position is read once: the place stays, wherever the device goes and whatever it allows', async () => {
+  let asked = 0;
+  const { weather, seen, clock } = fake({ locate: async () => { asked += 1; if (asked > 1) throw new AppError('placeRefused'); return { latitude: 48.87654, longitude: 2.41234 }; } });
+  await weather.start();
+  for (let day = 0; day < 3; day += 1) { await weather.refresh(); clock.time += 24 * 3_600_000; }
+  equal([asked, seen.filter(([name]) => name === 'forecast')], [1, Array(3).fill(['forecast', 48.9, 2.4])]);
+  // Trying to change it without the permission keeps it too.
+  await rejects(weather.start(), 'placeRefused');
+  equal([weather.place.latitude, weather.place.forecast.length], [48.9, 1]);
+});
+await test('a place that is typed is made less precise, replaces the other one, and keeps what was received if it is the same', async () => {
+  const { weather, seen, storage } = fake();
+  weather.settle({ latitude: 45.92375, longitude: 6.86933 });
+  await weather.refresh();
+  equal([[...storage.all.values()].join().includes('45.92'), seen[0]], [false, ['forecast', 45.9, 6.9]]);
+  weather.settle({ latitude: 45.94, longitude: 6.91 });
+  equal([weather.place.frosts.last, seen.length], ['04-01', 2]);
+  weather.settle({ latitude: -33.9, longitude: 18.4 });
+  equal([weather.place.latitude, weather.place.frosts], [-33.9, undefined]);
+  await weather.refresh(); // at once, without waiting
+  equal(seen.slice(2), [['forecast', -33.9, 18.4], ['frosts', 2026]]);
+});
+await test('a place is typed with a comma or a point, or pasted at once', () => {
+  equal([['48,9', '2.4'], [' -33.92 ', '+18,42°'], ['48.8566, 2.3522', ''], ['48.8566 -2.3522', 'x'], ['90', '-180']].map(([latitude, longitude]) => Object.values(positionOf(latitude, longitude))),
+    [[48.9, 2.4], [-33.92, 18.42], [48.8566, 2.3522], [48.8566, -2.3522], [90, -180]]);
+  for (const [latitude, longitude] of [['', ''], ['48,9', ''], ['91', '2'], ['48', '181'], ['Paris', '2'], ['4 8', '2'], ['48N', '2'], ['91.5, 2.3', '']]) throws(() => positionOf(latitude, longitude), 'placeInvalid');
+});
+await test('erasing the place leaves nothing, even while the weather arrives', async () => {
   const other = fake({ receiveForecast: async () => { other.weather.stop(); return []; } });
   await other.weather.start(); await other.weather.refresh();
   equal([other.storage.all.size, other.seen], [0, []]); // the frosts are not even asked for
