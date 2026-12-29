@@ -6,6 +6,11 @@ interface Dated { id: string; updatedAt: string; deletedAt?: string }
 /** A part of the household. "name" is empty for the first one, until it is renamed. */
 interface Area extends Dated { name: string; icon: string }
 
+/** Someone of the household, or from outside with "outside", such as a craftsman. "trade" is what they do. */
+interface Person extends Dated { name: string; outside?: boolean; trade?: string }
+/** Who something is for, and who did it: ids of people. */
+interface Assigned { forId?: string; byId?: string }
+
 /** Something to look after, in an area. With "holds", it is a room, such as the garage, and other items can be in it: "insideId" is the id of theirs. "shapeId" is the room of the plan it is.
  * With "gathers", it is a group, such as all the roses: "groupId" is the id of theirs.
  * "heldIn" is the area where it was put in its room or group: another area tells that a version that does not know them took it out. */
@@ -69,13 +74,13 @@ interface CardTask { id: string; name: string; repeat: Repeat | null; season: Se
 interface Card { id: string; section: string; icon: string; own: boolean; changed: boolean; name: string; words: string; note?: string; noted: boolean; tasks: CardTask[] }
 
 /** A task of an entry as it is given to an item: with the name and the dates that are shown. */
-interface PlainTask { id: string; name: string; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null }
+interface PlainTask { id: string; name: string; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null; forId?: string }
 
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
 interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
 
 /** Something to do, about an area or one of its items. */
-interface Task extends Dated, Subject, Located {
+interface Task extends Dated, Subject, Located, Assigned {
   name: string; notes: string; createdAt: string;
   /** Without any of the two, the task is only done once. A task never has both. */
   repeat: Repeat | null;
@@ -89,10 +94,10 @@ interface Task extends Dated, Subject, Located {
  * its id is in "partOf", and not in "taskId", and "leftIds" are these items. "round" is the number of times the task was over before, from 0.
  * With "skipped", it was given up this time and not done: "season" is
  * then the year of the last season that this counts for. */
-interface Entry extends Dated, Subject, Located { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number; skipped?: boolean; season?: number }
+interface Entry extends Dated, Subject, Located, Assigned { taskId: string | null; name: string; date: string; comment: string; createdAt: string; partOf?: string; doneIds?: string[]; leftIds?: string[]; round?: number; skipped?: boolean; season?: number }
 
 /** A problem or a point to watch. "since" and "solved" are days. "spot" only counts if its item is not on the plan. */
-interface Problem extends Dated, Subject, Located { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
+interface Problem extends Dated, Subject, Located, Assigned { name: string; notes: string; action: string; priority: string; since: string; solved: string | null; createdAt: string; spot?: Spot }
 
 /** A photo of an item, a problem or something done: "about" is its id. The picture itself is a file of its own. */
 interface Photo extends Dated { about: string; width: number; height: number; createdAt: string }
@@ -109,7 +114,7 @@ interface PlannedTask extends Planned { task: Task }
 interface AgendaDay { late: PlannedTask[]; problems: Problem[]; noticed: Problem[]; todo: PlannedTask[]; expected: PlannedTask[]; over: { date: string; entry?: Entry; problem?: Problem }[] }
 
 /** Everything the app saves, except what is only about this device. */
-interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[]; guides?: GuideRecord[] }
+interface Home { version: number; areas: Area[]; items: Item[]; tasks: Task[]; entries: Entry[]; plan?: Plan; problems?: Problem[]; photos?: Photo[]; guides?: GuideRecord[]; people?: Person[] }
 
 /** Where a change comes from: the person, another device, or the data read again. */
 type ChangeOrigin = 'user' | 'sync' | 'reload';
@@ -232,6 +237,7 @@ interface Interface {
   found: string | null;
   placing: string | null;
   agenda: boolean;
+  mine: boolean;
   day: string | null;
   refresh(): void;
   go(view: string): void;

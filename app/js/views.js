@@ -1,8 +1,8 @@
 // What each screen displays.
 import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
-import { group, icon, row, rowText } from './components.js';
-import { areaName, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
+import { chip, group, icon, row, rowText } from './components.js';
+import { areaName, formatMonth, me, shownArea, store, syncer, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
@@ -10,6 +10,8 @@ import { renderGuide } from './guideview.js';
 import { areaChips, renderItems } from './itemlist.js';
 import { LANGUAGES, language, t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
+import { peopleOf } from './people.js';
+import { renderPeople } from './peopledialogs.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
@@ -24,7 +26,7 @@ import { openWeather, weatherAdvice, weatherState } from './weatherdialogs.js';
 const SOURCE = 'https://github.com/garden-home/garden-home.github.io';
 
 /** @type {Record<string, () => Node[]>} */
-export const views = { tasks: renderTasks, items: renderItems, guide: renderGuide, journal: renderJournal, plan: renderPlan, draw: renderDraw, settings: renderSettings, areas: renderAreas, about: renderAbout };
+export const views = { tasks: renderTasks, items: renderItems, guide: renderGuide, journal: renderJournal, plan: renderPlan, draw: renderDraw, settings: renderSettings, areas: renderAreas, people: renderPeople, about: renderAbout };
 
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
@@ -33,23 +35,26 @@ const section = (title) => el('h2', { className: 'section', textContent: title }
 const taskLine = (planned) => taskRow(planned, whereabouts(planned.task));
 
 function renderTasks() {
-  const groups = plan(store.state, localDay(), { areaId: shownArea() });
-  const { late, now, coming, later } = groups;
-  const problems = openProblems(store.state, { areaId: shownArea() });
+  const person = me();
+  const mine = person && ui.mine;
+  const shown = (/** @type {Assigned} */ { forId }) => !mine || forId === person.id;
+  const { late, now, coming, later } = plan({ ...store.state, tasks: store.state.tasks.filter(shown) }, localDay(), { areaId: shownArea() });
+  const problems = openProblems(store.state, { areaId: shownArea() }).filter(shown);
+  const chips = areaChips(...(person ? [chip('mine', ui.mine, () => { ui.mine = !ui.mine; ui.refresh(); }, t('person.mine'))] : []));
   const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
-  if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? areaChips() : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
+  if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   const parts = [];
   if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskLine)));
   if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskLine)));
-  if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: t('plan.free') }));
+  if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: mine ? t('person.free') : t('plan.free') }));
   if (coming.length) parts.push(section(t('plan.coming')), group(...coming.map(taskLine)));
   if (later.length) {
     const more = el('details', { open: ui.later, ontoggle: () => { ui.later = more.open; } },
       el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskLine)));
     parts.push(more);
   }
-  return [...areaChips(), ...weatherAdvice(shownArea()), ...watched, ...parts, report];
+  return [...chips, ...weatherAdvice(shownArea()), ...watched, ...parts, report];
 }
 
 // The same tab shows what was done, or a month with what is to do too.
@@ -94,8 +99,10 @@ function renderSettings() {
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: importBackup });
   const areaList = row('house', t('area.title'), () => ui.go('areas'), areas(store.state).map(areaName).join(', '));
   areaList.dataset.view = 'areas';
+  const people = row('person', t('person.title'), () => ui.go('people'), peopleOf(store.state).map(({ name }) => name).join(', '));
+  people.dataset.view = 'people';
   return [
-    group(areaList, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar), row('weather', t('weather.title'), openWeather, weatherState())),
+    group(areaList, people, ...(areasWithTemplates().length ? [row('tasks', t('template.title'), openTemplates)] : []), row('calendar', t('calendar.title'), openCalendar), row('weather', t('weather.title'), openWeather, weatherState())),
     group(el('label', { className: 'row' }, icon('language'), rowText(t('settings.language')), languages)),
     group(
       row('synced', t('sync.title'), openSyncForm, syncer.config?.repo ?? t('sync.off')),

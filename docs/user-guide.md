@@ -141,6 +141,17 @@ An item, a problem or something done can have up to 10 photos. They are made lig
 
 *Settings > Add to the calendar* gives a file with the next date of each task and a reminder in the morning. Open it with the calendar of the phone. Export it again from time to time: the calendar does not follow what changes afterwards.
 
+## Who does what
+
+In *Settings > People*, add those who look after the home. On your own phone, open your name and tick **This is me**: each device has its own.
+
+- A new task or problem is for you. Choose someone else in **For**, or nobody in particular.
+- What you tick is recorded under your name, and the journal tells who did it. If it was someone else, open it there, then **Edit**.
+- **Add a craftsman or a repairer** is for people from outside, such as your plumber. When you tick something that is for them, it is recorded that they did it.
+- **For me**, at the top of **To do**, only shows what is for you.
+
+The names are shared with your other devices, and are in the backup. Do not write more than you need.
+
 ## Sharing with the family
 
 Several phones can share the same home, through a private GitHub repository that belongs to you. It takes about ten minutes, once: see [Synchronization](synchronization.md). Whoever does a task, everyone sees it.

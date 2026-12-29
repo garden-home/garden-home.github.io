@@ -32,12 +32,13 @@ export function viewChoice() {
 }
 
 // The choice of an area. Useless with a single one.
-export function areaChips() {
+/** @type {(...others: Node[]) => Node[]} */
+export function areaChips(...others) {
   const all = areas(store.state);
   const shown = shownArea();
-  if (all.length === 1) return [];
+  if (all.length === 1 && !others.length) return [];
   const choice = (/** @type {string | null} */ id, /** @type {string} */ text) => chip(`area-${id}`, id === shown, () => { ui.area = id; ui.refresh(); }, text);
-  const chips = chipsNamed(t('area.filter'), choice(null, t('area.all')), ...all.map((area) => choice(area.id, areaName(area))));
+  const chips = chipsNamed(t('area.filter'), ...(all.length > 1 ? [choice(null, t('area.all')), ...all.map((area) => choice(area.id, areaName(area)))] : []), ...others);
   chips.className = 'choices filter';
   return [chips];
 }

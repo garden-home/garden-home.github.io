@@ -163,6 +163,7 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
     }, today);
     const task = find(home.tasks, id);
     if (!known) Object.assign(task, located(first));
+    if (!known && tasks.every(({ forId }) => forId === first.forId)) assign(task, first); // or else it is for nobody
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
     const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
     if (!known || fresh.includes(id)) {
@@ -215,6 +216,15 @@ export function locate(record, { kind, part }) {
   else if (part) record.part = part;
 }
 
+// Who something is for, and who did it. Empty is for nobody, and what is missing stays as it was.
+/** @type {(record: Assigned, fields: Assigned) => void} */
+export function assign(record, fields) {
+  for (const key of /** @type {const} */ (['forId', 'byId'])) {
+    if (fields[key]) record[key] = fields[key];
+    else if (fields[key] === '') delete record[key];
+  }
+}
+
 // The same trade and part of the plan, for another record. Unlike what a person chooses, a trade of a newer version is copied too.
 /** @type {(record: Located) => Located} */
 const located = ({ kind, part }) => structuredClone({ ...(kind && { kind }), ...(part && { part }) });
@@ -246,7 +256,7 @@ function setDue(home, task, due) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null, forId?: string }} fields
  * @param {string} today
  */
 export function saveTask(home, id, fields, today) {
@@ -267,6 +277,7 @@ export function saveTask(home, id, fields, today) {
   if (due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, due);
   Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: season ? null : fields.repeat });
   locate(task, fields);
+  assign(task, { forId: fields.forId });
   if (id) stamp(task);
   else home.tasks.push(task);
   return task.id;
@@ -276,7 +287,7 @@ export function saveTask(home, id, fields, today) {
 /**
  * @param {Home} home
  * @param {string} areaId
- * @param {{ name: string, repeat: Repeat | null, season: Season | null, itemId?: string, notes?: string, due?: string | null }[]} tasks
+ * @param {{ name: string, repeat: Repeat | null, season: Season | null, itemId?: string, notes?: string, due?: string | null, forId?: string }[]} tasks
  * @param {string} today
  */
 export function addTasks(home, areaId, tasks, today) {
@@ -317,7 +328,7 @@ export function followEntry(home, itemIds, before, after, today) {
     for (const { task, next } of stepsToFollow(home, item.id, before, after)) {
       if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, due: nextDue(task, lastEntries(home).get(task.id)) }, today);
       else if (task) erase(task);
-      else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, due: next.due ?? null }, today);
+      else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, due: next.due ?? null, forId: next.forId }, today);
     }
   }
 }
@@ -349,13 +360,15 @@ export function postponeTask(home, id, due) {
  * @param {string} id
  * @param {string} date
  * @param {string[] | null} ids null for all of them
+ * @param {string} byId who did it, if it is known
  */
-export function completeTask(home, id, date, ids = null) {
+export function completeTask(home, id, date, ids = null, byId = '') {
   const task = find(home.tasks, id);
   if (planned(task, lastEntries(home).get(id), date).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
   /** @type {Entry} */
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
   Object.assign(entry, located(task));
+  assign(entry, { byId });
   if (gathered(home, task).length) {
     const { left, round } = roundOf(home, task, date);
     entry.doneIds = left.map((item) => item.id).filter((one) => !ids || ids.includes(one));
@@ -381,10 +394,10 @@ export function skipTask(home, id, date) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ date: string, comment: string, about: (Subject & { name: string }) | null }} fields
+ * @param {{ date: string, comment: string, about: (Subject & { name: string }) | null, byId?: string }} fields
  * @param {string} today
  */
-export function saveEntry(home, id, { date, comment, about }, today) {
+export function saveEntry(home, id, { date, comment, about, byId }, today) {
   /** @type {Entry} */
   const entry = id ? find(home.entries, id) : { id: newId(), taskId: null, areaId: '', itemId: null, name: '', date, comment: '', createdAt: now(), updatedAt: now() };
   if (!isDay(date)) throw new AppError('dateInvalid');
@@ -396,6 +409,7 @@ export function saveEntry(home, id, { date, comment, about }, today) {
     Object.assign(entry, { areaId: about.areaId, itemId: about.itemId, name });
   }
   Object.assign(entry, { date, comment: comment.trim() });
+  assign(entry, { byId });
   if (id) stamp(entry);
   else home.entries.push(entry);
 }
