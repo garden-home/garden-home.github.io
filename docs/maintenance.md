@@ -35,7 +35,7 @@ as the app is only deployed from `main`.
 Safari is not required, because GitHub is short of macOS machines: a run can wait for a long time, or be cancelled without
 running a test. A problem that only exists on an iPhone can therefore be published before it is seen. When Safari fails on
 `main`, read the log: a real failure gets its own issue. Before merging a change that may behave differently on an iPhone, run
-`gh workflow run safari.yml --ref <branch>`. A new run on a branch replaces the previous one.
+`gh workflow run safari.yml --ref <branch>`. A new run on a branch replaces the previous one. A run usually takes 8 minutes, and is stopped after 20.
 
 Safari runs on an Intel Mac, because GitHub had no Apple silicon machine available. The version of Safari is the same, but a
 bug specific to Apple processors would not be seen.
