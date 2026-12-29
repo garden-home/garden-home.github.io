@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Fixed
+
+- The first task of an item no longer looks done when its page is opened. ([#123](https://github.com/garden-home/garden-home.github.io/issues/123))
+
 ## 0.8.0 - 2026-12-29
 
 ### Added

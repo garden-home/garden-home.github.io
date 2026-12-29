@@ -78,7 +78,9 @@ label.row.holds { border: 0; margin-bottom: 1rem; padding-inline: 0; }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }
 .done { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.75rem; }
 .done svg { width: 1.75rem; height: 1.75rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
-.done:is(:hover, :focus-visible, :active) svg { border-color: var(--accent); color: var(--accent); }
+.done:is(:hover, :focus-visible) svg { border-color: var(--accent); }
+.done:active svg { border-color: var(--accent); color: var(--accent); } /* only then: with a check, a task looks done */
+.sheet:focus { outline: none; }
 .done:focus-visible { outline-offset: -4px; border-radius: 1rem; }
 .advice .row { cursor: default; }
 .advice small { white-space: normal; }
