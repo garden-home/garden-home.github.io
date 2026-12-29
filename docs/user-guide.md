@@ -88,7 +88,7 @@ Draw your home, and see at a glance where something needs you.
 
 1. In **Plan**, touch **Start the plan**, choose a level, then **Edit**.
 2. **Add** a room, a zone such as a lawn or a pool, a door or a window. Drag the corners and the walls. Touch the length of a side to type the exact one.
-3. On the page of an item, **Put on the plan** gives it its place: it then shows whether it is late, to do or has a problem.
+3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem.
 
 **Search** at the top of the plan: only the items found stay on it, with their name. The list of the results tells the level of each one: touch one to see it on the plan. What is not on the plan yet opens its page.
 

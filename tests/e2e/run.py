@@ -206,7 +206,7 @@ def rooms(browser):
         act("tab('items'); press('Garage', 'main'); press('Ajouter un élément ici'); type('Vélo'); press('Enregistrer'); tab('plan')")
         browser.wait("document.querySelector('[data-key=shape-s1]')", 'the plan to be drawn')
         act(enter)
-        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Garage', 'Vélo', 'Choisir un mur', 'Signaler un problème'])
+        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Garage', 'Vélo', 'Ajouter un élément ici', 'Choisir un mur', 'Signaler un problème'])
         # What is added in a room stays in it, even with the name of a usual one.
         act("press('Garage'); press('Ajouter un élément ici'); type('Sauna')")
         equal(act("return [kind()[0], $('dialog [name=insideId]').selectedOptions[0].textContent]"), [False, 'Garage'])
@@ -1412,6 +1412,60 @@ def search(browser):
         site.close()
 
 
+def add_here(browser):
+    """An item added where the plan is touched, or one that is not on it yet, in 2D and in 3D."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const key = (name) => $(`[data-key=${name}]`); const item = (name) => JSON.parse(localStorage['garden-home']).items.find((one) => one.name === name); const lines = () => [...document.querySelectorAll('dialog .name')].map((n) => n.textContent); const type = (text) => { fill('name', text); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); };" + script)  # noqa: E731
+    ready = lambda what: browser.wait(f"document.querySelector('{what}')", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Maison'); $('dialog [value=house]').checked = true; press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const box = (id, name, x) => ({ id, name, levelId: 'ground', kind: 'room', points: [[x, 0], [x + 5, 0], [x + 5, 5], [x, 5]], updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), openings: [], shapes: [box('s1', 'Salon', 0), box('s2', 'Atelier', 5)] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click()""")
+        ready('[data-key=shape-s1]')
+        # Nothing else is waiting for a place: the form opens at once, and the item is there once saved, in the house.
+        act("tap(middle('[data-key=shape-s1]')); press('Ajouter un élément ici'); type('Lampe'); press('Enregistrer')")
+        ready('[data-hit=item]')
+        equal(act("const { spot: { levelId, x, y }, areaId } = item('Lampe'); return [levelId, Math.abs(x - 2.5) < 0.1, Math.abs(y - 2.5) < 0.1, areaId !== 'garden', $('#title').textContent]"), ['ground', True, True, True, 'Plan'])
+        # Even while something else is searched.
+        act("key('plan-search').value = 'lampe'; key('plan-search').dispatchEvent(new Event('input', { bubbles: true })); key('shape-s1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici'); type('Chaise'); press('Enregistrer')")
+        ready('[data-hit]')
+        equal(act("return [key('plan-search').value, Boolean(key(`item-${item('Chaise').id}`) ?? $('.pin.group'))]"), ['', True])
+        # The name of a usual room, in a room that is not declared yet: it is this one.
+        act("tap(middle('[data-key=shape-s2]')); press('Ajouter un élément ici'); type('Garage'); press('Enregistrer')")
+        ready('[data-hit=item]')
+        equal(act("return [item('Garage').holds, item('Garage').shapeId]"), [True, 's2'])
+        # What is not on the plan yet is proposed too. In 3D, and in a room that contains items.
+        act("tab('items'); $('#add').click(); type('Vélo'); press('Enregistrer'); tab('plan'); key('model').click()")
+        ready('.wall')
+        act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici')")
+        equal(act("return lines()"), ['Ajouter un élément', 'Vélo'])
+        act("press('Vélo')")
+        ready('.wall')
+        equal(act("const { spot: { levelId, x } } = item('Vélo'); return [levelId, x > 5 && x < 10, $('dialog').open]"), ['ground', True, False])
+        act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici'); type('Établi'); press('Enregistrer')")
+        ready('.wall')
+        equal(act("return [item('Établi').insideId === item('Garage').id, item('Établi').spot.levelId]"), [True, 'ground'])
+        # While the plan is changed, only the place of a new item is left to touch.
+        act("key('model').click(); press('Modifier', 'main')")
+        ready('[data-key=shape-s1]')
+        act("add('item'); press('Ajouter un élément'); type('Radiateur'); press('Enregistrer')")
+        ready('[data-key=shape-s1]')
+        equal(act("return $('.status').textContent.includes('Radiateur')"), True)
+        act("const [x, y] = middle('[data-key=shape-s1]'); tap([x, y + 30])")
+        equal(act("return item('Radiateur').spot.levelId"), 'ground')
+        # Unless it was given a room of the plan in the form: it is there already.
+        act("add('item'); press('Ajouter un élément'); type('Sauna'); fill('shapeId', 's1'); press('Enregistrer')")
+        ready('[data-key=shape-s1]')
+        equal(act("return [item('Sauna').shapeId, $('.status').textContent.includes('Sauna'), Boolean($('#toast')?.textContent)]"), ['s1', False, False])
+        act("tool('undo').click(); tool('undo').click()")
+        equal(act("return [item('Radiateur').spot ?? null, Boolean(item('Radiateur').deletedAt)]"), [None, False])
+    finally:
+        site.close()
+
+
 def parts(browser):
     """A wall, a door and a window of the plan: touched to note a problem or a task, with its trade."""
     site = static(ROOT / 'app')
@@ -1440,7 +1494,7 @@ def parts(browser):
         ready()
         equal(act("const [{ kind, part }] = data().tasks; return [kind, part.id, part.side, Math.abs(part.at - 0.5) < 0.05, pins().length]"), ['plumbing', 's1', 2, True, 2])
         act("enter('[data-key=shape-s1]')")
-        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Volet coincé', 'Purger le tuyau', 'Choisir un mur', 'En faire un local', 'Signaler un problème'])
+        equal(act("return [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)"), ['Volet coincé', 'Purger le tuyau', 'Ajouter un élément ici', 'Choisir un mur', 'En faire un local', 'Signaler un problème'])
         # Without touching the walls, from the list.
         act("press('Choisir un mur'); press('Mur 3')")
         equal(act("return document.querySelectorAll('dialog .task').length"), 1)
@@ -1802,7 +1856,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, photos, two_phones, updates)
 
 
 def main(names):

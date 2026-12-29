@@ -341,6 +341,12 @@ Off until the person gives the position of the device, in the settings. It works
 - Everything on the canvas can be reached with the keyboard: Tab to go from one thing to the next, Enter to open or select it, the arrows to
   move it by 10 cm, Delete to remove it. What is on the plan is also in the list of the items: the plan is never the only way to a task.
 
+### Adding an item where the plan is touched
+
+- The spot is given to the form of the item, which places it in the same change as it is saved: undoing takes it off the plan, but does not delete it.
+- It goes in the room that the shape is, if it was declared. Otherwise, the shape can become this item: *Garage* typed in a room of the plan is this room.
+- While the plan is changed, the form has no spot: once the item is saved, the next touch gives it.
+
 ### Search
 
 A search at the top of the plan leaves only the items found on it, in 2D and in 3D. The words are looked for as in the list of the items: in the name, the place, the notes, and the name of the room or the group.

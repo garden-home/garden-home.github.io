@@ -5,7 +5,7 @@ import { areaName, attempt, formatRepeat, itemPlace, levelName, shapeName, store
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
-import { freeShapes, levels, linkRoom, shapeOf, spotOf } from './drawing.js';
+import { freeShapes, levels, linkRoom, place, shapeOf, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { GUIDE, ROOMS } from './guide.js';
 import { deleteItem, joinTasks, saveItem, saveMembers, sharedTasks } from './model.js';
@@ -85,9 +85,9 @@ function openJoin(groupId, after = () => {}, fresh = []) {
   ], (values) => store.change((home) => joinTasks(home, groupId, shared.filter((_, i) => values[`task-${i}`]).map(({ key }) => key), localDay(), fresh)), after);
 }
 
-// "start" is what is already chosen for a new one: a room, a group, or something in one of them.
-/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, shapeId?: string }) => void} null to add one */
-export function openItemForm(item, start = {}) {
+// "start" is what is already chosen for a new one: a room, a group, or something in one of them, and its place on the plan. "added" is told its id.
+/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, shapeId?: string, spot?: Spot }, added?: (id: string) => void) => void} null to add one */
+export function openItemForm(item, start = {}, added = () => {}) {
   const all = areas(store.state);
   const gathers = Boolean(item ? item.gathers : start.gathers);
   const chosen = item?.areaId ?? start.areaId ?? ui.area ?? all[0].id;
@@ -165,7 +165,7 @@ export function openItemForm(item, start = {}) {
   rooms.value = (item ? roomOf(store.state, item)?.id : start.insideId) ?? '';
   if (start.name) follow();
   const usual = Object.keys(ROOMS).map((room) => button(t(`room.${room}`), () => { name.value = t(`room.${room}`); follow(); }, 'chip'));
-  let saved = '';
+  let [saved, itemId] = ['', ''];
   /** @type {string[]} */
   let fresh = [];
   openForm(gathers ? (item ? t('group.edit') : t('group.add')) : item ? t('item.edit') : start.holds ? t('room.add') : t('item.add'), [
@@ -182,8 +182,8 @@ export function openItemForm(item, start = {}) {
     field(t('common.notes'), el('textarea', { name: 'notes', value: item?.notes ?? '', rows: 3, maxLength: 2000 })),
     el('fieldset', {}, el('legend', { textContent: t('item.icon') }), icons),
   ], (values) => change((home) => { // the link with the plan can be undone there
-    const { areaId, place, notes, icon: glyph, guide, insideId } = values;
-    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers, groupId: values.holds || gathers ? '' : values.groupId });
+    const { areaId, notes, icon: glyph, guide, insideId } = values;
+    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place: values.place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers, groupId: values.holds || gathers ? '' : values.groupId });
     // The identical tasks are only looked for when something is added to a group: a refusal is not asked again at each change.
     if (gathers) {
       // Another device can have deleted or moved one of them meanwhile.
@@ -192,9 +192,11 @@ export function openItemForm(item, start = {}) {
       saved = still.some((one) => !former.some((other) => other.id === one)) ? id : '';
     } else saved = !values.holds && values.groupId !== formerGroup ? values.groupId : '';
     if (values.holds && (!item || values.shapeId !== linked)) linkRoom(home, id, values.shapeId || null);
+    if (start.spot) place(home, id, start.spot);
+    itemId = id;
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
     fresh = gathers && !item ? tasksAbout(home, id).map((task) => task.id) : [];
-  }), () => { if (saved) openJoin(saved, undefined, fresh); });
+  }), () => { if (!item) added(itemId); if (saved) openJoin(saved, undefined, fresh); });
 }
 
 /** @param {Item} item */
