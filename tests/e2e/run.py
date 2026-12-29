@@ -360,11 +360,12 @@ def tasks(browser):
         equal(page.js("return [window.onceHidden, $('main .task small').textContent.startsWith('Pelouse · Jardin · ')]"), [True, True])
 
         # On the page of the item, no task looks done, even the one whose button has the focus: the page has it first.
-        page.js("tab('items'); press('Pelouse', 'main')")
-        ticked = "getComputedStyle($('dialog .done svg')).color !== 'rgba(0, 0, 0, 0)'"
-        equal(page.js(f"const first = [document.activeElement.className, {ticked}]; $('dialog .done').focus(); return [...first, document.activeElement.className, {ticked}]"), ['sheet', False, 'done', False])
+        page.js("$('dialog').style.maxHeight = '12rem'; tab('items'); press('Pelouse', 'main')")  # too long for its dialog, whatever the size of the window
         # A long page starts at its top.
         equal(page.js("const dialog = $('dialog'); return [dialog.scrollHeight > dialog.clientHeight, dialog.scrollTop]"), [True, 0])
+        ticked = "getComputedStyle($('dialog .done svg')).color !== 'rgba(0, 0, 0, 0)'"
+        equal(page.js(f"const first = [document.activeElement.className, {ticked}]; $('dialog .done').focus(); return [...first, document.activeElement.className, {ticked}]"), ['sheet', False, 'done', False])
+        page.js("$('dialog').style.maxHeight = ''")
         # The page that takes its place has the focus too.
         equal(page.js("press('Tondre'); return [$('dialog h2').textContent, document.activeElement.className]"), ['Tondre', 'sheet'])
         # A form still starts in its first field.
@@ -1688,7 +1689,7 @@ def stacked_levels(browser):
         act("const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x + 3 * meter, y + 2 * meter]); tap([x, y])")
         ready('[data-key=shape-u1]')
         moved = act("return at()")
-        equal([moved[0] > 2.5, moved[2] - moved[0], moved[3] - moved[0], page.js("return $('dialog').open")], [True, 3, 1, False])
+        equal([moved[0] > 2.5, round(moved[2] - moved[0], 6), round(moved[3] - moved[0], 6), page.js("return $('dialog').open")], [True, 3, 1, False])
         act("const meters = at()[0], down = data().plan.shapes.find((one) => one.id === 'u1').points[0][1]; const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x - meters * meter + 4, y - down * meter + 4])")
         equal(act("return at()"), [0, 0, 3, 1])
         act("canvas().focus(); canvas().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
