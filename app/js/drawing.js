@@ -377,14 +377,16 @@ export function moveLevel(home, levelId, [right, down], degrees = 0) {
   records.forEach((one, i) => { const { x: u, y: v } = next.openings[openings.length + i]; one.spot = { levelId, x: rounded(u), y: rounded(v) }; stamp(one); });
 }
 
-// How far a level is from the one it is put in line with: from the top left corner of its rooms to the same one there.
+// How far a level has to go to be in a corner of the one it is put in line with: the top left one, or the next one if it is already in one of them.
+// A smaller level can be over any part of the other one.
 /** @type {(home: Home, levelId: string) => Point} */
 export function gapOf(home, levelId) {
   const beside = besideOf(home, levelId);
-  const corner = (/** @type {string} */ id) => { const all = shapesOn(home, id); const rooms = all.filter(({ kind }) => kind === 'room'); return bounds((rooms.length ? rooms : all).flatMap(({ points }) => points)); };
   if (!beside || !shapesOn(home, levelId).length) return [0, 0];
-  const [from, to] = [corner(levelId), corner(beside.id)];
-  return [to.left - from.left, to.top - from.top];
+  const [from, to] = [levelId, beside.id].map((id) => { const all = shapesOn(home, id); const rooms = all.filter(({ kind }) => kind === 'room'); return bounds((rooms.length ? rooms : all).flatMap(({ points }) => points)); });
+  const gaps = /** @type {['left' | 'right', 'top' | 'bottom'][]} */ ([['left', 'top'], ['right', 'top'], ['right', 'bottom'], ['left', 'bottom']]).map(([x, y]) => /** @type {Point} */ ([rounded(to[x] - from[x]), rounded(to[y] - from[y])]));
+  const here = gaps.findIndex(([x, y]) => !x && !y);
+  return [...gaps.slice(here + 1), ...gaps].find(([x, y]) => x || y) ?? [0, 0];
 }
 
 /** @type {(home: Home, id: string, degrees: number) => void} */

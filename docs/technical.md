@@ -346,7 +346,7 @@ Off until the person gives the position of the device, in the settings. It works
 Every level has the same coordinates: what is at the same place on two levels is one over the other in the [model](#model).
 
 - While a level of the house is changed, `besideOf` gives the closest one below that has rooms, or else above. Its rooms are dotted, and what is drawn is put in line with them.
-- `moveLevel` moves or turns all that is on a level at once: shapes, doors, windows, items and problems. *Put over* brings the top left corner of the rooms onto the one of the other level.
+- `moveLevel` moves or turns all that is on a level at once: shapes, doors, windows, items and problems. *Put over* brings the top left corner of the rooms onto the one of the other level, then each time the next corner: a smaller level can be over any part of the other one.
 - The picture under a level goes with it. As it is only on this device, undoing does not bring it back.
 
 ### Adding an item where the plan is touched

@@ -484,6 +484,10 @@ await test('a level is put over the one below, with all that is on it', () => {
   equal(at(), [[2, 0], [6, 3, 90], [5, 1], [2, 2]]);
   restore(home, before);
   equal(snapshot(home), before);
+  // A smaller one goes from corner to corner, and comes back to the first one.
+  reshape(home, id, rectangle(20, 20, 2, 1));
+  const corners = [1, 2, 3, 4, 5].map(() => { moveLevel(home, up, gapOf(home, up)); return corner(home, id); });
+  equal(corners, [[1, 1], [5, 1], [5, 4], [1, 4], [1, 1]]);
   // Without anything drawn, there is nothing to move.
   saveLevel(home, null, { name: 'Attic', below: false });
   const attic = home.plan.levels.find(({ name }) => name === 'Attic').id;
