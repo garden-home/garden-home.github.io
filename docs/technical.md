@@ -347,7 +347,8 @@ A search at the top of the plan leaves only the items found on it, in 2D and in 
 
 - The problems and the walls are left out meanwhile. The levels tell how many results they have, and not what is to do. The choice of what is late or to do is hidden, to leave room.
 - While typing, all but the search itself is drawn again: replacing the field would close the keyboard of a phone.
-- Asking to see something else on the plan empties the search.
+- Asking to see something else on the plan empties the search, and so does adding something where the plan is touched: it would not be seen otherwise.
+- A level that was neither moved nor zoomed is shown as a whole again when the size of the screen changes, such as once the keyboard is gone.
 
 ### Model
 

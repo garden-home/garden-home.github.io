@@ -1380,6 +1380,25 @@ def search(browser):
         equal(act("return $('dialog h2').textContent"), 'Banc')
         act("press('Fermer'); type('zzz')")
         equal(act("return [listed(), $('.results').textContent, pins()]"), [[], 'Aucun élément trouvé.', []])
+        # The buttons over the plan are never one over the other, even with little height.
+        for height in (300, 420, 667):
+            act(f"document.body.style.cssText = 'min-height: 0; height: {height}px'; type('l')")
+            browser.wait("Math.abs(document.body.getBoundingClientRect().height - %d) < 1 && document.querySelector('.results')" % height, 'the size to change')
+            equal([height, act("const box = (node) => node.getBoundingClientRect(); const [stage, all, edit] = [box($('.stage')), box($('.stage .group')), box($('.stage .edit'))]; return [all.bottom <= edit.top, edit.bottom <= stage.bottom, all.right <= stage.right && all.left >= stage.left]")], [height, [True, True, True]])
+        act("document.body.style.cssText = ''")
+        # A problem that is reported where the plan is touched is seen: the search is over.
+        act("type('lampe'); key('shape-s1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Signaler un problème'); fill('name', 'Tache'); press('Enregistrer')")
+        ready()
+        equal(act("return [key('plan-search').value, pins().includes('Tache, Problème')]"), ['', True])
+        page.js(f"localStorage['garden-home'] = {json.dumps(saved)}; dispatchEvent(new StorageEvent('storage', {{ key: 'garden-home' }}))")
+        # A level that was not moved by hand is seen as a whole again when there is more room.
+        for view in ('.canvas:not(.model)', '.canvas.model'):
+            act("document.body.style.cssText = 'min-height: 0; height: 330px'; key('level-outside').click(); key('level-ground').click(); $('.stage .group button:nth-child(3)').click()")
+            browser.wait(f"document.querySelector('{view} [data-key=shape-s1]')", 'the plan to be drawn')
+            small = act("return key('shape-s1').getBoundingClientRect().width")
+            act("document.body.style.cssText = 'min-height: 0; height: 800px'")
+            browser.wait(f"document.querySelector('[data-key=shape-s1]').getBoundingClientRect().width > {small} * 1.2", 'the plan to be larger')
+            act("document.body.style.cssText = ''; key('model').click()")
         # Looking for something else from its page brings everything back, and so does an empty search.
         act("tab('items'); press('Lit', 'main'); press('Voir sur le plan')")
         ready('.pin.selected')
