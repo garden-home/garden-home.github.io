@@ -1954,6 +1954,15 @@ def fittings(browser):
         ready()
         act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 2')")
         equal(act("return [...document.querySelectorAll('dialog .task')].map((x) => [x.querySelector('.name').textContent, x.querySelector('small').textContent.startsWith('Prise')])"), [['Tester', True]])
+        # What is late comes first, then what is to do now, the one of the group included: on the page of the wall, and on the one of the item.
+        sections = "const sections = () => [...document.querySelectorAll('dialog .task')].map((x) => [x.closest('.group').previousElementSibling.textContent, x.querySelector('.name').textContent]); "
+        first = [['En retard', 'Resserrer'], ['À faire maintenant', 'Tester'], ['À venir', 'Dépoussiérer']]
+        page.js("const home = JSON.parse(localStorage['garden-home']); const { id: itemId, areaId } = home.items.find((x) => x.name === 'Prise'); const updatedAt = '2099-01-01T00:00:00.000Z'; home.tasks.push(...[['Dépoussiérer', '2098-01-01'], ['Resserrer', '2020-01-01']].map(([name, due]) => ({ id: name, areaId, itemId, name, notes: '', due, dueFrom: null, repeat: null, season: null, createdAt: updatedAt, updatedAt }))); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        ready()
+        act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 2')")
+        equal(act(sections + "return sections()"), first)
+        act("press('Prise')")
+        equal(act(sections + "return [$('dialog h2').textContent, sections()]"), ['Prise', first])
         # Without any plan any more, the drawing gives way to the list.
         act("press('Fermer'); $('.edit').click()")
         browser.wait("document.body.dataset.view === 'draw'", 'the drawing to be shown')
