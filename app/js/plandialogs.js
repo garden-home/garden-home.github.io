@@ -1,9 +1,9 @@
 // The dialogs about the plan: its rooms, its doors, its levels and the items to put on it.
 import { group, icon, row, rowText } from './components.js';
-import { formatNumber, itemPlace, levelName, partName, shapeName, store, tradeName, tried } from './context.js';
+import { formatNumber, itemPlace, levelName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, KINDS, levels, partKey, partOf, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
+import { changeOpening, deleteLevel, KINDS, levels, partKey, partOf, place, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -12,7 +12,7 @@ import { entryRow } from './journaldialogs.js';
 import { glyphOf } from './plancanvas.js';
 import { plan as planOf } from './planning.js';
 import { openProblem, problemRow, reportRow, solvedRow } from './problemdialogs.js';
-import { iconOf, itemsInside, openProblems, past, searchItems } from './records.js';
+import { areas, iconOf, itemsInside, openProblems, past, searchItems } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
 import { aboutPart } from './subject.js';
 import { openTaskForm, taskRow } from './taskdialogs.js';
@@ -95,15 +95,25 @@ const openLevel = (level) => openForm(level ? t('drawing.editLevel') : t('drawin
 ], ({ name, where }) => change((home) => { saveLevel(home, level?.id ?? null, { name, below: where === 'below' }); }));
 
 // The items that are not on the plan yet.
-/** @param {(item: Item) => void} choose */
-export function openUnplaced(choose) {
+/** @type {(choose: (id: string) => void, start?: { spot?: Spot, areaId?: string, insideId?: string, shapeId?: string }) => void} "start" is for a new one: with its spot, it needs no other place */
+export function openUnplaced(choose, start = {}) {
   const left = searchItems(store.state, null).filter((item) => !spotOf(store.state, item));
   showDialog(
     heading(t('drawing.place'), left.length ? '' : t('drawing.allPlaced')),
     group(
-      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item); }, itemPlace(item))),
-      el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null) }, icon('add'), rowText(t('item.add')))),
+      el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, start, start.spot ? undefined : choose) }, icon('add'), rowText(t('item.add'))),
+      ...left.map((item) => row(iconOf(store.state, item), item.name, () => { closeDialog(); choose(item.id); }, itemPlace(item)))),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
+}
+
+// At a spot that was touched: something new, or an item that is not on the plan yet if there is one.
+/** @type {(shape: Shape, spot: Spot) => void} */
+function addHere(shape, spot) {
+  const room = roomAt(store.state, shape.id);
+  const areaId = room?.areaId ?? ui.area ?? (shape.kind === 'room' ? areas(store.state).find((area) => area.icon === 'house')?.id : undefined);
+  const start = { spot, areaId, ...(room ? { insideId: room.id } : shape.kind === 'room' && { shapeId: shape.id }) }; // it can also be the room itself, such as the garage
+  if (searchItems(store.state, null).some((item) => !spotOf(store.state, item))) openUnplaced((id) => tried(() => change((home) => place(home, id, spot))), start);
+  else openItemForm(null, start);
 }
 
 // What is in a room, on the plan or not. It can be declared as one that contains items. A problem can be reported at the spot that was touched.
@@ -116,6 +126,7 @@ export function openShape(shape, content, tell, spot) {
     ...(content.length ? [] : [el('p', { className: 'help', textContent: t('drawing.nothingHere') })]),
     group(
       ...[...content, ...more].map((record) => row(glyphOf(store.state, record), record.name, () => openPin(record), tell(record))),
+      el('button', { type: 'button', className: 'row', onclick: () => addHere(shape, spot) }, icon('add'), rowText(t('room.addInside'))),
       ...(shape.kind === 'room' ? [row('wall', t('part.choose'), () => openWalls(shape), t('part.chooseDetail'))] : []),
       ...(shape.kind === 'room' && !room ? [el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { holds: true, name: shape.name, shapeId: shape.id }) }, icon('add'), rowText(t('room.declare')))] : []),
       reportRow(undefined, spot)),

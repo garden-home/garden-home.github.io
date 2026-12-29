@@ -391,7 +391,7 @@ export function renderDraw() {
   const tools = el('div', { className: 'toolbar', ariaLabel: t('drawing.tools') },
     
     toolButton('select', 'select', t('drawing.select'), Boolean(!placing && tool === 'select')),
-    toolButton('add', 'add', t('drawing.add'), Boolean(placing) || ADDED.includes(tool), () => openAdd(choose, () => { choose('select'); openUnplaced((item) => { ui.placing = item.id; ui.refresh(); }); })),
+    toolButton('add', 'add', t('drawing.add'), Boolean(placing) || ADDED.includes(tool), () => openAdd(choose, () => { choose('select'); openUnplaced((id) => { ui.placing = id; ui.refresh(); }); })),
     toolButton('import', 'import', t('import.tool'), false, () => openImport({ plan: () => file.click(), picture: () => photo.click(), adjust: under ? adjust : null })), file, photo);
   tools.setAttribute('role', 'toolbar');
   const steps = group(step('undo', t('common.undo'), undo, canUndo()), step('redo', t('drawing.redo'), redo, canRedo()));
