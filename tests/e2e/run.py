@@ -1498,7 +1498,7 @@ def stacked_levels(browser):
         act("const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x + 3 * meter, y + 2 * meter]); tap([x, y])")
         ready('[data-key=shape-u1]')
         moved = act("return at()")
-        equal([moved[0] > 2.5, moved[2] - moved[0], moved[3] - moved[0], page.js("return $('dialog').open")], [True, 3, 1, False])
+        equal([moved[0] > 2.5, round(moved[2] - moved[0], 6), round(moved[3] - moved[0], 6), page.js("return $('dialog').open")], [True, 3, 1, False])
         act("const meters = at()[0], down = data().plan.shapes.find((one) => one.id === 'u1').points[0][1]; const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x - meters * meter + 4, y - down * meter + 4])")
         equal(act("return at()"), [0, 0, 3, 1])
         act("canvas().focus(); canvas().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
