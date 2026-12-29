@@ -182,6 +182,8 @@ interface Lens { at(point: Point, high: number): Point; ground(place: Point, hig
 interface Wall { shape: Shape; side: number; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
 /** A level of the model, with what is told on its walls. */
 interface Floor { level: string; z: number; pins: Pin[] }
+/** What is at the same height in the model. "house" is the one seen from the outside, "shared" the walls of other rooms at the same place as each one. */
+interface Storey { z: number; flats: Shape[]; house: Shape[]; houseWalls: Set<Wall>; walls: Wall[]; shared: Map<Wall, Wall[]>; names: { shape: Shape; spot: Point; text: string }[] }
 /** What is selected on the plan, with one of its corners or not. */
 interface Selected { hit: string; id: string; corner?: number; side?: number }
 /** What is drawn on the canvas. */
