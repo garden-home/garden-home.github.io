@@ -616,8 +616,9 @@ def guide_tab(browser):
     act = lambda script: page.js(tools + script)  # noqa: E731
     try:
         page.open(url)
-        act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); tab('guide')")
-        tasks = act("return data().tasks")
+        act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); $('#add').click(); type('Lit du haut'); press('Enregistrer'); tab('guide')")
+        mine = "const mine = (name) => { const { items, tasks } = data(); const { id } = items.find((x) => x.name === name); return tasks.filter((x) => x.itemId === id && !x.deletedAt).map((x) => [x.name, x.repeat?.every ?? null]); }; "
+        kept = act(mine + "return mine('Lit du haut')")
         equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [66, 0, 'Salle de bain'])
         # The search keeps the focus while typing.
         browser.type('main .search', 'wc')
@@ -625,21 +626,30 @@ def guide_tab(browser):
 
         # An entry of the app, with the items that have it. Its name cannot be changed.
         act("search('matelas'); press('Lit', 'main')")
-        equal(act("return [rows('dialog').at(-1)[0], $('dialog').textContent.includes('Revenir'), $('dialog').textContent.includes('Supprimer')]"), ['Lit', False, False])
+        equal(act("return [rows('dialog').slice(-2), $('dialog').textContent.includes('Revenir'), $('dialog').textContent.includes('Supprimer')]"), [[['Lit', 'Suit la fiche · Jardin'], ['Lit du haut', 'Suit la fiche · Jardin']], False, False])
         act("press('Modifier')")
         equal(act("return $('dialog [name=name]') === null"), True)
         # Saved as it was, it is not a changed one.
         act("press('Enregistrer')")
         equal(act("return [data().guides ?? [], $('dialog').textContent.includes('Revenir')]"), [[], False])
         act("press('Modifier'); fill('every-0', '2'); press('Ajouter une tâche'); fill('task-6', 'Resserrer les vis'); fill('unit-6', 'season'); [...document.querySelectorAll('dialog .card-task')][5].querySelector('.danger-text').click(); press('Enregistrer')")
-        equal(act("const all = rows('dialog'); return [$('dialog').textContent.includes('Modifiée'), all.length, all[0][1], all[1][1].includes('modifiée'), all[5]]"), [True, 7, 'Toutes les 2 semaines · modifiée', False, ['Resserrer les vis', 'Chaque année, de mars à avril · ajoutée']])
+        # The items that have it are listed, with what changes. The one that is unticked keeps its tasks.
+        equal(act("return [...document.querySelectorAll('dialog label.row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent, r.querySelector('input').checked])"),
+              [[name, 'Changer les draps et les taies\u00a0: Toutes les 2 semaines · Tourner le matelas\u00a0: retirée · Resserrer les vis\u00a0: Chaque année, de mars à avril', True] for name in ('Lit', 'Lit du haut')])
+        act("document.querySelectorAll('dialog label.row input')[1].click(); press('Enregistrer')")
+        equal(act(mine + "const one = mine('Lit'); return [one[0], one.at(-1), one.length, mine('Lit du haut')]"), [['Changer les draps et les taies', 2], ['Resserrer les vis', None], 6, kept])
+        equal(act("return rows('dialog').slice(-2)"), [['Lit', 'Suit la fiche · Jardin'], ['Lit du haut', 'Tâches différentes de la fiche · Jardin']])
+        equal(act("const all = rows('dialog'); return [$('dialog').textContent.includes('Modifiée'), all.length, all[0][1], all[1][1].includes('modifiée'), all[5]]"), [True, 8, 'Toutes les 2 semaines · modifiée', False, ['Resserrer les vis', 'Chaque année, de mars à avril · ajoutée']])
         act("press('Fermer')")
         equal(act("return [rows('main')[0], document.querySelectorAll('main .row.changed').length, $('main .search').value]"), [['Lit', 'Modifiée · 6 tâches'], 1, 'matelas'])
-        # The tasks of the item do not change. The next ones proposed do.
-        equal(act("return data().tasks"), tasks)
+        # The next tasks proposed follow the entry too.
         act("tab('items'); $('#add').click(); type('Lit bébé')")
         equal(act("const all = [...document.querySelectorAll('dialog [name^=care-]')].map((x) => x.closest('label').textContent); return [all.length, all.some((x) => x.includes('Resserrer les vis'))]"), [6, True])
         act("press('Annuler'); tab('guide'); search('matelas'); press('Lit', 'main'); press(\"Revenir à la fiche d'origine\"); press(\"Revenir à la fiche d'origine\")")
+        # The item that had followed can go back too. The other one has nothing to change.
+        equal(act("return [...document.querySelectorAll('dialog label.row .name')].map((n) => n.textContent)"), ['Lit'])
+        act("press('Enregistrer')")
+        equal(act(mine + "return mine('Lit').sort().join() === mine('Lit du haut').sort().join()"), True)
         equal(act("return [$('dialog').textContent.includes('Modifiée'), rows('dialog')[0][1]]"), [False, 'Toutes les semaines'])
         act("press('Fermer')")
 
@@ -655,7 +665,7 @@ def guide_tab(browser):
         equal(act("const { guides, items, tasks } = data(); return [guides.find((g) => g.name).id === items.at(-1).guide, tasks.at(-1).name, tasks.at(-1).repeat]"), [True, 'Changer les lames', {'every': 3, 'unit': 'month'}])
         # Once deleted, the item and its task stay.
         act("tab('guide'); search('tondeuse automatique'); press('Robot de tonte', 'main'); press('Supprimer'); press('Supprimer')")
-        equal(act("search('tondeuse automatique'); return [rows('main').length, data().items.length, data().tasks.at(-1).name]"), [0, 2, 'Changer les lames'])
+        equal(act("search('tondeuse automatique'); return [rows('main').length, data().items.length, data().tasks.at(-1).name]"), [0, 3, 'Changer les lames'])
     finally:
         site.close()
 

@@ -284,6 +284,44 @@ export function addTasks(home, areaId, tasks, today) {
   for (const task of tasks) saveTask(home, null, { areaId, itemId: null, notes: '', due: null, ...task }, today);
 }
 
+const datesKey = (/** @type {{ repeat: Repeat | null, season: Season | null }} */ { repeat, season }) => JSON.stringify([repeat && [repeat.every, repeat.unit], season && [season.from, season.to]]);
+
+// What it takes for the tasks of an item to follow an entry of the guide that was changed. Only what changed counts: a task that the item does not
+// have was the choice of the person, like a period that the entry did not touch. A task without "next" is to delete, and "next" alone is to add.
+/** @type {(home: Home, itemId: string, before: PlainTask[], after: PlainTask[]) => { task?: Task, next?: PlainTask }[]} */
+export function stepsToFollow(home, itemId, before, after) {
+  const own = tasksAbout(home, itemId);
+  const named = (/** @type {string} */ name) => own.find((task) => fold(task.name) === fold(name));
+  return [
+    ...before.flatMap((former) => {
+      const task = named(former.name);
+      const wanted = after.find(({ id }) => id === former.id);
+      if (!task) return [];
+      if (!wanted) return [{ task }];
+      const { repeat, season } = datesKey(former) === datesKey(wanted) ? task : wanted;
+      const next = { ...wanted, name: former.name === wanted.name ? task.name : wanted.name, repeat, season };
+      return next.name === task.name && datesKey(next) === datesKey(task) ? [] : [{ task, next }];
+    }),
+    ...after.filter((next) => !before.some(({ id }) => id === next.id) && !named(next.name)).map((next) => ({ next })),
+  ];
+}
+
+// Whether an item has all the tasks of an entry, with its dates.
+/** @type {(home: Home, itemId: string, tasks: PlainTask[]) => boolean} */
+export const followsEntry = (home, itemId, tasks) => tasks.every((wanted) => tasksAbout(home, itemId).some((task) => fold(task.name) === fold(wanted.name) && datesKey(task) === datesKey(wanted)));
+
+// Gives to these items the changes of an entry. What was done stays in the journal.
+/** @type {(home: Home, itemIds: string[], before: PlainTask[], after: PlainTask[], today: string) => void} */
+export function followEntry(home, itemIds, before, after, today) {
+  for (const item of present(home.items).filter(({ id }) => itemIds.includes(id))) {
+    for (const { task, next } of stepsToFollow(home, item.id, before, after)) {
+      if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, due: nextDue(task, lastEntries(home).get(task.id)) }, today);
+      else if (task) erase(task);
+      else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, due: next.due ?? null }, today);
+    }
+  }
+}
+
 /**
  * @param {Home} home
  * @param {string} id

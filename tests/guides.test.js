@@ -3,8 +3,9 @@ import { parseHome } from '../app/js/format.js';
 import { entryFor, GUIDE } from '../app/js/guide.js';
 import { cardsOf, removeCard, saveCard } from '../app/js/guides.js';
 import { merge } from '../app/js/merge.js';
-import { saveItem } from '../app/js/model.js';
-import { createHome } from '../app/js/records.js';
+import { completeTask, followEntry, followsEntry, saveItem, saveTask, stepsToFollow } from '../app/js/model.js';
+import { planned } from '../app/js/planning.js';
+import { createHome, tasksAbout } from '../app/js/records.js';
 import { equal, test, throws } from './harness.js';
 
 const card = (home, id) => cardsOf(home).find((one) => one.id === id);
@@ -95,4 +96,32 @@ await test('two devices that change the same entry keep the latest, and what eac
   b.guides[0].updatedAt = '2099-01-01T00:00:00.000Z';
   for (const both of [merge(a, b), merge(b, a)]) equal([card(both, 'rose').note, card(both, mine).name, both.guides.length], ['Later', 'Vacuum cleaner', 2]);
   equal(merge(a, createHome()).guides.length, 2); // a device that has none yet
+});
+await test('the items that are chosen follow an entry that changed, and the others keep their tasks', () => {
+  const home = createHome();
+  const areaId = home.areas[0].id;
+  const TODAY = '2026-06-10';
+  const WEEK = { every: 1, unit: 'week' };
+  const task = (id, name, repeat = null, season = null) => ({ id, name, repeat, season });
+  const before = [task('a', 'Sheets', WEEK), task('b', 'Vacuum', MONTH), task('c', 'Rotate', { every: 6, unit: 'month' }), task('d', 'Prune', null, { from: 3, to: 4 })];
+  const after = [task('a', 'Sheets', { every: 2, unit: 'week' }), task('b', 'Vacuum the bed', MONTH), task('d', 'Prune', null, { from: 9, to: 10 }), task('e', 'Screws', { every: 1, unit: 'year' })];
+  const add = (name, tasks) => {
+    const id = saveItem(home, null, { areaId, name, place: '', notes: '' });
+    for (const { name: text, repeat, season } of tasks) saveTask(home, null, { areaId, itemId: id, name: text, notes: 'Mine', repeat, season, due: null }, TODAY);
+    return id;
+  };
+  const shown = (id) => tasksAbout(home, id).map(({ name, repeat, season, notes }) => [name, repeat?.every ?? null, season?.from ?? null, notes]);
+  const [one, other] = [add('Bed', before), add('Other bed', before)];
+  // A period of the person that the entry did not touch stays, and a task that was left out is not added.
+  const own = add('Cot', [task('', 'vacuum', { every: 3, unit: 'month' }), task('', 'Wax', MONTH)]);
+  const done = completeTask(home, tasksAbout(home, one)[0].id, '2026-06-08');
+  const kept = shown(other);
+  equal([followsEntry(home, one, before), followsEntry(home, one, after), followsEntry(home, own, before)], [true, false, false]);
+  followEntry(home, [one, own], before, after, TODAY);
+  equal(shown(one), [['Sheets', 2, null, 'Mine'], ['Vacuum the bed', 1, null, 'Mine'], ['Prune', null, 9, 'Mine'], ['Screws', 1, null, '']]);
+  equal(shown(own), [['Vacuum the bed', 3, null, 'Mine'], ['Wax', 1, null, 'Mine'], ['Screws', 1, null, '']]);
+  equal(shown(other), kept);
+  equal(planned(tasksAbout(home, one)[0], home.entries[0], TODAY).day, '2026-06-22'); // two weeks after it was done
+  equal([followsEntry(home, one, after), stepsToFollow(home, one, before, after).length, home.entries.find(({ id }) => id === done).name], [true, 0, 'Sheets']);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
 });

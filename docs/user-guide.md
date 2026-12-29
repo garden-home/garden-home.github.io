@@ -80,7 +80,7 @@ The **Guide** tab has all the entries, with a search. Open one to read its advic
 - **change it**: touch **Edit**, then change, add or remove tasks. The entry is then marked **Changed**, and its page tells which tasks are. **Back to the original entry** undoes all of it;
 - **add your own** with **+**, such as your vacuum cleaner or a rare plant. It is marked **Added**. Give it other names, so that it is proposed when you add such an item.
 
-A change only counts for the tasks proposed from then on: those your items already have stay as they are.
+If some of your items already use the entry, the app then lists them, with what would change for each one. Those you leave ticked follow the change; the others keep the tasks they had. The journal keeps what was done. The page of the entry tells which items follow it and which have other tasks.
 
 ## Climate and weather
 
