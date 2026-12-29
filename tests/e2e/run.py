@@ -1697,6 +1697,19 @@ def add_here(browser):
         act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici'); type('Établi'); press('Enregistrer')")
         ready('.wall')
         equal(act("return [item('Établi').insideId === item('Garage').id, item('Établi').spot.levelId]"), [True, 'ground'])
+        # A group whose items are on the plan has nothing left to place. Those that are not there yet have.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const put = (id, name, more) => home.items.push({ id, areaId: 'garden', name, place: '', notes: '', updatedAt, ...more });
+          put('g', 'Rosiers', { gathers: true }); put('r1', 'Rose rouge', { groupId: 'g', heldIn: 'garden', spot: { levelId: 'outside', x: 20, y: 20 } }); put('r2', 'Rose jaune', { groupId: 'g', heldIn: 'garden' });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        ready('.wall')
+        act("key('shape-s2').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter un élément ici')")
+        equal(act("return lines()"), ['Ajouter un élément', 'Rose jaune'])
+        act("press('Annuler'); key('plan-search').value = 'rosiers'; key('plan-search').dispatchEvent(new Event('input', { bubbles: true }))")
+        equal(act("return [...document.querySelectorAll('.results .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent])"), [['Rose rouge', 'Extérieur'], ['Rose jaune', 'Pas sur le plan'], ['Rosiers', '1 élément sur le plan']])
+        act("press('Rosiers', '.results')")
+        equal(act("const text = $('dialog').textContent; press('Fermer'); key('plan-search').value = ''; key('plan-search').dispatchEvent(new Event('input', { bubbles: true })); return text.includes('Placer sur le plan')"), False)
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items = home.items.filter((x) => !['g', 'r1', 'r2'].includes(x.id)); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        ready('.wall')
         # While the plan is changed, only the place of a new item is left to touch.
         act("turn(); press('Modifier', 'main')")
         ready('[data-key=shape-s1]')

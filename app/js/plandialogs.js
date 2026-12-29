@@ -3,7 +3,7 @@ import { group, icon, row, rowText } from './components.js';
 import { formatNumber, itemPlace, levelName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, KINDS, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
+import { changeOpening, deleteLevel, isToPlace, KINDS, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -98,7 +98,7 @@ const openLevel = (level) => openForm(level ? t('drawing.editLevel') : t('drawin
 
 // Without a place on the plan yet. A room is not on a wall.
 /** @param {Part} [part] */
-const unplaced = (part) => searchItems(store.state, null).filter((item) => !spotOf(store.state, item) && !(part && item.holds));
+const unplaced = (part) => searchItems(store.state, null).filter((item) => isToPlace(store.state, item) && !(part && item.holds));
 
 // The items that are not on the plan yet.
 /** @type {(choose: (id: string) => void, start?: { spot?: Spot, part?: Part, areaId?: string, insideId?: string, shapeId?: string }) => void} "start" is for a new one: with its spot or its part, it needs no other place */

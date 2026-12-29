@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Fixed
+
+- A group whose items are on the plan is no longer proposed as something left to put there. ([#142](https://github.com/garden-home/garden-home.github.io/issues/142))
+
 ## 0.9.0 - 2026-12-29
 
 ### Added
