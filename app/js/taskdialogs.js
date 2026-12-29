@@ -1,16 +1,17 @@
 // The dialogs about the tasks.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { attempt, formatPlanned, formatRepeat, monthName, store, ui, whereabouts } from './context.js';
+import { attempt, formatPlanned, formatRepeat, forWhom, me, monthName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
 import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask, skipTask } from './model.js';
+import { assignedTo, doerOf } from './people.js';
 import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
 import { UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
-import { locatedFields, locatedOf, proposed, showPin, subject, subjectOf } from './subject.js';
+import { locatedFields, locatedOf, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
 
 // "after" shows again what is on screen, if it is a dialog. For a group, the person tells for which items: "only" is the one that is on screen.
 /** @type {(task: Task, after?: () => void, only?: string) => void} */
@@ -20,7 +21,7 @@ function markDone(task, after = () => {}, only = undefined) {
     return;
   }
   let entry = '';
-  if (!attempt((home) => { entry = completeTask(home, task.id, localDay()); })) return;
+  if (!attempt((home) => { entry = completeTask(home, task.id, localDay(), null, doerOf(home, task, me())); })) return;
   after();
   told(task, entry, after);
 }
@@ -54,7 +55,7 @@ function openDone(task, after, only) {
   ], (values) => store.change((home) => {
     const ids = left.map(({ id }) => id).filter((id) => values[`item-${id}`]);
     if (!ids.length) throw new AppError('noItemChosen');
-    entry = completeTask(home, task.id, today, ids);
+    entry = completeTask(home, task.id, today, ids, doerOf(home, task, me()));
     rest = left.length - ids.length;
   }), () => { after(); told(task, entry, after, rest); });
 }
@@ -72,7 +73,7 @@ export function taskRow(line, about = '', after = undefined, only = undefined) {
   const { task } = line;
   const part = partOf(task);
   const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task, after, only) }, icon('check'));
-  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, part && t('group.left', part.left.length, part.items.length), formatPlanned(line)].filter(Boolean).join(' · ')));
+  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, part && t('group.left', part.left.length, part.items.length), formatPlanned(line), forWhom(task)].filter(Boolean).join(' · ')));
 }
 
 /** @param {Task} task */
@@ -88,6 +89,7 @@ export function openTask(task) {
     terms([
       [t('task.due'), formatPlanned(when)],
       [t('task.repeat'), formatRepeat(task)],
+      [t('person.assigned'), assignedTo(store.state, task)?.name ?? ''],
       [t('group.remaining'), part ? part.left.map(({ name }) => name).join(', ') : ''],
       [t('common.notes'), task.notes],
     ]),
@@ -129,7 +131,7 @@ function openPostpone(task) {
  * @param {Task | null} task null to add one
  * @param {Subject} about
  * @param {string} proposal its name, proposed for a new one
- * @param {Located} located its trade and its part of the plan, for a new one
+ * @param {Located & Assigned} located its trade, its part of the plan and who it is for, for a new one
  */
 export function openTaskForm(task, about = proposed(), proposal = '', located = {}) {
   const where = task ?? located;
@@ -150,6 +152,7 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
   openForm(task ? t('task.edit') : t('task.add'), [
     field(t('common.name'), el('input', { name: 'name', value: task?.name ?? proposal, placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
     field(t('task.about'), subject(task ?? about)),
+    ...personFields('forId', task ? task.forId : located.forId ?? me()?.id),
     ...(where.kind || where.part ? locatedFields(where) : []), // of no use in the garden
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
     season,
@@ -159,7 +162,7 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     const seasonal = values.unit === 'season';
     const repeat = values.unit && !seasonal ? { every: Number(values.every), unit: values.unit } : null;
     store.change((home) => { saveTask(home, task?.id ?? null, {
-      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, ...(where.kind || where.part ? locatedOf(values, where) : {}),
+      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, forId: values.forId, ...(where.kind || where.part ? locatedOf(values, where) : {}),
       season: seasonal ? { from: Number(values.from), to: Number(values.to) } : null,
       // The date is hidden for a season: only the one of a seasonal task that was put off is kept.
       due: (!seasonal || task?.season) && values.due ? values.due : null,

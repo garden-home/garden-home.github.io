@@ -1,22 +1,24 @@
 // The dialogs about the problems and points to watch.
 import { icon, iconButton, row, rowText } from './components.js';
-import { actionName, attempt, formatDay, priorityName, store, ui, whereabouts } from './context.js';
+import { actionName, attempt, formatDay, forWhom, me, priorityName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { place, pinOf } from './drawing.js';
 import { change } from './edits.js';
 import { t } from './i18n.js';
+import { doneBy } from './journaldialogs.js';
+import { assignedTo, doerOf, personOf } from './people.js';
 import { photoSection } from './photodialogs.js';
 import { deleteProblem, saveProblem, solveProblem } from './problems.js';
 import { ACTIONS, PRIORITIES } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
-import { locatedFields, locatedOf, proposed, showPin, subject, subjectOf } from './subject.js';
+import { locatedFields, locatedOf, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
 import { openTaskForm } from './taskdialogs.js';
 
 // "after" shows again what is on screen, if it is a dialog.
 /** @type {(problem: Problem, after?: () => void) => void} */
 function markSolved(problem, after = () => {}) {
-  if (!attempt((home) => solveProblem(home, problem.id, localDay()))) return;
+  if (!attempt((home) => solveProblem(home, problem.id, localDay(), doerOf(home, problem, me())))) return;
   after();
   toast(t('problem.marked', problem.name), { text: t('common.undo'), run: () => { if (attempt((home) => solveProblem(home, problem.id, null))) after(); } });
 }
@@ -25,12 +27,12 @@ function markSolved(problem, after = () => {}) {
 /** @type {(problem: Problem, about?: string, after?: () => void) => HTMLElement} */
 export function problemRow(problem, about = '', after = undefined) {
   const solved = el('button', { type: 'button', className: 'done', ariaLabel: t('problem.markSolved', problem.name), onclick: () => markSolved(problem, after) }, icon('check'));
-  const line = row('', problem.name, () => openProblem(problem), [PRIORITIES.includes(problem.priority) && problem.priority !== 'normal' && t('problem.priorityLine', priorityName(problem.priority)), actionName(problem.action), about, t('problem.reported', formatDay(problem.since))].filter(Boolean).join(' · '));
+  const line = row('', problem.name, () => openProblem(problem), [PRIORITIES.includes(problem.priority) && problem.priority !== 'normal' && t('problem.priorityLine', priorityName(problem.priority)), actionName(problem.action), about, t('problem.reported', formatDay(problem.since)), forWhom(problem)].filter(Boolean).join(' · '));
   return el('div', { className: `task problem${problem.priority === 'high' ? ' high' : ''}` }, solved, line, icon('problem'));
 }
 
 /** @type {(problem: Problem, about?: string) => HTMLElement} */
-export const solvedRow = (problem, about = '') => row('problem', problem.name, () => openProblem(problem), [t('problem.solvedLine'), about, formatDay(problem.solved ?? problem.since)].filter(Boolean).join(' · '));
+export const solvedRow = (problem, about = '') => row('problem', problem.name, () => openProblem(problem), [t('problem.solvedLine'), about, formatDay(problem.solved ?? problem.since), doneBy(problem)].filter(Boolean).join(' · '));
 
 // The line of a list that reports a problem.
 /** @type {(about?: Subject, spot?: Spot, located?: Located) => HTMLElement} */
@@ -44,8 +46,10 @@ export function openProblem(problem) {
     terms([
       [t('problem.action'), actionName(problem.action)],
       [t('problem.priority'), priorityName(problem.priority)],
+      [t('person.assigned'), assignedTo(store.state, problem)?.name ?? ''],
       [t('problem.since'), formatDay(problem.since)],
       [t('problem.solvedOn'), problem.solved ? formatDay(problem.solved) : ''],
+      [t('person.doneBy'), (problem.solved && personOf(store.state, problem.byId)?.name) || ''],
       [t('common.notes'), problem.notes],
     ]),
     problem.solved
@@ -53,7 +57,7 @@ export function openProblem(problem) {
       : button(t('problem.solve'), () => { closeDialog(); markSolved(problem); }, 'primary wide'),
     ...photoSection(problem, () => openProblem(problem)),
     el('div', { className: 'tools' },
-      !problem.solved && iconButton('tasks', t('problem.toTask'), () => openTaskForm(null, { areaId: problem.areaId, itemId: problem.itemId }, problem.name, { kind: problem.kind, part: problem.part })),
+      !problem.solved && iconButton('tasks', t('problem.toTask'), () => openTaskForm(null, { areaId: problem.areaId, itemId: problem.itemId }, problem.name, { kind: problem.kind, part: problem.part, forId: problem.forId })),
       !problem.solved && store.state.plan && iconButton('pin', pin ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(problem.id, pin)),
       iconButton('edit', t('common.edit'), () => openProblemForm(problem)),
       iconButton('remove', t('common.delete'), () => confirmDelete(problem), 'danger-text')),
@@ -83,15 +87,17 @@ export function openProblemForm(problem, about = proposed(), spot = undefined, l
   openForm(problem ? t('problem.edit') : t('problem.add'), [
     field(t('common.name'), el('input', { name: 'name', value: problem?.name ?? '', placeholder: t('problem.example'), required: true, maxLength: 80, autocomplete: 'off' })),
     field(t('task.about'), subject(problem ?? about)),
+    ...personFields('forId', problem ? problem.forId : me()?.id),
     ...locatedFields(told),
     el('div', { className: 'pair' },
       field(t('problem.action'), choice('action', problem?.action ?? 'repair', ACTIONS, actionName)),
       field(t('problem.priority'), choice('priority', problem?.priority ?? 'normal', PRIORITIES, priorityName))),
     field(t('problem.since'), el('input', { type: 'date', name: 'since', value: problem?.since ?? today, max: today, required: true })),
     Boolean(problem?.solved) && field(t('problem.solvedOn'), el('input', { type: 'date', name: 'solved', value: problem?.solved, max: today, required: true })),
+    ...(problem?.solved ? personFields('byId', problem.byId) : []),
     field(t('common.notes'), el('textarea', { name: 'notes', value: problem?.notes ?? '', rows: 3, maxLength: 2000 })),
-  ], ({ name, action, priority, since, solved, notes, subject: value, ...values }) => (spot ? change : store.change)((home) => { // on the plan, it can be undone there
-    const id = saveProblem(home, problem?.id ?? null, { ...subjectOf(value), name, action, priority, since, solved, notes, ...locatedOf(values, told) }, today);
+  ], ({ name, action, priority, since, solved, notes, subject: value, forId, byId, ...values }) => (spot ? change : store.change)((home) => { // on the plan, it can be undone there
+    const id = saveProblem(home, problem?.id ?? null, { ...subjectOf(value), name, action, priority, since, solved, notes, forId, byId, ...locatedOf(values, told) }, today);
     if (spot) place(home, id, spot);
   }));
 }

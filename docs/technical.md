@@ -55,6 +55,7 @@ classDiagram
     itemlist.js
     journaldialogs.js
     modelstage.js
+    peopledialogs.js
     photodialogs.js
     plandialogs.js
     planscreens.js
@@ -110,6 +111,7 @@ classDiagram
     planfile.js
     merge.js
     photos.js
+    people.js
   }
   class base["Base"] {
     <<layer>>
@@ -156,6 +158,7 @@ classDiagram
 | | `areadialogs.js`, `itemdialogs.js`, `taskdialogs.js`, `journaldialogs.js`, `problemdialogs.js`, `templatedialog.js`, `filedialogs.js`, `syncdialogs.js` | The dialogs about the areas; the items; the tasks; what was done; the problems; the usual tasks; the files; synchronization |
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
+| | `peopledialogs.js` | The [people](#people): their list and the dialog about each of them |
 | | `itemlist.js` | The [items as a list](#list-of-the-items), beside the plan |
 | | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
@@ -173,6 +176,7 @@ classDiagram
 | | `sync.js`, `syncer.js` | [Synchronization](synchronization.md): the exchange with GitHub; when it happens |
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
+| | `people.js` | The [people](#people), who something is for and who did it |
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
@@ -302,6 +306,16 @@ A group, such as the roses, is an item that gathers others, for the same reasons
 - Joining identical tasks, with the same name and the same repetition, makes one task of the group and deletes the others, whose entries stay. It takes the earliest of their dates. In a season, it
   waits for the next one only if it was done for all of them.
 - On the plan, the task of a group shows on each item it is left for. The weather names the group rather than each of its items.
+
+## People
+
+The household and those from outside, such as a craftsman, are in the [data](data-format.md#people), shared like the rest. Who uses a device is only on this device.
+
+- Without anyone, no screen asks or shows anything about it.
+- What is added on a device, from a form, the guide or the usual tasks, is for the person of this device, unless another one is chosen.
+- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Either can be corrected in the journal. What is skipped was done by nobody.
+- The tasks joined for a group keep their person if it is the same one for all of them.
+- Only a name and a trade are asked. A deleted person keeps their name in the data, for the journal.
 
 ## Climate and weather
 

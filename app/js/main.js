@@ -27,10 +27,11 @@ const TITLES = {
   draw: () => t('drawing.edit'),
   settings: () => t('tab.settings'),
   areas: () => t('area.title'),
+  people: () => t('person.title'),
   about: () => t('tab.about'),
 };
 /** @type {Record<string, string>} Screens opened from another one, with a "back" button, and the tab they belong to. */
-const INSIDE = { areas: 'settings', about: 'settings', draw: 'plan' };
+const INSIDE = { areas: 'settings', people: 'settings', about: 'settings', draw: 'plan' };
 let onPlan = 'plan'; // what the tab of the plan shows: the plan, or the list of the items
 
 // What the button of a screen adds.

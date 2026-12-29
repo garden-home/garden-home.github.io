@@ -37,6 +37,8 @@
   "js/modelstage.js",
   "js/openmeteo.js",
   "js/outlines.js",
+  "js/people.js",
+  "js/peopledialogs.js",
   "js/photodialogs.js",
   "js/photos.js",
   "js/pictures.js",

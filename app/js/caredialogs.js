@@ -1,6 +1,6 @@
 // The maintenance guide: the entry of an item, and the tasks it proposes.
 import { seasonAt } from './climate.js';
-import { formatRepeat, store, weather } from './context.js';
+import { formatRepeat, me, store, weather } from './context.js';
 import { addTo, localDay } from './days.js';
 import { el } from './dom.js';
 import { group, icon } from './components.js';
@@ -140,7 +140,7 @@ export function careFields(chosen, item, areaId, changed = () => {}, groupId = (
 /** @type {(card: Card, task: CardTask, place: Place | null) => PlainTask} */
 export const plainTask = (card, task, place) => ({
   id: task.id, name: cardTaskName(task), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season,
-  due: task.later && task.repeat ? addTo(localDay(), task.repeat.every, task.repeat.unit) : null,
+  due: task.later && task.repeat ? addTo(localDay(), task.repeat.every, task.repeat.unit) : null, forId: me()?.id,
 });
 
 // Adds the tasks that were ticked to an item, in the same change as the item itself.

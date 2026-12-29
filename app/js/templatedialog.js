@@ -1,5 +1,5 @@
 // The choice of usual tasks, added in one go.
-import { areaName, formatRepeat, store } from './context.js';
+import { areaName, formatRepeat, me, store } from './context.js';
 import { localDay } from './days.js';
 import { el } from './dom.js';
 import { t } from './i18n.js';
@@ -36,6 +36,6 @@ export function openTemplates() {
     list,
   ], (values) => store.change((home) => {
     const chosen = templates().filter(({ id }) => values[id]);
-    addTasks(home, values.areaId, chosen.map(({ id, repeat = null, season = null }) => ({ name: t(`template.${id}`), repeat, season })), localDay());
+    addTasks(home, values.areaId, chosen.map(({ id, repeat = null, season = null }) => ({ name: t(`template.${id}`), repeat, season, forId: me()?.id })), localDay());
   }));
 }

@@ -10,6 +10,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - A whole level of the plan can be put over the one below, whose outline is seen while drawing. ([#122](https://github.com/garden-home/garden-home.github.io/issues/122))
 - A *Guide* tab to read the entries of the maintenance guide, change them and add your own. A changed entry is marked, and can go back to the original one. You choose which of its items follow the change.
   ([#124](https://github.com/garden-home/garden-home.github.io/issues/124))
+- The people who look after the home, in the settings. Each task and each problem can be for someone, and the journal tells who did it. Each device knows who uses it. Craftsmen and repairers can be added too.
+  ([#126](https://github.com/garden-home/garden-home.github.io/issues/126))
 
 ### Changed
 

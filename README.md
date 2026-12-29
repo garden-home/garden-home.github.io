@@ -23,6 +23,7 @@ Prune the roses at the right time. Have the boiler serviced before the winter. K
 - **Problems**, such as a leak or a crack, to repair or to watch until they are solved.
 - **Journal** of what was done, and **photos** to remember what it looked like.
 - **Areas**: the garden to start with, then the house, the pool… with their **rooms**, such as the garage, and **groups**, such as all the roses.
+- **People**: who a task is for and who did it, craftsmen included.
 - **Sharing** between several phones, **calendar file** for the reminders, and **backup** in a file.
 
 Without synchronization, your data is only on your phone: export a backup from time to time. What is planned is in the

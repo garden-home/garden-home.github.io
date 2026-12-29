@@ -210,6 +210,24 @@ A problem, a task and an entry have two optional fields:
 - `note` is the advice. Without it, the one of the app is shown.
 - `words` are the other names, separated by commas. `section` is one of `SECTIONS` in `app/js/guide.js`, or `other`. An unknown section or icon is kept, and shown as `other`.
 
+## People
+
+`people` is optional: it is missing until someone is added. A version of the app that does not know it keeps it.
+
+```json
+{
+  "people": [
+    { "id": "h1", "name": "Alice", "updatedAt": "2026-12-29T10:00:00.000Z" },
+    { "id": "h2", "name": "Mr Smith", "outside": true, "trade": "Plumber", "updatedAt": "2026-12-29T10:00:00.000Z" }
+  ]
+}
+```
+
+- `outside` tells someone who is not of the household, and `trade` what they do. Both are optional.
+- A task and a problem have an optional `forId`: the person they are for. It counts as nobody once this person is deleted.
+- An entry, and a problem that is solved, have an optional `byId`: the person who did it. Their name is still shown once they are deleted: it stays in the data.
+- A version that does not know the people records what is done without `byId`.
+
 ## Reading
 
 | Situation | Behavior |
@@ -240,6 +258,7 @@ A problem, a task and an entry have two optional fields:
 |---|---|
 | `garden-home` | The data |
 | `garden-home-language` | Language chosen on this device |
+| `garden-home-person` | Who uses this device, the `id` of one of the [people](#people): neither in the backup nor in the shared file |
 | `garden-home-weather` | Rounded position, its usual frosts and its forecast, only on this device: neither in the backup nor in the shared file |
 | `garden-home-sync` | Repository and token, only on this device: neither in the backup nor in the shared file |
 | `garden-home-vN` | Copy of the data in format N, before migration |

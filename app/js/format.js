@@ -28,7 +28,7 @@ const isIdOrNull = (v) => v === null || isId(v);
 const isLocated = ({ kind, part }) => (kind === undefined || isId(kind))
   && (part === undefined || (isId(part?.id) && (part.side === undefined ? part.at === undefined : Number.isInteger(part.side) && part.side >= 0 && isNumber(part.at) && part.at >= 0 && part.at <= 1)));
 /** @param {any} r */
-const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId) && isLocated(r);
+const isPlaced = (r) => isId(r.areaId) && isIdOrNull(r.itemId) && isLocated(r) && [r.forId, r.byId].every((id) => id === undefined || isId(id));
 /** @param {any} r */
 const isRecord = (r) => isId(r?.id) && isDate(r.updatedAt) && (r.deletedAt === undefined || isDate(r.deletedAt)) && isText(r.name);
 
@@ -52,6 +52,10 @@ const isProblem = (p) => isRecord(p) && isPlaced(p) && isText(p.notes) && isId(p
 // The id is also the name of a file.
 /** @param {any} p */
 const isPhoto = (p) => isRecord({ name: '', ...p }) && /^[\w-]{1,64}$/.test(p.id) && isId(p.about) && [p.width, p.height].every((size) => Number.isInteger(size) && size > 0) && isDate(p.createdAt);
+
+// Someone who looks after the home, or from outside.
+/** @param {any} p */
+const isPerson = (p) => isRecord(p) && [undefined, true, false].includes(p.outside) && (p.trade === undefined || isText(p.trade));
 
 // An entry of the guide. An unknown section or icon is accepted.
 /** @param {any} g */
@@ -87,6 +91,7 @@ export function parseHome(text) {
   if (data.plan !== undefined && !isPlan(data.plan)) fail();
   if (data.problems !== undefined && !(Array.isArray(data.problems) && data.problems.every(isProblem))) fail();
   if (data.guides !== undefined && !(Array.isArray(data.guides) && data.guides.every(isGuide))) fail();
+  if (data.people !== undefined && !(Array.isArray(data.people) && data.people.every(isPerson))) fail();
   if (data.photos !== undefined && !(Array.isArray(data.photos) && data.photos.every(isPhoto))) fail();
   if (data.areas.every((/** @type {any} */ a) => a.deletedAt)) fail();
   return data;

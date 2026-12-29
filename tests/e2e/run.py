@@ -663,6 +663,64 @@ def guide_tab(browser):
         site.close()
 
 
+def people(browser):
+    """Who a task is for, and who did it: the people, the one of this device, and a craftsman."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const data = () => JSON.parse(localStorage['garden-home']); const lines = () => [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? '']); const who = (name) => data().people.find((p) => p.name === name)?.id; const create = (name) => { $('#add').click(); fill('name', name); }; "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        # Without anyone, nothing is asked.
+        act("create('Avant'); window.asked = $('dialog [name=forId]'); press('Enregistrer')")
+        equal(act("return [window.asked, $('[data-key=mine]'), 'people' in data()]"), [None, None, False])
+        act("tab('settings'); $('main [data-view=people]').click(); press('Ajouter une personne', 'main'); fill('name', 'Alice')")
+        # The first one is most likely the person who is typing.
+        equal(act("const { checked } = $('dialog [name=me]'); press('Enregistrer'); return [checked, lines(), localStorage['garden-home-person'] === who('Alice')]"), [True, [['Alice', "C'est moi, sur cet appareil"]], True])
+        act("press('Ajouter une personne', 'main'); fill('name', 'Bruno'); window.mine = $('dialog [name=me]').checked; press('Enregistrer'); press('Ajouter un artisan ou un réparateur', 'main'); fill('name', 'Mme Martin'); fill('trade', 'Plombier'); press('Enregistrer')")
+        equal(act("return [window.mine, lines()]"), [False, [['Alice', "C'est moi, sur cet appareil"], ['Bruno', ''], ['Mme Martin', 'Plombier']]])
+
+        # A new task is for the person who adds it, unless another one is chosen.
+        act("tab('tasks'); create('Ranger'); window.options = [...$('dialog [name=forId]').options].map((o) => [o.textContent, o.selected]); press('Enregistrer'); create('Balayer'); fill('forId', who('Bruno')); press('Enregistrer'); create('Purger'); fill('forId', who('Mme Martin')); press('Enregistrer')")
+        equal(act("return window.options"), [['Personne en particulier', False], ['Alice · vous', True], ['Bruno', False], ['Mme Martin · Plombier', False]])
+        equal(act("return lines()"), [['Avant', 'Jardin'], ['Balayer', 'Jardin · pour Bruno'], ['Purger', 'Jardin · pour Mme Martin'], ['Ranger', 'Jardin']])
+        act("$('[data-key=mine]').click()")
+        equal(act("return [$('[data-key=mine]').ariaPressed, lines()]"), ['true', [['Ranger', 'Jardin']]])
+        act("$('[data-key=mine]').click(); press('Balayer', 'main')")
+        equal(act("return $('dialog dl').textContent.includes('Attribuée àBruno')"), True)
+        act("press('Modifier')")
+        equal(act("return $('dialog [name=forId]').selectedOptions[0].textContent"), 'Bruno')
+        act("press('Annuler')")
+
+        # Ticked here, it was done by the person of this device, or by the craftsman it is for.
+        act("for (const name of ['Balayer', 'Purger']) $(`main [aria-label*='${name}']`).click()")
+        equal(act("return data().entries.map((e) => [e.name, e.byId === who('Alice'), e.byId === who('Mme Martin')])"), [['Balayer', True, False], ['Purger', False, True]])
+        act("tab('journal')")
+        equal(act("return lines().map(([name, detail]) => [name, detail.split(' · ').at(-1)]).sort()"), [['Balayer', 'par Alice'], ['Purger', 'par Mme Martin']])
+        # It can be corrected.
+        act("press('Balayer', 'main'); press('Modifier'); fill('byId', who('Bruno')); press('Enregistrer')")
+        equal(act("return data().entries[0].byId === who('Bruno')"), True)
+
+        # A problem works the same way, and so does the task made from it.
+        act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Fuite'); fill('forId', who('Mme Martin')); press('Enregistrer'); press('Fuite', 'main'); press('Créer une tâche')")
+        equal(act("return $('dialog [name=forId]').selectedOptions[0].textContent"), 'Mme Martin · Plombier')
+        act("press('Annuler'); $('main .problem .done').click()")
+        equal(act("return data().problems[0].byId === who('Mme Martin')"), True)
+
+        # Someone who is deleted stays in the journal, and nothing is for them any more.
+        act("tab('tasks'); create('Peindre'); fill('forId', who('Bruno')); press('Enregistrer'); tab('settings'); $('main [data-view=people]').click(); press('Bruno', 'main'); press('Supprimer la personne'); press('Supprimer'); tab('tasks')")
+        equal(act("return lines().find(([name]) => name === 'Peindre')"), ['Peindre', 'Jardin'])
+        act("tab('journal'); press('Balayer', 'main')")
+        equal(act("return $('dialog dl').textContent.includes('Fait parBruno')"), True)
+        # Who uses the device stays on it, once opened again.
+        page.open(url)
+        equal(act("return [$('[data-key=mine]') !== null, JSON.stringify(data()).includes('garden-home-person')]"), [True, False])
+        act("tab('settings'); $('main [data-view=people]').click(); press('Alice', 'main'); $('dialog [name=me]').click(); press('Enregistrer'); tab('tasks')")
+        equal(act("return [$('[data-key=mine]'), 'garden-home-person' in localStorage]"), [None, False])
+    finally:
+        site.close()
+
+
 def weather(browser):
     """The climate and the weather: off until the position is given, then followed by the guide, told above the tasks, and erased."""
     service, page = FakeWeather(), Page(browser)
@@ -2043,7 +2101,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, people, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):
