@@ -242,6 +242,66 @@ export const GUIDE = {
   hebe: { icon: 'flower', tasks: [
     { id: 'hebeTidy', season: { from: 4, to: 5 } },
   ] },
+  cooker: { icon: 'appliance', noted: true, tasks: [
+    { id: 'cookerBurners', repeat: { every: 1, unit: 'month' }, noted: true },
+    { id: 'cookerHose', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  hob: { icon: 'appliance', tasks: [
+    { id: 'hobClean', repeat: { every: 1, unit: 'month' } },
+  ] },
+  microwave: { icon: 'appliance', tasks: [
+    { id: 'microwaveClean', repeat: { every: 1, unit: 'month' } },
+  ] },
+  coffeeMachine: { icon: 'appliance', tasks: [
+    { id: 'coffeeDescale', repeat: { every: 3, unit: 'month' } },
+  ] },
+  kettle: { icon: 'appliance', tasks: [
+    { id: 'kettleDescale', repeat: { every: 3, unit: 'month' } },
+  ] },
+  radiator: { icon: 'radiator', tasks: [
+    { id: 'radiatorBleed', season: { from: 8, to: 9 } },
+    { id: 'radiatorDust', season: { from: 9, to: 9 } },
+  ] },
+  windows: { icon: 'shutter', tasks: [
+    { id: 'windowsClean', repeat: { every: 6, unit: 'month' } },
+    { id: 'windowsGrease', repeat: { every: 1, unit: 'year' } },
+  ] },
+  rollerShutter: { icon: 'shutter', noted: true, tasks: [
+    { id: 'shutterClean', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  pottedLemon: { icon: 'tree', thirsty: true, tender: true, noted: true, tasks: [
+    { id: 'lemonRepot', season: { from: 3, to: 4 } },
+    { id: 'lemonFeed', season: { from: 3, to: 4 } },
+    { id: 'lemonOut', season: { from: 5, to: 6 }, frost: 'after' },
+    { id: 'lemonIn', season: { from: 10, to: 10 }, frost: 'before', noted: true },
+    { id: 'lemonWinterFeed', season: { from: 11, to: 11 } },
+  ] },
+  pottedFicus: { icon: 'flower', noted: true, tasks: [
+    { id: 'ficusRepot', season: { from: 3, to: 4 } },
+    { id: 'ficusFeed', season: { from: 4, to: 4 } },
+  ] },
+  pottedMonstera: { icon: 'flower', noted: true, tasks: [
+    { id: 'monsteraFeed', season: { from: 4, to: 4 } },
+    { id: 'monsteraLeaves', repeat: { every: 1, unit: 'month' } },
+    { id: 'monsteraRepot', repeat: { every: 3, unit: 'year' }, later: true, noted: true },
+  ] },
+  pottedAloe: { icon: 'flower', noted: true, tasks: [
+    { id: 'aloeFeed', season: { from: 5, to: 5 } },
+    { id: 'aloeDry', season: { from: 11, to: 11 } },
+  ] },
+  pottedPapyrus: { icon: 'flower', thirsty: true, tender: true, tasks: [
+    { id: 'pottedPapyrusWater', repeat: { every: 1, unit: 'week' } },
+    { id: 'pottedPapyrusFeed', season: { from: 4, to: 4 } },
+    { id: 'pottedPapyrusIn', season: { from: 10, to: 10 }, frost: 'before' },
+  ] },
+  orchid: { icon: 'flower', tasks: [
+    { id: 'orchidWater', repeat: { every: 1, unit: 'week' } },
+    { id: 'orchidRepot', repeat: { every: 2, unit: 'year' }, later: true },
+  ] },
+  peaceLily: { icon: 'flower', noted: true, tasks: [
+    { id: 'peaceLilyRepot', season: { from: 3, to: 4 }, noted: true },
+    { id: 'peaceLilyFeed', season: { from: 4, to: 4 } },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -273,9 +333,10 @@ export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => word
 /** @type {Record<string, string[]>} */
 export const SECTIONS = {
   bathroom: ['toilet', 'shower', 'bath', 'washbasin', 'towels', 'toothbrush'],
-  kitchen: ['sink', 'tap', 'oven', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
-  heating: ['boiler', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
-  house: ['bed', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  kitchen: ['sink', 'tap', 'oven', 'cooker', 'hob', 'microwave', 'coffeeMachine', 'kettle', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
+  heating: ['boiler', 'radiator', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
+  house: ['bed', 'windows', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
   outdoors: ['lawn', 'pool', 'deck', 'irrigation', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
