@@ -195,8 +195,8 @@ dialog:has(form) #toast { top: calc(1rem + env(safe-area-inset-top)); bottom: au
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } }
 
 /* The plan: it fills the screen between the title and the tabs */
-:root { --ground: #e9efe5; --room: #fffdf8; --wall: #3a443a; --lawn: #c4dfb4; --bed: #7fae76; --terrace: #e6d6bd; --path: #d5d3cc; --pool: #a9d8e8; --other: #dcd8e6; }
-@media (prefers-color-scheme: dark) { :root { --ground: #151d14; --room: #262c25; --wall: #c5cfc2; --lawn: #2c4a2a; --bed: #3c6b3c; --terrace: #4a4133; --path: #3d3f3c; --pool: #1f4f60; --other: #413c4d; } }
+:root { --ground: #e9efe5; --room: #fffdf8; --wall: #3a443a; --lawn: #c4dfb4; --bed: #7fae76; --terrace: #e6d6bd; --path: #d5d3cc; --pool: #a9d8e8; --other: #dcd8e6; --side: #dfe2d9; --end: #f3f3ec; --glass: #a9d8e8; }
+@media (prefers-color-scheme: dark) { :root { --ground: #151d14; --room: #262c25; --wall: #c5cfc2; --lawn: #2c4a2a; --bed: #3c6b3c; --terrace: #4a4133; --path: #3d3f3c; --pool: #1f4f60; --other: #413c4d; --side: #4a5548; --end: #5b6858; --glass: #7fb6c9; } }
 body:is([data-view="plan"], [data-view="draw"]):has(.stage) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); overflow: hidden; }
 body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 -1rem; }
 .bar { flex: none; flex-wrap: nowrap; overflow-x: auto; padding: .2rem 1rem .6rem; scrollbar-width: none; }
@@ -244,6 +244,15 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .opening .gap { fill: var(--room); }
 .opening .framed, .opening path { stroke: var(--wall); stroke-width: 1.5; }
 .opening:is(.selected, :focus-visible) :is(.gap, path) { stroke: var(--accent); stroke-width: 2.5; }
+.model polygon { stroke: var(--wall); stroke-width: 1; stroke-linejoin: round; }
+.canvas .wall { stroke: var(--wall); stroke-width: 1.5; stroke-linejoin: round; }
+.side-wall { fill: var(--side); }
+.end-wall { fill: var(--end); }
+.wall.front { fill-opacity: .18; stroke-opacity: .5; pointer-events: none; }
+.glass { fill: var(--glass); fill-opacity: .55; }
+.leaf { fill: var(--path); fill-opacity: .35; }
+.model [data-hit="house"]:focus-visible polygon { stroke: var(--accent); stroke-width: 3; }
+.stage .group [data-key="model"] { font-weight: 700; }
 .pin .disc { fill: var(--card); stroke: var(--soft); stroke-width: 1.5; }
 .pin svg { width: 18px; height: 18px; stroke: var(--ink); }
 .canvas .count { fill: var(--ink); font-size: 15px; font-weight: 700; }

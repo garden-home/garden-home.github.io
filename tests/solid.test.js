@@ -1,0 +1,70 @@
+// The plan seen as a model.
+import { rectangle } from '../app/js/geometry.js';
+import { fitted, hides, lens, ordered, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
+import { equal, test } from './harness.js';
+
+const SIZE = { width: 400, height: 600 };
+const camera = (fields = {}) => ({ x: 0, y: 0, z: 0, scale: 10, turn: 0, tilt: 90, ...fields });
+const near = (numbers) => numbers.map((value) => Math.round(value * 100) / 100 || 0);
+const room = (id, ...box) => ({ id, levelId: 'ground', kind: 'room', name: id, points: rectangle(...box), updatedAt: '' });
+const opening = (kind, x, y, width) => ({ id: kind, levelId: 'ground', kind, x, y, angle: 0, width, updatedAt: '' });
+
+await test('from right above, the model is the plan', () => {
+  equal(near(lens(camera(), SIZE).at([3, 4], 2.5)), [230, 340]);
+});
+await test('what is high goes up on the screen, and what is close is lower', () => {
+  const { at, near: close } = lens(camera({ tilt: 30 }), SIZE);
+  equal([near(at([0, 0], 2)), near(at([0, 4], 0)), close([0, 4]) > close([0, 0])], [[200, 282.68], [200, 320], true]);
+  equal(near(lens(camera({ turn: 90 }), SIZE).at([3, 0], 0)), [200, 330]); // turned like the hands of a clock
+});
+await test('a place of the screen gives back the point of the floor', () => {
+  const view = lens(camera({ turn: 33, tilt: 40, x: 2, y: -1 }), SIZE);
+  equal(near(view.ground(view.at([5, 7], 2.7), 2.7)), [5, 7]);
+});
+await test('the model is moved with the finger, and zoomed around it', () => {
+  const start = camera({ turn: 33, tilt: 40 });
+  const point = lens(start, SIZE).ground([120, 80], 0);
+  equal(near(lens(shifted(start, SIZE, [120, 80], [150, 200]), SIZE).at(point, 0)), [150, 200]);
+  const closer = zoomed(start, SIZE, 2, [120, 80]);
+  equal([closer.scale, near(lens(closer, SIZE).at(point, 0))], [20, [120, 80]]);
+  equal([zoomed(start, SIZE, 1000, [0, 0]).scale, zoomed(start, SIZE, 0.001, [0, 0]).scale], [400, 3]);
+});
+await test('it is never seen from below, nor from its side', () => {
+  equal([swung(camera(), -30, 50), swung(camera(), 400, -200)].map(({ turn, tilt }) => [turn, tilt]), [[330, 90], [40, 20]]);
+});
+await test('everything is seen at first, from any side', () => {
+  const points = rectangle(10, 20, 30, 8).flatMap((point) => [[point, 0], [point, 2.5]]);
+  for (const turn of [0, 30, 145, 270]) {
+    const { at } = lens(fitted({ turn, tilt: 45 }, SIZE, points), SIZE);
+    const seen = points.map(([point, high]) => at(point, high));
+    equal([turn, seen.every(([x, y]) => x >= 23.9 && x <= 376.1 && y >= 35.9 && y <= 564.1)], [turn, true]);
+    const xs = seen.map(([x]) => x);
+    equal(near([(Math.min(...xs) + Math.max(...xs)) / 2]), [200]);
+  }
+  equal(fitted({ turn: 0, tilt: 45 }, SIZE, []).scale > 4, true);
+});
+await test('the walls have the holes of their doors and windows, within their corners', () => {
+  const walls = wallsOf([room('a', 0, 0, 4, 3), room('b', 4, 0, 4, 3)], [opening('window', 1, 0, 1.4), opening('door', 4, 0.3, 0.9)]);
+  equal(walls.filter(({ holes }) => holes.length).map(({ shape, side, holes: [{ from, to, bottom, top }] }) => [shape.id, side, ...near([from, to, bottom, top])]),
+    [['a', 0, 0.3, 1.7, 0.9, 2.1], ['a', 1, 0, 0.75, 0, 2.1], ['b', 3, 2.25, 3, 0, 2.1]]);
+});
+await test('a wall hides its room when it is in front of it, whatever the way it was drawn', () => {
+  const back = { ...room('a', 0, 0, 4, 3), points: rectangle(0, 0, 4, 3).reverse() };
+  const hiding = (shape, turn) => wallsOf([shape], []).filter((wall) => hides(wall, camera({ turn }))).map(({ edge }) => edge.flat().join());
+  equal([hiding(room('a', 0, 0, 4, 3), 0), hiding(back, 0), hiding(room('a', 0, 0, 4, 3), 180)], [['4,3,0,3'], ['0,3,4,3'], ['0,0,4,0']]);
+  equal(hiding(room('a', 0, 0, 4, 3), 45).length, 2);
+});
+await test('the furthest walls are drawn first, even a long one beside a short one', () => {
+  // The middle of the long wall is closer than the short one, which is in front of it.
+  const wall = (id, ...edge) => ({ shape: { id }, side: 0, edge, long: 1, holes: [], inward: [0, 1] });
+  const view = lens(camera({ tilt: 45 }), SIZE);
+  const names = (walls) => ordered(walls, view).map(({ shape }) => shape.id);
+  const [long, short] = [wall('long', [0, 0], [20, 10]), wall('short', [0, 2], [2, 2])];
+  equal([names([long, short]), names([short, long])], [['long', 'short'], ['long', 'short']]);
+  // Those that cross are all drawn once.
+  equal(names([wall('a', [0, 0], [4, 4]), wall('b', [0, 4], [4, 0])]).sort(), ['a', 'b']);
+});
+await test('the levels are on top of each other, the outside under the ground floor', () => {
+  const level = (id, floor) => ({ id, floor, name: '', updatedAt: '' });
+  equal(stacked([level('outside', null), level('cellar', -1), level('ground', 0), level('attic', 1)]), [{ level: 'cellar', z: -STOREY }, { level: 'outside', z: 0 }, { level: 'ground', z: 0 }, { level: 'attic', z: STOREY }]);
+});

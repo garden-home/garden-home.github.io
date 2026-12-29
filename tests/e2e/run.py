@@ -1203,6 +1203,123 @@ def problems(browser):
         site.close()
 
 
+def model(browser):
+    """The plan as a model: turned, moved and zoomed with the fingers, one level or all of them, and touched like the plan."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + """
+      const data = () => JSON.parse(localStorage['garden-home']); const key = (name) => $(`[data-key=${name}]`);
+      const walls = () => [...document.querySelectorAll('.wall')]; const at = (node) => node.getAttribute('points') ?? node.getAttribute('d') ?? node.getAttribute('transform');
+      const hidden = () => walls().filter((wall) => wall.classList.contains('front')).length; const across = () => key('shape-s1').getBoundingClientRect().width;
+      const press3 = (name, shiftKey = false) => canvas().dispatchEvent(new KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true }));
+      """ + script)  # noqa: E731
+    ready = lambda what='.wall': browser.wait(f"document.querySelector('{what}')", 'the model to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Chaudière'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          const box = (id, name, levelId, kind, x, y, w, h) => ({ id, name, levelId, kind, points: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0], ['up', 1]].map(([id, floor]) => ({ id, name: id === 'up' ? 'Étage' : '', floor, updatedAt })),
+            shapes: [box('l1', '', 'outside', 'lawn', -3, -3, 14, 12), box('s1', 'Salon', 'ground', 'room', 0, 0, 6, 5), box('u1', 'Bureau', 'up', 'room', 0, 0, 6, 5)],
+            openings: [{ id: 'w1', levelId: 'ground', kind: 'window', x: 1.5, y: 0, angle: 0, width: 1.4, updatedAt }] };
+          home.items[0].spot = { levelId: 'ground', x: 4.5, y: 3.5 };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click()""")
+        ready('[data-key=shape-s1]')
+        saved = page.js("return localStorage['garden-home']")
+        equal(act("return [walls().length, key('model').textContent, key('model').ariaLabel, key('level-whole')]"), [0, '3D', 'Voir en 3D', None])
+        act("key('model').click()")
+        ready()
+        # Two of the four walls hide the room: they are seen through, and touched through.
+        equal(act("return [walls().length, hidden(), document.querySelectorAll('.glass').length, key('model').textContent, document.querySelectorAll('[data-hit=item]').length]"), [4, 2, 1, '2D', 1])
+
+        # Turned with a finger, or the arrows. Seen from above, no wall is in front of the room.
+        act("window.before = at(key('shape-s1')); drag([60, 60], [120, 60])")
+        equal(act("return at(key('shape-s1')) !== window.before"), True)
+        act("window.before = at(key('shape-s1')); press3('ArrowLeft'); press3('ArrowRight')")
+        equal(act("return at(key('shape-s1')) === window.before"), True)
+        # Moved with two fingers, which also zoom.
+        act("window.before = [across(), ...middle('[data-key=shape-s1]')]; finger('pointerdown', [100, 200], 1); finger('pointerdown', [200, 200], 2); finger('pointermove', [140, 200], 1); finger('pointermove', [240, 200], 2); finger('pointerup', [140, 200], 1); finger('pointerup', [240, 200], 2)")
+        equal(act("return [Math.abs(across() - window.before[0]) < 2, Math.round(middle('[data-key=shape-s1]')[0] - window.before[1]), $('dialog').open]"), [True, 40, False])
+        act("window.before = across(); finger('pointerdown', [100, 200], 1); finger('pointerdown', [200, 200], 2); finger('pointermove', [300, 200], 2); finger('pointerup', [100, 200], 1); finger('pointerup', [300, 200], 2)")
+        equal(act("return Math.round(10 * across() / window.before)"), 20)
+        act("$('.stage .group button:nth-child(3)').click()")
+
+        # A wall, a window, an item and a room open what they open on the plan.
+        act("const wall = walls().find((one) => one.dataset.id === JSON.stringify(['s1', 0])) ?? walls().find((one) => one.dataset.hit); window.wall = Number(JSON.parse(wall.dataset.id)[1]) + 1; const { left, top } = canvas().getBoundingClientRect(); const box = wall.getBoundingClientRect(); wall.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 })); finger('pointerup', [box.left + box.width / 2 - left, box.top + box.height / 2 - top])")
+        equal(act("return $('dialog h2').textContent === `Mur ${window.wall} (Salon)`"), True)
+        act("press('Ajouter une tâche'); fill('name', 'Repeindre'); press('Enregistrer')")
+        ready()
+        equal(act("const [{ part }] = data().tasks; return [part.id, part.side + 1 === window.wall, Math.abs(part.at - 0.5) < 0.02, document.querySelectorAll('[data-hit=part]').length]"), ['s1', True, True, 1])
+        act("key('opening-w1').focus(); key('opening-w1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(act("return $('dialog h2').textContent"), 'Fenêtre (Salon)')
+        act("press('Fermer')")
+        ready()
+        act("tap(middle('[data-hit=item] .disc'))")
+        equal(act("return $('dialog h2').textContent"), 'Chaudière')
+        act("press('Fermer')")
+        ready()
+
+        # The whole house, then only the outside, where the house is one thing.
+        act("key('level-whole').click()")
+        ready('[data-key=shape-u1]')
+        equal(act("return [walls().length, [...document.querySelectorAll('[data-hit=shape]')].map((s) => s.dataset.id), key('level-whole').ariaPressed, key('level-ground').ariaPressed]"), [8, ['l1', 's1', 'u1'], 'true', 'false'])
+        act("key('shape-u1').focus(); key('shape-u1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(act("return $('dialog h2').textContent"), 'Bureau')
+        act("press('Fermer'); key('level-outside').click()")
+        ready('.model [data-hit=house]')
+        act("const house = $('.model g[data-hit=house]'); house.focus(); house.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        ready('[data-key=shape-s1]')
+        equal(act("return key('level-ground').ariaPressed"), 'true')
+
+        # What is looked for from its page is in the middle.
+        act("tab('items'); press('Chaudière', 'main'); press('Voir sur le plan')")
+        ready('.pin.selected')
+        equal(act("const [x, y] = middle('.pin.selected .disc'); const { width, height } = canvas().getBoundingClientRect(); return [Math.abs(x - width / 2) < 2, Math.abs(y - height / 2) < 2, Boolean($('.model'))]"), [True, True, True])
+        # It stays selected when the screen is drawn again, until something else is touched.
+        act("key('only-late').click(); key('only-late').click()")
+        equal(act("return document.querySelectorAll('.pin.selected').length"), 1)
+        act("tap([8, 8])")
+        equal(act("return document.querySelectorAll('.pin.selected').length"), 0)
+        # Drawing is done from above, and looking changes nothing.
+        act("press('Modifier', 'main')")
+        ready('[data-key=tool-select]')
+        equal(act("return [walls().length, key('model')]"), [0, None])
+        act("$('#back').click()")
+        ready()
+        act("key('model').click()")
+        ready('[data-key=shape-s1]')
+        before, after = json.loads(saved), json.loads(page.js("return localStorage['garden-home']"))
+        equal([after['plan'] == before['plan'], after['items'] == before['items'], act("return walls().length")], [True, True, 0])
+
+        # A door between two rooms opens from both of them. With the keyboard, what is reported from a room is in it.
+        put = "const put = (shapes, openings = []) => { const home = data(); const updatedAt = '2026-12-03T10:00:00.000Z'; home.plan.shapes.push(...shapes.map(([id, name, levelId, x, y, w, h]) => ({ id, name, levelId, kind: 'room', points: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], updatedAt }))); home.plan.openings.push(...openings.map((one) => ({ ...one, updatedAt }))); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); };"
+        act("key('model').click()")
+        ready()
+        act(put + "put([['k1', 'Cuisine', 'ground', 0, 5, 3, 3], ['h1', 'Abri', 'outside', 0, 8.5, 3, 2]], [{ id: 'd1', levelId: 'ground', kind: 'door', x: 1.5, y: 5, angle: 0, width: 0.9 }])")
+        ready('[data-key=shape-k1]')
+        act("$('#toast')?.remove(); tap(middle('[data-key=opening-d1]'))")
+        equal(act("return $('dialog h2').textContent"), 'Porte (Salon, Cuisine)')
+        act("press('Fermer')")
+        ready()
+        act("key('shape-k1').focus(); key('shape-k1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Signaler un problème'); fill('name', 'Fuite'); press('Enregistrer')")
+        ready()
+        equal(act("const { spot: { levelId, x, y } } = data().problems[0]; return [levelId, x > 0 && x < 3, y > 5 && y < 8]"), ['ground', True, True])
+        # A shed in front of the house hides it, and is the one that is touched.
+        shed = "for (const pin of document.querySelectorAll('.pin')) pin.remove(); const wall = walls().find((one) => one.dataset.id === JSON.stringify(['h1', 0])).getBoundingClientRect(); return document.elementFromPoint(wall.left + wall.width / 2, wall.top + wall.height / 2).dataset.id"
+        for level in ('outside', 'whole'):
+            act(f"key('level-{level}').click()")
+            ready('[data-key=shape-h1]')
+            equal([level, act(shed)], [level, '["h1",0]'])
+        # What was drawn far away since is seen too.
+        act("key('level-ground').click()")
+        ready('[data-key=shape-k1]')
+        act(put + "put([['f1', 'Loin', 'ground', 25, 0, 5, 5]])")
+        ready('[data-key=shape-f1]')
+        equal(act("const box = canvas().getBoundingClientRect(); return ['s1', 'f1'].map((id) => { const { left, right, top, bottom } = key(`shape-${id}`).getBoundingClientRect(); return left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom; })"), [True, True])
+    finally:
+        site.close()
+
+
 def parts(browser):
     """A wall, a door and a window of the plan: touched to note a problem or a task, with its trade."""
     site = static(ROOT / 'app')
@@ -1593,7 +1710,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, photos, two_phones, updates)
 
 
 def main(names):
