@@ -335,12 +335,13 @@ The household and those from outside, such as a craftsman, are in the [data](dat
 
 ## Climate and weather
 
-Off until the person gives the position of the device, in the settings. It works without: the guide then proposes its usual dates.
+Off until the person gives the place of the home, in the settings: the position of the device, read once, or two numbers that are typed. It works without: the guide then proposes its usual dates.
 
+- The home does not move: the place stays the same wherever the device is, until the person changes it. The device is only asked where it is when they touch the button.
 - The position is rounded to a tenth of a degree, about 10 km, before anything else. It is kept on the device only, with what was received: neither synchronized, nor in the backup.
 - It is only sent to [Open-Meteo](https://open-meteo.com/), which also sees the Internet address of the device and that of the site, like any service. No key and no account. Its free use is for a
   non-commercial app, with less than 10,000 requests a day for each address, and it must be named where its data is shown.
-- Erasing it in the app, or withdrawing the permission in the browser, erases everything at once. Not every browser tells that the permission was withdrawn: **to check on an iPhone.**
+- Erasing it in the app erases everything at once. Withdrawing the permission in the browser does not: the app no longer needs it.
 - The daily lows of the last five whole years give the latest frost before the summer and the earliest one after it. They move the tasks that depend on frost, see `MARGIN` in `climate.js`.
   Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
 - A task that protects from frost is not ticked where none was recorded.

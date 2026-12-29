@@ -84,12 +84,14 @@ If some of your items already use the entry, the app then lists them, with what 
 
 ## Climate and weather
 
-Roses do not wait for the same day in the mountains and by the sea. In *Settings > Climate and weather*, **Use my position** lets the app:
+Roses do not wait for the same day in the mountains and by the sea. In *Settings > Climate and weather*, give the place of your home. The app can then:
 
 - move the tasks that depend on frost to the usual frosts of your region, when you add them;
 - tell you above the tasks when a frost is forecast, with what to protect, or when it has been dry, with what to water.
 
-It is off until you choose it. The position is rounded to about 10 km, stays on the phone and is only sent to the weather service [Open-Meteo](https://open-meteo.com/). **Erase my position** ends it. In the mountains, check the
+At home, touch **Use my position**. It is read once: the place stays the same when you travel, and you can then withdraw the permission from the browser. Somewhere else, choose **Type the place** and copy the two numbers that an app of maps gives for your home. **Change the place** does it again, such as after moving.
+
+It is off until you choose it. The place is rounded to about 10 km, stays on the phone and is only sent to the weather service [Open-Meteo](https://open-meteo.com/). **Erase the place** ends it. In the mountains, check the
 dates: a few kilometers can change the altitude a lot.
 
 ## Plan
@@ -172,7 +174,7 @@ Your data is yours, which also means that nobody else keeps a copy of it.
 | Tasks, items, journal, problems, plan, people, your entries of the guide | Yes | Yes |
 | Photos | No | Yes |
 | Picture under the plan | No | No |
-| Position, and who uses the device | No | No |
+| Place of the home for the weather, and who uses the device | No | No |
 
 - Without synchronization, **export a backup** from time to time in *Settings*, and keep it somewhere other than on the phone. Clearing the data of the browser erases everything.
 - *Import a backup* replaces what is on the device. With synchronization, it is added to it instead.

@@ -823,10 +823,20 @@ def weather(browser):
         # Told even without any task.
         page.js("const home = JSON.parse(localStorage['garden-home']); home.tasks = []; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks')")
         equal(act("return document.querySelectorAll('.advice').length"), 1)
+        # Opened again elsewhere, and without the permission: the place of the home stays, and the device is not asked where it is.
+        page.open(f'http://localhost:{site.port}/')
+        act("window.located = 0; give((yes, no) => { window.located += 1; no({ code: 1 }); }); navigator.permissions.query = async () => ({ state: 'denied' }); document.dispatchEvent(new Event('visibilitychange')); tab('settings'); press('Climat et météo', 'main')")
+        equal(act("return [$('dialog').textContent.includes('48,9'), $('dialog').textContent.includes('Ce lieu est gardé'), window.located]"), [True, True, 0])
+        # Another place, typed: what is wrong is told, and the first one stays until then.
+        act("press('Changer de lieu'); press('Saisir le lieu'); fill('latitude', '95'); fill('longitude', '2'); press('Enregistrer')")
+        equal(act("return [$('dialog form') !== null, $('#toast').textContent.includes('valide'), JSON.parse(localStorage['garden-home-weather']).latitude]"), [True, True, 48.9])
+        act("const f = $('dialog [name=latitude]'); f.value = '45.9237, 6.8694'; f.dispatchEvent(new Event('input', { bubbles: true })); $('dialog [name=longitude]').value = ''; press('Enregistrer')")
+        browser.wait("JSON.parse(localStorage['garden-home-weather']).latitude === 45.9 && JSON.parse(localStorage['garden-home-weather']).frosts", 'the weather of the other place')
+        equal([service.asked[-2:], act("return $('dialog').open")], [[('/v1/forecast', '45.9', '6.9'), ('/v1/archive', '45.9', '6.9')], False])
         # Erased: nothing is left, and the usual dates come back.
         act("tab('settings'); press('Climat et météo', 'main')")
-        equal(act("return $('dialog').textContent.includes('48,9')"), True)
-        act("press('Effacer ma position'); tab('tasks')")
+        equal(act("return $('dialog').textContent.includes('45,9')"), True)
+        act("press('Effacer le lieu'); tab('tasks')")
         equal(act("return [localStorage['garden-home-weather'] ?? null, document.querySelectorAll('.advice').length]"), [None, 0])
     finally:
         site.close()
