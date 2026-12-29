@@ -3,11 +3,11 @@ import { group, icon, iconButton, row } from './components.js';
 import { attempt, errorText, formatNumber, levelName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, GROUND, KINDS, laid, levels, linkShapes, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, gapOf, GROUND, KINDS, laid, levels, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, reshape, saveShape, scaledTo, shapesOn, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
-import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, sideOf, surface } from './geometry.js';
+import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, sideOf, surface, turned } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { modelStage } from './modelstage.js';
@@ -44,6 +44,8 @@ let imported = null;
 const backgrounds = new Map();
 /** @type {{ level: string, marks: Point[] | null } | null} The level whose picture is being put in its place, and the points to measure it by. */
 let adjusting = null;
+/** @type {string | null} The level that is moved as a whole, over the one below. */
+let laying = null;
 
 // The level shown. It can have been deleted since it was chosen.
 function shownLevel() {
@@ -96,12 +98,16 @@ const blockShown = () => imported && laid(imported.block, imported.frame);
 /** @param {Block} block */
 const pointsOf = (block) => block.shapes.flatMap(({ points }) => points);
 
+/** @type {(level: string) => Shape[]} */
+const besideRooms = (level) => { const beside = besideOf(store.state, level); return beside ? shapesOn(store.state, beside.id).filter(({ kind }) => kind === 'room') : []; };
+
 /** @type {(home: Home, level: string) => void} */
 function fit(home, level) {
   const block = blockShown();
   const points = [...contentOf(home, level), ...(block ? pointsOf(block) : [])];
   const under = adjusting && backgrounds.get(level);
   if (under) points.push(...cornersOf(under.picture));
+  if (laying) points.push(...besideRooms(level).flatMap((shape) => shape.points));
   const box = points.length ? bounds(points) : { left: 0, top: 0, right: 12, bottom: 9 };
   const scale = Math.min(120, Math.max(4, Math.min((size.width - 48) / Math.max(1, box.right - box.left), (size.height - 72) / Math.max(1, box.bottom - box.top))));
   byHand.delete(level);
@@ -137,6 +143,7 @@ export function renderPlan() {
   tool = 'select';
   imported = null;
   adjusting = null;
+  laying = null;
   ui.placing = null;
   if (ui.found && !wanted()?.has(ui.found)) query = ''; // looked for from elsewhere
   // What was just added where the plan was touched has to be seen.
@@ -237,7 +244,7 @@ function select(next) {
   ui.refresh();
 }
 
-const levelBar = () => chipsNamed(t('drawing.shown'), ...levelChips(null), chip('levels', false, openLevels, icon('edit'), t('drawing.levels')));
+const levelBar = () => chipsNamed(t('drawing.shown'), ...levelChips(null), chip('levels', false, () => { const beside = besideOf(store.state, shownLevel()); openLevels(beside && shapesOn(store.state, shownLevel()).length ? { level: shownLevel(), beside, lay: startLaying } : null); }, icon('edit'), t('drawing.levels')));
 
 // Nothing is added yet: the block is shown beside what is already there, to be put in its place.
 /** @param {any} event the choice of a file */
@@ -344,6 +351,47 @@ function changePicture(level, fields) {
   pictures.put(under.picture).catch((error) => toast(errorText(error)));
 }
 
+// How far a level was moved between two states of the data.
+/** @type {(former: Home, next: Home, level: string) => Point} */
+const gapBetween = (former, next, level) => { const [[x, y], [u, v]] = [former, next].map((home) => shapesOn(home, level)[0].points[0]); return [u - x, v - y]; };
+
+// Moves or turns the whole level. Its picture, which is only on this device, goes with it: undoing does not bring it back.
+/** @type {(level: string, move: Point, degrees?: number) => void} */
+function shiftLevel(level, move, degrees = 0) {
+  const { left, top, right, bottom } = bounds(shapesOn(store.state, level).flatMap(({ points }) => points));
+  if (!tried(() => change((home) => moveLevel(home, level, move, degrees)))) return;
+  const picture = backgrounds.get(level)?.picture;
+  if (!picture) return;
+  const [[x, y]] = turned([[picture.x, picture.y]], degrees, [(left + right) / 2, (top + bottom) / 2]);
+  changePicture(level, { x: x + move[0], y: y + move[1], angle: (picture.angle + degrees) % 360 });
+}
+function startLaying() {
+  laying = shownLevel();
+  tool = 'select';
+  ui.placing = null;
+  cameras.delete(laying); // to see both
+  select(null);
+}
+
+// Under the canvas, while a level is being put over the one below.
+/** @type {(level: string, beside: Level) => HTMLElement[]} */
+function layBars(level, beside) {
+  const status = el('div', { className: 'status' }, el('p', { textContent: t('drawing.layHint', levelName(beside)) }));
+  status.setAttribute('role', 'status');
+  const action = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ onclick) => {
+    const node = iconButton(glyph, text, onclick);
+    node.dataset.key = `lay-${glyph}`;
+    return node;
+  };
+  const seen = (/** @type {() => void} */ work) => () => { work(); cameras.delete(level); ui.refresh(); };
+  const bar = el('div', { className: 'toolbar', ariaLabel: t('drawing.lay', levelName(beside)) },
+    action('fit', t('drawing.layCorner'), seen(() => shiftLevel(level, gapOf(store.state, level)))),
+    action('turn', t('import.quarter'), seen(() => shiftLevel(level, [0, 0], 90))),
+    action('check', t('picture.done'), () => { laying = null; ui.refresh(); }));
+  bar.setAttribute('role', 'toolbar');
+  return [status, bar];
+}
+
 // Under the canvas, while a picture is being put in its place.
 /** @type {(level: string, picture: Picture) => HTMLElement[]} */
 function pictureBars(level, picture) {
@@ -398,6 +446,8 @@ export function renderDraw() {
   if (adjusting && (adjusting.level !== level || !under)) adjusting = null;
   if (adjusting && under) return [levelBar(), stage(true, statesOf()), ...pictureBars(level, under.picture)];
   if (imported) return [levelBar(), stage(true, statesOf()), ...importBars(imported)];
+  const beside = laying === level ? besideOf(store.state, level) : null;
+  if (!beside || !shapesOn(store.state, level).length) laying = null;
   const tools = el('div', { className: 'toolbar', ariaLabel: t('drawing.tools') },
     
     toolButton('select', 'select', t('drawing.select'), Boolean(!placing && tool === 'select')),
@@ -406,6 +456,7 @@ export function renderDraw() {
   tools.setAttribute('role', 'toolbar');
   const steps = group(step('undo', t('common.undo'), undo, canUndo()), step('redo', t('drawing.redo'), redo, canRedo()));
   steps.classList.add('steps');
+  if (laying && beside) return [levelBar(), stage(true, statesOf(), steps), ...layBars(level, beside)];
   return [levelBar(), stage(true, statesOf(), steps, ...shapeActions()), statusBar(placing), tools];
 }
 
@@ -523,6 +574,7 @@ function stage(editing, states, ...over) {
   let carried = null;
 
   const camera = () => /** @type {Camera} */ (cameras.get(level));
+  const beside = editing ? besideRooms(level) : [];
   const searched = editing ? null : wanted(); // the stage is built again when the search changes
   function show() {
     if (!size.width || !size.height) return; // not on screen yet: see the observer below
@@ -537,7 +589,7 @@ function stage(editing, states, ...over) {
     ui.found = null;
     const { activeElement } = document;
     const focused = activeElement instanceof SVGElement && canvas.contains(activeElement) ? activeElement.dataset.key : undefined;
-    paint(canvas, { home: trial ?? store.state, wanted: searched, parts: editing ? [] : partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName), level, camera: camera(), ...size, editing, selected: carried ?? selected, states, only: editing || query.trim() ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
+    paint(canvas, { home: trial ?? store.state, wanted: searched, beside, parts: editing ? [] : partsOn(store.state, level, sought ? new Map([[sought, []], ...states]) : states, partName), level, camera: camera(), ...size, editing, selected: carried ?? selected, states, only: editing || query.trim() ? null : only, guides, rays, measure, sketch, block: blockShown(), linking: tool === 'link', over: Boolean(under?.picture.opacity), marks: adjusting?.marks ?? [] });
     if (under && backdrop) paintPicture(backdrop, under, { camera: camera(), ...size });
     if (focused) /** @type {SVGElement | null} */ (canvas.parentElement?.querySelector(`[data-key="${CSS.escape(focused)}"]`))?.focus({ preventScroll: true });
     const { scale } = camera();
@@ -569,7 +621,7 @@ function stage(editing, states, ...over) {
 
   // A coordinate, put in line with a corner that is close, or else to the nearest 10 cm.
   const reach = () => 9 / camera().scale;
-  const othersThan = (/** @type {string[]} */ except) => [...shapesOn(store.state, level).filter(({ id }) => !except.includes(id)), ...(level === OUTSIDE ? houseOf(store.state) : [])];
+  const othersThan = (/** @type {string[]} */ except) => [...shapesOn(store.state, level).filter(({ id }) => !except.includes(id)), ...(level === OUTSIDE ? houseOf(store.state) : []), ...beside];
   /** @type {(value: number, axis: 0 | 1, except?: string[]) => number} */
   const snap = (value, axis, except = []) => {
     const near = othersThan(except).flatMap(({ points }) => points.map((point) => point[axis])).sort((a, b) => Math.abs(a - value) - Math.abs(b - value))[0];
@@ -607,7 +659,7 @@ function stage(editing, states, ...over) {
   /** @type {(hit: string | undefined, id: string, point: Point) => void} */
   function touch(hit, id, point) {
     const { state } = store;
-    if (imported) return;
+    if (imported || laying) return;
     if (adjusting) {
       if (!adjusting.marks || !under) return;
       const [first] = adjusting.marks;
@@ -681,6 +733,12 @@ function stage(editing, states, ...over) {
   /** @type {(hit: string | undefined, id: string, from: Point, to: Point) => ((home: Home) => void) | null} */
   function drag(hit, id, from, to) {
     if (!editing || tool !== 'select' || ui.placing || imported || adjusting) return null;
+    if (laying) {
+      const found = aligned(shapesOn(store.state, level).flatMap(({ points }) => points), [to[0] - from[0], to[1] - from[1]], beside.map(({ points }) => points), reach());
+      guides = found.guides;
+      measure = { at: to, text: meters(Math.hypot(...found.move)) };
+      return (home) => moveLevel(home, level, found.move);
+    }
     if (isPin(hit)) return (home) => place(home, id, { levelId: level, x: to[0], y: to[1] });
     if (hit === 'opening') {
       const opening = openingsOn(store.state, level).find((other) => other.id === id);
@@ -712,8 +770,8 @@ function stage(editing, states, ...over) {
       const found = pushedTo(edge, (to[0] - from[0]) * x + (to[1] - from[1]) * y, others, reach());
       const next = pushed(points, i, found.by);
       guides = found.guides;
-      const beside = [(i || points.length) - 1, (i + 1) % points.length].map((side) => meters(sideOf(next, side).length));
-      measure = { at: to, text: [...new Set(beside)].join(' · ') };
+      const sides = [(i || points.length) - 1, (i + 1) % points.length].map((side) => meters(sideOf(next, side).length));
+      measure = { at: to, text: [...new Set(sides)].join(' · ') };
       return (home) => { reshape(home, shape.id, next); };
     }
     if (hit === 'turn') { // by steps of 5 degrees, so that it is easily put upright again
@@ -856,8 +914,10 @@ function stage(editing, states, ...over) {
     if (!fingers.delete(event.pointerId) || !gesture) return;
     const { hit, id, from, moved, action, picture } = gesture;
     const drawn = sketch;
+    const to = laying && trial ? gapBetween(store.state, trial, level) : null;
     forget();
-    if (!moved) touch(hit, id, from);
+    if (to) { shiftLevel(level, to); show(); }
+    else if (!moved) touch(hit, id, from);
     else if (picture && under) { changePicture(level, {}); show(); }
     else if (drawn) {
       if (surface(drawn) > 0.2) addDrawn(drawn);
@@ -897,7 +957,10 @@ function stage(editing, states, ...over) {
     const { hit, id = '' } = /** @type {SVGElement} */ (event.target).dataset;
     const arrow = ARROWS[event.key];
     const middle = /** @type {Point} */ ([camera().x + size.width / 2 / camera().scale, camera().y + size.height / 2 / camera().scale]);
-    if (adjusting && event.key === 'Escape') { adjusting = null; ui.refresh(); }
+    if (laying && event.key === 'Escape') { laying = null; ui.refresh(); }
+    else if (laying && arrow) shiftLevel(level, [arrow[0] / 10, arrow[1] / 10]);
+    else if (laying) return;
+    else if (adjusting && event.key === 'Escape') { adjusting = null; ui.refresh(); }
     else if (adjusting && under && arrow && !adjusting.marks) {
       changePicture(level, { x: under.picture.x + arrow[0] / 10, y: under.picture.y + arrow[1] / 10 });
       show();
