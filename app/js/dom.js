@@ -55,10 +55,17 @@ export const button = (text, onclick, className = '') => el('button', { type: 'b
 /** @param {...Node} content */
 export function showDialog(...content) {
   const dialog = $('dialog');
-  dialog.replaceChildren(el('div', { className: 'sheet' }, ...content));
+  const sheet = el('div', { className: 'sheet' }, ...content);
+  dialog.replaceChildren(sheet);
   // What a screen reader announces: the title, or the question.
   dialog.setAttribute('aria-label', dialog.querySelector('h2, .message')?.textContent ?? '');
-  if (!dialog.open) dialog.showModal();
+  // The browser would give the focus to the first button, which can do something at once, such as marking a task as done. A form keeps its first field.
+  const reads = !sheet.querySelector('form');
+  if (reads) sheet.tabIndex = -1;
+  const opens = !dialog.open;
+  if (opens) dialog.showModal();
+  if (reads) sheet.focus({ preventScroll: true });
+  if (reads && opens) dialog.scrollTop = 0; // the browser goes to the end of a long page that takes the focus
 }
 
 export const closeDialog = () => $('dialog').close();

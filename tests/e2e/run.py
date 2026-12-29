@@ -302,6 +302,20 @@ def tasks(browser):
         equal(page.js(plan), [['En retard', ['Tondre']], ['À faire maintenant', ['Ranger']], ['Plus tard (1)', ['Semer']]])
         equal(page.js("return [window.onceHidden, $('main .task small').textContent.startsWith('Pelouse · Jardin · ')]"), [True, True])
 
+        # On the page of the item, no task looks done, even the one whose button has the focus: the page has it first.
+        page.js("$('dialog').style.maxHeight = '12rem'; tab('items'); press('Pelouse', 'main')")  # too long for its dialog, whatever the size of the window
+        # A long page starts at its top.
+        equal(page.js("const dialog = $('dialog'); return [dialog.scrollHeight > dialog.clientHeight, dialog.scrollTop]"), [True, 0])
+        ticked = "getComputedStyle($('dialog .done svg')).color !== 'rgba(0, 0, 0, 0)'"
+        equal(page.js(f"const first = [document.activeElement.className, {ticked}]; $('dialog .done').focus(); return [...first, document.activeElement.className, {ticked}]"), ['sheet', False, 'done', False])
+        page.js("$('dialog').style.maxHeight = ''")
+        # The page that takes its place has the focus too.
+        equal(page.js("press('Tondre'); return [$('dialog h2').textContent, document.activeElement.className]"), ['Tondre', 'sheet'])
+        # A form still starts in its first field.
+        page.js("$('dialog').close(); $('#add').click()")
+        equal(page.js("return document.activeElement.name"), 'name')
+        page.js("press('Annuler'); tab('tasks')")
+
         # Done with one tap, then undone. The next date is counted from today.
         page.js("$('main .done').click()")
         equal(page.js(plan), [['À faire maintenant', ['Ranger']], ['À venir', ['Tondre']], ['Plus tard (1)', ['Semer']]])
@@ -1528,6 +1542,61 @@ def add_here(browser):
         site.close()
 
 
+def stacked_levels(browser):
+    """A level drawn beside the one below: it is seen, and put over it with a button, a finger or the arrows."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const key = (name) => $(`[data-key=${name}]`); const data = () => JSON.parse(localStorage['garden-home']); const at = () => { const { plan, items } = data(); return [...plan.shapes.find((one) => one.id === 'u1').points[0], plan.openings[0].x, items[0].spot.x]; };" + script)  # noqa: E731
+    ready = lambda what: browser.wait(f"document.querySelector('{what}')", 'the plan to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Lampe'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const box = (id, name, levelId, x, y) => ({ id, name, levelId, kind: 'room', points: [[x, y], [x + 6, y], [x + 6, y + 5], [x, y + 5]], updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0], ['up', 1]].map(([id, floor]) => ({ id, name: id === 'up' ? 'Étage' : '', floor, updatedAt })), shapes: [box('s1', 'Salon', 'ground', 0, 0), box('u1', 'Bureau', 'up', 9, 2)],
+            openings: [{ id: 'w1', levelId: 'up', kind: 'window', x: 12, y: 2, angle: 0, width: 1.4, updatedAt }] };
+          home.items[0].spot = { levelId: 'up', x: 10, y: 4 }; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-up]').click()""")
+        ready('[data-key=shape-u1]')
+        equal(act("return $('.beside')"), None)
+        act("press('Modifier', 'main')")
+        ready('.beside')
+        # The button puts it over the ground floor, with its window and its item. Undone and done again.
+        act("key('levels').click(); press('Aligner ce niveau sur « Rez-de-chaussée »')")
+        ready('[data-key=lay-fit]')
+        inside = "const box = canvas().getBoundingClientRect(); return [...document.querySelectorAll('.beside, [data-key=shape-u1]')].every((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom; })"
+        equal(act(inside), True)
+        act("press('Superposer', 'main')")
+        equal(act("return at()"), [0, 0, 3, 1])
+        act("tool('undo').click()")
+        equal(act("return at()"), [9, 2, 12, 10])
+        act("tool('redo').click()")
+        ready('[data-key=shape-u1]')
+        # With a finger, from anywhere, it stops when it is in line. A tap does nothing.
+        act("const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x + 3 * meter, y + 2 * meter]); tap([x, y])")
+        ready('[data-key=shape-u1]')
+        moved = act("return at()")
+        equal([moved[0] > 2.5, round(moved[2] - moved[0], 6), round(moved[3] - moved[0], 6), page.js("return $('dialog').open")], [True, 3, 1, False])
+        act("const meters = at()[0], down = data().plan.shapes.find((one) => one.id === 'u1').points[0][1]; const meter = key('shape-u1').getBoundingClientRect().width / 6; const [x, y] = middle('[data-key=shape-u1]'); drag([x, y], [x - meters * meter + 4, y - down * meter + 4])")
+        equal(act("return at()"), [0, 0, 3, 1])
+        act("canvas().focus(); canvas().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))")
+        equal(act("return at()"), [0.1, 0, 3.1, 1.1])
+        act("tool('undo').click()")
+        # Turned by a quarter: the window is on the right.
+        act("press('Tourner', 'main')")
+        equal(act("const { x, angle } = data().plan.openings[0]; return [x, angle]"), [5.5, 90])
+        act("tool('undo').click(); press('Terminer', 'main')")
+        ready('[data-key=tool-select]')
+        equal(act("return at()"), [0, 0, 3, 1])
+        # The ground floor and the outside have nothing below to be put over, and the outline is only for drawing.
+        act("key('level-outside').click(); key('levels').click()")
+        equal(act("return $('dialog').textContent.includes('Aligner')"), False)
+        act("press('Fermer'); $('#back').click()")
+        ready('[data-key=level-up]')
+        act("key('level-up').click()")
+        equal(act("return $('.beside')"), None)
+    finally:
+        site.close()
+
+
 def parts(browser):
     """A wall, a door and a window of the plan: touched to note a problem or a task, with its trade."""
     site = static(ROOT / 'app')
@@ -1918,7 +1987,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

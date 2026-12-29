@@ -80,7 +80,9 @@ label.row.holds { border: 0; margin-bottom: 1rem; padding-inline: 0; }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }
 .done { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.75rem; }
 .done svg { width: 1.75rem; height: 1.75rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
-.done:is(:hover, :focus-visible, :active) svg { border-color: var(--accent); color: var(--accent); }
+.done:is(:hover, :focus-visible) svg { border-color: var(--accent); }
+.done:active svg { border-color: var(--accent); color: var(--accent); } /* only then: with a check, a task looks done */
+.sheet:focus { outline: none; }
 .done:focus-visible { outline-offset: -4px; border-radius: 1rem; }
 .advice .row { cursor: default; }
 .advice small { white-space: normal; }
@@ -302,6 +304,7 @@ body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-heig
 .swatch { flex: none; width: 1rem; height: 1rem; border: 1px solid var(--line); border-radius: .3rem; }
 .grid { stroke: var(--line); stroke-width: 1; pointer-events: none; }
 .guide { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 5 4; }
+.beside { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; opacity: .75; pointer-events: none; }
 .sketch { fill: var(--tint); opacity: .85; stroke: var(--accent); stroke-width: 2; }
 .block polygon { fill: var(--tint); fill-opacity: .85; stroke: var(--accent); stroke-width: 3; }
 .block path { stroke: var(--card); stroke-width: 5; }

@@ -200,6 +200,8 @@ interface Selected { hit: string; id: string; corner?: number; side?: number }
 interface Scene {
   home: Home; level: string; camera: Camera; width: number; height: number; editing: boolean; selected: Selected | null;
   states: Map<string, State[]>; only: State | null; parts: PartPin[];
+  /** The rooms of the level that this one is put in line with, while it is changed. */
+  beside: Shape[];
   /** The items that are searched, or null for all of them. */
   wanted: Set<string> | null;
   /** The lines that what is moved is put on: across x (0) or y (1), and where. */
