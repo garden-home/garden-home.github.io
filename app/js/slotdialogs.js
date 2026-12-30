@@ -4,6 +4,7 @@ import { areaName, attempt, durationOf, formatDay, formatDuration, formatMinutes
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { AppError } from './errors.js';
+import { noFilter } from './filter.js';
 import { t } from './i18n.js';
 import { plan } from './planning.js';
 import { areas } from './records.js';
@@ -32,8 +33,8 @@ export function openSlot() {
 // What fits is ticked. The person ticks or not, and sees how much time it takes.
 /** @param {Slot} slot */
 function openProposal(slot) {
-  const { chosen, left, unknown } = fillSlot(store.state, { ...slot, personId: me()?.id }, durationOf);
-  const lines = [...chosen, ...left, ...unknown];
+  const { chosen, left, unknown, early, dated } = fillSlot(store.state, { ...slot, today: localDay(), personId: me()?.id }, durationOf);
+  const lines = [...chosen, ...left, ...unknown, ...early, ...dated];
   if (!lines.length) {
     openMessage(t('slot.nothing'));
     return;
@@ -54,7 +55,7 @@ function openProposal(slot) {
   /** @type {import('./slots.js').Former[]} */
   let former = [];
   openForm(t('slot.of', formatDay(slot.day), formatMinutes(slot.minutes)), [
-    ...rows(t('slot.proposed'), chosen), ...rows(t('slot.left'), left), ...rows(t('slot.unknown'), unknown), total,
+    ...rows(t('slot.proposed'), chosen), ...rows(t('slot.left'), left), ...rows(t('slot.unknown'), unknown), ...rows(t('slot.early'), early), ...rows(t('slot.dated'), dated), total,
   ], (values) => store.change((home) => {
     ids = lines.map(({ task }) => task.id).filter((id) => values[`task-${id}`]);
     if (!ids.length) throw new AppError('nothingChosen');
@@ -62,6 +63,9 @@ function openProposal(slot) {
   }), () => {
     if (slot.day === localDay()) openToday(ids);
     else {
+      // Another area or filter would hide what was just planned.
+      ui.area = slot.areaId;
+      ui.filter = noFilter();
       ui.agenda = true;
       ui.day = slot.day;
       ui.go('journal');

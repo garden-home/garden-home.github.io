@@ -6,24 +6,46 @@ import { fillSlot, planSlot, undoSlot } from '../app/js/slots.js';
 import { equal, test } from './harness.js';
 
 const TODAY = '2026-05-01';
-const names = ({ chosen, left, unknown }) => [chosen, left, unknown].map((lines) => lines.map(({ task }) => task.name));
+const show = (lines) => lines.map(({ task }) => task.name);
+const names = ({ chosen, left, unknown }) => [chosen, left, unknown].map(show);
 const durationOf = (task) => task.duration ?? null;
 const make = (tasks) => {
   const home = createHome();
   for (const [name, due, duration, more] of tasks) saveTask(home, null, { areaId: 'garden', itemId: null, name, notes: '', repeat: null, season: null, due, duration, ...more }, TODAY);
   return home;
 };
-const slot = (fields = {}) => ({ day: TODAY, minutes: 60, areaId: null, ...fields });
+const slot = (fields = {}) => ({ day: TODAY, today: TODAY, minutes: 60, areaId: null, ...fields });
 
 await test('the most urgent tasks come first, then the ones that still fit', () => {
-  const home = make([['Coming', '2026-05-20', 10], ['Now', null, 30], ['Late', '2026-04-01', 20], ['Long', TODAY, 45], ['Unknown', TODAY, undefined], ['Later', '2026-09-01', 5]]);
-  equal(names(fillSlot(home, slot(), durationOf)), [['Late', 'Now', 'Coming'], ['Long'], ['Unknown']]);
-  equal(names(fillSlot(home, slot({ minutes: 480 }), durationOf)), [['Late', 'Long', 'Now', 'Coming'], [], ['Unknown']]);
+  const home = make([['Soon', null, 10, { repeat: { every: 1, unit: 'month' } }], ['Now', null, 30], ['Late', '2026-04-01', 20], ['Long', TODAY, 45], ['Unknown', TODAY, undefined], ['Later', '2026-09-01', 5]]);
+  completeTask(home, home.tasks[0].id, '2026-04-05');
+  equal(names(fillSlot(home, slot(), durationOf)), [['Late', 'Now', 'Soon'], ['Long'], ['Unknown']]);
+  equal(names(fillSlot(home, slot({ minutes: 480 }), durationOf)), [['Late', 'Long', 'Now', 'Soon'], [], ['Unknown']]);
 });
 await test('a slot is filled as things will be on its day', () => {
-  const home = make([['Then', '2026-08-20', 10], ['Summer', null, 10, { season: { from: 7, to: 8 } }]]);
-  equal(names(fillSlot(home, slot(), durationOf)), [[], [], []]);
-  equal(names(fillSlot(home, slot({ day: '2026-08-22' }), durationOf)), [['Then', 'Summer'], [], []]);
+  const home = make([['Monthly', null, 10, { repeat: { every: 1, unit: 'month' } }], ['Summer', null, 10, { season: { from: 7, to: 8 } }]]);
+  completeTask(home, home.tasks[0].id, TODAY);
+  equal(names(fillSlot(home, slot({ day: '2026-05-10' }), durationOf)), [[], [], []]);
+  equal(names(fillSlot(home, slot({ day: '2026-08-22' }), durationOf)), [['Monthly', 'Summer'], [], []]);
+});
+await test('what was done lately, or waits for its season, is not ticked', () => {
+  const home = make([['Mow', null, 10, { repeat: { every: 2, unit: 'week' } }], ['Take out', null, 10, { season: { from: 5, to: 6 } }]]);
+  completeTask(home, home.tasks[0].id, '2026-04-10');
+  const { chosen, early } = fillSlot(home, slot({ day: '2026-04-10', today: '2026-04-10' }), durationOf);
+  equal([show(chosen), show(early)], [[], ['Mow', 'Take out']]);
+  equal(show(fillSlot(home, slot({ day: '2026-04-21', today: '2026-04-10' }), durationOf).chosen), ['Mow']);
+});
+await test('what is in a slot is not taken by another one, earlier or later', () => {
+  const home = make([['Once', null, 10], ['Weekly', null, 10, { repeat: { every: 1, unit: 'week' } }], ['Season', null, 10, { season: { from: 5, to: 6 } }]]);
+  completeTask(home, home.tasks[1].id, '2026-04-20');
+  planSlot(home, home.tasks.map(({ id }) => id), '2026-05-09');
+  for (const day of [TODAY, '2026-05-12']) {
+    const { chosen, dated } = fillSlot(home, slot({ day }), durationOf);
+    equal([day, show(chosen), show(dated).sort()], [day, [], ['Once', 'Season', 'Weekly']]);
+  }
+  equal(show(fillSlot(home, slot({ day: '2026-05-09' }), durationOf).chosen).sort(), ['Once', 'Season', 'Weekly']);
+  // The day went by, and nothing was done.
+  equal(show(fillSlot(home, slot({ day: '2026-05-12', today: '2026-05-11' }), durationOf).chosen).sort(), ['Once', 'Season', 'Weekly']);
 });
 await test('a slot is for one area and one person', () => {
   const home = make([['Mine', TODAY, 10], ['Anybody', TODAY, 10]]);
@@ -36,12 +58,6 @@ await test('a slot is for one area and one person', () => {
   equal(names(fillSlot(home, slot({ areaId: 'pool' }), durationOf)), [[], [], ['Pool']]);
   home.tasks[0].forId = plumber;
   equal(names(fillSlot(home, slot({ areaId: 'garden' }), durationOf))[0], ['Anybody']);
-});
-await test('a task of a season that is planned for another day is not taken from it', () => {
-  const home = make([['Prune', null, 10, { season: { from: 5, to: 6 } }]]);
-  equal(names(fillSlot(home, slot(), durationOf))[0], ['Prune']);
-  postponeTask(home, home.tasks[0].id, '2026-05-20');
-  equal(names(fillSlot(home, slot(), durationOf)), [[], [], []]);
 });
 await test('the tasks of a slot get its day, and their former date once it is undone', () => {
   const home = make([['Late', '2026-04-01', 10, { repeat: { every: 1, unit: 'year' } }], ['Free', null, 10], ['Moved', TODAY, 10], ['Other', TODAY, 10]]);

@@ -578,8 +578,11 @@ def slots(browser):
         act("$('dialog .task .done').click()")
         equal(act("return [document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), [0, 'Tout est fait, bravo !'])
         # Another day: it opens in the agenda. Undone, the dates are back.
-        act("press('Fermer'); tab('tasks'); window.before = JSON.stringify(dues()); press('Prévoir un créneau de travail', 'main'); fill('day', '2098-03-01'); press('Proposer'); press('Planifier')")
+        act("press('Fermer'); const home = data(); home.areas.push({ ...home.areas[0], id: 'house', name: 'Maison' }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks'); press('Filtrer', 'main'); fill('area', 'house'); press('Appliquer')")
+        act("window.before = JSON.stringify(dues()); press('Prévoir un créneau de travail', 'main'); fill('areaId', ''); fill('day', '2098-03-01'); press('Proposer'); press('Planifier')")
         equal(act("return [document.body.dataset.view, dues().includes('2098-03-01'), $('main .day[aria-pressed=true]').getAttribute('aria-label').includes('2098')]"), ['journal', True, True])
+        # The area that was shown does not hide them.
+        equal(act("return document.querySelectorAll('main .task').length > 0"), True)
         act("press('Annuler', '#toast')")
         equal(act("return JSON.stringify(dues()) === window.before"), True)
     finally:

@@ -340,8 +340,9 @@ The household and those from outside, such as a craftsman, are in the [data](dat
 
 ## Slot of work
 
-`slots.js` fills a day, a duration and an area with the tasks as `planning.js` tells they will be on that day: what is late, then what is to do, then what comes within a month. Each one is taken if there is still
-time for it, so a short task can go in after a long one that does not fit. A task without a duration is proposed apart, unticked. What is for another person, or for a craftsman, is left out.
+`slots.js` fills a day, a duration and an area with the tasks as `planning.js` tells they will be on that day: what is late, then what is to do, then what is repeated once three quarters of its interval have gone by. Each one
+is taken if there is still time for it, so a short task can go in after a long one that does not fit. Others are listed under their own title, unticked: those without a duration, those it is a little early for,
+such as a season that has not started, and those that already have another day from today on, which can be the one of another slot. What is for another person, or for a craftsman, is left out.
 
 The slot itself is not saved: the tasks that are kept get its day as their date, as if each one was put off or planned by hand. They are then in the agenda of every device, and versions that do not know the slots read
 them. The order is not kept, nor the duration of the slot.
