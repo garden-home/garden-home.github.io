@@ -83,7 +83,8 @@ export function parseHome(text) {
   if (!Array.isArray(data.tasks) || !data.tasks.every((/** @type {any} */ x) => isRecord(x) && isPlaced(x) && isText(x.notes) && isDate(x.createdAt)
     && isRepeat(x.repeat)
     && (x.season === null || (isMonth(x.season?.from) && isMonth(x.season.to) && isDay(x.season.since)))
-    && (x.due === null || isDay(x.due)) && isIdOrNull(x.dueFrom))) fail();
+    && (x.due === null || isDay(x.due)) && isIdOrNull(x.dueFrom)
+    && (x.duration === undefined || (Number.isInteger(x.duration) && x.duration > 0)))) fail();
   if (!Array.isArray(data.entries) || !data.entries.every((/** @type {any} */ e) => isRecord(e) && isPlaced(e) && isIdOrNull(e.taskId)
     && isDay(e.date) && isText(e.comment) && isDate(e.createdAt)
     && (e.partOf === undefined || isId(e.partOf)) && (e.round === undefined || (Number.isInteger(e.round) && e.round >= 0)) && [undefined, true, false].includes(e.skipped) && (e.season === undefined || Number.isInteger(e.season))

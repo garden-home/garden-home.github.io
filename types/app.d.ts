@@ -89,6 +89,8 @@ interface Task extends Dated, Subject, Located, Assigned {
   season: (Season & { since: string }) | null;
   /** The date chosen by the person. It counts as long as the last time the task was done is still "dueFrom". */
   due: string | null; dueFrom: string | null;
+  /** In minutes, for the whole task, as the person estimates it. */
+  duration?: number;
 }
 
 /** Something that was done, for a task or not. "doneIds" are the items of the group it was done for. When some are left, the task is not over:

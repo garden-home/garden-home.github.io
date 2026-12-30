@@ -1,12 +1,12 @@
 // The dialogs about the tasks.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { attempt, formatPlanned, formatRepeat, forWhom, me, monthName, store, ui, whereabouts } from './context.js';
+import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, forWhom, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
-import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask, skipTask } from './model.js';
+import { completeTask, deleteEntry, deleteTask, LONGEST, postponeTask, saveTask, skipTask } from './model.js';
 import { assignedTo, doerOf } from './people.js';
 import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
 import { UNITS } from './records.js';
@@ -73,7 +73,7 @@ export function taskRow(line, about = '', after = undefined, only = undefined) {
   const { task } = line;
   const part = partOf(task);
   const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task, after, only) }, icon('check'));
-  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, part && t('group.left', part.left.length, part.items.length), formatPlanned(line), forWhom(task)].filter(Boolean).join(' · ')));
+  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, part && t('group.left', part.left.length, part.items.length), formatPlanned(line), formatDuration(task), forWhom(task)].filter(Boolean).join(' · ')));
 }
 
 // The tasks on the page of something: what is late, then what is to do now, under their own title. The others come after, with what can be added.
@@ -102,6 +102,7 @@ export function openTask(task) {
     terms([
       [t('task.due'), formatPlanned(when)],
       [t('task.repeat'), formatRepeat(task)],
+      [t('duration.title'), formatDuration(task)],
       [t('person.assigned'), assignedTo(store.state, task)?.name ?? ''],
       [t('group.remaining'), part ? part.left.map(({ name }) => name).join(', ') : ''],
       [t('common.notes'), task.notes],
@@ -170,12 +171,13 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
     season,
     due,
+    field(t('duration.field'), el('input', { type: 'number', name: 'duration', value: String(task?.duration ?? ''), placeholder: t('duration.about', (task ? estimateOf(task, gathered(store.state, task).length) : usualDuration(proposal)) ?? 30), min: '1', max: String(Math.max(LONGEST, task?.duration ?? 0)), step: '1', inputMode: 'numeric' })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: task?.notes ?? '', rows: 3, maxLength: 2000 })),
   ], (values) => {
     const seasonal = values.unit === 'season';
     const repeat = values.unit && !seasonal ? { every: Number(values.every), unit: values.unit } : null;
     store.change((home) => { saveTask(home, task?.id ?? null, {
-      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, forId: values.forId, ...(where.kind || where.part ? locatedOf(values, where) : {}),
+      ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, forId: values.forId, duration: values.duration ? Number(values.duration) : null, ...(where.kind || where.part ? locatedOf(values, where) : {}),
       season: seasonal ? { from: Number(values.from), to: Number(values.to) } : null,
       // The date is hidden for a season: only the one of a seasonal task that was put off is kept.
       due: (!seasonal || task?.season) && values.due ? values.due : null,

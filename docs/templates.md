@@ -178,10 +178,16 @@ The months are those proposed without a position. With one, the tasks that have 
 | Peace lily | `peaceLilyRepot` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/peace-lilies/how-to-grow-peace-lilies): in spring, only when the roots are densely packed |
 |  | `peaceLilyFeed` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/peace-lilies/how-to-grow-peace-lilies): from April to October, every few weeks. [RHS](https://www.rhs.org.uk/plants/17623/spathiphyllum-wallisii/details): every month |
 
+## Durations
+
+`app/js/durations.js` tells about how long each of these tasks takes, for one item of an ordinary size. **These values have no source: they are orders of magnitude chosen by us.** The length of a hedge or the
+size of a lawn changes everything. The app shows them with *about*, recognizes the task by its name, and saves nothing: the duration that a person types on a task counts instead. For the task of a group, the value is multiplied by the number of its
+items that are left. The tasks of a professional have none.
+
 ## Adding some
 
 To the guide: add an entry to `GUIDE`, with its name, the words it is found by and its tasks in every language in `app/js/i18n.js`, and one line
-for each task above, with the page that was read. The tests refuse a task without its line, or with other dates. The id of an entry is saved in the data: never change it.
+for each task above, with the page that was read, and its duration in `app/js/durations.js`. The tests refuse a task without its line, or with other dates. The id of an entry is saved in the data: never change it.
 
 To the tasks of an area: add a list in `TEMPLATES` under the icon of the area, such as `pool`, then the names in every language in `app/js/i18n.js`. The app
 proposes it to the areas that have this icon.

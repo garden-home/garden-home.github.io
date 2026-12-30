@@ -122,6 +122,7 @@ classDiagram
     text.js
     days.js
     geometry.js
+    durations.js
     templates.js
     guide.js
     dxf.js
@@ -196,7 +197,7 @@ classDiagram
 | Base | `errors.js`, `text.js`, `days.js`, `geometry.js`, `version.js` | Expected errors, comparing texts, days, points and outlines, generated version number |
 | | `dxf.js`, `outlines.js` | Reading a [DXF file](#importing-a-plan); finding the rooms that lines enclose |
 | | `snapping.js` | Where what is moved with a finger is put: in line, or at a right angle |
-| | `templates.js`, `guide.js` | The [usual tasks](templates.md#garden) of an area; the [maintenance guide](#maintenance-guide) |
+| | `templates.js`, `guide.js`, `durations.js` | The [usual tasks](templates.md#garden) of an area; the [maintenance guide](#maintenance-guide); how long all of them take |
 
 Rules, checked by `tests/architecture.test.js`, which knows the layer of every module:
 

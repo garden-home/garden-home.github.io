@@ -525,6 +525,34 @@ def seasons(browser):
         site.close()
 
 
+def durations(browser):
+    """How long the tasks take: about, for those of the app, or as the person says."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const task = () => JSON.parse(localStorage['garden-home']).tasks[0]; const detail = () => $('main .task small')?.textContent.replaceAll('\u00a0', ' ') ?? ''; "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("press('Choisir parmi les tâches courantes', 'main'); $('dialog [name=mow]').click(); press('Enregistrer')")
+        equal(act("return [detail().endsWith('environ 1 h'), 'duration' in task()]"), [True, False])
+        act("press('Tondre la pelouse', 'main'); press('Modifier')")
+        equal(act("return [$('dialog [name=duration]').value, $('dialog [name=duration]').placeholder]"), ['', 'environ 60'])
+        act("fill('duration', '95'); press('Enregistrer')")
+        equal(act("return [detail().endsWith('1 h 35') && !detail().includes('environ'), task().duration]"), [True, 95])
+        # Erased, it is again the one of the app.
+        act("press('Tondre la pelouse', 'main'); press('Modifier'); fill('duration', ''); press('Enregistrer')")
+        equal(act("return [detail().endsWith('environ 1 h'), 'duration' in task()]"), [True, False])
+        # One of a newer version can be longer: the task can still be changed.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.tasks[0].duration = 8000; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("press('Tondre la pelouse', 'main'); press('Modifier'); fill('name', 'Tondre'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, task().name, task().duration]"), [False, 'Tondre', 8000])
+        # For a group, about the time of each of its items.
+        page.js("const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2099-01-01T00:00:00.000Z'; const item = (id, more) => ({ id, areaId: 'garden', name: id, place: '', notes: '', updatedAt, ...more }); home.items.push(item('g', { gathers: true }), item('a', { groupId: 'g', heldIn: 'garden' }), item('b', { groupId: 'g', heldIn: 'garden' }), item('c', { groupId: 'g', heldIn: 'garden' })); Object.assign(home.tasks[0], { name: 'Tailler les rosiers', itemId: 'g', updatedAt }); delete home.tasks[0].duration; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return detail().endsWith('environ 1 h 30')"), True)
+    finally:
+        site.close()
+
+
 def templates(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -2295,7 +2323,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, durations, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):
