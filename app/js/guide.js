@@ -4,8 +4,9 @@ import { fold } from './text.js';
 
 // "noted": the note of the entry goes with the task. "later": it is only to do after a whole period.
 // "frost": the usual frosts of a place move its months: see MARGIN in climate.js.
+// An entry that is "general" gives way to any other one that is found: a bed of roses is about the roses.
 // Of an entry, "tender" is for what a frost damages, and "thirsty" for what suffers first from a dry spell.
-/** @type {Record<string, { icon: string, noted?: true, tender?: true, thirsty?: true, tasks: Care[] }>} the ids are stored values */
+/** @type {Record<string, { icon: string, general?: true, noted?: true, tender?: true, thirsty?: true, tasks: Care[] }>} the ids are stored values */
 export const GUIDE = {
   boiler: { icon: 'boiler', noted: true, tasks: [
     { id: 'boilerService', repeat: { every: 1, unit: 'year' }, noted: true },
@@ -179,7 +180,7 @@ export const GUIDE = {
     { id: 'lawnFeed', season: { from: 3, to: 3 } },
     { id: 'lawnScarify', season: { from: 10, to: 10 } },
   ] },
-  flowerBed: { icon: 'flower', noted: true, tasks: [
+  flowerBed: { icon: 'flower', general: true, noted: true, tasks: [
     { id: 'flowerBedWeed', repeat: { every: 2, unit: 'week' } },
     { id: 'flowerBedMulch', season: { from: 2, to: 3 } },
     { id: 'flowerBedDivide', season: { from: 9, to: 10 }, noted: true },
@@ -322,7 +323,8 @@ const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, 
 export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
   const text = ` ${plain(name)} `;
   const found = entries.flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => word && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
-  return found.sort((a, b) => b.word.length - a.word.length)[0]?.entry ?? null;
+  const isGeneral = (/** @type {string} */ entry) => Number(Object.hasOwn(GUIDE, entry) && Boolean(GUIDE[entry].general));
+  return found.sort((a, b) => isGeneral(a.entry) - isGeneral(b.entry) || b.word.length - a.word.length)[0]?.entry ?? null;
 }
 
 // The rooms that are proposed, with their icon. Only the whole name tells one: the door of the garage is not a room.

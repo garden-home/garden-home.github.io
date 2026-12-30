@@ -688,6 +688,10 @@ def guide_tab(browser):
         equal(act("return [$('dialog .opener').textContent.includes('Robot de tonte'), document.querySelectorAll('dialog [name^=care-]').length]"), [True, 1])
         act("press('Enregistrer')")
         equal(act("const { guides, items, tasks } = data(); return [guides.find((g) => g.name).id === items.at(-1).guide, tasks.at(-1).name, tasks.at(-1).repeat]"), [True, 'Changer les lames', {'every': 3, 'unit': 'month'}])
+        # Added from its page, an item has the entry, even if its name is the one of a usual room.
+        act("tab('guide'); search(''); $('#add').click(); fill('name', 'Sauna'); fill('task-0', 'Aérer'); press('Enregistrer'); press('Ajouter un élément')")
+        equal(act("return [$('dialog [name=holds]').checked, $('dialog .opener').textContent.includes('Sauna'), document.querySelectorAll('dialog [name^=care-]:checked').length]"), [False, True, 1])
+        act("press('Annuler')")
         # Once deleted, the item and its task stay.
         act("tab('guide'); search('tondeuse automatique'); press('Robot de tonte', 'main'); press('Supprimer'); press('Supprimer')")
         equal(act("search('tondeuse automatique'); return [rows('main').length, data().items.length, data().tasks.at(-1).name]"), [0, 3, 'Changer les lames'])

@@ -80,7 +80,7 @@ export function openCard(id) {
     group(...card.tasks.map((task) => el('div', { className: 'row' }, rowText(cardTaskName(task), [whenOf(task), task.state && !card.own ? states[task.state] : ''].filter(Boolean).join(' · '))))),
     el('p', { className: 'help', textContent: t('care.help') }),
     el('h3', { className: 'section', textContent: t('card.items') }), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), [followsEntry(store.state, item.id, plain) ? t('card.follows') : t('card.differs'), itemPlace(item)].filter(Boolean).join(' · '))),
-      el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { name: cardName(card) }) }, icon('add'), rowText(t('item.add')))),
+      el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { name: cardName(card), guide: card.id }) }, icon('add'), rowText(t('item.add')))),
     ...(card.changed ? [button(t('card.reset'), reset, 'tonal wide')] : []),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openCardForm(card)),
