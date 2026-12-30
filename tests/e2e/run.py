@@ -546,6 +546,39 @@ def durations(browser):
         site.close()
 
 
+def slots(browser):
+    """Some time to work: what fits in it, today or on another day, and undoing it."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    tools = "const data = () => JSON.parse(localStorage['garden-home']); const lines = () => [...document.querySelectorAll('dialog label.row')].map((x) => [x.querySelector('.name').textContent, x.querySelector('input').checked]); const total = () => $('dialog [role=status]').textContent.replaceAll('\u00a0', ' '); const dues = () => data().tasks.map((x) => x.due); "
+    act = lambda script: page.js(tools + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("press('Choisir parmi les tâches courantes', 'main'); $('dialog [name=mow]').click(); $('dialog [name=weed]').click(); press('Enregistrer')")
+        for name, duration in (('Balayer', '20'), ('Appeler', '')):
+            act(f"tab('tasks'); $('#add').click(); fill('name', '{name}'); fill('duration', '{duration}'); press('Enregistrer')")
+        act("tab('tasks'); press('Prévoir un créneau de travail', 'main'); fill('minutes', '90'); press('Proposer')")
+        equal(act("return [lines(), total()]"), [[['Balayer', True], ['Désherber', True], ['Tondre la pelouse', False], ['Appeler', False]], '1 h 20 sur 1 h 30'])
+        act("document.querySelectorAll('dialog label.row input')[2].click()")
+        equal(act("return total()"), '2 h 20 sur 1 h 30 · 50 min de trop')
+        act("for (const box of document.querySelectorAll('dialog label.row input')) if (box.checked) box.click(); press('Planifier')")
+        equal(act("return [$('dialog').open, $('dialog #toast').textContent]"), [True, 'Choisissez au moins une tâche.'])
+        act("for (const box of [...document.querySelectorAll('dialog label.row input')].slice(0, 2)) box.click(); press('Planifier')")
+        # Today: ticked one after another.
+        equal(act("return [$('dialog h2').textContent, document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), ['Créneau du jour', 2, 'Reste 1 h 20'])
+        act("$('dialog .task .done').click()")
+        equal(act("return [document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' '), data().entries.length]"), [1, 'Reste 1 h', 1])
+        act("$('dialog .task .done').click()")
+        equal(act("return [document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), [0, 'Tout est fait, bravo !'])
+        # Another day: it opens in the agenda. Undone, the dates are back.
+        act("press('Fermer'); tab('tasks'); window.before = JSON.stringify(dues()); press('Prévoir un créneau de travail', 'main'); fill('day', '2098-03-01'); press('Proposer'); press('Planifier')")
+        equal(act("return [document.body.dataset.view, dues().includes('2098-03-01'), $('main .day[aria-pressed=true]').getAttribute('aria-label').includes('2098')]"), ['journal', True, True])
+        act("press('Annuler', '#toast')")
+        equal(act("return JSON.stringify(dues()) === window.before"), True)
+    finally:
+        site.close()
+
+
 def templates(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -2312,7 +2345,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, durations, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

@@ -18,6 +18,7 @@ import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
 import { areas, openProblems, past, present } from './records.js';
 import { ask } from './sheets.js';
+import { openSlot } from './slotdialogs.js';
 import { openSyncForm } from './syncdialogs.js';
 import { taskRow } from './taskdialogs.js';
 import { areasWithTemplates, openTemplates } from './templatedialog.js';
@@ -53,7 +54,7 @@ function renderTasks() {
       el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskLine)));
     parts.push(more);
   }
-  return [...chips, ...weatherAdvice(shownArea()), ...watched, ...parts, report];
+  return [...chips, ...weatherAdvice(shownArea()), ...watched, ...parts, button(t('slot.title'), openSlot, 'tonal wide'), report];
 }
 
 // The same tab shows what was done, or a month with what is to do too.

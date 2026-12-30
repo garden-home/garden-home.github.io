@@ -54,6 +54,8 @@
   "js/problems.js",
   "js/records.js",
   "js/sheets.js",
+  "js/slotdialogs.js",
+  "js/slots.js",
   "js/snapping.js",
   "js/solid.js",
   "js/storage.js",

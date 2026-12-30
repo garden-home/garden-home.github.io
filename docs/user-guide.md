@@ -38,6 +38,7 @@ The first screen answers one question: what needs me today?
 - Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items.
 - A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.
 - Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
+- Two hours on Saturday? **Plan some time to work**, at the end of the screen: choose the day, the time you have and the area. What fits is ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list stays open so that you tick one after another.
 - A mistake is undone at once with **Undo**, or later in the journal.
 
 ## Areas and items

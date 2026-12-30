@@ -143,6 +143,8 @@ dialog[open] { animation: rise .22s ease-out; }
 hgroup { margin-bottom: 1rem; }
 hgroup h2 { font-size: 1.4rem; line-height: 1.2; overflow-wrap: anywhere; }
 hgroup p { margin-top: .25rem; color: var(--soft); }
+.group + .message { margin-top: 1rem; }
+.message.over { color: var(--bad); }
 .message { margin-bottom: 1.25rem; font-size: 1.05rem; white-space: pre-wrap; }
 dialog .group { background: var(--bg); }
 .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
