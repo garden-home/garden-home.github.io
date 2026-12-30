@@ -5,6 +5,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-30
+
+### Added
+
+- Time to work can be planned: from a day, a duration and an area, the app proposes the tasks that fit, the most urgent first, and gives them this day. ([#155](https://github.com/garden-home/garden-home.github.io/issues/155))
+- The estimated duration of each task, in the lists and on its page. The app gives an order of magnitude for the tasks it proposes, and you can type yours. ([#154](https://github.com/garden-home/garden-home.github.io/issues/154))
+- Entries of the guide for a flower bed and for the garden tools. The page of an entry adds an item that has it. ([#156](https://github.com/garden-home/garden-home.github.io/issues/156))
+
+### Changed
+
+- The search of the *Guide* tab also looks in the tasks, and the usual tasks of the garden are at the end of the list. Mowing and collecting the dead leaves are in the entry of the lawn. ([#156](https://github.com/garden-home/garden-home.github.io/issues/156))
+- Among the usual tasks, mulching is proposed from February to March, before the weeds start, instead of May to June. ([#156](https://github.com/garden-home/garden-home.github.io/issues/156))
+
 ## 0.11.0 - 2026-12-29
 
 ### Added

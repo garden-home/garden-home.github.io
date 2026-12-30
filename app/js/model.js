@@ -164,6 +164,9 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
     const task = find(home.tasks, id);
     if (!known) Object.assign(task, located(first));
     if (!known && tasks.every(({ forId }) => forId === first.forId)) assign(task, first); // or else it is for nobody
+    // The task of the group is for all its items: those without a duration are counted like the others.
+    const durations = tasks.flatMap(({ duration }) => duration ?? []);
+    if (!task.duration && durations.length) setDuration(task, Math.min(LONGEST, Math.round(durations.reduce((sum, one) => sum + one, 0) / durations.length * membersOf(home, group).length)));
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
     const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
     if (!known || fresh.includes(id)) {
@@ -252,11 +255,23 @@ function setDue(home, task, due) {
   task.dueFrom = lastEntries(home).get(task.id)?.id ?? null;
 }
 
+export const LONGEST = 5999; // minutes, almost 100 hours
+
+// How long a task takes. Null is for nothing known, and what is missing stays as it was.
+/** @type {(task: Task, duration?: number | null) => void} */
+function setDuration(task, duration) {
+  if (duration === null) delete task.duration;
+  else if (duration !== undefined) {
+    if (!Number.isInteger(duration) || duration < 1 || duration > LONGEST) throw new AppError('durationInvalid');
+    task.duration = duration;
+  }
+}
+
 // Without an id, adds the task. Returns its id. "due" is the next date: left as it was, it keeps following the repetition.
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null, forId?: string }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null, forId?: string, duration?: number | null }} fields
  * @param {string} today
  */
 export function saveTask(home, id, fields, today) {
@@ -266,6 +281,7 @@ export function saveTask(home, id, fields, today) {
   if (!name) throw new AppError('nameRequired');
   checkSubject(home, fields);
   checkRepeat(fields.repeat);
+  if (fields.duration !== task.duration) setDuration(task, fields.duration); // one of a newer version can be longer
   const { season } = fields;
   let { due } = fields;
   if (id && task.season && (season?.from !== task.season.from || season.to !== task.season.to)) moveSkipped(home, id, task.season, season);

@@ -84,15 +84,15 @@ function openJoin(groupId, after = () => {}, fresh = []) {
   ], (values) => store.change((home) => joinTasks(home, groupId, shared.filter((_, i) => values[`task-${i}`]).map(({ key }) => key), localDay(), fresh)), after);
 }
 
-// "start" is what is already chosen for a new one: a room, a group, or something in one of them, and its place on the plan. "added" is told its id.
-/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, shapeId?: string, spot?: Spot, part?: Part }, added?: (id: string) => void) => void} null to add one */
+// "start" is what is already chosen for a new one: an entry of the guide, a room, a group, or something in one of them, and its place on the plan. "added" is told its id.
+/** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, guide?: string, shapeId?: string, spot?: Spot, part?: Part }, added?: (id: string) => void) => void} null to add one */
 export function openItemForm(item, start = {}, added = () => {}) {
   const all = areas(store.state);
   const gathers = Boolean(item ? item.gathers : start.gathers);
   const chosen = item?.areaId ?? start.areaId ?? ui.area ?? all[0].id;
   const icons = el('div', { className: 'choices' }, iconChoice('', !item?.icon, t('item.sameIcon')), ...ITEM_ICONS.map((name) => iconChoice(name, name === item?.icon, icon(name))));
   // The icon follows the entry of the guide or the usual room, which follow the name, until the person chooses another one.
-  let [ownIcon, ownEntry, ownKind] = [false, false, Boolean(start.holds || start.insideId || start.part || start.groupId || gathers)]; // what is added in a room or a group stays in it, whatever its name
+  let [ownIcon, ownEntry, ownKind] = [false, Boolean(start.guide), Boolean(start.guide || start.holds || start.insideId || start.part || start.groupId || gathers)]; // what is added in a room or a group stays in it, whatever its name
   icons.addEventListener('change', () => { ownIcon = true; });
   const showIcon = (/** @type {string} */ name) => {
     const input = ownIcon ? null : /** @type {HTMLInputElement | null} */ (icons.querySelector(`[value="${name}"]`));
@@ -162,6 +162,10 @@ export function openItemForm(item, start = {}, added = () => {}) {
   groups.value = (item ? groupOf(store.state, item)?.id : start.groupId) ?? '';
   fillMembers();
   rooms.value = (item ? roomOf(store.state, item)?.id : start.insideId) ?? '';
+  if (care && start.guide) {
+    care.choose(start.guide);
+    showIcon(cardOf(start.guide)?.icon ?? '');
+  }
   if (start.name) follow();
   const usual = Object.keys(ROOMS).map((room) => button(t(`room.${room}`), () => { name.value = t(`room.${room}`); follow(); }, 'chip'));
   // The wall, the door or the window it is on: it can only be taken off here.

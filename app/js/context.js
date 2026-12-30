@@ -1,17 +1,21 @@
 // What the screens share: the storage, the state of the interface and common texts.
+import { localDay } from './days.js';
 import { toast } from './dom.js';
 import { KINDS, partOf } from './drawing.js';
+import { DURATIONS } from './durations.js';
 import { AppError } from './errors.js';
 import { noFilter } from './filter.js';
-import { locale, t } from './i18n.js';
+import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
+import { leftOf } from './planning.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
 import { receivePhoto, synchronize, synchronizePhotos } from './sync.js';
 import { createSyncer } from './syncer.js';
+import { fold } from './text.js';
 import { createWeather } from './weather.js';
 
 export const storage = deviceStorage(localStorage);
@@ -160,6 +164,28 @@ export function formatPlanned({ day, bound }) {
   const text = formatDay(day);
   if (bound === 'from') return t('plan.from', text);
   return bound === 'until' ? t('plan.until', text) : text;
+}
+
+// How long a task takes, in minutes: what the person says, or else about what a task of the guide or a usual one with this name takes, in any language.
+/** @type {Map<string, number> | null} */
+let usual = null;
+/** @type {(name: string) => number | null} */
+export function usualDuration(name) {
+  usual ??= new Map([...DURATIONS].flatMap(([key, minutes]) => inEveryLanguage(key).map((text) => /** @type {[string, number]} */ ([fold(text), minutes]))));
+  return usual.get(fold(name)) ?? null;
+}
+// For a group, it takes this long for each of its items: those that are left, or all of them.
+/** @type {(task: Task, items?: number) => number | null} */
+export const estimateOf = (task, items = leftOf(store.state, task, localDay()).length) => { const one = usualDuration(task.name); return one && one * Math.max(1, items); };
+/** @param {Task} task */
+export const durationOf = (task) => task.duration ?? estimateOf(task);
+
+/** @param {number} minutes */
+export const formatMinutes = (minutes) => t('duration.text', Math.floor(minutes / 60), minutes % 60);
+/** @param {Task} task */
+export function formatDuration(task) {
+  const minutes = durationOf(task);
+  return minutes === null ? '' : task.duration ? formatMinutes(minutes) : t('duration.about', formatMinutes(minutes));
 }
 
 /** @param {{ repeat: Repeat | null, season: Season | null }} task */

@@ -1,9 +1,11 @@
 // The maintenance guide.
 import { parseHome } from '../app/js/format.js';
+import { DURATIONS, PROFESSIONAL } from '../app/js/durations.js';
 import { entryFor, GUIDE, roomFor, ROOMS, SECTIONS } from '../app/js/guide.js';
 import { MESSAGES, setLanguage, t } from '../app/js/i18n.js';
 import { addTasks, saveItem } from '../app/js/model.js';
 import { createHome, ITEM_ICONS, tasksAbout } from '../app/js/records.js';
+import { TEMPLATES } from '../app/js/templates.js';
 import { equal, read, test } from './harness.js';
 
 const words = (entry) => t(`guide.${entry}.words`);
@@ -27,10 +29,12 @@ await test('every task has its source in docs/templates.md, with the same dates'
 });
 await test('an entry is found from a name, whole words only, the most precise one first', () => {
   setLanguage('en');
-  equal(['Old boiler', 'Roses', "Four o'clocks", 'Four o’clock by the gate', 'Smoke detector', 'Primrose', 'Bench', '', 'Garden tap', 'Bathroom', 'Bathroom sink', 'Shower room tap', 'Flower bed', 'Double bed', 'Toothbrushes', 'Towels', 'Towel rail'].map((name) => entryFor(name, words)), ['boiler', 'rose', 'fourOClock', 'fourOClock', 'smokeDetector', null, null, null, 'outdoorTap', null, 'washbasin', 'shower', null, 'bed', 'toothbrush', 'towels', null]);
+  equal(['Old boiler', 'Roses', "Four o'clocks", 'Four o’clock by the gate', 'Smoke detector', 'Primrose', 'Bench', '', 'Garden tap', 'Bathroom', 'Bathroom sink', 'Shower room tap', 'Flower bed', 'Double bed', 'Toothbrushes', 'Towels', 'Towel rail'].map((name) => entryFor(name, words)), ['boiler', 'rose', 'fourOClock', 'fourOClock', 'smokeDetector', null, null, null, 'outdoorTap', null, 'washbasin', 'shower', 'flowerBed', 'bed', 'toothbrush', 'towels', null]);
   equal(['Gas hob', 'Induction hob', 'Microwave oven', 'Papyrus in a pot', 'Papyrus', 'Lemon tree', 'Roller shutters', 'Peace lily'].map((name) => entryFor(name, words)), ['cooker', 'hob', 'microwave', 'pottedPapyrus', 'papyrus', 'pottedLemon', 'rollerShutter', 'peaceLily']);
+  equal(['Rose bed', 'Flower bed of lavender', 'Flower bed by the gate'].map((name) => entryFor(name, words)), ['rose', 'lavender', 'flowerBed']);
   for (const entry of Object.keys(GUIDE)) equal([entry, entryFor(t(`guide.${entry}`), words)], [entry, entry]);
   setLanguage('fr');
+  equal(['Massif de roses', 'Parterre de rosiers', 'Massif de buis', 'Lit en chêne massif', 'Massif du fond'].map((name) => entryFor(name, words)), ['rose', 'rose', 'boxwood', 'bed', 'flowerBed']);
   equal(['Chaudière du garage', 'Haie de cyprès', 'Haie', 'Lauriers roses', 'Laurier-rose', 'ROSIER grimpant', 'Papirus', 'Lagerstromia', 'Sapins', 'Chauffe-eau', 'PAC', 'Pack de piles', 'Belles de nuit', 'Vache', 'Taille-haie', 'Haie de buis', 'Tondeuse à gazon', 'Poêle à granulés', 'Robinet de la cuisine', 'Géraniums', 'Robinet extérieur', 'WC du haut', 'Four à pizza', 'Fournil', 'Lave-linge', 'Sèche linge', 'Frigo congélateur', 'Salle de bain', 'Brosses à dents', 'Brosse', 'Lit de Zoé', 'Matelas', 'Litière', 'Serviettes de bain', 'Sèche-serviettes'].map((name) => entryFor(name, words)),
     ['boiler', 'cypress', 'hedge', 'oleander', 'oleander', 'rose', 'papyrus', 'crapeMyrtle', 'fir', 'waterHeater', 'heatPump', null, 'fourOClock', null, 'hedgeTrimmer', 'boxwood', 'mower', 'pelletStove', 'tap', 'pelargonium', 'outdoorTap', 'toilet', 'oven', null, 'washer', 'dryer', 'freezer', null, 'toothbrush', null, 'bed', 'bed', null, 'towels', null]);
   equal(['Radiateur', 'Sèche-serviettes', 'Plaques de cuisson', 'Plaque de cuisson à gaz', 'Four à micro-ondes', 'Four', 'Citronnier', 'Papyrus', 'Papyrus en pot', 'Aloès', 'Volet', 'Volets roulants', 'Fenêtre du salon', 'Machine à laver', 'Cafetière'].map((name) => entryFor(name, words)),
@@ -59,4 +63,23 @@ await test('only the whole name tells a usual room', () => {
 });
 await test('every entry is in one section of the list', () => {
   equal(Object.values(SECTIONS).flat().sort(), Object.keys(GUIDE).sort());
+});
+// An area that already has one is then not asked again: see careFields in caredialogs.js.
+await test('a usual task that is also in the guide has the same name and the same dates there', () => {
+  const pairs = { mow: 'lawnMow', leaves: 'lawnLeaves', weed: 'flowerBedWeed', mulch: 'flowerBedMulch', perennials: 'flowerBedDivide', bulbs: 'flowerBedBulbs', tools: 'gardenToolsClean' };
+  const tasks = Object.values(GUIDE).flatMap((entry) => entry.tasks);
+  for (const [id, care] of Object.entries(pairs)) {
+    for (const messages of Object.values(MESSAGES)) equal(messages[`template.${id}`], messages[`care.${care}`]);
+    const [usual, guided] = [TEMPLATES.garden.find((task) => task.id === id), tasks.find((task) => task.id === care)];
+    equal([usual.repeat ?? null, usual.season ?? null], [guided.repeat ?? null, guided.season ?? null]);
+  }
+});
+await test('every task that is proposed has a duration, except those of a professional', () => {
+  const all = [...Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id }) => id)).filter((id) => !PROFESSIONAL.includes(id)).map((id) => `care.${id}`), ...Object.values(TEMPLATES).flat().map(({ id }) => `template.${id}`)];
+  equal([...DURATIONS.keys()].sort(), all.sort());
+  // Two tasks with the same name take the same time: only their name is known once they are added.
+  for (const messages of Object.values(MESSAGES)) {
+    const byName = new Map();
+    for (const [key, minutes] of DURATIONS) equal([key, byName.get(messages[key]) ?? minutes], [key, (byName.set(messages[key], minutes), minutes)]);
+  }
 });
