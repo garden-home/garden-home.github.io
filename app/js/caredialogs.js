@@ -39,14 +39,21 @@ export const sectionName = (section) => (section === OTHER ? t('care.section.oth
 /** @type {(task: CardTask, place: Place | null) => { season: Season | null, useless: boolean }} */
 export const datesOf = (task, place) => (task.fixed ? { season: task.season, useless: false } : seasonAt({ id: task.id, ...(task.season && { season: task.season }), ...(task.frost && { frost: task.frost }) }, place));
 
-// The entries by section. Every word of the search is in the name of the entry, in one of its other names or in the one of its section.
-/** @type {(query: string) => { section: string, cards: Card[] }[]} */
-export function cardsFor(query) {
-  const words = fold(query).split(/\s+/);
-  const all = cardsOf(store.state);
+/** @type {(query: string, text: string) => boolean} whether each word of a search is in a text */
+export const isIn = (query, text) => { const among = fold(text); return fold(query).split(/\s+/).every((word) => among.includes(word)); };
+
+const isNamed = (/** @type {string} */ query, /** @type {Card} */ card) => isIn(query, [cardName(card), cardWords(card), sectionName(card.section)].join(' '));
+/** @type {(query: string, card: Card) => string[]} the tasks for which an entry is found, when its own names are not enough */
+export const tasksNamed = (query, card) => (isNamed(query, card) ? [] : card.tasks.map(cardTaskName).filter((name) => isIn(query, name)));
+
+// The entries by section. Every word of the search is in the name of the entry, in one of its other names or in the one of its section. Or else in one of
+// its tasks, if they are searched too.
+/** @type {(query: string, tasks?: boolean) => { section: string, cards: Card[] }[]} */
+export function cardsFor(query, tasks = false) {
+  const all = cardsOf(store.state).filter((card) => isNamed(query, card) || (tasks && tasksNamed(query, card).length));
   return [...Object.keys(SECTIONS), OTHER].map((section) => ({
     section,
-    cards: all.filter((card) => card.section === section).filter((card) => { const text = fold([cardName(card), cardWords(card), sectionName(section)].join(' ')); return words.every((word) => text.includes(word)); })
+    cards: all.filter((card) => card.section === section)
       .sort((a, b) => compare(fold(cardName(a)), fold(cardName(b)))),
   })).filter(({ cards }) => cards.length);
 }

@@ -174,8 +174,19 @@ export const GUIDE = {
     { id: 'hoodCharcoal', repeat: { every: 6, unit: 'month' } },
   ] },
   lawn: { icon: 'mower', tasks: [
+    { id: 'lawnMow', repeat: { every: 2, unit: 'week' } },
+    { id: 'lawnLeaves', season: { from: 10, to: 12 } },
     { id: 'lawnFeed', season: { from: 3, to: 3 } },
     { id: 'lawnScarify', season: { from: 10, to: 10 } },
+  ] },
+  flowerBed: { icon: 'flower', noted: true, tasks: [
+    { id: 'flowerBedWeed', repeat: { every: 2, unit: 'week' } },
+    { id: 'flowerBedMulch', season: { from: 2, to: 3 } },
+    { id: 'flowerBedDivide', season: { from: 9, to: 10 }, noted: true },
+    { id: 'flowerBedBulbs', season: { from: 9, to: 11 } },
+  ] },
+  gardenTools: { icon: 'tools', tasks: [
+    { id: 'gardenToolsClean', season: { from: 12, to: 2 } },
   ] },
   pool: { icon: 'pool', tasks: [
     { id: 'poolStart', season: { from: 4, to: 5 } },
@@ -337,7 +348,7 @@ export const SECTIONS = {
   heating: ['boiler', 'radiator', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
   house: ['bed', 'windows', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
-  outdoors: ['lawn', 'pool', 'deck', 'irrigation', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw'],
+  outdoors: ['lawn', 'flowerBed', 'pool', 'deck', 'irrigation', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
   flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],

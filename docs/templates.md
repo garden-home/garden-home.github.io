@@ -21,8 +21,7 @@ remains to be confirmed. **This list has to be checked by the maintainer.**
 | Protect the plants from frost | November | [Hubo](https://www.hubo.be/fr/aide-et-conseils/jardin/entretien-du-jardin/calendrier-du-jardin/entretien-du-jardin-novembre/): mid-November |
 | Drain the outside tap | November | [Matmut](https://www.matmut.fr/assurance/habitation/conseils/se-premunir-contre-dommages-lies-gel): before the first frosts. The month is a choice of ours |
 
-Without a source, from common practice: mowing and weeding every 2 weeks, mulching from May to June, checking the watering from April to
-May, collecting the leaves from October to December, and cleaning the tools from December to February.
+Mowing, weeding, mulching, collecting the leaves and cleaning the tools are also in the [maintenance guide](#maintenance-guide), with the same names, their dates and the pages that were read. Without a source, from common practice: checking the watering from April to May.
 
 Mowing has no season: it can be put off until spring.
 
@@ -31,7 +30,7 @@ Mowing has no season: it can be put off until spring.
 The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
-Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
 the dead wood of the fir were removed for that reason. When a page gives no month or no frequency, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
 The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
@@ -112,8 +111,15 @@ The months are those proposed without a position. With one, the tasks that have 
 | Solar panels | `solarCheck` | every year | [Les énergies renouvelables](https://www.les-energies-renouvelables.eu/conseils/photovoltaique/maintenance-depannage-dinstallations-solaires/maintenance-photovoltaique-panneau-solaire/): once a year, with clear water and no pressure |
 | Cooker hood | `hoodClean` | every month | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every month |
 |  | `hoodCharcoal` | every 6 months | [Bosch](https://www.bosch-home.fr/nos-astuces/nos-conseils/hottes/entretien-filtres), a manufacturer: every 6 months for a usual one |
-| Lawn | `lawnFeed` | Mar to Mar | [RHS](https://www.rhs.org.uk/advice/in-month/march/lawns): in late March, only if it grows poorly |
+| Lawn | `lawnMow` | every 2 weeks | [RHS](https://www.rhs.org.uk/lawns/mowing): every week or two from March to October, depending on growth |
+|  | `lawnLeaves` | Oct to Dec | [RHS](https://www.rhs.org.uk/advice/in-month/october/lawns): in October, so that they do not smother the grass. [RHS](https://www.rhs.org.uk/soil-composts-mulches/leaf-mould): in autumn, on a dry day. The last months are a choice of ours |
+|  | `lawnFeed` | Mar to Mar | [RHS](https://www.rhs.org.uk/advice/in-month/march/lawns): in late March, only if it grows poorly |
 |  | `lawnScarify` | Oct to Oct | [RHS](https://www.rhs.org.uk/advice/in-month/october/lawns): October, and [RHS](https://www.rhs.org.uk/advice/in-month/september/lawns): September where it is colder |
+| Flower bed | `flowerBedWeed` | every 2 weeks | [RHS](https://www.rhs.org.uk/prevention-protection/weeds-non-chemical-control): regularly in spring and summer. The frequency is a choice of ours |
+|  | `flowerBedMulch` | Feb to Mar | [RHS](https://www.rhs.org.uk/soil-composts-mulches/how-to-mulch-with-organic-matter): every year in late winter or early spring, before the weeds start |
+|  | `flowerBedDivide` | Sep to Oct | [RHS](https://www.rhs.org.uk/plants/types/perennials/dividing): every two or three years, in spring or from September to November for those that flower in summer |
+|  | `flowerBedBulbs` | Sep to Nov | [RHS](https://www.rhs.org.uk/plants/types/bulbs/planting): in autumn, daffodils and crocuses preferably by the end of September |
+| Garden tools | `gardenToolsClean` | Dec to Feb | [RHS](https://www.rhs.org.uk/garden-jobs/cleaning-tools): clean after every use, dried and oiled, and kept sharp. The months are a choice of ours |
 | Swimming pool | `poolStart` | Apr to May | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is above 12 °C. The months are a choice of ours |
 |  | `poolWinter` | Oct to Nov | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is below 12 °C, and before it freezes. The months are a choice of ours |
 | Wooden terrace | `deckClean` | every 6 months | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): twice a year, in spring and autumn |

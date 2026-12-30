@@ -1,5 +1,5 @@
 // The entries of the maintenance guide: the list, the page of each one, and its form.
-import { cardName, cardNote, cardOf, cardsFor, cardTaskName, datesOf, plainTask, sectionName } from './caredialogs.js';
+import { cardName, cardNote, cardOf, cardsFor, cardTaskName, datesOf, isIn, plainTask, sectionName, tasksNamed } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
 import { attempt, formatRepeat, itemPlace, monthName, store, weather } from './context.js';
 import { localDay } from './days.js';
@@ -7,10 +7,11 @@ import { button, closeDialog, el, showDialog } from './dom.js';
 import { SECTIONS } from './guide.js';
 import { OTHER, removeCard, saveCard, usesOf } from './guides.js';
 import { t } from './i18n.js';
-import { iconChoice, openItem } from './itemdialogs.js';
+import { iconChoice, openItem, openItemForm } from './itemdialogs.js';
 import { followEntry, followsEntry, stepsToFollow } from './model.js';
 import { iconOf, ITEM_ICONS, present, UNITS } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
+import { areasWithTemplates, openTemplates, templateNames } from './templatedialog.js';
 
 let query = '';
 
@@ -26,13 +27,14 @@ export function renderGuide() {
   search.dataset.key = 'guide-search';
   // Only the list is drawn again while typing, so that the search keeps the focus.
   const fill = () => {
-    const found = cardsFor(query);
-    list.replaceChildren(...(found.length
+    const found = cardsFor(query, true);
+    const usual = areasWithTemplates().length ? [...templateNames(), t('template.title')].filter((name) => isIn(query, name)) : [];
+    list.replaceChildren(...(found.length || usual.length
       ? found.flatMap(({ section, cards }) => [el('h2', { className: 'section', textContent: sectionName(section) }), group(...cards.map((card) => {
-        const line = row(card.icon, cardName(card), () => openCard(card.id), [stateOf(card), t('card.tasks', card.tasks.length), uses.has(card.id) && t('group.count', uses.get(card.id))].filter(Boolean).join(' · '));
+        const line = row(card.icon, cardName(card), () => openCard(card.id), [...tasksNamed(query, card), stateOf(card), t('card.tasks', card.tasks.length), uses.has(card.id) && t('group.count', uses.get(card.id))].filter(Boolean).join(' · '));
         if (stateOf(card)) line.classList.add('changed');
         return line;
-      }))])
+      }))]).concat(usual.length ? [el('h2', { className: 'section', textContent: t('template.garden') }), group(row('tasks', t('template.title'), openTemplates, query.trim() ? usual.filter((name) => name !== t('template.title')).join(' · ') : ''))] : [])
       : [el('p', { className: 'empty', textContent: t('care.nothing') })]));
   };
   fill();
@@ -77,7 +79,8 @@ export function openCard(id) {
     el('h3', { className: 'section', textContent: t('item.tasks') }),
     group(...card.tasks.map((task) => el('div', { className: 'row' }, rowText(cardTaskName(task), [whenOf(task), task.state && !card.own ? states[task.state] : ''].filter(Boolean).join(' · '))))),
     el('p', { className: 'help', textContent: t('care.help') }),
-    ...(items.length ? [el('h3', { className: 'section', textContent: t('card.items') }), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), [followsEntry(store.state, item.id, plain) ? t('card.follows') : t('card.differs'), itemPlace(item)].filter(Boolean).join(' · '))))] : []),
+    el('h3', { className: 'section', textContent: t('card.items') }), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), [followsEntry(store.state, item.id, plain) ? t('card.follows') : t('card.differs'), itemPlace(item)].filter(Boolean).join(' · '))),
+      el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { name: cardName(card) }) }, icon('add'), rowText(t('item.add')))),
     ...(card.changed ? [button(t('card.reset'), reset, 'tonal wide')] : []),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openCardForm(card)),

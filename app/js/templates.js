@@ -10,7 +10,7 @@ export const TEMPLATES = {
     { id: 'scarify', season: { from: 3, to: 4 } },
     { id: 'perennials', season: { from: 9, to: 10 } },
     { id: 'bulbs', season: { from: 9, to: 11 } },
-    { id: 'mulch', season: { from: 5, to: 6 } },
+    { id: 'mulch', season: { from: 2, to: 3 } },
     { id: 'watering', season: { from: 4, to: 5 } },
     { id: 'leaves', season: { from: 10, to: 12 } },
     { id: 'frost', season: { from: 11, to: 11 } },
