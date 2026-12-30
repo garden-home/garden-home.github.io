@@ -1,12 +1,12 @@
 // The dialogs about the tasks.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { attempt, formatDuration, formatPlanned, formatRepeat, forWhom, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
+import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, forWhom, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
-import { completeTask, deleteEntry, deleteTask, postponeTask, saveTask, skipTask } from './model.js';
+import { completeTask, deleteEntry, deleteTask, LONGEST, postponeTask, saveTask, skipTask } from './model.js';
 import { assignedTo, doerOf } from './people.js';
 import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
 import { UNITS } from './records.js';
@@ -171,7 +171,7 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
     season,
     due,
-    field(t('duration.field'), el('input', { type: 'number', name: 'duration', value: String(task?.duration ?? ''), placeholder: t('duration.about', usualDuration(task?.name ?? proposal) ?? 30), min: '1', max: '5999', step: '1', inputMode: 'numeric' })),
+    field(t('duration.field'), el('input', { type: 'number', name: 'duration', value: String(task?.duration ?? ''), placeholder: t('duration.about', (task ? estimateOf(task, gathered(store.state, task).length) : usualDuration(proposal)) ?? 30), min: '1', max: String(Math.max(LONGEST, task?.duration ?? 0)), step: '1', inputMode: 'numeric' })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: task?.notes ?? '', rows: 3, maxLength: 2000 })),
   ], (values) => {
     const seasonal = values.unit === 'season';

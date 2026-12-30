@@ -542,6 +542,13 @@ def durations(browser):
         # Erased, it is again the one of the app.
         act("press('Tondre la pelouse', 'main'); press('Modifier'); fill('duration', ''); press('Enregistrer')")
         equal(act("return [detail().endsWith('environ 1 h'), 'duration' in task()]"), [True, False])
+        # One of a newer version can be longer: the task can still be changed.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.tasks[0].duration = 8000; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        act("press('Tondre la pelouse', 'main'); press('Modifier'); fill('name', 'Tondre'); press('Enregistrer')")
+        equal(act("return [$('dialog').open, task().name, task().duration]"), [False, 'Tondre', 8000])
+        # For a group, about the time of each of its items.
+        page.js("const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2099-01-01T00:00:00.000Z'; const item = (id, more) => ({ id, areaId: 'garden', name: id, place: '', notes: '', updatedAt, ...more }); home.items.push(item('g', { gathers: true }), item('a', { groupId: 'g', heldIn: 'garden' }), item('b', { groupId: 'g', heldIn: 'garden' }), item('c', { groupId: 'g', heldIn: 'garden' })); Object.assign(home.tasks[0], { name: 'Tailler les rosiers', itemId: 'g', updatedAt }); delete home.tasks[0].duration; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+        equal(act("return detail().endsWith('environ 1 h 30')"), True)
     finally:
         site.close()
 
@@ -721,6 +728,10 @@ def guide_tab(browser):
         equal(act("return [$('dialog .opener').textContent.includes('Robot de tonte'), document.querySelectorAll('dialog [name^=care-]').length]"), [True, 1])
         act("press('Enregistrer')")
         equal(act("const { guides, items, tasks } = data(); return [guides.find((g) => g.name).id === items.at(-1).guide, tasks.at(-1).name, tasks.at(-1).repeat]"), [True, 'Changer les lames', {'every': 3, 'unit': 'month'}])
+        # Added from its page, an item has the entry, even if its name is the one of a usual room.
+        act("tab('guide'); search(''); $('#add').click(); fill('name', 'Sauna'); fill('task-0', 'Aérer'); press('Enregistrer'); press('Ajouter un élément')")
+        equal(act("return [$('dialog [name=holds]').checked, $('dialog .opener').textContent.includes('Sauna'), document.querySelectorAll('dialog [name^=care-]:checked').length]"), [False, True, 1])
+        act("press('Annuler')")
         # Once deleted, the item and its task stay.
         act("tab('guide'); search('tondeuse automatique'); press('Robot de tonte', 'main'); press('Supprimer'); press('Supprimer')")
         equal(act("search('tondeuse automatique'); return [rows('main').length, data().items.length, data().tasks.at(-1).name]"), [0, 3, 'Changer les lames'])

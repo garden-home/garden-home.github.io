@@ -181,7 +181,8 @@ The months are those proposed without a position. With one, the tasks that have 
 ## Durations
 
 `app/js/durations.js` tells about how long each of these tasks takes, for one item of an ordinary size. **These values have no source: they are orders of magnitude chosen by us.** The length of a hedge or the
-size of a lawn changes everything. The app shows them with *about*, recognizes the task by its name, and saves nothing: the duration that a person types on a task counts instead. The tasks of a professional have none.
+size of a lawn changes everything. The app shows them with *about*, recognizes the task by its name, and saves nothing: the duration that a person types on a task counts instead. For the task of a group, the value is multiplied by the number of its
+items that are left. The tasks of a professional have none.
 
 ## Adding some
 
