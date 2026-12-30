@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-30
+
 ### Added
 
 - Time to work can be planned: from a day, a duration and an area, the app proposes the tasks that fit, the most urgent first, and gives them this day. ([#155](https://github.com/garden-home/garden-home.github.io/issues/155))
