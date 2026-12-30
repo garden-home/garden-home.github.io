@@ -61,6 +61,7 @@ classDiagram
     plandialogs.js
     planscreens.js
     problemdialogs.js
+    slotdialogs.js
     syncdialogs.js
     taskdialogs.js
     templatedialog.js
@@ -114,6 +115,7 @@ classDiagram
     photos.js
     people.js
     filter.js
+    slots.js
   }
   class base["Base"] {
     <<layer>>
@@ -162,6 +164,7 @@ classDiagram
 | | `caredialogs.js` | The entry of the maintenance guide of an item, and the tasks it proposes |
 | | `weatherdialogs.js` | Giving or erasing the [place](#climate-and-weather), and what the weather asks for |
 | | `peopledialogs.js` | The [people](#people): their list and the dialog about each of them |
+| | `slotdialogs.js` | The dialogs of a [slot of work](#slot-of-work) |
 | | `filterbar.js` | The [filter](#filter) at the top of a screen, and the dialog to choose it |
 | | `itemlist.js` | The [items as a list](#list-of-the-items), beside the plan |
 | | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
@@ -181,6 +184,7 @@ classDiagram
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `filter.js` | What the [filter](#filter) keeps |
+| | `slots.js` | What fits in a [slot of work](#slot-of-work) |
 | | `people.js` | The [people](#people), who something is for and who did it |
 | | `problems.js` | The changes made to the [problems](#problems) |
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
@@ -333,6 +337,15 @@ The household and those from outside, such as a craftsman, are in the [data](dat
 - What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Either can be corrected in the journal. What is skipped was done by nobody.
 - The tasks joined for a group keep their person if it is the same one for all of them.
 - Only a name and a trade are asked. A deleted person keeps their name in the data, for the journal.
+
+## Slot of work
+
+`slots.js` fills a day, a duration and an area with the tasks as `planning.js` tells they will be on that day: what is late, then what is to do, then what is repeated once three quarters of its interval have gone by. Each one
+is taken if there is still time for it, so a short task can go in after a long one that does not fit. Others are listed under their own title, unticked: those without a duration, those it is a little early for,
+such as a season that has not started, and those that already have another day from today on, which can be the one of another slot. What is for another person, or for a craftsman, is left out.
+
+The slot itself is not saved: the tasks that are kept get its day as their date, as if each one was put off or planned by hand. They are then in the agenda of every device, and versions that do not know the slots read
+them. The order is not kept, nor the duration of the slot.
 
 ## Climate and weather
 
