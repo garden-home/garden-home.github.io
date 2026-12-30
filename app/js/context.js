@@ -1,4 +1,5 @@
 // What the screens share: the storage, the state of the interface and common texts.
+import { localDay } from './days.js';
 import { toast } from './dom.js';
 import { KINDS, partOf } from './drawing.js';
 import { DURATIONS } from './durations.js';
@@ -7,6 +8,7 @@ import { noFilter } from './filter.js';
 import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
+import { leftOf } from './planning.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
@@ -172,8 +174,11 @@ export function usualDuration(name) {
   usual ??= new Map([...DURATIONS].flatMap(([key, minutes]) => inEveryLanguage(key).map((text) => /** @type {[string, number]} */ ([fold(text), minutes]))));
   return usual.get(fold(name)) ?? null;
 }
+// For a group, it takes this long for each of its items: those that are left, or all of them.
+/** @type {(task: Task, items?: number) => number | null} */
+export const estimateOf = (task, items = leftOf(store.state, task, localDay()).length) => { const one = usualDuration(task.name); return one && one * Math.max(1, items); };
 /** @param {Task} task */
-export const durationOf = (task) => task.duration ?? usualDuration(task.name);
+export const durationOf = (task) => task.duration ?? estimateOf(task);
 
 /** @param {number} minutes */
 export const formatMinutes = (minutes) => t('duration.text', Math.floor(minutes / 60), minutes % 60);

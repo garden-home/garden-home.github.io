@@ -164,8 +164,9 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
     const task = find(home.tasks, id);
     if (!known) Object.assign(task, located(first));
     if (!known && tasks.every(({ forId }) => forId === first.forId)) assign(task, first); // or else it is for nobody
-    // For the group, it takes as long as all of them.
-    if (!known && tasks.every(({ duration }) => duration)) setDuration(task, Math.min(LONGEST, tasks.reduce((sum, { duration = 0 }) => sum + duration, 0)));
+    // The task of the group is for all its items: those without a duration are counted like the others.
+    const durations = tasks.flatMap(({ duration }) => duration ?? []);
+    if (!task.duration && durations.length) setDuration(task, Math.min(LONGEST, Math.round(durations.reduce((sum, one) => sum + one, 0) / durations.length * membersOf(home, group).length)));
     task.notes = together([task.notes, ...tasks.map(({ notes }) => notes)]);
     const earliest = tasks.map((one) => dayOf(planned(one, last.get(one.id), today), today)).sort()[0];
     if (!known || fresh.includes(id)) {
@@ -254,7 +255,7 @@ function setDue(home, task, due) {
   task.dueFrom = lastEntries(home).get(task.id)?.id ?? null;
 }
 
-const LONGEST = 5999; // minutes, almost 100 hours
+export const LONGEST = 5999; // minutes, almost 100 hours
 
 // How long a task takes. Null is for nothing known, and what is missing stays as it was.
 /** @type {(task: Task, duration?: number | null) => void} */

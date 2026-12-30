@@ -249,16 +249,19 @@ await test('the duration of a task is kept, changed, erased or refused', () => {
   saveTask(home, id, { ...TASK, duration: null }, '2026-05-01');
   equal('duration' in task, false);
 });
-await test('a task that is joined for a group takes as long as those of its items', () => {
-  const join = (durations) => {
+await test('a task that is joined for a group takes the time of all its items', () => {
+  const join = (durations, own) => {
     const home = createHome();
     const fields = { areaId: 'garden', place: '', notes: '' };
     const groupId = saveItem(home, null, { ...fields, name: 'Roses', gathers: true });
+    if (own !== undefined) saveTask(home, null, { ...TASK, itemId: groupId, duration: own }, '2026-05-01');
     for (const duration of durations) saveTask(home, null, { ...TASK, itemId: saveItem(home, null, { ...fields, name: 'Rose', groupId }), duration }, '2026-05-01');
     joinTasks(home, groupId, sharedTasks(home, groupId).map(({ key }) => key), '2026-05-01');
     return home.tasks.filter((task) => !task.deletedAt).map(({ duration }) => duration ?? null);
   };
-  equal([join([20, 30]), join([20, null])], [[50], [null]]);
+  equal([join([20, 30]), join([90, 90, null]), join([null, null]), join([5999, 5999])], [[50], [270], [null], [5999]]);
+  // The group already has it: what was typed for the whole group stays.
+  equal([join([20, null], null), join([20, 30], 45)], [[40], [45]]);
 });
 
 await test('every usual task can be added, all or none', () => {
