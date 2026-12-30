@@ -13,6 +13,9 @@ import { fold } from './text.js';
 // The areas that have usual tasks.
 export const areasWithTemplates = () => areas(store.state).filter((area) => TEMPLATES[area.icon]);
 
+/** @returns {string[]} the names of the usual tasks of the areas */
+export const templateNames = () => [...new Set(areasWithTemplates().flatMap((area) => TEMPLATES[area.icon].map(({ id }) => t(`template.${id}`))))];
+
 export function openTemplates() {
   const all = areasWithTemplates();
   const { areaId } = proposed();
