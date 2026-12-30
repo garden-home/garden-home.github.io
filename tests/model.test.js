@@ -237,6 +237,30 @@ await test('a season is counted from the day it was chosen, and replaces the rep
   equal([home.tasks[0].season, home.tasks[0].repeat], [null, TASK.repeat]);
 });
 
+await test('the duration of a task is kept, changed, erased or refused', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...TASK, duration: 90 }, '2026-05-01');
+  const [task] = home.tasks;
+  saveTask(home, id, TASK, '2026-05-01');
+  equal(task.duration, 90);
+  for (const duration of [0, 1.5, 6000, NaN]) throws(() => saveTask(home, id, { ...TASK, duration }, '2026-05-01'), 'durationInvalid');
+  equal(parseHome(JSON.stringify(home)).tasks[0].duration, 90);
+  for (const duration of [0, '90', null]) throws(() => parseHome(JSON.stringify({ ...home, tasks: [{ ...task, duration }] })), 'invalidData');
+  saveTask(home, id, { ...TASK, duration: null }, '2026-05-01');
+  equal('duration' in task, false);
+});
+await test('a task that is joined for a group takes as long as those of its items', () => {
+  const join = (durations) => {
+    const home = createHome();
+    const fields = { areaId: 'garden', place: '', notes: '' };
+    const groupId = saveItem(home, null, { ...fields, name: 'Roses', gathers: true });
+    for (const duration of durations) saveTask(home, null, { ...TASK, itemId: saveItem(home, null, { ...fields, name: 'Rose', groupId }), duration }, '2026-05-01');
+    joinTasks(home, groupId, sharedTasks(home, groupId).map(({ key }) => key), '2026-05-01');
+    return home.tasks.filter((task) => !task.deletedAt).map(({ duration }) => duration ?? null);
+  };
+  equal([join([20, 30]), join([20, null])], [[50], [null]]);
+});
+
 await test('every usual task can be added, all or none', () => {
   const home = createHome();
   throws(() => addTasks(home, 'garden', [], '2026-05-01'), 'nothingChosen');

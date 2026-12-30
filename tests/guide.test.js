@@ -1,5 +1,6 @@
 // The maintenance guide.
 import { parseHome } from '../app/js/format.js';
+import { DURATIONS, PROFESSIONAL } from '../app/js/durations.js';
 import { entryFor, GUIDE, roomFor, ROOMS, SECTIONS } from '../app/js/guide.js';
 import { MESSAGES, setLanguage, t } from '../app/js/i18n.js';
 import { addTasks, saveItem } from '../app/js/model.js';
@@ -69,5 +70,14 @@ await test('a usual task that is also in the guide has the same name and the sam
     for (const messages of Object.values(MESSAGES)) equal(messages[`template.${id}`], messages[`care.${care}`]);
     const [usual, guided] = [TEMPLATES.garden.find((task) => task.id === id), tasks.find((task) => task.id === care)];
     equal([usual.repeat ?? null, usual.season ?? null], [guided.repeat ?? null, guided.season ?? null]);
+  }
+});
+await test('every task that is proposed has a duration, except those of a professional', () => {
+  const all = [...Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id }) => id)).filter((id) => !PROFESSIONAL.includes(id)).map((id) => `care.${id}`), ...Object.values(TEMPLATES).flat().map(({ id }) => `template.${id}`)];
+  equal([...DURATIONS.keys()].sort(), all.sort());
+  // Two tasks with the same name take the same time: only their name is known once they are added.
+  for (const messages of Object.values(MESSAGES)) {
+    const byName = new Map();
+    for (const [key, minutes] of DURATIONS) equal([key, byName.get(messages[key]) ?? minutes], [key, (byName.set(messages[key], minutes), minutes)]);
   }
 });

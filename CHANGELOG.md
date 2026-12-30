@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- The estimated duration of each task, in the lists and on its page. The app gives an order of magnitude for the tasks it proposes, and you can type yours. ([#154](https://github.com/garden-home/garden-home.github.io/issues/154))
 - Entries of the guide for a flower bed and for the garden tools. The page of an entry adds an item that has it. ([#156](https://github.com/garden-home/garden-home.github.io/issues/156))
 
 ### Changed
