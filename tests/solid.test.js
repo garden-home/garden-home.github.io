@@ -1,6 +1,6 @@
 // The plan seen as a model.
 import { rectangle } from '../app/js/geometry.js';
-import { fitted, hides, lens, ordered, shared, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
+import { fitted, gatesOf, hides, lens, ordered, shared, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
 import { equal, test } from './harness.js';
 
 const SIZE = { width: 400, height: 600 };
@@ -62,6 +62,12 @@ await test('the walls have the holes of their doors and windows, within their co
   const walls = wallsOf([room('a', 0, 0, 4, 3), room('b', 4, 0, 4, 3)], [opening('window', 1, 0, 1.4), opening('door', 4, 0.3, 0.9)]);
   equal(walls.filter(({ holes }) => holes.length).map(({ shape, side, holes: [{ from, to, bottom, top }] }) => [shape.id, side, ...near([from, to, bottom, top])]),
     [['a', 0, 0.3, 1.7, 0.9, 2.1], ['a', 1, 0, 0.75, 0, 2.1], ['b', 3, 2.25, 3, 0, 2.1]]);
+});
+await test('a gate stands alone, unless it is in the wall of a room', () => {
+  const rooms = [room('a', 0, 0, 4, 3)];
+  equal(gatesOf(rooms, [opening('gate', 2, 0, 1), opening('door', 9, 9, 1)]), []);
+  const [gate] = gatesOf(rooms, [opening('gate', 8, 9, 2)]);
+  equal([gate.gate, gate.edge, gate.holes.map(({ from, to, bottom, top }) => [from, to, bottom, top]), hides(gate, camera({ turn: 45 }))], [true, [[7, 9], [9, 9]], [[0, 2, 0, 1.6]], false]);
 });
 await test('a wall hides its room when it is in front of it, whatever the way it was drawn', () => {
   const back = { ...room('a', 0, 0, 4, 3), points: rectangle(0, 0, 4, 3).reverse() };

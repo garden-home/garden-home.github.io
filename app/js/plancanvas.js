@@ -1,9 +1,9 @@
 // Draws a level of the plan. What can be touched carries a "data-hit" attribute, read by planscreens.js.
 import { icon } from './components.js';
 import { iconOf, openProblems, present } from './records.js';
-import { formatNumber, shapeName } from './context.js';
+import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, partKey, partOf, problemsOn, shapesOn, together } from './drawing.js';
+import { endsOf, freeSpot, GROUND, itemsOn, KINDS, openingsOn, OUTSIDE, partKey, partOf, problemsOn, shapesOn, STYLES, styleOf, together } from './drawing.js';
 import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
@@ -45,6 +45,7 @@ export const houseOf = (home) => shapesOn(home, GROUND).filter(({ kind }) => kin
 /** @type {(home: Home, level: string) => Point[]} */
 export const contentOf = (home, level) => [
   ...[...shapesOn(home, level), ...(level === OUTSIDE ? houseOf(home) : [])].flatMap(({ points }) => points),
+  ...openingsOn(home, level).filter(({ kind }) => kind === 'gate').flatMap(endsOf), // it can be away from everything
   ...pinned(home, level).map(({ spot }) => /** @type {Point} */ ([spot.x, spot.y])),
 ];
 
@@ -171,15 +172,21 @@ export function paint(canvas, scene) {
       : [draw('text', { x, y: y - 3, class: 'name' }, text), draw('text', { x, y: y + 14 }, t('drawing.surface', formatNumber(surface(shape.points), 1)))];
   };
 
-  const opening = (/** @type {Opening} */ { id, kind, x, y, angle, width: meters }) => {
+  const opening = (/** @type {Opening} */ one) => {
+    const { id, x, y, angle, width: meters } = one;
     const long = meters * scale;
     const thick = Math.max(5, WALL * scale * 1.2);
-    const window = kind === 'window';
+    const { kind, glazed, slides, double } = STYLES[styleOf(one)];
     // Easy to touch, but never up to the middle of a small room, which opens the room.
     const deep = editing ? 16 : Math.min(16, ...(partOf(home, { id })?.rooms ?? []).map(({ points }) => Math.max(thick / 2, (narrow(points) * scale) / 5)));
-    return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, t(window ? 'drawing.window' : 'drawing.door')) },
-      draw('rect', { x: -long / 2, y: -thick / 2, width: long, height: thick, class: window ? 'gap framed' : 'gap' }),
-      draw('path', { d: window ? `M${-long / 2} 0H${long / 2}` : `M${-long / 2} 0V${long}A${long} ${long} 0 0 0 ${long / 2} 0` }),
+    // Two panels beside each other, a leaf on each side, a single one, or a pane.
+    const half = long / 2;
+    const drawnAs = slides ? `M${-half} ${-thick / 4}H${long / 10}M${-long / 10} ${thick / 4}H${half}`
+      : double ? `M${-half} 0V${half}A${half} ${half} 0 0 0 0 0A${half} ${half} 0 0 0 ${half} ${half}V0`
+        : kind === 'window' ? `M${-half} 0H${half}` : `M${-half} 0V${long}A${long} ${long} 0 0 0 ${half} 0`;
+    return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, openingName(one)) },
+      draw('rect', { x: -long / 2, y: -thick / 2, width: long, height: thick, class: glazed || kind === 'gate' ? 'gap framed' : 'gap' }),
+      draw('path', { d: drawnAs }),
       draw('rect', { x: -Math.max(long, 32) / 2, y: -deep, width: Math.max(long, 32), height: deep * 2, class: 'touch' }));
   };
 

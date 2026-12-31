@@ -1,15 +1,16 @@
 // What the screens share: the storage, the state of the interface and common texts.
 import { localDay } from './days.js';
 import { toast } from './dom.js';
-import { KINDS, partOf } from './drawing.js';
+import { KINDS, partOf, styleOf } from './drawing.js';
 import { DURATIONS } from './durations.js';
 import { AppError } from './errors.js';
 import { noFilter } from './filter.js';
+import { GROUPS, GUIDE } from './guide.js';
 import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
 import { leftOf } from './planning.js';
-import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf, TRADES } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PART_TRADES, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -121,12 +122,15 @@ export const itemPlace = (item) => [groupOf(store.state, item)?.name, roomOf(sto
 // A trade that only a newer version knows is not shown.
 /** @param {string | undefined} kind */
 export const tradeName = (kind) => (kind && TRADES.includes(kind) ? t(`trade.${kind}`) : '');
-// A door, a window or a wall, with its rooms: "Window (Kitchen)". Empty once it was deleted.
+// A front door, a window, a gate...
+/** @param {Pick<Opening, 'kind' | 'style'>} opening */
+export const openingName = (opening) => t(`drawing.${styleOf(opening)}`);
+// A door, a window, a gate or a wall, with its rooms: "Window (Kitchen)". Empty once it was deleted.
 /** @param {Part | undefined} part */
 export function partName(part) {
   const found = partOf(store.state, part);
   if (!found) return '';
-  const name = found.kind === 'wall' ? t('part.wall', (part?.side ?? 0) + 1) : t(`drawing.${found.kind}`);
+  const name = found.kind === 'wall' ? t('part.wall', (part?.side ?? 0) + 1) : t(`drawing.${found.style}`);
   return found.rooms.length ? `${name} (${found.rooms.map(shapeName).join(', ')})` : name;
 }
 // What a record is about: "Shutter · Window (Kitchen) · House", or "Hedge · Garden".
@@ -134,7 +138,7 @@ export function partName(part) {
 export function whereabouts(record) {
   const item = itemOf(store.state, record);
   const part = partName(record.part);
-  return [part && record.kind === partOf(store.state, record.part)?.kind ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+  return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 }
 
 // Who a task or a problem is for, unless it is the person of this device.
@@ -166,6 +170,16 @@ export function formatPlanned({ day, bound }) {
   return bound === 'until' ? t('plan.until', text) : text;
 }
 
+// Whether the task of a group is about all of it at once, such as draining the automatic watering: it is not done for one item, then for another. Like the
+// durations, it is known by the name that the guide gave it.
+/** @type {Set<string> | null} */
+let ofWhole = null;
+/** @param {Task} task */
+export function isWhole(task) {
+  ofWhole ??= new Set(Object.keys(GROUPS).flatMap((entry) => GUIDE[entry].tasks).flatMap(({ id }) => inEveryLanguage(`care.${id}`)).map(fold));
+  return ofWhole.has(fold(task.name));
+}
+
 // How long a task takes, in minutes: what the person says, or else about what a task of the guide or a usual one with this name takes, in any language.
 /** @type {Map<string, number> | null} */
 let usual = null;
@@ -174,9 +188,9 @@ export function usualDuration(name) {
   usual ??= new Map([...DURATIONS].flatMap(([key, minutes]) => inEveryLanguage(key).map((text) => /** @type {[string, number]} */ ([fold(text), minutes]))));
   return usual.get(fold(name)) ?? null;
 }
-// For a group, it takes this long for each of its items: those that are left, or all of them.
+// For a group, it takes this long for each of its items: those that are left, or all of them. Unless it is about the whole group.
 /** @type {(task: Task, items?: number) => number | null} */
-export const estimateOf = (task, items = leftOf(store.state, task, localDay()).length) => { const one = usualDuration(task.name); return one && one * Math.max(1, items); };
+export const estimateOf = (task, items = leftOf(store.state, task, localDay()).length) => { const one = usualDuration(task.name); return one && one * (isWhole(task) ? 1 : Math.max(1, items)); };
 /** @param {Task} task */
 export const durationOf = (task) => task.duration ?? estimateOf(task);
 

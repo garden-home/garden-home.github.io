@@ -42,7 +42,7 @@ const isPlan = (p) => ['levels', 'shapes', 'openings'].every((key) => Array.isAr
   && p.levels.every((/** @type {any} */ l) => isRecord(l) && (l.floor === null || Number.isInteger(l.floor)))
   && p.shapes.every((/** @type {any} */ s) => isRecord(s) && isId(s.levelId) && isId(s.kind) && (s.group === undefined || isId(s.group)) && Array.isArray(s.points) && s.points.length >= 3
     && s.points.every((/** @type {any} */ point) => Array.isArray(point) && point.length === 2 && point.every(isNumber)))
-  && p.openings.every((/** @type {any} */ o) => isRecord({ name: '', ...o }) && isSpot(o) && isId(o.kind) && isNumber(o.angle) && isNumber(o.width) && o.width > 0);
+  && p.openings.every((/** @type {any} */ o) => isRecord({ name: '', ...o }) && isSpot(o) && isId(o.kind) && (o.style === undefined || isId(o.style)) && isNumber(o.angle) && isNumber(o.width) && o.width > 0);
 
 // An unknown action or priority is accepted too.
 /** @param {any} p */

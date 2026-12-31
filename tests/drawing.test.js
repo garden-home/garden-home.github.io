@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, freeShapes, freeSpot, gapOf, GROUND, insidesOn, isToPlace, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, freeShapes, freeSpot, gapOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -672,4 +672,73 @@ await test('a group is on the plan with its items, and those that are not are st
   for (const id of [red, white]) place(home, id, null);
   place(home, group, { levelId: GROUND, x: 1, y: 1 }); // the group alone: each item can still have its own place
   equal(left(), ['Red', 'White']);
+});
+await test('a precise door is still a door for a version that does not know it, and an unknown one is shown as its kind', () => {
+  const home = started();
+  room(home, 0, 0, 4, 3);
+  const add = (style, at) => addOpening(home, { levelId: GROUND, ...savedStyle(style), ...wallAt(home, GROUND, at, 0.5, STYLES[style].width) });
+  const [front, plain] = [add('frontDoor', [2, 0]), add('window', [2, 3])];
+  const saved = (id) => { const { kind, style } = home.plan.openings.find((one) => one.id === id); return [kind, style]; };
+  equal([saved(front), saved(plain)], [['door', 'frontDoor'], ['window', undefined]]);
+  // Drawn as a window, and told to be a patio door since: then a window again.
+  changeOpening(home, plain, savedStyle('patioDoor'));
+  equal([saved(plain), partOf(home, { id: plain }).kind, partOf(home, { id: plain }).style], [['door', 'patioDoor'], 'door', 'patioDoor']);
+  changeOpening(home, plain, { width: 1 });
+  equal(saved(plain), ['door', 'patioDoor']);
+  changeOpening(home, plain, savedStyle('window'));
+  equal(saved(plain), ['window', undefined]);
+  equal([{ kind: 'door', style: 'revolving' }, { kind: 'window', style: 'frontDoor' }, { kind: 'hatch', style: 'electricGate' }, { kind: 'frontDoor' }, { kind: 'toString' }].map(styleOf), ['door', 'window', 'door', 'door', 'door']);
+  equal(stylesOf(['window']), ['window', 'slidingWindow']);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+});
+await test('a gate that two zones share stays with the one that does not move', () => {
+  const home = started();
+  addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(0, 0, 10, 5) });
+  const path = addShape(home, { levelId: OUTSIDE, kind: 'path', points: rectangle(2, -4, 4, 4) });
+  const id = addOpening(home, { levelId: OUTSIDE, kind: 'gate', x: 4, y: 0, angle: 0, width: 3 });
+  moveShape(home, path, 0, -3);
+  equal(opening(home, id), [4, 0, 0, 3]);
+});
+await test('a gate can be changed on a side whose corners were rounded', () => {
+  const home = started();
+  const lawn = addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(0, 0, 3, 5) });
+  const id = addOpening(home, { levelId: OUTSIDE, kind: 'gate', x: 1.5, y: 0, angle: 0, width: 3 });
+  for (let turn = 1; turn < 90; turn++) { turnShape(home, lawn, 1); changeOpening(home, id, savedStyle('electricGate')); }
+  equal(Math.abs(opening(home, id)[3] - 3) < 0.05, true);
+});
+await test('an item on a gate is beside it, inside its zone, and stays on it when it is moved a little', () => {
+  const home = started();
+  addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(0, 0, 10, 5) });
+  const [low, alone] = [[4, 5, 0], [20, 5, 90]].map(([x, y, angle]) => addOpening(home, { levelId: OUTSIDE, kind: 'gate', x, y, angle, width: 3 }));
+  const [first, second] = [item(home, 'Motor'), item(home, 'Bell')];
+  mount(home, first, { id: low });
+  mount(home, second, { id: alone });
+  equal(home.items.map((one) => spotOf(home, one)), [{ levelId: OUTSIDE, x: 4, y: 4 }, { levelId: OUTSIDE, x: 19, y: 5 }]);
+  place(home, first, { levelId: OUTSIDE, x: 4.2, y: 4 });
+  equal(home.items[0].part, { id: low });
+});
+await test('a gate goes on the side of a zone, or anywhere else', () => {
+  const home = started();
+  const lawn = addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(0, 0, 10, 2) });
+  const near = (point, reach = 0.5, width = 3, fresh = false) => { const { x, y, angle, width: wide } = gateAt(home, OUTSIDE, point, reach, { width, angle: 20 }, fresh); return [x, y, angle, wide]; };
+  equal([near([5, 0.3]), near([5, 5]), near([0.2, 0.1])], [[5, 0, 0, 3], [5, 5, 20, 3], [1.5, 0, 0, 3]]);
+  // Far too short: it is not for a new gate either.
+  equal(near([10.2, 1], 0.5, 5, true), [10.2, 1, 20, 5]);
+  // A side that is a little too short: a new gate gets its width, one that is moved keeps its own.
+  equal([near([10.2, 1], 0.5, 3, true), near([10.2, 1])], [[10, 1, 90, 2], [10.2, 1, 20, 3]]);
+  const id = addOpening(home, { levelId: OUTSIDE, ...savedStyle('electricGate'), ...gateAt(home, OUTSIDE, [5, 0.1], 0.5, { width: 3, angle: 0 }) });
+  equal([partOf(home, { id }).kind, partOf(home, { id }).style, partOf(home, { id }).rooms], ['gate', 'electricGate', []]);
+  // It follows its zone, and stays when the zone is deleted.
+  moveShape(home, lawn, 1, 1);
+  equal(opening(home, id), [6, 1, 0, 3]);
+  changeOpening(home, id, { angle: 30 });
+  equal(opening(home, id), [6, 1, 30, 3]);
+  changeOpening(home, id, { angle: 0, width: 12 });
+  equal(opening(home, id), [6, 1, 0, 12]);
+  // Across a side, or wider than it: changing the zone leaves the gate alone.
+  reshape(home, lawn, rectangle(1, 1, 11, 2));
+  equal(opening(home, id), [6, 1, 0, 12]);
+  deleteShape(home, lawn);
+  equal(openingsOn(home, OUTSIDE).map((one) => one.id), [id]);
+  equal(endsOf({ x: 1, y: 1, angle: 0, width: 2 }), [[0, 1], [2, 1]]);
 });

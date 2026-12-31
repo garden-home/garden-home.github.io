@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
 import { freeShapes, isToPlace, levels, linkRoom, mount, mountOf, partOf, place, shapeOf, spotOf } from './drawing.js';
 import { change } from './edits.js';
-import { FITTINGS, ROOMS } from './guide.js';
+import { FITTINGS, GROUPS, partsOfGroup, ROOMS } from './guide.js';
 import { deleteItem, joinTasks, saveItem, saveMembers, sharedTasks } from './model.js';
 import { localDay } from './days.js';
 import { photoSection } from './photodialogs.js';
@@ -16,6 +16,7 @@ import { problemRow, reportRow, showOnPlan, solvedRow } from './problemdialogs.j
 import { areas, contentsOf, groupOf, groupsIn, iconOf, ITEM_ICONS, itemsInside, membersOf, openProblems, past, roomOf, roomsIn, searchItems, tasksAbout } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
+import { fold } from './text.js';
 
 // A room of the plan, with its level: "Ground floor › Kitchen".
 /** @param {Shape} shape */
@@ -126,13 +127,15 @@ export function openItemForm(item, start = {}, added = () => {}) {
   let shown = [];
   const members = el('div', { className: 'group members' });
   const nobody = el('p', { className: 'help', textContent: t('group.nobody') });
+  // An item that has the same entry as the group, or the one of its usual parts.
+  const isLike = (/** @type {string} */ entry, /** @type {string} */ other) => Boolean(entry && other) && [entry, ...partsOfGroup(entry)].includes(other);
   const fillMembers = () => {
     if (!gathers) return;
     const entry = care?.entry() ?? '';
     const found = [...former, ...searchItems(store.state, area.value).filter((one) => !one.holds && !one.gathers && !groupOf(store.state, one))];
     shown = found.map(({ id }) => id);
     members.replaceChildren(...found.map((one) => {
-      const box = el('input', { type: 'checkbox', name: `member-${one.id}`, checked: ticked.get(one.id) ?? Boolean(entry && entry === (one.guide ?? suggested(one.name))), onchange: () => ticked.set(one.id, box.checked) });
+      const box = el('input', { type: 'checkbox', name: `member-${one.id}`, checked: ticked.get(one.id) ?? isLike(entry, one.guide ?? suggested(one.name)), onchange: () => ticked.set(one.id, box.checked) });
       return el('label', { className: 'row' }, box, rowText(one.name, one.place));
     }));
     members.hidden = !found.length;
@@ -168,6 +171,12 @@ export function openItemForm(item, start = {}, added = () => {}) {
   }
   if (start.name) follow();
   const usual = Object.keys(ROOMS).map((room) => button(t(`room.${room}`), () => { name.value = t(`room.${room}`); follow(); }, 'chip'));
+  // The usual groups, or the usual parts of the group in which something is added: several sprinklers are told apart by a number.
+  const around = item ? undefined : searchItems(store.state, null).find(({ id }) => id === start.groupId);
+  const taken = around ? membersOf(store.state, around).map((one) => fold(one.name)) : [];
+  const numbered = (/** @type {string} */ text) => { let [n, next] = [1, text]; while (taken.includes(fold(next))) next = `${text} ${n += 1}`; return next; };
+  const parts = (gathers && !item ? Object.keys(GROUPS) : around ? partsOfGroup(around.guide ?? suggested(around.name)) : [])
+    .map((entry) => button(t(`guide.${entry}`), () => { name.value = gathers ? t(`guide.${entry}`) : numbered(t(`guide.${entry}`)); follow(); }, 'chip'));
   // The wall, the door or the window it is on: it can only be taken off here.
   const part = item ? mountOf(store.state, item) : start.part;
   const partField = part ? field(t('part.title'), el('select', { name: 'part' }, el('option', { value: 'kept', textContent: partName(part) }), el('option', { value: '', textContent: t('part.none') }))) : null;
@@ -181,6 +190,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
   let fresh = [];
   openForm(gathers ? (item ? t('group.edit') : t('group.add')) : item ? t('item.edit') : start.holds ? t('room.add') : t('item.add'), [
     start.holds ? el('div', { className: 'choices usual' }, ...usual) : null,
+    parts.length ? el('div', { className: 'choices usual' }, ...parts) : null,
     fittings.length ? el('div', { className: 'choices usual' }, ...fittings) : null,
     field(t('common.name'), name),
     holdsRow,

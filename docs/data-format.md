@@ -142,7 +142,9 @@ app that does not know them keeps them.
   "other", so that a newer version can add some. An empty `name` shows the kind.
 - The shapes of a level with the same `group` move and turn together. It is missing for a shape on its own, and one alone in its group is like it. Version 0.3
   keeps it, but moves each shape on its own.
-- An opening is a door or a window: its middle, its direction and its width. It has a place of its own rather than an edge of a shape: a wall
+- An opening is a door, a window or a gate: its middle, its direction and its width. Its `kind` is `door`, `window` or `gate`. An unknown one is accepted and shown as a door: this is what the versions before 0.13 do with a gate.
+- `style`, optional, is a more precise door, window or gate, one of `STYLES` in `app/js/drawing.js`, such as `frontDoor`. It is missing when nothing more was told. An unknown one, or one of another kind, is kept and shown as its `kind`.
+- An opening has a place of its own rather than an edge of a shape: a wall
   can be shared by two rooms, or come from an imported plan where rooms are not known.
 - What is imported from a file is saved as shapes and openings like the others: nothing tells where they come from.
 - Deleting a level deletes what is drawn on it, and takes its items and problems off the plan.
