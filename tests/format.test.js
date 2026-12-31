@@ -54,7 +54,7 @@ const drawn = (change = () => {}) => changed((home) => {
   change(home.plan, home);
 });
 await test('a plan is accepted, with the kinds of a newer version', () => {
-  for (const text of [drawn(), drawn((plan) => { plan.shapes[0].group = 'g'; }), drawn((plan) => { plan.shapes[0].kind = 'cave'; plan.openings[0].kind = 'hatch'; plan.later = 1; })]) equal(JSON.stringify(parseHome(text)), text);
+  for (const text of [drawn(), drawn((plan) => { plan.shapes[0].group = 'g'; }), drawn((plan) => { plan.shapes[0].kind = 'cave'; plan.openings[0].kind = 'hatch'; plan.later = 1; }), drawn((plan) => { Object.assign(plan.openings[0], { kind: 'gate', style: 'electricGate' }); }), drawn((plan) => { plan.openings[0].style = 'revolving'; })]) equal(JSON.stringify(parseHome(text)), text);
 });
 await test('a damaged plan is refused', () => {
   for (const text of [
@@ -66,6 +66,7 @@ await test('a damaged plan is refused', () => {
     ...[[], [[0, 0], [1, 1]], [[0, 0], [1, 1], [1]], [[0, 0], [1, 1], [1, '2']], [[0, 0], [1, 1], null]].map((points) => drawn((plan) => { plan.shapes[0].points = points; })),
     drawn((plan) => { plan.levels[1].floor = 0.5; }),
     drawn((plan) => { plan.openings[0].width = 0; }),
+    drawn((plan) => { plan.openings[0].style = ''; }),
     drawn((plan, home) => { home.plan = null; }),
     ...[null, {}, { levelId: 'ground', x: 1 }, { levelId: '', x: 1, y: 1 }].map((spot) => drawn((plan, home) => { home.items[0].spot = spot; })), ...['', 1, null].map((id) => drawn((plan, home) => { home.items[0].insideId = id; })), drawn((plan, home) => { home.items[0].shapeId = 1; }), drawn((plan, home) => { home.items[0].groupId = ''; }), drawn((plan, home) => { home.items[0].heldIn = 1; }), drawn((plan, home) => { home.items[0].gathers = 1; }),
     ...[{ partOf: 1 }, { doneIds: 'a' }, { doneIds: [1] }, { leftIds: 1 }, { round: -1 }, { round: 1.5 }, { skipped: 1 }, { season: '2026' }].map((fields) => drawn((plan, home) => { Object.assign(home.entries[0], fields); })), ...[1, null, 'yes'].map((holds) => drawn((plan, home) => { home.items[0].holds = holds; })), ...['', 1, null].map((icon) => drawn((plan, home) => { home.items[0].icon = icon; }))]) throws(() => parseHome(text), 'invalidData');

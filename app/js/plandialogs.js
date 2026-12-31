@@ -1,9 +1,10 @@
 // The dialogs about the plan: its rooms, its doors, its levels and the items to put on it.
+import { suggested } from './caredialogs.js';
 import { group, icon, row, rowText } from './components.js';
-import { formatNumber, itemPlace, levelName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
+import { formatNumber, itemPlace, levelName, openingName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, deleteLevel, isToPlace, KINDS, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, saveLevel, saveSide, spotOf } from './drawing.js';
+import { changeOpening, checkTurn, deleteLevel, isToPlace, KINDS, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, stylesOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -64,9 +65,20 @@ export function openSideForm(shape, side) {
 }
 
 /** @param {Opening} opening */
-export const openOpeningForm = (opening) => openForm(t(opening.kind === 'window' ? 'drawing.window' : 'drawing.door'), [
-  field(t('drawing.width'), meters('width', opening.width)),
-], ({ width }) => change((home) => changeOpening(home, opening.id, { width: numberOf(width) })));
+export function openOpeningForm(opening) {
+  const isGate = opening.kind === 'gate';
+  const shown = styleOf(opening);
+  openForm(openingName(opening), [
+    // A French door can have been drawn as a window, by hand or in a file. A gate is never one of them.
+    field(t('drawing.kind'), el('select', { name: 'style' }, ...stylesOf(isGate ? ['gate'] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
+    field(t('drawing.width'), meters('width', opening.width)),
+    isGate && turnField(),
+  ], ({ style, width, angle }) => change((home) => {
+    const turn = isGate ? numberOf(angle) : 0;
+    checkTurn(turn);
+    changeOpening(home, opening.id, { width: typed(width, opening.width), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
+  }));
+}
 
 // The size is the one of the whole, as it is seen: only one of them is needed, the other one follows.
 /** @type {(block: Block, frame: Frame, save: (frame: Frame) => void) => void} */
@@ -188,11 +200,15 @@ export function openPart(part) {
   const problems = openProblems(store.state).filter((problem) => isHere(problem) || itemHere(problem));
   const over = past(store.state).filter(({ entry, problem }) => isHere(entry ?? problem ?? {}));
   const { about: house, located } = aboutPart(part);
+  // The part itself can be looked after, as an item that has its entry of the guide.
+  const guided = found.kind === 'wall' ? '' : suggested(t(`drawing.${found.style}`));
+  const looked = guided && !items.some((item) => (item.guide ?? suggested(item.name)) === guided);
   showDialog(
     heading(partName(part), t('drawing.length', formatNumber(found.length, 2))),
     el('h3', { className: 'section', textContent: t('part.items') }),
     group(
       ...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), item.place)),
+      ...(looked ? [el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { part, areaId: house.areaId, ...(house.itemId && { insideId: house.itemId }), name: t(`drawing.${found.style}`) }) }, icon('journal'), rowText(t('part.care'), t('part.careDetail')))] : []),
       el('button', { type: 'button', className: 'row', onclick: () => addOnPart(part) }, icon('add'), rowText(t('room.addInside')))),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, told(problem, [itemHere(problem)]), again)))] : []),
     ...taskSections(tasks, (planned) => { const here = concerned(planned.task); return taskRow(planned, told(planned.task, here), again, here.length === 1 && here[0].id !== planned.task.itemId ? here[0].id : undefined); },
@@ -223,6 +239,7 @@ export function openAdd(choose, item) {
     heading(t('drawing.add')),
     group(line('room', 'room', t('drawing.kind.room'), t('drawing.roomDetail')), line('zone', 'zone', t('drawing.zone'), t('drawing.zoneDetail')),
       line('door', 'door', t('drawing.door'), t('drawing.doorDetail')), line('window', 'window', t('drawing.window'), t('drawing.windowDetail')),
+      line('gate', 'gate', t('drawing.gate'), t('drawing.gateDetail')),
       line('item', 'pin', t('drawing.item'), t('drawing.itemDetail'), item)),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }

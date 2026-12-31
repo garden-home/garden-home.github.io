@@ -68,8 +68,11 @@ function itemLine(item, under) {
 }
 
 export function renderItems() {
+  // A usual group is empty at first: its page proposes its parts.
+  const gathered = (/** @type {string} */ id) => { const made = searchItems(store.state, null).find((item) => item.id === id); if (made && !contentsOf(store.state, made).length) openItem(made); };
+  const groups = button(t('group.add'), () => openItemForm(null, { gathers: true }, gathered), 'quiet wide');
   const rooms = button(t('room.add'), () => openItemForm(null, { holds: true }), 'quiet wide');
-  if (!searchItems(store.state, null).length) return [el('div', { className: 'finder' }, ...viewChoice()), el('p', { className: 'empty', textContent: t('item.empty') }), rooms, ...(hasPlan() ? [] : [el('p', { className: 'empty', textContent: t('drawing.empty') })]), ...planInvitation()];
+  if (!searchItems(store.state, null).length) return [el('div', { className: 'finder' }, ...viewChoice()), el('p', { className: 'empty', textContent: t('item.empty') }), groups, rooms, ...(hasPlan() ? [] : [el('p', { className: 'empty', textContent: t('drawing.empty') })]), ...planInvitation()];
   const list = el('div');
   const search = el('input', { type: 'search', className: 'search', value: ui.query, placeholder: t('item.find'), ariaLabel: t('item.search'), oninput: () => { ui.query = search.value; fill(); } });
   search.dataset.key = 'search';
@@ -84,5 +87,5 @@ export function renderItems() {
     list.replaceChildren(...(found.length ? found.flatMap(({ title, rows }) => [el('h2', { className: 'section', textContent: title }), group(...rows)]) : [el('p', { className: 'empty', textContent: active && !ui.query.trim() ? t('filter.none') : t('item.none') })]));
   };
   fill();
-  return [el('div', { className: 'finder' }, search, ...viewChoice()), ...planInvitation(), ...filterBar(), list, button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide'), rooms];
+  return [el('div', { className: 'finder' }, search, ...viewChoice()), ...planInvitation(), ...filterBar(), list, groups, rooms];
 }

@@ -176,7 +176,7 @@ def item_list(browser):
         # Without a plan, the tab shows the list, and what starts the plan. Nothing to choose yet.
         act("tab('plan')")
         equal(act("return [document.querySelectorAll('nav button').length, $('nav [aria-current]').dataset.view, $('.views'), $('#add').hidden, [...document.querySelectorAll('main button')].map((b) => b.textContent)]"),
-              [5, 'plan', None, False, ['Ajouter un local', 'Commencer le plan', 'Importer un plan']])
+              [5, 'plan', None, False, ['Regrouper des éléments', 'Ajouter un local', 'Commencer le plan', 'Importer un plan']])
         act("$('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
         page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
           home.areas.push({ id: 'a2', name: 'Maison', icon: 'house', updatedAt });
@@ -1144,6 +1144,50 @@ def doors(browser):
         site.close()
 
 
+def gates(browser):
+    """The precise kinds of doors and windows, and the gates: on the side of a zone, or anywhere else."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const open = () => plan().openings.filter((o) => !o.deletedAt).map((o) => [o.kind, o.style ?? null, o.width]); const chips = () => [...document.querySelectorAll('.status .chip, .choices.bar .chip')].filter((c) => c.dataset.key?.startsWith('style-')).map((c) => c.textContent); " + script)  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Banc'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          const box = (id, levelId, kind, x, y, w, h) => ({ id, name: '', levelId, kind, points: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [box('l1', 'outside', 'lawn', 0, 0, 12, 10), box('s1', 'ground', 'room', 2, 2, 6, 5)],
+            openings: [{ id: 'w1', levelId: 'ground', kind: 'window', x: 5, y: 2, angle: 0, width: 1.4, updatedAt }] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click(); document.querySelector('.edit').click()""")
+        browser.wait("document.querySelector('[data-hit=opening]')", 'the plan to be drawn')
+        # One that was drawn before can become a patio door.
+        act("tap(middle('[data-key=opening-w1] .touch')); press('Modifier', 'main')")
+        equal(act("return [$('dialog h2').textContent, [...$('dialog form').elements.style.options].map((o) => o.textContent)]"), ['Fenêtre', ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Fenêtre', 'Fenêtre coulissante']])
+        act("fill('style', 'patioDoor'); fill('width', '2,4'); press('Enregistrer')")
+        equal(act("return [open(), $('.status strong').textContent]"), [[['door', 'patioDoor', 2.4]], 'Baie vitrée'])
+        # The kind is chosen before the wall is touched.
+        act("add('door')")
+        equal(act("return chips()"), ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée'])
+        act("$('[data-key=style-frontDoor]').click(); const { left, top, height } = $('[data-hit=shape]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); tap([left + 2 - at.left, top + height / 2 - at.top])")
+        equal(act("return open()[1]"), ['door', 'frontDoor', 0.9])
+        # A gate, on the side of the lawn, then moved away from it.
+        act("$('[data-key=level-outside]').click()")
+        browser.wait("document.querySelector('[data-key=shape-l1]')", 'the garden to be drawn')
+        act("add('gate'); $('[data-key=style-electricGate]').click(); const { left, top, width } = $('[data-key=shape-l1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); tap([left + width / 2 - at.left, top + 2 - at.top])")
+        equal(act("const { kind, style, y, angle, width } = plan().openings[2]; return [kind, style, y, angle, width, $('.status strong').textContent]"), ['gate', 'electricGate', 0, 0, 3.5, 'Portail électrique'])
+        act("const from = middle('.opening.selected .touch'); drag(from, [from[0], from[1] + 60])")
+        equal(act("return plan().openings[2].y > 0.5"), True)
+        act("press('Modifier', 'main'); fill('angle', '90'); press('Enregistrer')")
+        equal(act("return [plan().openings[2].angle, plan().openings[2].style]"), [90, 'electricGate'])
+        # Outside the drawing, touching it opens its page.
+        act("history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        act("$('.opening[aria-label=\"Portail électrique\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(act("return $('dialog h2').textContent"), 'Portail électrique')
+        act("press('Fermer'); turn()")
+        browser.wait("document.querySelector('.model .gate')", 'the model to be drawn')
+    finally:
+        site.close()
+
+
 def readable_plan(browser):
     """The items on the plan: their own icon, dots from afar, and names that cover nothing."""
     site = static(ROOT / 'app')
@@ -1982,9 +2026,9 @@ def fittings(browser):
         equal(act("const { part, icon, insideId, spot } = one('Volet'); return [part, icon, insideId === one('Salon').id, spot ?? null]"), [{'id': 'w1'}, 'shutter', True, None])
         # The window can still be opened, and the item leads to it.
         act("enter('[data-key=opening-w1]')")
-        equal(act("return lines()"), ['Volet', 'Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème'])
+        equal(act("return lines()"), ['Volet', 'Suivre son entretien', 'Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème'])
         act("press('Volet'); press('Signaler un problème'); fill('name', 'Lame cassée'); press('Enregistrer'); enter('[data-key=opening-w1]')")
-        equal(act("return [lines().slice(0, 3), $('dialog .problem small').textContent.includes('Volet')]"), [['Volet', 'Ajouter un élément ici', 'Lame cassée'], True])
+        equal(act("return [lines().slice(0, 4), $('dialog .problem small').textContent.includes('Volet')]"), [['Volet', 'Suivre son entretien', 'Ajouter un élément ici', 'Lame cassée'], True])
         act("press('Volet'); press('Fenêtre (Salon)')")
         equal(act("return $('dialog h2').textContent"), 'Fenêtre (Salon)')
 
@@ -2359,7 +2403,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, gates, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

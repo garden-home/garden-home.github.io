@@ -1,7 +1,7 @@
 // What the screens share: the storage, the state of the interface and common texts.
 import { localDay } from './days.js';
 import { toast } from './dom.js';
-import { KINDS, partOf } from './drawing.js';
+import { KINDS, partOf, styleOf } from './drawing.js';
 import { DURATIONS } from './durations.js';
 import { AppError } from './errors.js';
 import { noFilter } from './filter.js';
@@ -9,7 +9,7 @@ import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
 import { leftOf } from './planning.js';
-import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PRIORITIES, roomOf, TRADES } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PART_TRADES, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -121,12 +121,15 @@ export const itemPlace = (item) => [groupOf(store.state, item)?.name, roomOf(sto
 // A trade that only a newer version knows is not shown.
 /** @param {string | undefined} kind */
 export const tradeName = (kind) => (kind && TRADES.includes(kind) ? t(`trade.${kind}`) : '');
-// A door, a window or a wall, with its rooms: "Window (Kitchen)". Empty once it was deleted.
+// A front door, a window, a gate...
+/** @param {Pick<Opening, 'kind' | 'style'>} opening */
+export const openingName = (opening) => t(`drawing.${styleOf(opening)}`);
+// A door, a window, a gate or a wall, with its rooms: "Window (Kitchen)". Empty once it was deleted.
 /** @param {Part | undefined} part */
 export function partName(part) {
   const found = partOf(store.state, part);
   if (!found) return '';
-  const name = found.kind === 'wall' ? t('part.wall', (part?.side ?? 0) + 1) : t(`drawing.${found.kind}`);
+  const name = found.kind === 'wall' ? t('part.wall', (part?.side ?? 0) + 1) : t(`drawing.${found.style}`);
   return found.rooms.length ? `${name} (${found.rooms.map(shapeName).join(', ')})` : name;
 }
 // What a record is about: "Shutter · Window (Kitchen) · House", or "Hedge · Garden".
@@ -134,7 +137,7 @@ export function partName(part) {
 export function whereabouts(record) {
   const item = itemOf(store.state, record);
   const part = partName(record.part);
-  return [part && record.kind === partOf(store.state, record.part)?.kind ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+  return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 }
 
 // Who a task or a problem is for, unless it is the person of this device.

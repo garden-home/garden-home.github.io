@@ -331,12 +331,23 @@ export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
 /** @type {Record<string, string>} */
 export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 'sauna' };
 
+// The usual groups, by the entry they have, with the entries of their parts: they are proposed in the group.
+/** @type {Record<string, string[]>} */
+export const GROUPS = {
+  irrigation: ['sprinkler', 'solenoidValve', 'irrigationController'],
+  well: ['wellPump', 'pressureTank'],
+  poolFiltration: ['poolPump', 'sandFilter'],
+};
+/** @type {(entry: string) => string[]} */
+export const partsOfGroup = (entry) => (Object.hasOwn(GROUPS, entry) ? GROUPS[entry] : []);
+
 // What a part of the plan usually has, with their icon. Their names are in i18n.js, as "fitting.<name>".
 /** @type {Record<string, Record<string, string>>} */
 export const FITTINGS = {
   wall: { socket: 'socket', switch: 'lamp', radiator: 'radiator', picture: 'picture' },
   window: { shutter: 'shutter', blind: 'shutter', screen: '' },
   door: { lock: 'lock', doorShutter: 'shutter' },
+  gate: { lock: 'lock', intercom: '' },
 };
 
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */

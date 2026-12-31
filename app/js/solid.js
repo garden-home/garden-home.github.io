@@ -1,10 +1,11 @@
 // The plan seen as a model, from above and at an angle: where each point is on the screen, the walls and what hides what. Nothing is saved
 // about heights: they are the usual ones. There is no perspective, so that what is parallel stays parallel.
-import { openingUnder } from './drawing.js';
+import { endsOf, openingUnder } from './drawing.js';
 import { bounds, distance, edges, rounded } from './geometry.js';
 
 export const WALL_HEIGHT = 2.5; // meters, like all that follows
 export const STOREY = 2.7; // from a floor to the next one
+const GATE_HEIGHT = 1.6;
 /** @type {(kind: string) => [number, number]} The bottom and the top of a window or a door */
 const heights = (kind) => (kind === 'window' ? [0.9, 2.1] : [0, 2.1]);
 
@@ -77,6 +78,13 @@ export const wallsOf = (rooms, openings) => rooms.flatMap((shape) => {
     });
     return { shape, side, edge, long, holes, inward: /** @type {Point} */ ([(-(v - y) / (long || 1)) * way, ((u - x) / (long || 1)) * way]) };
   });
+});
+
+// The gates that are not in the wall of a room, such as those of a garden: each one is a wall of its own that is only a hole.
+/** @type {(rooms: Shape[], openings: Opening[]) => Wall[]} */
+export const gatesOf = (rooms, openings) => openings.filter((opening) => opening.kind === 'gate' && !rooms.some((shape) => openingUnder(shape, opening))).map((opening) => {
+  const edge = endsOf(opening);
+  return { shape: { ...opening, kind: 'gate', name: '', points: edge }, side: 0, edge, long: opening.width, gate: true, holes: [{ opening, from: 0, to: opening.width, bottom: 0, top: GATE_HEIGHT }], inward: [0, 0] };
 });
 
 // How far along a wall a place of the screen is, from 0 to 1. How high it is does not matter.

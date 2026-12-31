@@ -1,11 +1,11 @@
 // Draws the model of the plan. What can be touched carries the same attributes as in plancanvas.js.
-import { formatNumber, shapeName } from './context.js';
+import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { KINDS, openingsOn, OUTSIDE, shapesOn } from './drawing.js';
+import { KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from './drawing.js';
 import { along, bounds, clearest, clustered, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { APART, DOTS_APART, groupNode, hitOf, houseOf, NEAR, pinNode, touchable } from './plancanvas.js';
-import { hides, lens, ordered, shared, wallsOf, WALL_HEIGHT } from './solid.js';
+import { gatesOf, hides, lens, ordered, shared, wallsOf, WALL_HEIGHT } from './solid.js';
 
 // What does not depend on where the model is seen from: it is found once, and not each time a finger moves.
 /** @type {(home: Home, floors: Floor[]) => Storey[]} */
@@ -23,7 +23,9 @@ export const storeysOf = (home, floors) => [...new Set(floors.map(({ z }) => z))
     const spot = clearest(shape.points, over, pins.map(({ spot: { x, y } }) => [x, y]));
     return spot && !over.some((points) => inside(spot, points)) ? [{ shape, spot, text: shapeName(shape) }] : [];
   }));
-  return { z, flats: [...all.filter((shape) => !isRoom(shape)), ...all.filter(isRoom)], house, houseWalls, walls, shared: shared(walls), names };
+  // A gate stands in front of what is behind it, like a wall.
+  const gates = here.flatMap(({ level, shapes }) => gatesOf(shapes.filter(isRoom), openingsOn(home, level)));
+  return { z, flats: [...all.filter((shape) => !isRoom(shape)), ...all.filter(isRoom)], house, houseWalls, walls: [...walls, ...gates], shared: shared(walls), names };
 });
 
 /**
@@ -51,12 +53,13 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
     /** @type {Record<string, string>} */
     const hit = house ? { 'data-hit': 'house', 'data-id': '' } : { 'data-hit': 'wall', 'data-id': JSON.stringify([shape.id, side]) }; // with the keyboard, a wall is reached from its room
     return [
-      draw('path', { d, 'fill-rule': 'evenodd', class: `wall ${shade}${front ? ' front' : ''}`, ...(front ? {} : hit) }),
-      ...holes.map(({ opening: { id, kind }, from, to, bottom, top }) => {
-        const window = kind === 'window';
+      ...(wall.gate ? [] : [draw('path', { d, 'fill-rule': 'evenodd', class: `wall ${shade}${front ? ' front' : ''}`, ...(front ? {} : hit) })]),
+      ...holes.map(({ opening, from, to, bottom, top }) => {
+        const { id } = opening;
+        const look = opening.kind === 'gate' ? 'gate' : STYLES[styleOf(opening)].glazed ? 'glass' : 'leaf';
         const first = !house && !told.has(id);
         told.add(id);
-        return draw('polygon', { points: line(face(from, to, bottom, top)), class: `${window ? 'glass' : 'leaf'}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, t(window ? 'drawing.window' : 'drawing.door')) : !house ? { 'data-hit': 'opening', 'data-id': id } : front ? { 'pointer-events': 'none' } : hit) });
+        return draw('polygon', { points: line(face(from, to, bottom, top)), class: `${look}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, openingName(opening)) : !house ? { 'data-hit': 'opening', 'data-id': id } : front ? { 'pointer-events': 'none' } : hit) });
       }),
     ];
   };
