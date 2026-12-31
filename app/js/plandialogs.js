@@ -201,7 +201,8 @@ export function openPart(part) {
   const over = past(store.state).filter(({ entry, problem }) => isHere(entry ?? problem ?? {}));
   const { about: house, located } = aboutPart(part);
   // The part itself can be looked after, as an item that has its entry of the guide.
-  const guided = found.kind === 'wall' ? '' : suggested(t(`drawing.${found.style}`));
+  // The one of the windows is about all those of the home: it is not proposed for each of them.
+  const guided = found.kind === 'wall' || found.style === 'window' ? '' : suggested(t(`drawing.${found.style}`));
   const looked = guided && !items.some((item) => (item.guide ?? suggested(item.name)) === guided);
   showDialog(
     heading(partName(part), t('drawing.length', formatNumber(found.length, 2))),

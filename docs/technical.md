@@ -388,7 +388,7 @@ Off until the person gives the place of the home, in the settings: the position 
   if the wall is too short. One that is also on the wall of another room stays there.
 - Once something is added, the tool is *Select* again and what was added is selected. Touching a door or a window selects it, even with the tool that adds them. The handle that pushes a wall is in the middle of its longest part without any.
 - `STYLES` has the precise kinds, such as a front door, with their usual width. A door can become a window and the other way round, as a plan from a file does not tell them well. A gate stays a gate.
-- A gate goes on the side of any shape, a zone too, or anywhere else: fences are not drawn. It leaves a side that is too short for it, and stays when the zone is deleted. In the model, it stands alone.
+- A gate goes on the side of any shape, a zone too, or anywhere else: fences are not drawn. It is on a side that is as long as it and along it: it then follows this side, unless another shape has it too. It stays when the zone is deleted. What is on a gate is shown 1 m from it. In the model, it stands alone.
 - A room or a zone is turned around the mean of its corners, which stays in place: turning it back gives what it was, to the millimeter. With a finger, it goes
   by steps of 5 degrees. The angle is not saved: `direction` finds it from the edges, so that the size in the form is the one along the sides.
 - A side can be given an exact length and an angle with the side before it. A new length also moves the side after the next one if it is parallel, so that right
@@ -511,7 +511,7 @@ An item can also be on a part, such as a socket, a radiator or a shutter, with `
 - It is shown 30 cm from its part, on the side of its room, so that the part can still be touched. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
 - Moved by hand, it goes along the walls of its room. From more than 70 cm, or with an arrow key that takes it away from them, it leaves them and has a place of its own. It is only put on a part on purpose, from the part.
 - An item that exists is put in the room that is drawn there, if this one is declared, in the same area, and if the item is neither in a room nor in a group. Undoing takes it out of it. A new one is in the room that its form tells.
-- *Look after it* proposes to add the door, the window or the gate itself as an item on it, when the guide has an entry for its name and none of its items has it.
+- *Look after it* proposes to add the door, the window or the gate itself as an item on it, when the guide has an entry for its name and none of its items has it. Not for a window: its entry is about all those of the home.
 - `FITTINGS` in `guide.js` has the usual ones of each kind of part, which are only names and icons.
 - What its items need is told on the page of the part too. The part has no pin for it: its items have theirs.
 

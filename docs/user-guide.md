@@ -70,7 +70,7 @@ Ten roses, and one task to prune them all: put similar items in a **group**.
 The automatic watering, the well and the pool filtration are usual groups: touch **Group items** and choose one, even if you have nothing to put in it yet. Its page opens. **Add an item here** then proposes its usual parts: sprinklers, solenoid valves and controller; pump and pressure tank; pump and sand filter.
 
 Each item keeps its own page, photos, problems, tasks and place on the plan. The items of a group are in the same area. In the list, a group is a single line: open it, or search, to find what it
-contains. Deleting a group deletes its tasks and keeps its items.
+contains. What is about the whole group, such as draining the automatic watering, is done at once, without choosing items. Deleting a group deletes its tasks and keeps its items.
 
 ## Maintenance guide
 
@@ -108,7 +108,7 @@ Draw your home, and see at a glance where something needs you.
 
 For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
 
-Touch a gate, a front door, a patio door or a window, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
+Touch a gate, a front door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 

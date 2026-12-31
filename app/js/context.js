@@ -5,6 +5,7 @@ import { KINDS, partOf, styleOf } from './drawing.js';
 import { DURATIONS } from './durations.js';
 import { AppError } from './errors.js';
 import { noFilter } from './filter.js';
+import { GROUPS, GUIDE } from './guide.js';
 import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
@@ -169,6 +170,16 @@ export function formatPlanned({ day, bound }) {
   return bound === 'until' ? t('plan.until', text) : text;
 }
 
+// Whether the task of a group is about all of it at once, such as draining the automatic watering: it is not done for one item, then for another. Like the
+// durations, it is known by the name that the guide gave it.
+/** @type {Set<string> | null} */
+let ofWhole = null;
+/** @param {Task} task */
+export function isWhole(task) {
+  ofWhole ??= new Set(Object.keys(GROUPS).flatMap((entry) => GUIDE[entry].tasks).flatMap(({ id }) => inEveryLanguage(`care.${id}`)).map(fold));
+  return ofWhole.has(fold(task.name));
+}
+
 // How long a task takes, in minutes: what the person says, or else about what a task of the guide or a usual one with this name takes, in any language.
 /** @type {Map<string, number> | null} */
 let usual = null;
@@ -177,9 +188,9 @@ export function usualDuration(name) {
   usual ??= new Map([...DURATIONS].flatMap(([key, minutes]) => inEveryLanguage(key).map((text) => /** @type {[string, number]} */ ([fold(text), minutes]))));
   return usual.get(fold(name)) ?? null;
 }
-// For a group, it takes this long for each of its items: those that are left, or all of them.
+// For a group, it takes this long for each of its items: those that are left, or all of them. Unless it is about the whole group.
 /** @type {(task: Task, items?: number) => number | null} */
-export const estimateOf = (task, items = leftOf(store.state, task, localDay()).length) => { const one = usualDuration(task.name); return one && one * Math.max(1, items); };
+export const estimateOf = (task, items = leftOf(store.state, task, localDay()).length) => { const one = usualDuration(task.name); return one && one * (isWhole(task) ? 1 : Math.max(1, items)); };
 /** @param {Task} task */
 export const durationOf = (task) => task.duration ?? estimateOf(task);
 

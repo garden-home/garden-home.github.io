@@ -86,6 +86,7 @@ const isIn = (shape, spot) => spot?.levelId === shape.levelId && inside([spot.x,
 const placedIn = (home, shapes) => /** @type {any[]} */ (present(home.items).filter((item) => { const shape = shapeOf(home, item); return shape && shapes.includes(shape) && item.spot; }));
 
 const BESIDE = 0.3; // meters, from a wall, a door or a window to the items on it
+const BESIDE_GATE = 1; // there is room around it, and it is often seen from further away
 const REACH = 0.7; // from further away, an item that is moved leaves them
 
 // The part of the plan that an item is on, if it is still there. A place of its own comes first: only a version that does not know the parts gives both.
@@ -97,7 +98,15 @@ export const mountOf = (home, { part, spot, holds }) => (part && !spot && !holds
 function besidePart(home, part) {
   const found = partOf(home, part);
   if (!found) return null;
-  const { spot, rooms: [room] } = found;
+  const { spot, rooms: [room], opening } = found;
+  if (!room && opening?.kind === 'gate') { // inside its zone, if it is on the side of one
+    const { x, y, angle: turn } = opening;
+    const [right, down] = [-Math.sin((turn * Math.PI) / 180) * BESIDE_GATE, Math.cos((turn * Math.PI) / 180) * BESIDE_GATE];
+    const sides = /** @type {Point[]} */ ([[x + right, y + down], [x - right, y - down]]);
+    const zones = shapesOn(home, spot.levelId).filter((shape) => sideUnder(shape, opening));
+    const [u, v] = sides.find((point) => zones.some(({ points }) => inside(point, points))) ?? sides[0];
+    return { levelId: spot.levelId, x: rounded(u), y: rounded(v) };
+  }
   if (!room) return spot;
   const { side } = part.side === undefined ? wallOf(room, [spot.x, spot.y]).part : part;
   const [[x, y], [u, v]] = edges(room.points)[side ?? 0];
@@ -136,13 +145,13 @@ export const PART = 'part:';
 export const partKey = ({ id, side }) => `${PART}${id}${side === undefined ? '' : `/${side}`}`;
 
 // The door, the window, the gate or the wall that a part is, or null if it was deleted, with where it is and the rooms it is about.
-/** @type {(home: Home, part: Part | undefined) => { kind: string, style: string, spot: Spot, rooms: Shape[], length: number } | null} */
+/** @type {(home: Home, part: Part | undefined) => { kind: string, style: string, spot: Spot, rooms: Shape[], length: number, opening?: Opening } | null} */
 export function partOf(home, part) {
   if (!part) return null;
   for (const { id: levelId } of levels(home)) {
     const rooms = shapesOn(home, levelId).filter(({ kind }) => kind === 'room');
     const opening = openingsOn(home, levelId).find(({ id }) => id === part.id);
-    if (opening) return { kind: STYLES[styleOf(opening)].kind, style: styleOf(opening), spot: { levelId, x: opening.x, y: opening.y }, rooms: rooms.filter((room) => openingUnder(room, opening)), length: opening.width };
+    if (opening) return { kind: STYLES[styleOf(opening)].kind, style: styleOf(opening), spot: { levelId, x: opening.x, y: opening.y }, rooms: rooms.filter((room) => openingUnder(room, opening)), length: opening.width, opening };
     const room = rooms.find(({ id }) => id === part.id);
     const edge = room && edges(room.points)[part.side ?? -1];
     if (room && edge) { const [x, y] = along(edge, part.at ?? 0.5); return { kind: 'wall', style: 'wall', spot: { levelId, x, y }, rooms: [room], length: distance(...edge) }; }
@@ -282,6 +291,16 @@ export function openingUnder({ points }, { x, y }) {
   return found.away <= ON_WALL ? found : null;
 }
 
+const SAME = 0.002; // meters: what is lost when the corners are rounded
+// The same for what goes with a shape: a gate that is across a side, or wider than it, is not on it.
+/** @type {(shape: Shape, opening: Opening) => { i: number, at: number } | null} */
+function sideUnder(shape, opening) {
+  const found = openingUnder(shape, opening);
+  if (!found || opening.kind !== 'gate') return found;
+  const edge = edges(shape.points)[found.i];
+  return distance(...edge) >= opening.width - SAME && Math.abs(Math.sin(((angle(edge) - opening.angle) * Math.PI) / 180)) < 0.01 ? found : null;
+}
+
 // Where a wall can be touched without touching its doors and windows: the middle of its longest free part.
 /** @type {(home: Home, shape: Shape, side: number) => Point} */
 export function freeSpot(home, shape, side) {
@@ -298,9 +317,9 @@ export function freeSpot(home, shape, side) {
   }
   return along(edge, best.at);
 }
-// Whether an opening is on the wall of a room, other than some of the shapes.
+// Whether an opening is on the wall of a room, other than some of the shapes. For a gate, the side of a zone counts too.
 /** @type {(home: Home, opening: Opening, except?: string[]) => boolean} */
-const onRoom = (home, opening, except = []) => shapesOn(home, opening.levelId).some((other) => other.kind === 'room' && !except.includes(other.id) && openingUnder(other, opening));
+const onRoom = (home, opening, except = []) => shapesOn(home, opening.levelId).some((other) => (other.kind === 'room' || opening.kind === 'gate') && !except.includes(other.id) && sideUnder(other, opening));
 
 // Both ends of a door, a window or a gate.
 /** @type {(opening: Pick<Opening, 'x' | 'y' | 'angle' | 'width'>) => [Point, Point]} */
@@ -327,7 +346,7 @@ export function reshape(home, id, points) {
   const [before, after] = [edges(shape.points), edges(next)];
   const same = (/** @type {[Point, Point]} */ edge, /** @type {[Point, Point]} */ other) => JSON.stringify(edge) === JSON.stringify(other);
   for (const opening of openingsOn(home, shape.levelId)) {
-    const wall = openingUnder(shape, opening);
+    const wall = sideUnder(shape, opening);
     if (!wall || after.some((edge) => same(edge, before[wall.i])) || onRoom(home, opening, [id])) continue;
     let target = after[wall.i];
     let { at } = wall;
@@ -338,7 +357,7 @@ export function reshape(home, id, points) {
       target = nearest.edge;
       ({ at } = nearest);
     }
-    if (distance(...target) < SMALLEST) continue; // no room for it there
+    if (distance(...target) < (opening.kind === 'gate' ? opening.width - SAME : SMALLEST)) continue; // no room for it there
     Object.assign(opening, fitted(target, at, opening.width), { angle: rounded(opening.angle + angle(target) - angle(before[wall.i])) });
     stamp(opening);
   }
@@ -410,7 +429,7 @@ function carry(home, id, frame) {
   const shape = find(planOf(home).shapes, id);
   const shapes = together(home, shape);
   const ids = shapes.map((one) => one.id);
-  const openings = openingsOn(home, shape.levelId).filter((opening) => shapes.some((one) => openingUnder(one, opening)) && !onRoom(home, opening, ids));
+  const openings = openingsOn(home, shape.levelId).filter((opening) => shapes.some((one) => sideUnder(one, opening)) && !onRoom(home, opening, ids));
   const items = placedIn(home, shapes);
   const next = laid({ shapes, openings: [...openings, ...items.map(({ spot: { x, y } }) => ({ kind: '', x, y, angle: 0, width: 1 }))] }, frame);
   shapes.forEach((one, i) => { one.points = next.shapes[i].points; stamp(one); });
@@ -481,11 +500,11 @@ export function wallAt(home, levelId, point, reach, width) {
   return { x, y, angle: rounded(angle(nearest.edge)), width: fitting };
 }
 
-// Where a gate goes near a point: on the side of any shape, a zone too, or else right there. Fences are not drawn. A side that is too short is only
+// Where a gate goes near a point: on the side of any shape, a zone too, or else right there. Fences are not drawn. A side that is a little too short is only
 // for one that is "fresh", which takes its width.
 /** @type {(home: Home, levelId: string, point: Point, reach: number, gate: { width: number, angle: number }, fresh?: boolean) => { x: number, y: number, angle: number, width: number }} */
 export function gateAt(home, levelId, point, reach, { width, angle: turn }, fresh = false) {
-  const sides = shapesOn(home, levelId).flatMap(({ points }) => edges(points)).filter((edge) => distance(...edge) >= (fresh ? SMALLEST : width - 0.002));
+  const sides = shapesOn(home, levelId).flatMap(({ points }) => edges(points)).filter((edge) => distance(...edge) >= (fresh ? width / 2 : width - SAME));
   const [nearest] = sides.map((edge) => ({ edge, ...project(point, edge) })).sort((a, b) => a.away - b.away);
   if (!nearest || nearest.away > reach) return { x: rounded(point[0]), y: rounded(point[1]), angle: turn, width };
   return { angle: rounded(angle(nearest.edge)), ...fitted(nearest.edge, nearest.at, width) };
@@ -542,15 +561,12 @@ export function changeOpening(home, id, changes) {
   if (changes.kind) delete opening.style;
   Object.assign(opening, changes);
   // The longest wall under it, if it is shared by two rooms. A gate that is turned, or too wide for the side it was on, is no longer on it.
-  const isGate = opening.kind === 'gate';
   const [wall] = shapesOn(home, opening.levelId).flatMap((shape) => {
-    const found = openingUnder(shape, opening);
-    const edge = found && edges(shape.points)[found.i];
-    if (!found || !edge || (isGate && (distance(...edge) < opening.width - 0.002 || Math.abs(Math.sin(((angle(edge) - opening.angle) * Math.PI) / 180)) > 0.01))) return [];
-    return [{ edge, at: found.at }];
+    const found = sideUnder(shape, opening);
+    return found ? [{ edge: edges(shape.points)[found.i], at: found.at }] : [];
   }).sort((a, b) => distance(...b.edge) - distance(...a.edge));
   if (wall) {
-    if (opening.width > rounded(distance(...wall.edge))) throw new AppError('widerThanWall');
+    if (opening.width > rounded(distance(...wall.edge)) + (opening.kind === 'gate' ? SAME : 0)) throw new AppError('widerThanWall');
     Object.assign(opening, fitted(wall.edge, wall.at, opening.width));
   }
   stamp(opening);

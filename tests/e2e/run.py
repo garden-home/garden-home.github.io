@@ -363,7 +363,12 @@ def usual_groups(browser):
         act("press('Arroseur'); press('Enregistrer')")
         act("press('Arrosage automatique', 'main'); press('Ajouter un élément ici'); press('Arroseur')")
         equal(act("return [$('dialog [name=name]').value, $('dialog [name=guide]').value]"), ['Arroseur 2', 'sprinkler'])
-        act("press('Annuler')")
+        act("press('Enregistrer'); press('Annuler')")  # what the two sprinklers have in common is not joined
+        # Draining is for the whole watering: about its own time, and done at once.
+        act("press('Arrosage automatique', 'main'); [...document.querySelectorAll('dialog .task .row')].find((r) => r.querySelector('.name').textContent.startsWith(\"Vider l'arrosage\")).click()")
+        equal(act("return [...document.querySelectorAll('dialog dd')].map((d) => d.textContent.replaceAll('\u00a0', ' ')).includes('environ 15 min')"), True)
+        act("press(\"C'est fait\")")
+        equal(act("const { entries } = data(); return [$('dialog').open, entries.length, Boolean(entries[0].taskId), entries[0].doneIds.length]"), [False, 1, True, 2])
         # A pump that exists is ticked for the group of the pool.
         act("$('#add').click(); fill('name', 'Pompe de piscine'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); press('Enregistrer'); press('Regrouper des éléments', 'main'); press('Filtration de la piscine')")
         equal(act("return [...document.querySelectorAll('dialog .members label')].map((l) => [l.querySelector('.name').textContent, l.querySelector('input').checked])"), [['Pompe de piscine', True]])
@@ -2061,9 +2066,9 @@ def fittings(browser):
         equal(act("const { part, icon, insideId, spot } = one('Volet'); return [part, icon, insideId === one('Salon').id, spot ?? null]"), [{'id': 'w1'}, 'shutter', True, None])
         # The window can still be opened, and the item leads to it.
         act("enter('[data-key=opening-w1]')")
-        equal(act("return lines()"), ['Volet', 'Suivre son entretien', 'Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème'])
+        equal(act("return lines()"), ['Volet', 'Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème'])
         act("press('Volet'); press('Signaler un problème'); fill('name', 'Lame cassée'); press('Enregistrer'); enter('[data-key=opening-w1]')")
-        equal(act("return [lines().slice(0, 4), $('dialog .problem small').textContent.includes('Volet')]"), [['Volet', 'Suivre son entretien', 'Ajouter un élément ici', 'Lame cassée'], True])
+        equal(act("return [lines().slice(0, 3), $('dialog .problem small').textContent.includes('Volet')]"), [['Volet', 'Ajouter un élément ici', 'Lame cassée'], True])
         act("press('Volet'); press('Fenêtre (Salon)')")
         equal(act("return $('dialog h2').textContent"), 'Fenêtre (Salon)')
 

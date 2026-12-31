@@ -184,7 +184,7 @@ The months are those proposed without a position. With one, the tasks that have 
 |  | `electricGateBox` | every 6 months | [Spareka](https://www.spareka.fr/comment-reparer/motorisation-de-portail/portail-battant/comment-entretenir-et-reparer-la-motorisation-d-un-portail-battant), a shop of spare parts: look for insects twice a year, and clean it three times a year |
 |  | `electricGateRail` | every month | [Spareka](https://www.spareka.fr/comment-reparer/motorisation-de-portail/portail-coulissant/comment-entretenir-et-reparer-la-motorisation-d-un-portail-coulissant), a shop of spare parts: at least once a month |
 | Front door | `frontDoorCare` | every year | [K-Line](https://www.k-line.fr/entretien-garanties-et-service-apres-vente), a manufacturer: once a year for the moving parts, and for washing where the air is clean, or every six months in a dense town, by the sea or near industry |
-| Patio door | `patioDoorClean` | every 6 months | [K-Line](https://www.k-line.fr/entretien-garanties-et-service-apres-vente), a manufacturer: once a year, or every six months in a dense town, by the sea or near industry. Every six months is a choice of ours |
+| Patio door or French door | `patioDoorClean` | every 6 months | [K-Line](https://www.k-line.fr/entretien-garanties-et-service-apres-vente), a manufacturer: once a year, or every six months in a dense town, by the sea or near industry. Every six months is a choice of ours |
 |  | `patioDoorGrease` | every year | [K-Line](https://www.k-line.fr/entretien-garanties-et-service-apres-vente), a manufacturer: some moving parts once a year, and check that the drain holes are clear |
 | Sprinkler | `sprinklerFlush` | Apr to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the first watering of the season. The month is a choice of ours |
 |  | `sprinklerCheck` | every month | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at least once a month during the season |
@@ -216,6 +216,8 @@ items that are left. The tasks of a professional have none.
 | Automatic watering | Sprinkler, solenoid valve, irrigation controller |
 | Well | Well pump, pressure tank |
 | Pool filtration | Pool pump, sand filter |
+
+The tasks of these groups are about the whole: `isWhole` in `context.js` knows them by their name. They take the same time whatever the number of parts, and are done at once.
 
 ## Adding some
 

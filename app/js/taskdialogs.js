@@ -1,6 +1,6 @@
 // The dialogs about the tasks.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, forWhom, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
+import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, forWhom, isWhole, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
@@ -16,7 +16,7 @@ import { locatedFields, locatedOf, personFields, proposed, showPin, subject, sub
 // "after" shows again what is on screen, if it is a dialog. For a group, the person tells for which items: "only" is the one that is on screen.
 /** @type {(task: Task, after?: () => void, only?: string) => void} */
 function markDone(task, after = () => {}, only = undefined) {
-  if (gathered(store.state, task).length) {
+  if (gathered(store.state, task).length && !isWhole(task)) {
     openDone(task, after, only);
     return;
   }

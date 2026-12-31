@@ -686,7 +686,7 @@ function stage(editing, states, ...over) {
       const style = styles[tool] ?? tool;
       const { width } = STYLES[style];
       const near = 40 / camera().scale;
-      const wall = tool === 'gate' ? gateAt(state, level, point, near, { width, angle: 0 }, true) : wallAt(state, level, point, near, width);
+      const wall = tool === 'gate' ? gateAt(state, level, point, Math.min(1, near), { width, angle: 0 }, true) : wallAt(state, level, point, near, width);
       if (wall) tried(() => change((home) => {
         const added = addOpening(home, { levelId: level, ...savedStyle(style), ...wall });
         selected = { hit: 'opening', id: added };

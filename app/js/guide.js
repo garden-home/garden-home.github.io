@@ -324,7 +324,7 @@ export const GUIDE = {
     { id: 'electricGateBox', repeat: { every: 6, unit: 'month' }, noted: true },
     { id: 'electricGateRail', repeat: { every: 1, unit: 'month' } },
   ] },
-  frontDoor: { icon: 'lock', tasks: [
+  frontDoor: { icon: 'lock', general: true, tasks: [
     { id: 'frontDoorCare', repeat: { every: 1, unit: 'year' } },
   ] },
   patioDoor: { icon: 'shutter', tasks: [
@@ -341,7 +341,7 @@ export const GUIDE = {
   irrigationController: { icon: 'watering', tasks: [
     { id: 'controllerStart', season: { from: 3, to: 4 } },
   ] },
-  well: { icon: 'tap', tasks: [
+  well: { icon: 'tap', general: true, tasks: [
     { id: 'wellTest', repeat: { every: 1, unit: 'year' } },
     { id: 'wellInspect', repeat: { every: 1, unit: 'year' } },
   ] },
