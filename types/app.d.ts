@@ -30,8 +30,8 @@ interface Level extends Dated { name: string; floor: number | null }
 /** A room or a zone. Without a name, its kind is shown. The shapes with the same "group" move together. */
 interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[]; group?: string }
 
-/** A door or a window: its middle, its direction in degrees and its width. */
-interface Opening extends Dated, Spot { kind: string; angle: number; width: number }
+/** A door, a window or a gate: its middle, its direction in degrees and its width. "style" is the precise one, such as a front door, once it was told. */
+interface Opening extends Dated, Spot { kind: string; style?: string; angle: number; width: number }
 
 /** Rooms, doors and windows read from a file, that are not on the plan yet. */
 interface Block { shapes: Pick<Shape, 'kind' | 'name' | 'points'>[]; openings: Pick<Opening, 'kind' | 'x' | 'y' | 'angle' | 'width'>[] }
@@ -198,8 +198,8 @@ interface Camera { x: number; y: number; scale: number }
 interface ModelCamera extends Camera { z: number; turn: number; tilt: number }
 /** Where a point is on the screen, the point of a floor that is there, and how close to the person a point is. */
 interface Lens { at(point: Point, high: number): Point; ground(place: Point, high: number): Point; near(point: Point): number }
-/** A wall of the model. */
-interface Wall { shape: Shape; side: number; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
+/** A wall of the model. A "gate" that stands alone is only its hole. */
+interface Wall { shape: Shape; side: number; gate?: true; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
 /** A level of the model, with what is told on its walls. */
 interface Floor { level: string; z: number; pins: Pin[] }
 /** What is at the same height in the model. "house" is the one seen from the outside, "shared" the walls of other rooms at the same place as each one. */

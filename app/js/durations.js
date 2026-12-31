@@ -6,15 +6,20 @@ const CARE = {
   5: `smokeTest safetyGroup toiletBrush toothbrushReplace towelsChange hoodCharcoal softenerSalt bedRotate cookerHose firWater papyrusWater palmPests camelliaWater
     lemonFeed lemonWinterFeed ficusFeed monsteraFeed aloeFeed aloeDry pottedPapyrusWater pottedPapyrusFeed orchidWater peaceLilyFeed`,
   10: `smokeReplace toiletDescale showerHead showerDrain bathDrain bedSheets bedProtector tapAerator washerClean washerDescale dishwasherClean dryerCondenser softenerFilter solarCheck
-    hobClean microwaveClean kettleDescale monsteraLeaves tapDrain fourThin rosesFeed camelliaFeed bambooFeed lemonOut lemonIn pottedPapyrusIn`,
+    hobClean microwaveClean kettleDescale monsteraLeaves tapDrain fourThin rosesFeed camelliaFeed bambooFeed lemonOut lemonIn pottedPapyrusIn
+    electricGateSafety electricGateRail wellInspect poolPumpBasket sandBackwash`,
   15: `ventOutlets ventInlets basinTrap sinkTrap bedVacuum bedPillows bedDuvet hoodClean radiatorDust irrigationDrain rosesDeadhead rhodoDeadhead trumpetSuckers
-    fourSow fourMulch feijoaMulch mapleMulch rhodoMulch hebeTidy hibiscusPrune lavender feijoaHarvest chainsawCheck`,
+    fourSow fourMulch feijoaMulch mapleMulch rhodoMulch hebeTidy hibiscusPrune lavender feijoaHarvest chainsawCheck
+    electricGateBox sprinklerCheck solenoidValveBox controllerStart tankPressure poolPumpMotor`,
   30: `fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
     boxTrim oleanderPrune oleanderProtect papyrusCut bananaUnwrap feijoaPrune silkPrune maplePrune catalpa trumpetPrune wisteriaSummer dahliaPlant dahliaLift
-    pelargoniumOut pelargoniumIn mower trimmerStore lawnFeed lemonRepot ficusRepot monsteraRepot orchidRepot peaceLilyRepot`,
-  60: 'showerSealant bathSealant freezerDefrost shutterClean lawnMow lawnLeaves flowerBedWeed flowerBedDivide flowerBedBulbs gardenToolsClean fruit palmCut bananaProtect wisteriaWinter',
+    pelargoniumOut pelargoniumIn mower trimmerStore lawnFeed lemonRepot ficusRepot monsteraRepot orchidRepot peaceLilyRepot
+    gateCheck electricGateCheck electricGateGrease frontDoorCare patioDoorClean patioDoorGrease sprinklerFlush wellTest wellPumpDrain`,
+  60: `showerSealant bathSealant freezerDefrost shutterClean lawnMow lawnLeaves flowerBedWeed flowerBedDivide flowerBedBulbs gardenToolsClean fruit palmCut bananaProtect wisteriaWinter
+    filtrationWinter sandClean`,
   120: 'heaterDescale guttersClean windowsClean deckClean lawnScarify flowerBedMulch cypress hedge',
-  180: 'poolStart poolWinter deckOil',
+  180: `poolStart poolWinter deckOil
+    sandReplace`,
 };
 /** @type {Record<number, string>} */
 const USUAL = { 15: 'watering', 10: 'tap', 60: 'mow leaves weed perennials bulbs frost tools', 120: 'scarify mulch' };

@@ -283,6 +283,7 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .wall.front { fill-opacity: .18; stroke-opacity: .5; pointer-events: none; }
 .glass { fill: var(--glass); fill-opacity: .55; }
 .leaf { fill: var(--path); fill-opacity: .35; }
+.gate { fill: var(--wall); fill-opacity: .55; }
 .model [data-hit="house"]:focus-visible polygon { stroke: var(--accent); stroke-width: 3; }
 .pin .disc { fill: var(--card); stroke: var(--soft); stroke-width: 1.5; }
 .pin svg { width: 18px; height: 18px; stroke: var(--ink); }
