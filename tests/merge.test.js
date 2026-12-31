@@ -69,9 +69,9 @@ await test('an item deleted while another device plans something about it comes 
   const [deleted, kept] = [createHome(), createHome()];
   const pump = saveItem(deleted, null, { areaId: 'garden', name: 'Pump', place: '', notes: '' });
   kept.items = structuredClone(deleted.items);
-  Object.assign(deleted.items[0], { updatedAt: '2026-12-31T10:00:00.000Z', deletedAt: '2026-12-31T10:00:00.000Z' });
+  Object.assign(deleted.items[0], { updatedAt: '2098-12-31T10:00:00.000Z', deletedAt: '2098-12-31T10:00:00.000Z' });
   saveTask(kept, null, task('Clean', { itemId: pump }), TODAY);
-  equal(merge(deleted, merge(kept, deleted)).items.map(({ updatedAt, deletedAt = null }) => [updatedAt, deletedAt]), [['2026-12-31T10:00:00.001Z', null]]);
+  equal(merge(deleted, merge(kept, deleted)).items.map(({ updatedAt, deletedAt = null }) => [updatedAt, deletedAt]), [['2098-12-31T10:00:00.001Z', null]]);
   // What is over does not bring anything back.
   const done = separately(prepare, (a, { itemId }) => deleteItem(a, itemId), (b, { id }) => completeTask(b, id, TODAY));
   equal([names(done.items), journal(done).length], [[], 1]);
