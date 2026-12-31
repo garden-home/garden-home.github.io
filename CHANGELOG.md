@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.13.0 - 2026-12-31
+
 ### Added
 
 - Gates on the plan: wicket, manual, electric or sliding, on the side of a zone or anywhere else. ([#165](https://github.com/garden-home/garden-home.github.io/issues/165))
