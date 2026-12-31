@@ -314,6 +314,55 @@ export const GUIDE = {
     { id: 'peaceLilyRepot', season: { from: 3, to: 4 }, noted: true },
     { id: 'peaceLilyFeed', season: { from: 4, to: 4 } },
   ] },
+  gate: { icon: 'gate', general: true, tasks: [
+    { id: 'gateCheck', repeat: { every: 1, unit: 'year' } },
+  ] },
+  electricGate: { icon: 'gate', noted: true, tasks: [
+    { id: 'electricGateCheck', repeat: { every: 1, unit: 'year' } },
+    { id: 'electricGateGrease', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'electricGateSafety', repeat: { every: 6, unit: 'month' } },
+    { id: 'electricGateBox', repeat: { every: 6, unit: 'month' }, noted: true },
+    { id: 'electricGateRail', repeat: { every: 1, unit: 'month' } },
+  ] },
+  frontDoor: { icon: 'lock', tasks: [
+    { id: 'frontDoorCare', repeat: { every: 1, unit: 'year' } },
+  ] },
+  patioDoor: { icon: 'shutter', tasks: [
+    { id: 'patioDoorClean', repeat: { every: 6, unit: 'month' } },
+    { id: 'patioDoorGrease', repeat: { every: 1, unit: 'year' } },
+  ] },
+  sprinkler: { icon: 'watering', tasks: [
+    { id: 'sprinklerFlush', season: { from: 4, to: 4 } },
+    { id: 'sprinklerCheck', repeat: { every: 1, unit: 'month' } },
+  ] },
+  solenoidValve: { icon: 'watering', tasks: [
+    { id: 'solenoidValveBox', repeat: { every: 1, unit: 'year' } },
+  ] },
+  irrigationController: { icon: 'watering', tasks: [
+    { id: 'controllerStart', season: { from: 3, to: 4 } },
+  ] },
+  well: { icon: 'tap', tasks: [
+    { id: 'wellTest', repeat: { every: 1, unit: 'year' } },
+    { id: 'wellInspect', repeat: { every: 1, unit: 'year' } },
+  ] },
+  wellPump: { icon: 'tap', tender: true, noted: true, tasks: [
+    { id: 'wellPumpDrain', season: { from: 10, to: 11 }, frost: 'before', noted: true },
+  ] },
+  pressureTank: { icon: 'tap', noted: true, tasks: [
+    { id: 'tankPressure', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  poolFiltration: { icon: 'pool', tender: true, tasks: [
+    { id: 'filtrationWinter', season: { from: 10, to: 11 }, frost: 'before' },
+  ] },
+  poolPump: { icon: 'pool', noted: true, tasks: [
+    { id: 'poolPumpBasket', repeat: { every: 1, unit: 'week' }, noted: true },
+    { id: 'poolPumpMotor', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  sandFilter: { icon: 'pool', tasks: [
+    { id: 'sandBackwash', repeat: { every: 2, unit: 'week' } },
+    { id: 'sandClean', repeat: { every: 6, unit: 'month' } },
+    { id: 'sandReplace', repeat: { every: 5, unit: 'year' }, later: true },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -359,9 +408,10 @@ export const SECTIONS = {
   bathroom: ['toilet', 'shower', 'bath', 'washbasin', 'towels', 'toothbrush'],
   kitchen: ['sink', 'tap', 'oven', 'cooker', 'hob', 'microwave', 'coffeeMachine', 'kettle', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
   heating: ['boiler', 'radiator', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
-  house: ['bed', 'windows', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  house: ['bed', 'frontDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
-  outdoors: ['lawn', 'flowerBed', 'pool', 'deck', 'irrigation', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
+  outdoors: ['lawn', 'flowerBed', 'deck', 'gate', 'electricGate', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
+  water: ['irrigation', 'sprinkler', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
   flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],

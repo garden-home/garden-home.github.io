@@ -30,7 +30,7 @@ Mowing has no season: it can be put off until spring.
 The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
-Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
 the dead wood of the fir were removed for that reason. When a page gives no month or no frequency, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
 The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
@@ -177,12 +177,45 @@ The months are those proposed without a position. With one, the tasks that have 
 |  | `orchidRepot` | every 2 years | [RHS](https://www.rhs.org.uk/plants/phalaenopsis/growing-guide): after two years in the same compost, or once it is too large |
 | Peace lily | `peaceLilyRepot` | Mar to Apr | [RHS](https://www.rhs.org.uk/plants/peace-lilies/how-to-grow-peace-lilies): in spring, only when the roots are densely packed |
 |  | `peaceLilyFeed` | Apr to Apr | [RHS](https://www.rhs.org.uk/plants/peace-lilies/how-to-grow-peace-lilies): from April to October, every few weeks. [RHS](https://www.rhs.org.uk/plants/17623/spathiphyllum-wallisii/details): every month |
+| Gate | `gateCheck` | every year | [Profalux](https://www.profalux-pro.com/download/1.%20Notices,%20Plans,%20Technique/4.%20Portails/Notice%20depose%20et%20entretien%20portail%20battant%20et%20coulissant/Notice%20depose%20et%20entretien%20portail%20battant%20et%20coulissant.pdf), a manufacturer: at least once a year for the checks, and wash it regularly with clear water, without detergent |
+| Electric gate | `electricGateCheck` | every year | [Profalux](https://www.profalux-pro.com/download/1.%20Notices,%20Plans,%20Technique/4.%20Portails/Notice%20depose%20et%20entretien%20portail%20battant%20et%20coulissant/Notice%20depose%20et%20entretien%20portail%20battant%20et%20coulissant.pdf), a manufacturer: at least once a year, with the list of what to check for a swing gate, a sliding one and the motor |
+|  | `electricGateGrease` | every year | [Spareka](https://www.spareka.fr/comment-reparer/motorisation-de-portail/portail-battant/comment-entretenir-et-reparer-la-motorisation-d-un-portail-battant), a shop of spare parts: once a year for a swing gate. [Spareka](https://www.spareka.fr/comment-reparer/motorisation-de-portail/portail-coulissant/comment-entretenir-et-reparer-la-motorisation-d-un-portail-coulissant) gives no frequency for the axles and rollers of a sliding one |
+|  | `electricGateSafety` | every 6 months | [Spareka](https://www.spareka.fr/comment-reparer/motorisation-de-portail/portail-battant/comment-entretenir-et-reparer-la-motorisation-d-un-portail-battant), a shop of spare parts: regularly. The frequency is a choice of ours |
+|  | `electricGateBox` | every 6 months | [Spareka](https://www.spareka.fr/comment-reparer/motorisation-de-portail/portail-battant/comment-entretenir-et-reparer-la-motorisation-d-un-portail-battant), a shop of spare parts: look for insects twice a year, and clean it three times a year |
+|  | `electricGateRail` | every month | [Spareka](https://www.spareka.fr/comment-reparer/motorisation-de-portail/portail-coulissant/comment-entretenir-et-reparer-la-motorisation-d-un-portail-coulissant), a shop of spare parts: at least once a month |
+| Front door | `frontDoorCare` | every year | [K-Line](https://www.k-line.fr/entretien-garanties-et-service-apres-vente), a manufacturer: once a year for the moving parts, and for washing where the air is clean, or every six months in a dense town, by the sea or near industry |
+| Patio door | `patioDoorClean` | every 6 months | [K-Line](https://www.k-line.fr/entretien-garanties-et-service-apres-vente), a manufacturer: once a year, or every six months in a dense town, by the sea or near industry. Every six months is a choice of ours |
+|  | `patioDoorGrease` | every year | [K-Line](https://www.k-line.fr/entretien-garanties-et-service-apres-vente), a manufacturer: some moving parts once a year, and check that the drain holes are clear |
+| Sprinkler | `sprinklerFlush` | Apr to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the first watering of the season. The month is a choice of ours |
+|  | `sprinklerCheck` | every month | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at least once a month during the season |
+| Solenoid valve | `solenoidValveBox` | every year | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the season, with every wire. [Rain Bird](https://www.rainbird.com/25ways/_media/irrigation_system_maintenance_check_sheet.pdf), a manufacturer: clean the valve boxes once a year, for a golf course |
+| Irrigation controller | `controllerStart` | Mar to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at the beginning of each season, with its wires. The months are a choice of ours |
+| Well | `wellTest` | every year | [EPA](https://www.epa.gov/privatewells/protect-your-homes-water), the American environment agency: every year for bacteria and nitrates, and after a flood or work on the well |
+|  | `wellInspect` | every year | [EPA](https://www.epa.gov/privatewells/protect-your-homes-water), the American environment agency: periodically. The frequency is a choice of ours |
+| Well pump | `wellPumpDrain` | Oct to Nov | [Selectra](https://selectra.info/energie/actualites/marche/surpresseur-puits-demarre-sans-arret-vessie), from the manual of Grundfos, a manufacturer: before the first frosts. The months are a choice of ours |
+| Pressure tank | `tankPressure` | every 6 months | [HelloPro](https://conseils.hellopro.fr/comment-installer-un-reservoir-a-vessie-3876.html), a trade directory: every 6 months. [Selectra](https://selectra.info/energie/actualites/marche/surpresseur-puits-demarre-sans-arret-vessie): once a year for Grundfos, a manufacturer, every 6 to 12 months for shops |
+| Pool filtration | `filtrationWinter` | Oct to Nov | [Guide-Piscine](https://www.guide-piscine.fr/hivernage-piscine/hiverner-le-systeme-de-filtration-d-une-piscine-4401_A): essential when the pool is shut down for the winter. The months are a choice of ours |
+| Pool pump | `poolPumpBasket` | every week | [Guide-Piscine](https://www.guide-piscine.fr/pompe-de-piscine/bien-entretenir-sa-pompe-de-piscine-4346_A): very regularly, as soon as it looks dirty through the lid. The frequency is a choice of ours |
+|  | `poolPumpMotor` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/pompe-de-piscine/bien-entretenir-sa-pompe-de-piscine-4346_A): regularly, with silicone grease for the seal. The frequency is a choice of ours |
+| Sand filter | `sandBackwash` | every 2 weeks | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A): one to four times a month |
+|  | `sandClean` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A): about twice a year, in the middle of the season and for the winter |
+|  | `sandReplace` | every 5 years | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A) and [Spareka](https://www.spareka.fr/comment-reparer/piscine/filtre-a-sable/comment-entretenir-un-filtre-a-sable): about every 5 years, sooner if it has set hard |
 
 ## Durations
 
 `app/js/durations.js` tells about how long each of these tasks takes, for one item of an ordinary size. **These values have no source: they are orders of magnitude chosen by us.** The length of a hedge or the
 size of a lawn changes everything. The app shows them with *about*, recognizes the task by its name, and saves nothing: the duration that a person types on a task counts instead. For the task of a group, the value is multiplied by the number of its
 items that are left. The tasks of a professional have none.
+
+## Usual groups
+
+`GROUPS` in `app/js/guide.js` has the groups that the app proposes, each one with its entry, and the entries of their usual parts:
+
+| Group | Parts |
+|---|---|
+| Automatic watering | Sprinkler, solenoid valve, irrigation controller |
+| Well | Well pump, pressure tank |
+| Pool filtration | Pool pump, sand filter |
 
 ## Adding some
 

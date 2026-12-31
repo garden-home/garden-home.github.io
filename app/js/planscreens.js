@@ -470,7 +470,7 @@ function statusBar(placing) {
     .map((kind) => chip(`kind-${kind}`, kind === kindOfZone(), () => { zoneKind = kind; ui.refresh(); }, el('span', { className: `swatch kind-${kind}`, ariaHidden: 'true' }), shapeName({ kind, name: '' }))));
   if (OPENED.includes(tool)) {
     const text = tool === 'door' ? t('drawing.hint.door') : tool === 'window' ? t('drawing.hint.window') : t('drawing.hint.gate');
-    return el('div', { className: 'kinds' }, bar(t(`drawing.${styles[tool] ?? tool}`), text), chipsNamed(t('drawing.kind'), ...stylesOf([tool])
+    return el('div', {}, bar(t(`drawing.${styles[tool] ?? tool}`), text), chipsNamed(t('drawing.kind'), ...stylesOf([tool])
       .map((style) => chip(`style-${style}`, style === (styles[tool] ?? tool), () => { styles[tool] = style; ui.refresh(); }, t(`drawing.${style}`)))));
   }
   const remove = button(t('common.delete'), removeSelected, 'danger-text');

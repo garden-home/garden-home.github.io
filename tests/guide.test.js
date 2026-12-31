@@ -1,7 +1,7 @@
 // The maintenance guide.
 import { parseHome } from '../app/js/format.js';
 import { DURATIONS, PROFESSIONAL } from '../app/js/durations.js';
-import { entryFor, GUIDE, roomFor, ROOMS, SECTIONS } from '../app/js/guide.js';
+import { entryFor, GROUPS, GUIDE, partsOfGroup, roomFor, ROOMS, SECTIONS } from '../app/js/guide.js';
 import { MESSAGES, setLanguage, t } from '../app/js/i18n.js';
 import { addTasks, saveItem } from '../app/js/model.js';
 import { createHome, ITEM_ICONS, tasksAbout } from '../app/js/records.js';
@@ -60,6 +60,13 @@ await test('only the whole name tells a usual room', () => {
   equal(['GARAGE', 'Abri de jardin', ' local  piscine', 'Sauna', 'Porte de garage', 'Piscine', ''].map(room('fr')), ['garage', 'shed', 'poolRoom', 'sauna', null, null, null]);
   equal(['Garage', 'Shed', 'pool house', 'Garage door'].map(room('en')), ['garage', 'shed', 'poolRoom', null]);
   for (const icon of Object.values(ROOMS)) equal(ITEM_ICONS.includes(icon), true);
+});
+await test('the usual groups and their parts are entries of the guide, found by their names', () => {
+  for (const [group, parts] of Object.entries(GROUPS)) equal([group, ...parts].filter((entry) => !Object.hasOwn(GUIDE, entry)), []);
+  equal([partsOfGroup('well'), partsOfGroup('rose'), partsOfGroup('toString')], [['wellPump', 'pressureTank'], [], []]);
+  setLanguage('fr');
+  equal(['Portail du fond', 'Portail électrique coulissant', 'Rosier du portail', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Baie vitrée', 'Fenêtre coulissante', 'Pompe à chaleur', 'Pompe de piscine', 'Puits', 'Électrovannes', 'Vessie'].map((name) => entryFor(name, words)),
+    ['gate', 'electricGate', 'rose', 'frontDoor', null, 'windows', 'patioDoor', 'patioDoor', 'heatPump', 'poolPump', 'well', 'solenoidValve', 'pressureTank']);
 });
 await test('every entry is in one section of the list', () => {
   equal(Object.values(SECTIONS).flat().sort(), Object.keys(GUIDE).sort());

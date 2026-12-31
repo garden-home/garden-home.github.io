@@ -344,6 +344,35 @@ def groups(browser):
         site.close()
 
 
+def usual_groups(browser):
+    """The automatic watering, the well and the pool: a usual group is made empty, then its usual parts are added."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js("const data = () => JSON.parse(localStorage['garden-home']); const chips = () => [...document.querySelectorAll('dialog .usual button')].map((b) => b.textContent); " + script)  # noqa: E731
+    try:
+        page.open(url)
+        act("tab('items'); press('Regrouper des éléments', 'main')")
+        equal(act("return chips()"), ['Arrosage automatique', 'Puits', 'Filtration de la piscine'])
+        act("press('Arrosage automatique')")
+        equal(act("return [$('dialog [name=name]').value, $('dialog [name=guide]').value]"), ['Arrosage automatique', 'irrigation'])
+        # Its page opens at once, to add what it is made of. Two sprinklers have two names.
+        act("press('Enregistrer')")
+        equal(act("return $('dialog h2').textContent"), 'Arrosage automatique')
+        act("press('Ajouter un élément ici')")
+        equal(act("return chips()"), ['Arroseur', 'Électrovanne', "Programmateur d'arrosage"])
+        act("press('Arroseur'); press('Enregistrer')")
+        act("press('Arrosage automatique', 'main'); press('Ajouter un élément ici'); press('Arroseur')")
+        equal(act("return [$('dialog [name=name]').value, $('dialog [name=guide]').value]"), ['Arroseur 2', 'sprinkler'])
+        act("press('Annuler')")
+        # A pump that exists is ticked for the group of the pool.
+        act("$('#add').click(); fill('name', 'Pompe de piscine'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); press('Enregistrer'); press('Regrouper des éléments', 'main'); press('Filtration de la piscine')")
+        equal(act("return [...document.querySelectorAll('dialog .members label')].map((l) => [l.querySelector('.name').textContent, l.querySelector('input').checked])"), [['Pompe de piscine', True]])
+        act("press('Enregistrer')")
+        equal(act("const { items } = data(); const group = items.find((i) => i.guide === 'poolFiltration'); return items.filter((i) => i.groupId === group.id).map((i) => i.guide)"), ['poolPump'])
+    finally:
+        site.close()
+
+
 def tasks(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
@@ -647,7 +676,7 @@ def guide(browser):
         # The list: sections, a search that also knows the other names, and what was typed in the form stays.
         opener = "$('dialog .opener')"
         act("$('#add').click(); type('Coin du fond'); fill('notes', 'Au rez-de-chaussée')")
-        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 84, 'Aucune'])
+        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 97, 'Aucune'])
         browser.type('dialog .panel .search', 'wc')
         equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Toilettes'])
         act("const s = $('dialog .panel .search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))")
@@ -678,7 +707,7 @@ def guide_tab(browser):
         act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); $('#add').click(); type('Lit du haut'); press('Enregistrer'); tab('guide')")
         mine = "const mine = (name) => { const { items, tasks } = data(); const { id } = items.find((x) => x.name === name); return tasks.filter((x) => x.itemId === id && !x.deletedAt).map((x) => [x.name, x.repeat?.every ?? null]); }; "
         kept = act(mine + "return mine('Lit du haut')")
-        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [84, 0, 'Salle de bain'])
+        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [97, 0, 'Salle de bain'])
         # The search keeps the focus while typing.
         browser.type('main .search', 'wc')
         equal(act("return [rows('main').map(([name]) => name), document.activeElement === $('main .search')]"), [['Toilettes'], True])
@@ -1182,6 +1211,12 @@ def gates(browser):
         browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
         act("$('.opening[aria-label=\"Portail électrique\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
         equal(act("return $('dialog h2').textContent"), 'Portail électrique')
+        act("press('Suivre son entretien')")
+        equal(act("return [$('dialog [name=name]').value, $('dialog [name=guide]').value, $('dialog [name=areaId]').selectedOptions[0].textContent, document.querySelectorAll('dialog [name^=care-]').length]"), ['Portail électrique', 'electricGate', 'Jardin', 5])
+        act("press('Enregistrer')")
+        equal(act("const { items, tasks, plan: { openings } } = JSON.parse(localStorage['garden-home']); return [items[1].name, items[1].part.id === openings[2].id, tasks.length]"), ['Portail électrique', True, 5])
+        act("$('.opening[aria-label=\"Portail électrique\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(act("return [...document.querySelectorAll('dialog .name')].some((n) => n.textContent === 'Suivre son entretien')"), False)
         act("press('Fermer'); turn()")
         browser.wait("document.querySelector('.model .gate')", 'the model to be drawn')
     finally:
@@ -2403,7 +2438,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, gates, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, usual_groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, gates, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

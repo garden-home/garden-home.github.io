@@ -5,6 +5,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- Gates on the plan: wicket, manual, electric or sliding, on the side of a zone or anywhere else. ([#165](https://github.com/garden-home/garden-home.github.io/issues/165))
+- **Look after it**, on the page of a gate, a front door, a patio door or a window: it becomes an item, with the tasks of the guide. ([#165](https://github.com/garden-home/garden-home.github.io/issues/165))
+- The automatic watering, the well and the pool filtration as usual groups, which propose their parts: sprinklers, solenoid valves, controller, well pump, pressure tank, pool pump and sand filter. ([#166](https://github.com/garden-home/garden-home.github.io/issues/166))
+- 13 more entries in the maintenance guide: gates, front door, patio door, and all these groups and parts. ([#165](https://github.com/garden-home/garden-home.github.io/issues/165), [#166](https://github.com/garden-home/garden-home.github.io/issues/166))
+
+### Changed
+
+- A door or a window tells its kind: front door, inner door, French door, sliding door, patio door or sliding window. Those already drawn can be changed. ([#164](https://github.com/garden-home/garden-home.github.io/issues/164))
+
 ## 0.12.0 - 2026-12-30
 
 ### Added
