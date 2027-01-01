@@ -274,7 +274,7 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 
 `guide.js` holds the entries, their icon and their tasks, and `i18n.js` their names and the words they are found by. The [list and its sources](templates.md#maintenance-guide) are in a page of their own, compared with the code by a test.
 
-- The entry is found from the name of a new item: whole words, in the language of the app, with or without a plural, the longest words first, so that "Cypress hedge" is not only a hedge. It follows the name until the person chooses another one.
+- The entry is found from the name of a new item: whole words, in the language of the app, with or without a plural, the longest words first, so that "Cypress hedge" is not only a hedge. It follows the name until the person chooses another one. An entry that is `general` in `guide.js`, such as the well or the car, gives way to any other one: the hedge by the well is a hedge. A word that starts with `!` rules its entry out: a cat flap is not a cat.
 - The tasks are saved like any others, with the text of the language used that day: a later change of the guide has no effect on them.
 - What the item already has is not proposed again. What its area already has is shown, but not ticked.
 - `SECTIONS` tells where each entry is in the list. The list opens inside the form, as there is a single dialog: what was typed stays. Its search also looks in the other names and in the sections.
@@ -314,6 +314,7 @@ A group, such as the roses, is an item that gathers others, for the same reasons
 - Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected, stays
   in its round. Deleting an entry opens its round again for its items, unless the next one has started. An item added to the group waits for the next round of a task that is over.
 - For a task in a season, what was left of the season before is forgotten: the next one is for all of them.
+- A task of the guide about the whole of a usual group, such as draining the automatic watering, is done at once for all its items, and takes the same time whatever their number. `isWhole` in `context.js` knows it by its name, in any language: once renamed, it is like the others.
 - On the plan, a group has nothing left to place once one of its items is there: see `isToPlace` in `drawing.js`. The other items are still proposed. Without any of them there, the group can have a place of its own.
 - Joining identical tasks, with the same name and the same repetition, makes one task of the group and deletes the others, whose entries stay. It takes the earliest of their dates. In a season, it
   waits for the next one only if it was done for all of them.
@@ -445,7 +446,7 @@ A search at the top of the plan leaves only the items found on it, in 2D and in 
 The plan can also be seen in 3D, as a model that is turned with a finger, moved and zoomed with two. It is only looked at: the plan is drawn from above.
 
 - `solid.js` finds where each point is on the screen, without any page. There is no perspective: a wall is always a flat shape, drawn in SVG like the plan. Neither a library nor WebGL is needed.
-- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window. Nothing about them is saved.
+- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window, 1.6 m for a gate. Nothing about them is saved.
 - What is far is drawn first. Two walls are compared where one is in front of the other, as the middle of a long one tells nothing. Rooms that are drawn one over the other can be in the wrong order.
   What is at the same height is compared together, such as the house and a shed in the garden.
 - A wall that hides its room is seen through, and touched through. So is the one that another room has at the same place. The pins are over everything.
@@ -477,7 +478,7 @@ saved until it is added: it is then like what is drawn by hand, and can be undon
 - `outlines.js` looks for what the lines enclose, as many files only have lines and not rooms. The inside of a wall, the outline of the whole house
   and what stands in a room are left out. Lines that enclose nothing are lost: the plan only has closed shapes.
 - `planfile.js` uses the names of the layers and blocks, in English or French, to find the doors and windows and leave the furniture out. A wall
-  cut by a door or a window is closed again. Without such names, whatever is closed is still found, but doors and windows are not.
+  cut by a door or a window is closed again. Without such names, whatever is closed is still found, but doors and windows are not. Gates are not looked for.
 - When the file does not tell its unit, a likely one is chosen, and the person is asked to check the width.
 - All the levels of a file come together, on the level that is shown.
 - Until it is added, one finger moves it, and two turn it and change its size, with the same limits as the [picture](#background-picture). Its size is told meanwhile.
@@ -494,22 +495,22 @@ A problem tells that something is wrong, a task what to do about it. They are no
 - The solved ones are in the journal, on the day they were solved, and on the page of their item.
 - On the plan, an item shows its problems. One about an area, or about an item that is not on the plan, can have a pin of its own.
 
-### Walls, doors and windows
+### Walls, doors, windows and gates
 
-A problem or a task can be about a part of the plan: a door, a window or a wall of a room. It also has an area or an item, as any other, so that it is never out of reach.
+A problem or a task can be about a part of the plan: a door, a window, a gate or a wall of a room. It also has an area or an item, as any other, so that it is never out of reach.
 
 - `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
   when the room is moved on another device.
 - `keepWalls` keeps the wall when corners are added or removed: the closest one. Undoing takes the one there was before, from `partsOn`, unless the record was taken off the wall meanwhile. If two devices do both at the same time, it can be another wall of the same room.
 - When the drawing is deleted, the problem, the task or the item stays, the first two with their type.
-- A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door or a window within 16,
+- A part with a problem or something to do now has a pin on the plan, which opens the part. Its item does not tell it a second time. A wall is touched within 12 pixels, and a door, a window or a gate within 16,
   less in a small room: its middle always opens the room. The walls are also in
   a list, for the keyboard and the small screens.
 - The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
 
 An item can also be on a part, such as a socket, a radiator or a shutter, with `mount`. It stays an item like the others: the part itself is not one.
 
-- It is shown 30 cm from its part, on the side of its room, so that the part can still be touched. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
+- It is shown 30 cm from its part, or 1 m from a gate, on the side of its room, so that the part can still be touched. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
 - Moved by hand, it goes along the walls of its room. From more than 70 cm, or with an arrow key that takes it away from them, it leaves them and has a place of its own. It is only put on a part on purpose, from the part.
 - An item that exists is put in the room that is drawn there, if this one is declared, in the same area, and if the item is neither in a room nor in a group. Undoing takes it out of it. A new one is in the room that its form tells.
 - *Look after it* proposes to add the door, the window or the gate itself as an item on it, when the guide has an entry for its name and none of its items has it. Not for a window: its entry is about all those of the home.

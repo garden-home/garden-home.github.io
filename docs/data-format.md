@@ -88,7 +88,7 @@ know them keeps them.
 - It is ignored on a room: a room is not in another one.
 - `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
 
-- `part`, optional, is the wall, the door or the window of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
+- `part`, optional, is the wall, the door, the window or the gate of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
   a version that does not know it has then moved the item.
 
 ## Groups
@@ -180,7 +180,7 @@ A problem, a task and an entry have two optional fields:
 ```
 
 - `kind` is one of `TRADES` in `app/js/records.js`. An unknown one is accepted, kept and not shown.
-- `part` is a door or a window, with the `id` of the opening alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
+- `part` is a door, a window or a gate, with the `id` of the opening alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
   deleted, or if the side does not exist.
 - An entry has those its task had.
 
