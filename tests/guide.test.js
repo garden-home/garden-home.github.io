@@ -55,6 +55,11 @@ await test('the entry of an item is kept until another one is chosen, even if it
   saveItem(home, id, { ...fields, guide: '' });
   equal('guide' in item, false);
 });
+await test('the watering gives way to what it waters, and to its parts', () => {
+  const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
+  equal(found('fr', 'Rosiers goutte à goutte', 'Robinet goutte à goutte', 'Électrovanne zone goutte-à-goutte', 'Arrosage automatique'), ['rose', 'tap', 'solenoidValve', 'irrigation']);
+  equal(found('en', 'Solenoid valve for drip irrigation', 'Drip irrigation solenoid valve', 'Drip irrigation', 'Irrigation'), ['solenoidValve', 'solenoidValve', 'dripIrrigation', 'irrigation']);
+});
 await test('only the whole name tells a usual room', () => {
   const room = (code) => (name) => roomFor(name, (id) => MESSAGES[code][`room.${id}.words`]);
   equal(['GARAGE', 'Abri de jardin', ' local  piscine', 'Sauna', 'Porte de garage', 'Piscine', ''].map(room('fr')), ['garage', 'shed', 'poolRoom', 'sauna', null, null, null]);

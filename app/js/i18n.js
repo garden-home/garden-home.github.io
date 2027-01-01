@@ -630,7 +630,7 @@ export const MESSAGES = {
     'care.sprinklerFlush': 'Rincer les tuyaux, puis nettoyer les buses et les filtres des arroseurs',
     'care.sprinklerCheck': "Contrôler les arroseurs pendant la saison d'arrosage\u00a0: bouchés, penchés, cassés ou qui fuient",
     'guide.solenoidValve': 'Électrovanne',
-    'guide.solenoidValve.words': 'electrovanne,electro vanne,vanne d arrosage,electrovanne goutte a goutte,electrovanne du goutte a goutte,electrovanne de goutte a goutte,electrovanne pour goutte a goutte',
+    'guide.solenoidValve.words': 'electrovanne,electro vanne,vanne d arrosage',
     'care.solenoidValveBox': 'Nettoyer le regard des électrovannes, et vérifier leurs fils et les fuites',
     'guide.dripIrrigation': 'Goutte-à-goutte',
     'guide.dripIrrigation.words': 'goutte a goutte,goutteur,tuyau goutteur,micro irrigation',
