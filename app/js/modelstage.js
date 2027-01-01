@@ -30,11 +30,13 @@ export function modelStage({ floors, states, only, selected, found, named }, tou
   let sought = found;
   let checked = false;
 
+  const reliefOn = (/** @type {string} */ level) => storeys.flatMap(({ reliefs }) => reliefs.get(level) ?? [])[0] ?? new Map();
   const camera = () => /** @type {ModelCamera} */ (cameras.get(key));
   const content = () => {
     const { state } = store;
     return floors.flatMap(({ level, z }) => [
       ...contentOf(state, level).map((point) => /** @type {[Point, number]} */ ([point, z])),
+      ...[...reliefOn(level)].flatMap(([{ points }, { ground }]) => (ground ? points.map((point) => /** @type {[Point, number]} */ ([point, z + ground])) : [])),
       ...[...shapesOn(state, level).filter(({ kind }) => kind === 'room'), ...(level === OUTSIDE ? houseOf(state) : [])].flatMap(({ points }) => points.map((point) => /** @type {[Point, number]} */ ([point, z + WALL_HEIGHT]))),
     ]);
   };
@@ -79,7 +81,7 @@ export function modelStage({ floors, states, only, selected, found, named }, tou
   /** @type {(hit: string | undefined, id: string, place: Point, point?: Point | null) => void} "point" replaces the one that is at this place */
   const touched = (hit, id, place, point = null) => {
     const view = lens(camera(), size);
-    const pointOn = (/** @type {string} */ level) => point ?? view.ground(place, floors.find((floor) => floor.level === level)?.z ?? 0);
+    const pointOn = (/** @type {string} */ level) => point ?? view.ground(place, (floors.find((floor) => floor.level === level)?.z ?? 0) + ([...reliefOn(level)].find(([shape]) => hit === 'shape' && shape.id === id)?.[1].ground ?? 0));
     if (hit !== 'wall') { touch(hit, id, pointOn); return; }
     const [shapeId, side] = JSON.parse(id);
     const shape = floors.flatMap(({ level }) => shapesOn(store.state, level)).find((other) => other.id === shapeId);
