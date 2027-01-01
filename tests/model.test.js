@@ -621,3 +621,16 @@ await test('a group that is named from an item is the one of the area that has t
   deleteItem(home, first);
   equal(groupNamed(home, 'garden', 'Roses') === first, false);
 });
+await test('an item becomes a group, and lets go of what it contained once it is no longer one', () => {
+  const home = createHome();
+  const fields = { areaId: 'garden', name: 'Automatic watering', place: '', notes: '' };
+  const id = saveItem(home, null, fields);
+  const part = saveItem(home, null, { ...fields, name: 'Sprinkler' });
+  saveItem(home, id, { ...fields, holds: false, gathers: true });
+  saveMembers(home, id, [part]);
+  saveItem(home, id, { ...fields, name: 'Watering' }); // nothing is said about it
+  equal(home.items.map(({ gathers, groupId, heldIn }) => [gathers, groupId === id, heldIn]), [[true, false, undefined], [undefined, true, 'garden']]);
+  saveItem(home, id, { ...fields, holds: false, gathers: false });
+  saveItem(home, id, { ...fields, holds: false, gathers: true });
+  equal(home.items.map(({ gathers, groupId, heldIn }) => [gathers, groupId, heldIn]), [[true, undefined, undefined], [undefined, undefined, undefined]]);
+});

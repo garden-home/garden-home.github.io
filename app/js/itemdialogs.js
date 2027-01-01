@@ -1,5 +1,5 @@
 // The dialogs about the items.
-import { addCare, cardOf, careFields, openCare, suggested, suggestedRoom } from './caredialogs.js';
+import { addCare, cardOf, careFields, openCare, suggested, suggestedGroup, suggestedRoom } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
 import { areaName, attempt, formatRepeat, itemPlace, levelName, partName, shapeName, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
@@ -89,12 +89,14 @@ function openJoin(groupId, after = () => {}, fresh = []) {
 
 // "start" is what is already chosen for a new one: an entry of the guide, a room, a group, or something in one of them, and its place on the plan. "added" is told its id.
 /** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, guide?: string, shapeId?: string, spot?: Spot, part?: Part }, added?: (id: string) => void) => void} null to add one */
-export function openItemForm(item, start = {}, added = () => {}) {
+export function openItemForm(item, start = {}, added = undefined) {
   const all = areas(store.state);
+  const gathersBefore = Boolean(item?.gathers);
   const gathers = Boolean(item ? item.gathers : start.gathers);
   const chosen = item?.areaId ?? start.areaId ?? ui.area ?? all[0].id;
   const icons = el('div', { className: 'choices' }, iconChoice('', !item?.icon, t('item.sameIcon')), ...ITEM_ICONS.map((name) => iconChoice(name, name === item?.icon, icon(name))));
   // The icon follows the entry of the guide or the usual room, which follow the name, until the person chooses another one.
+  let ownGroup = Boolean(start.holds || start.part || start.groupId || gathers); // whether it is a group was chosen
   let [ownIcon, ownEntry, ownKind] = [false, Boolean(start.guide), Boolean(start.guide || start.holds || start.insideId || start.part || start.groupId || gathers)]; // what is added in a room or a group stays in it, whatever its name
   icons.addEventListener('change', () => { ownIcon = true; });
   const showIcon = (/** @type {string} */ name) => {
@@ -119,9 +121,11 @@ export function openItemForm(item, start = {}, added = () => {}) {
   /** @type {CareFields | null} */
   const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(cardOf(entry)?.icon ?? ''); fillMembers(); }, () => groups.value);
   const name = el('input', { name: 'name', oninput: () => follow(), value: item?.name ?? start.name ?? '', placeholder: gathers ? t('group.example') : start.holds ? t('room.example') : t('item.example'), required: true, maxLength: 80, autocomplete: 'off' });
-  const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; follow(); } });
+  const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; if (holds.checked) { ownGroup = true; isGroup.checked = false; } follow(); } });
+  // An item that contains others without being a room, such as the automatic watering. It is never both.
+  const isGroup = el('input', { type: 'checkbox', name: 'gathers', checked: gathers, onchange: () => { ownGroup = true; if (isGroup.checked) { ownKind = true; holds.checked = false; } follow(); } });
+  const groupRow = el('label', { className: 'row holds' }, isGroup, rowText(t('group.gathers'), t('group.help')));
   const holdsRow = el('label', { className: 'row holds' }, holds, rowText(t('room.holds'), t('room.help')));
-  holdsRow.hidden = gathers || Boolean(start.part);
   // A room is not in another one. Without any room in the area, there is nothing to choose.
   const rooms = el('select', { name: 'insideId' });
   const roomField = field(t('room.inside'), rooms);
@@ -141,12 +145,14 @@ export function openItemForm(item, start = {}, added = () => {}) {
   let shown = [];
   const members = el('div', { className: 'group members' });
   const nobody = el('p', { className: 'help', textContent: t('group.nobody') });
+  const membersPart = el('div', {}, el('h3', { className: 'section', textContent: t('group.members') }), members, nobody);
   // An item that has the same entry as the group, or the one of its usual parts.
   const isLike = (/** @type {string} */ entry, /** @type {string} */ other) => Boolean(entry && other) && [entry, ...partsOfGroup(entry)].includes(other);
   const fillMembers = () => {
-    if (!gathers) return;
-    const entry = care?.entry() ?? '';
-    const found = [...former, ...searchItems(store.state, area.value).filter((one) => !one.holds && !one.gathers && !groupOf(store.state, one))];
+    membersPart.hidden = nobody.hidden = !isGroup.checked;
+    if (!isGroup.checked) return;
+    const entry = care ? care.entry() : gathers ? '' : item?.guide ?? suggested(name.value);
+    const found = [...former, ...searchItems(store.state, area.value).filter((one) => one.id !== item?.id && !one.holds && !one.gathers && !groupOf(store.state, one))];
     shown = found.map(({ id }) => id);
     members.replaceChildren(...found.map((one) => {
       const box = el('input', { type: 'checkbox', name: `member-${one.id}`, checked: ticked.get(one.id) ?? isLike(entry, one.guide ?? suggested(one.name)), onchange: () => ticked.set(one.id, box.checked) });
@@ -159,7 +165,9 @@ export function openItemForm(item, start = {}, added = () => {}) {
     const kept = rooms.value;
     const gathering = groupsIn(store.state, area.value);
     groups.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...gathering.map((one) => el('option', { value: one.id, textContent: one.name, selected: one.id === groups.value })), el('option', { value: NEW, textContent: t('group.new'), selected: groups.value === NEW }));
-    groupField.hidden = gathers || holds.checked;
+    groupField.hidden = isGroup.checked || holds.checked;
+    holdsRow.hidden = isGroup.checked || Boolean(start.part);
+    groupRow.hidden = holds.checked || Boolean(start.part || start.groupId || start.gathers);
     nameGroup();
     const known = roomsIn(store.state, area.value).filter(({ id }) => id !== item?.id);
     rooms.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...known.map((room) => el('option', { value: room.id, textContent: room.name, selected: room.id === kept })));
@@ -167,9 +175,11 @@ export function openItemForm(item, start = {}, added = () => {}) {
     shapeField.hidden = !holds.checked || !shapes.length;
   };
   const follow = () => {
-    const room = gathers ? null : suggestedRoom(name.value);
+    const room = isGroup.checked && ownGroup ? null : suggestedRoom(name.value);
     if (care && !ownKind) holds.checked = Boolean(room);
+    if (care && !ownGroup) isGroup.checked = !holds.checked && Boolean(suggestedGroup(name.value));
     fillRooms();
+    fillMembers();
     if (!care || ownEntry) return;
     const entry = holds.checked ? '' : suggested(name.value);
     care.choose(entry);
@@ -209,8 +219,9 @@ export function openItemForm(item, start = {}, added = () => {}) {
     fittings.length ? el('div', { className: 'choices usual' }, ...fittings) : null,
     field(t('common.name'), name),
     holdsRow,
+    groupRow,
     field(t('item.area'), area),
-    ...(gathers ? [el('h3', { className: 'section', textContent: t('group.members') }), members, nobody] : []),
+    membersPart,
     roomField,
     groupField,
     groupNameField,
@@ -222,10 +233,11 @@ export function openItemForm(item, start = {}, added = () => {}) {
     el('fieldset', {}, el('legend', { textContent: t('item.icon') }), icons),
   ], (values) => change((home) => { // the link with the plan can be undone there
     const { areaId, notes, icon: glyph, guide, insideId } = values;
-    const groupId = values.holds || gathers ? '' : values.groupId === NEW ? groupNamed(home, areaId, values.groupName) : values.groupId;
-    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place: values.place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers, groupId });
+    const nowGathers = Boolean(values.gathers) && !values.holds;
+    const groupId = values.holds || nowGathers ? '' : values.groupId === NEW ? groupNamed(home, areaId, values.groupName) : values.groupId;
+    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place: values.place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers: nowGathers, groupId });
     // The identical tasks are only looked for when something is added to a group: a refusal is not asked again at each change.
-    if (gathers) {
+    if (nowGathers) {
       // Another device can have deleted or moved one of them meanwhile.
       const still = searchItems(home, areaId).filter((one) => !one.holds && !one.gathers && shown.includes(one.id) && values[`member-${one.id}`]).map((one) => one.id);
       saveMembers(home, id, still, shown);
@@ -236,8 +248,14 @@ export function openItemForm(item, start = {}, added = () => {}) {
     if (part && (values.holds || !values.part)) { if (item) mount(home, id, null); } else if (part && !item) mount(home, id, part, false);
     itemId = id;
     if (care) addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
-    fresh = gathers && !item ? tasksAbout(home, id).map((task) => task.id) : [];
-  }), () => { if (!item) added(itemId); if (saved) openJoin(saved, undefined, fresh); });
+    fresh = nowGathers && !item ? tasksAbout(home, id).map((task) => task.id) : [];
+  }), () => {
+    if (!item) added?.(itemId);
+    if (saved) openJoin(saved, undefined, fresh);
+    // A new group is empty at first: its page proposes what it is usually made of.
+    const made = searchItems(store.state, null).find(({ id }) => id === itemId);
+    if (made?.gathers && !gathersBefore && !added && !start.spot && !membersOf(store.state, made).length) openItem(made);
+  });
 }
 
 /** @param {Item} item */

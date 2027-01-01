@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- An item can be a group with **It is a group**, like a room. The automatic watering, the well and the pool filtration are one as soon as they are added. ([#171](https://github.com/garden-home/garden-home.github.io/issues/171))
 - **In the group**, in the form of an item, can also create a new group. ([#170](https://github.com/garden-home/garden-home.github.io/issues/170))
 
 ## 0.13.0 - 2026-12-31

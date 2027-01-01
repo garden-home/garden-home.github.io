@@ -382,6 +382,15 @@ def usual_groups(browser):
         act("press('Enregistrer')")
         act("$('#add').click(); fill('name', 'Banc'); press('Enregistrer'); press('Banc', 'main'); press('Modifier'); fill('groupId', 'new'); fill('groupName', 'Mobilier'); press('Enregistrer')")
         equal(act("const { items } = data(); const groupOf = (name) => items.find((i) => i.id === items.find((one) => one.name === name).groupId); return ['Vessie', 'Banc'].map((name) => [groupOf(name).name, groupOf(name).gathers])"), [['Puits', True], ['Mobilier', True]])
+        # An item that has the name of a usual group is one, unless it is unticked. It becomes one later too, with the parts that exist.
+        typed = "$('#add').click(); fill('name', 'Arrosage automatique'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); "
+        equal(act(typed + "const { gathers, holds } = $('dialog form').elements; return [gathers.checked, holds.checkVisibility(), $('dialog .members').parentNode.checkVisibility()]"), [True, False, True])
+        act("$('dialog [name=gathers]').click(); press('Enregistrer')")
+        equal(act("return [$('dialog').open, data().items.at(-1).gathers ?? false]"), [False, False])
+        act("$('#add').click(); fill('name', 'Électrovanne'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); press('Enregistrer'); [...document.querySelectorAll('main .row')].filter((r) => r.querySelector('.name').textContent === 'Arrosage automatique').at(-1).click(); press('Modifier'); $('dialog [name=gathers]').click()")
+        equal(act("return [...document.querySelectorAll('dialog .members label')].filter((l) => l.querySelector('input').checked).map((l) => l.querySelector('.name').textContent)"), ['Électrovanne'])
+        act("press('Enregistrer')")
+        equal(act("const { items } = data(); const [valve] = items.filter((i) => i.name === 'Électrovanne'); return [items.find((i) => i.id === valve.groupId).name, items.find((i) => i.id === valve.groupId).gathers]"), ['Arrosage automatique', True])
     finally:
         site.close()
 
@@ -660,7 +669,7 @@ def guide(browser):
         act("tab('items'); $('#add').click()")
         equal(act("return [chosen(), document.querySelectorAll('dialog .help:not([hidden])').length]"), [['', '', 0], 0])
         # It follows the name, and the icon follows it.
-        equal(act("type('Détecteur du couloir'); const one = chosen(); type('Laurier-rose'); return [one, chosen(), $('dialog .help').textContent.includes('toxique')]"), [['smokeDetector', 'alarm', 2], ['oleander', 'flower', 2], True])
+        equal(act("type('Détecteur du couloir'); const one = chosen(); type('Laurier-rose'); return [one, chosen(), $('dialog .help:not([hidden])').textContent.includes('toxique')]"), [['smokeDetector', 'alarm', 2], ['oleander', 'flower', 2], True])
         # One task is left out.
         act("$('dialog [name=care-oleanderProtect]').click(); press('Enregistrer')")
         equal(act("const { items: [item], tasks } = data(); return [item.guide, item.icon, tasks.map((x) => [x.name, x.itemId === item.id, x.season.from, x.notes.includes('gants')])]"), ['oleander', 'flower', [['Tailler le laurier rose, après les fortes gelées', True, 3, True]]])
