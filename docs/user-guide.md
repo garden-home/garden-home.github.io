@@ -46,6 +46,8 @@ The first screen answers one question: what needs me today?
 An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
 
+At the top of its page: add a task, report a problem, add a photo, see it on the plan. Touch the name of its room or its group, under the title, to open it. **Edit** and **Close** are always at the bottom of the screen. What was done shows the three latest: **Show all** gives the rest.
+
 They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
 Touch the arrow of a room or a group to open or close it, and its name to see its page.
 

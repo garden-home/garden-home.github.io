@@ -1,7 +1,7 @@
 // The dialogs about the items.
 import { addCare, cardOf, careFields, openCare, suggested, suggestedGroup, suggestedRoom } from './caredialogs.js';
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { areaName, attempt, formatRepeat, itemPlace, levelName, partName, shapeName, store, ui } from './context.js';
+import { areaName, attempt, formatRepeat, levelName, partName, shapeName, store, ui } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
@@ -12,9 +12,9 @@ import { deleteItem, groupNamed, joinTasks, saveItem, saveMembers, sharedTasks }
 import { localDay } from './days.js';
 import { photoSection } from './photodialogs.js';
 import { leftOf, plan } from './planning.js';
-import { problemRow, reportRow, showOnPlan, solvedRow } from './problemdialogs.js';
-import { areas, contentsOf, groupOf, groupsIn, iconOf, ITEM_ICONS, itemsInside, membersOf, openProblems, past, roomOf, roomsIn, searchItems, tasksAbout } from './records.js';
-import { ask, field, heading, openForm, terms } from './sheets.js';
+import { openProblemForm, problemRow, showOnPlan, solvedRow } from './problemdialogs.js';
+import { areaOf, areas, contentsOf, groupOf, groupsIn, iconOf, ITEM_ICONS, itemsInside, membersOf, openProblems, past, roomOf, roomsIn, searchItems, tasksAbout } from './records.js';
+import { ask, field, openForm, terms } from './sheets.js';
 import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
 import { fold } from './text.js';
 
@@ -23,6 +23,16 @@ const NEW = 'new'; // in the list of the groups, and never an id
 // A room of the plan, with its level: "Ground floor › Kitchen".
 /** @param {Shape} shape */
 const shapeLabel = (shape) => [levels(store.state).find(({ id }) => id === shape.levelId)].flatMap((level) => (level ? [levelName(level)] : [])).concat(shapeName(shape)).join(' › ');
+
+const LATEST = 3; // what was done, shown at first
+
+// The name of an item with its icon, and what it is in: its group and its room can be opened from there.
+/** @param {Item} item */
+function itemHeading(item) {
+  const around = [groupOf(store.state, item), roomOf(store.state, item)].flatMap((one) => (one ? [el('button', { type: 'button', className: 'link', textContent: one.name, onclick: () => openItem(one) })] : []));
+  return el('hgroup', { className: 'titled' }, icon(iconOf(store.state, item)), el('h2', { textContent: item.name }),
+    el('p', {}, ...around.flatMap((node) => [node, ' · ']), areaName(areaOf(store.state, item))));
+}
 
 /** @param {Item} item */
 export function openItem(item) {
@@ -38,15 +48,25 @@ export function openItem(item) {
   const spot = spotOf(store.state, item);
   const shape = shapeOf(store.state, item);
   const mounted = mountOf(store.state, item);
+  const about = { areaId: item.areaId, itemId: item.id };
+  const camera = iconButton('camera', t('photo.add'), () => {});
+  const pictures = photoSection(item, again, camera);
+  const done = over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : []));
+  const rest = done.slice(LATEST);
+  /** @type {HTMLElement} */
+  const all = el('button', { type: 'button', className: 'row', onclick: () => { all.replaceWith(...rest); rest[0].focus(); } }, icon('down'), rowText(t('item.allPast', done.length)));
   showDialog(
-    heading(item.name, itemPlace(item)),
+    itemHeading(item),
+    el('div', { className: 'tools top' },
+      iconButton('add', t('task.add'), () => openTaskForm(null, about)),
+      iconButton('problem', t('problem.add'), () => openProblemForm(null, about)),
+      camera,
+      store.state.plan && (spot || isToPlace(store.state, item)) && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot }))),
     terms([[t('room.shape'), shape ? shapeLabel(shape) : ''], [t('item.place'), item.place], [t('common.notes'), item.notes]]),
     ...(mounted ? [group(row(partOf(store.state, mounted)?.kind ?? 'wall', partName(mounted), () => ui.showPart(mounted), t('part.title')))] : []),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, '', again)))] : []),
     ...taskSections([...tasks, ...shared], (planned) => (shared.includes(planned) ? taskRow(planned, around?.name, again, item.id) : taskRow(planned, '', again)),
-      el('button', { type: 'button', className: 'row', onclick: () => openTaskForm(null, { areaId: item.areaId, itemId: item.id }) }, icon('add'), rowText(t('task.add'))),
-      el('button', { type: 'button', className: 'row', onclick: () => openCare(item) }, icon('journal'), rowText(t('care.propose'))),
-      reportRow({ areaId: item.areaId, itemId: item.id })),
+      el('button', { type: 'button', className: 'row', onclick: () => openCare(item) }, icon('journal'), rowText(t('care.propose')))),
     ...(item.holds ? [
       el('h3', { className: 'section', textContent: t('room.content') }),
       group(
@@ -60,13 +80,10 @@ export function openItem(item) {
         el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { areaId: item.areaId, groupId: item.id }) }, icon('add'), rowText(t('room.addInside'))),
         ...(sharedTasks(store.state, item.id).length ? [el('button', { type: 'button', className: 'row', onclick: () => openJoin(item.id, again) }, icon('link'), rowText(t('group.join')))] : [])),
     ] : []),
-    ...(over.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem)] : entry ? [entryRow(entry)] : [])))] : []),
-    ...photoSection(item, again),
-    el('div', { className: 'tools' },
-      store.state.plan && (spot || isToPlace(store.state, item)) && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot })),
-      iconButton('edit', t('common.edit'), () => openItemForm(item)),
-      iconButton('remove', t('common.delete'), () => confirmDelete(item), 'danger-text')),
-    el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')),
+    ...pictures,
+    ...(done.length ? [el('h3', { className: 'section', textContent: t('item.past') }), group(...done.slice(0, LATEST), ...(rest.length ? [all] : []))] : []),
+    button(t('common.delete'), () => confirmDelete(item), 'danger-text wide'),
+    el('div', { className: 'actions stay' }, button(t('common.edit'), () => openItemForm(item), 'tonal'), button(t('common.close'), closeDialog, 'primary')),
   );
 }
 
@@ -98,10 +115,18 @@ export function openItemForm(item, start = {}, added = undefined) {
   // The icon follows the entry of the guide or the usual room, which follow the name, until the person chooses another one.
   let ownGroup = Boolean(start.holds || start.part || start.groupId || gathers); // whether it is a group was chosen
   let [ownIcon, ownEntry, ownKind] = [false, Boolean(start.guide), Boolean(start.guide || start.holds || start.insideId || start.part || start.groupId || gathers)]; // what is added in a room or a group stays in it, whatever its name
-  icons.addEventListener('change', () => { ownIcon = true; });
+  // Folded: the chosen one is enough most of the time.
+  const shownIcon = el('span', { className: 'name' });
+  const tellIcon = () => {
+    const chosenIcon = /** @type {HTMLInputElement | null} */ (icons.querySelector(':checked'))?.value ?? '';
+    shownIcon.replaceChildren(...(chosenIcon ? [icon(chosenIcon)] : []), chosenIcon ? t(`icon.${chosenIcon}`) : t('item.sameIcon'));
+  };
+  icons.addEventListener('change', () => { ownIcon = true; tellIcon(); });
+  tellIcon();
   const showIcon = (/** @type {string} */ name) => {
     const input = ownIcon ? null : /** @type {HTMLInputElement | null} */ (icons.querySelector(`[value="${name}"]`));
     if (input) input.checked = true;
+    tellIcon();
   };
   const area = el('select', { name: 'areaId', onchange: () => { fillRooms(); care?.fill(); fillMembers(); } }, ...all.map((one) => el('option', { value: one.id, textContent: areaName(one), selected: one.id === chosen })));
   const groups = el('select', { name: 'groupId', onchange: () => { care?.fill(); nameGroup(true); } });
@@ -124,8 +149,9 @@ export function openItemForm(item, start = {}, added = undefined) {
   const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; if (holds.checked) { ownGroup = true; isGroup.checked = false; } follow(); } });
   // An item that contains others without being a room, such as the automatic watering. It is never both.
   const isGroup = el('input', { type: 'checkbox', name: 'gathers', checked: gathers, onchange: () => { ownGroup = true; if (isGroup.checked) { ownKind = true; holds.checked = false; } follow(); } });
-  const groupRow = el('label', { className: 'row holds' }, isGroup, rowText(t('group.gathers'), t('group.help')));
-  const holdsRow = el('label', { className: 'row holds' }, holds, rowText(t('room.holds'), t('room.help')));
+  const groupRow = el('label', { className: 'chip' }, isGroup, icon('items'), t('group.gathers'));
+  const holdsRow = el('label', { className: 'chip' }, holds, icon('room'), t('room.holds'));
+  const kindHelp = el('p', { className: 'help' });
   // A room is not in another one. Without any room in the area, there is nothing to choose.
   const rooms = el('select', { name: 'insideId' });
   const roomField = field(t('room.inside'), rooms);
@@ -166,6 +192,8 @@ export function openItemForm(item, start = {}, added = undefined) {
     const gathering = groupsIn(store.state, area.value);
     groups.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...gathering.map((one) => el('option', { value: one.id, textContent: one.name, selected: one.id === groups.value })), el('option', { value: NEW, textContent: t('group.new'), selected: groups.value === NEW }));
     groupField.hidden = isGroup.checked || holds.checked;
+    kindHelp.textContent = holds.checked ? t('room.help') : isGroup.checked ? t('group.help') : '';
+    kindHelp.hidden = !kindHelp.textContent;
     // Both stay: ticking one unticks the other.
     holdsRow.hidden = Boolean(start.part || start.gathers);
     groupRow.hidden = Boolean(start.part || start.groupId || start.holds || start.gathers);
@@ -219,8 +247,8 @@ export function openItemForm(item, start = {}, added = undefined) {
     parts.length ? el('div', { className: 'choices usual' }, ...parts) : null,
     fittings.length ? el('div', { className: 'choices usual' }, ...fittings) : null,
     field(t('common.name'), name),
-    holdsRow,
-    groupRow,
+    el('div', { className: 'choices kind' }, holdsRow, groupRow),
+    kindHelp,
     field(t('item.area'), area),
     membersPart,
     roomField,
@@ -231,7 +259,7 @@ export function openItemForm(item, start = {}, added = undefined) {
     ...(care?.nodes ?? []),
     field(t('item.place'), el('input', { name: 'place', value: item?.place ?? '', maxLength: 80, autocomplete: 'off' })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: item?.notes ?? '', rows: 3, maxLength: 2000 })),
-    el('fieldset', {}, el('legend', { textContent: t('item.icon') }), icons),
+    el('details', { className: 'folded' }, el('summary', {}, el('span', { className: 'text' }, el('small', { textContent: t('item.icon') }), shownIcon), icon('down')), icons),
   ], (values) => change((home) => { // the link with the plan can be undone there
     const { areaId, notes, icon: glyph, guide, insideId } = values;
     const nowGathers = Boolean(values.gathers) && !values.holds;

@@ -70,7 +70,10 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .fold:focus-visible { outline-offset: -3px; border-radius: 1.25rem; }
 .fold svg { transition: transform .15s; }
 .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
-label.row.holds { border: 0; margin-bottom: 1rem; padding-inline: 0; }
+.kind:not(:has(> :not([hidden]))) { display: none; }
+.kind { margin-bottom: .75rem; }
+.kind svg { width: 1.2rem; height: 1.2rem; }
+.kind + .help { margin: 0 0 .75rem .25rem; }
 .usual, .members { margin-bottom: 1rem; }
 .picker { margin-bottom: .75rem; border-radius: 1rem; background: var(--bg); }
 .opener { display: flex; align-items: center; width: 100%; min-height: 3.75rem; padding: .5rem 1rem; border-radius: 1rem; }
@@ -149,14 +152,24 @@ hgroup p { margin-top: .25rem; color: var(--soft); }
 dialog .group { background: var(--bg); }
 .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
 /* The buttons of a form stay within reach while typing */
-.sheet:has(> form) { padding-bottom: 0; }
-form > .actions {
+.sheet:has(> form, > .actions.stay) { padding-bottom: 0; }
+form > .actions, .actions.stay {
   position: sticky; bottom: 0; z-index: 1; margin: 1rem -1.25rem 0; background: var(--card);
   padding: .6rem 1.25rem max(.75rem, calc(.75rem + env(safe-area-inset-bottom) - var(--keyboard, 0px)));
 }
 .row input { flex: none; width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--accent); }
 label.row { cursor: pointer; }
 .tools { display: flex; margin-top: .75rem; }
+.tools.top { margin: 0 -.5rem 1rem; }
+/* What an item is in opens from its title */
+.titled { position: relative; padding-left: 2.6rem; }
+.titled > svg { position: absolute; left: 0; top: 0; width: 1.8rem; height: 1.8rem; color: var(--accent); }
+.titled .link { min-height: 2rem; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.folded { margin-bottom: .75rem; }
+.folded summary { justify-content: space-between; margin-bottom: .5rem; padding: .5rem 1rem; border-radius: 1rem; background: var(--bg); }
+.folded summary small { display: block; }
+.folded summary .name { display: flex; align-items: center; gap: .5rem; }
+.folded[open] summary .name svg { transform: none; }
 .tools button { flex: 1; display: grid; justify-items: center; align-content: start; gap: .25rem; min-height: 4rem; padding: .5rem .1rem 0; border-radius: 1rem; font-size: .85rem; font-weight: 400; text-align: center; }
 dl { display: grid; gap: .9rem; margin: 0 0 1.1rem; }
 dt { font-size: .85rem; color: var(--soft); }
