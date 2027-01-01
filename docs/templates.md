@@ -30,7 +30,7 @@ Mowing has no season: it can be put off until spring.
 The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
-Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, drip irrigation included, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, drip irrigation included, or on 1 January 2027 from the car on, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
 the dead wood of the fir were removed for that reason. When a page gives no month or no frequency, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
 The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
@@ -202,6 +202,21 @@ The months are those proposed without a position. With one, the tasks that have 
 | Sand filter | `sandBackwash` | every 2 weeks | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A): one to four times a month |
 |  | `sandClean` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A): about twice a year, in the middle of the season and for the winter |
 |  | `sandReplace` | every 5 years | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A) and [Spareka](https://www.spareka.fr/comment-reparer/piscine/filtre-a-sable/comment-entretenir-un-filtre-a-sable): about every 5 years, sooner if it has set hard |
+| Car | `carCheck` | every month | [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants), a fuel supplier: every month |
+|  | `carWipers` | every year | [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants), a fuel supplier: at least once a year |
+|  | `carWinter` | Oct to Nov | [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants), a fuel supplier: in winter. The months are a choice of ours |
+|  | `carService` | every year | [AD](https://www.ad.fr/guides/guide-conseil/entretien/faut-il-faire-reviser-sa-voiture-tous-les-ans), a chain of garages: ideally every year, never beyond two years, as the service book says. [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants): every year or every 15,000 to 20,000 km |
+|  | `carInspection` | every 2 years | [Service-Public](https://www.service-public.gouv.fr/particuliers/vosdroits/F33354): **law** in France, in the 6 months before the car is 4 years old, then every 2 years |
+| Dog | `dogVet` | every year | [Santévet](https://www.santevet.com/articles/chiens-et-chats-quels-vaccins-sont-ils-conseilles), a pet insurer: a check-up every year, which sets when the vaccines are due: every 1, 2 or 3 years |
+|  | `dogWorms` | every 3 months | [ESCCAP](https://www.esccap.org/uploads/docs/df8ba4rq_1337_ESCCAP_GL1_FR__Standalone_Deworming_Flow_Charts_v1_Dogs.pdf), the European council of veterinary parasitologists: 4 times a year for a dog that meets others outdoors, on the advice of a veterinarian. An analysis can replace it |
+|  | `dogFleas` | every month | [Santévet](https://www.santevet.com/articles/entretien-du-chien-et-chat-des-gestes-au-quotidien), a pet insurer: all year round. How often depends on the product: every month is a choice of ours |
+|  | `dogBrush` | every week | [Santévet](https://www.santevet.com/articles/les-gestes-d-hygiene-et-d-entretien-chez-le-chien), a pet insurer: every week as a rule, more often while it sheds |
+|  | `dogTeeth` | every 3 days | [Santévet](https://www.santevet.com/articles/les-gestes-d-hygiene-et-d-entretien-chez-le-chien), a pet insurer: 2 to 3 times a week |
+| Cat | `catVet` | every year | [Santévet](https://www.santevet.com/articles/chiens-et-chats-quels-vaccins-sont-ils-conseilles), a pet insurer: a check-up every year, which sets when the vaccines are due: every 1, 2 or 3 years |
+|  | `catWorms` | every 3 months | [ESCCAP](https://www.esccap.org/uploads/docs/e5e5y7tc_1337_ESCCAP_GL1_FR__Standalone_Deworming_Flow_Charts_v1_Cats.pdf), the European council of veterinary parasitologists: at least 4 times a year for a cat that goes out, on the advice of a veterinarian. An analysis can replace it |
+|  | `catFleas` | every month | [Santévet](https://www.santevet.com/articles/entretien-du-chien-et-chat-des-gestes-au-quotidien), a pet insurer: all year round. How often depends on the product: every month is a choice of ours |
+| Litter box | `litterScoop` | every day | [Protégez-Vous](https://www.protegez-vous.ca/loisirs-et-famille/litiere-chat/litiere-chat-comment-utiliser), a consumer magazine: every day |
+|  | `litterChange` | every month | [Protégez-Vous](https://www.protegez-vous.ca/loisirs-et-famille/litiere-chat/litiere-chat-comment-utiliser), a consumer magazine: about once a month |
 
 ## Durations
 
