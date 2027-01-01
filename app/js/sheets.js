@@ -12,14 +12,16 @@ export const heading = (/** @type {string} */ title, /** @type {string} */ detai
 export const field = (label, input) => el('label', { className: 'field' }, label, input);
 
 // A form in a dialog. "save" receives the fields by name: if it fails, the reason is shown and the form stays. "after" comes once it is closed.
+// "cancel" leaves it without saving.
 /**
  * @param {string} title
  * @param {(Node | false | null)[]} fields
  * @param {(values: Record<string, string>) => void} save
  * @param {() => void} after
  * @param {string} confirm
+ * @param {() => void} cancel
  */
-export function openForm(title, fields, save, after = () => {}, confirm = t('common.save')) {
+export function openForm(title, fields, save, after = () => {}, confirm = t('common.save'), cancel = closeDialog) {
   /** @type {HTMLFormElement} */
   const form = el('form', {
     onsubmit: (e) => {
@@ -31,7 +33,7 @@ export function openForm(title, fields, save, after = () => {}, confirm = t('com
     },
   },
   heading(title), ...fields,
-  el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet'), el('button', { textContent: confirm, className: 'primary' })));
+  el('div', { className: 'actions' }, button(t('common.cancel'), cancel, 'quiet'), el('button', { textContent: confirm, className: 'primary' })));
   showDialog(form);
 }
 

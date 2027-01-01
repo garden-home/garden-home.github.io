@@ -409,24 +409,33 @@ export function postponeTask(home, id, due) {
   stamp(task);
 }
 
+// The day something was done.
+/** @type {(date: string, today: string) => void} */
+function checkPast(date, today) {
+  if (!isDay(date)) throw new AppError('dateInvalid');
+  if (date > today) throw new AppError('dateFuture');
+}
+
 // Remembers that a task was done. Returns the id of what was added, to undo it. For a group, "ids" are the items it was done for: if some are
-// left, the task is still to do for them.
+// left, the task is still to do for them. "date" can be before today: like one that is corrected in the journal, it does not change the round.
 /**
  * @param {Home} home
  * @param {string} id
  * @param {string} date
  * @param {string[] | null} ids null for all of them
  * @param {string} byId who did it, if it is known
+ * @param {string} today
  */
-export function completeTask(home, id, date, ids = null, byId = '') {
+export function completeTask(home, id, date, ids = null, byId = '', today = date) {
   const task = find(home.tasks, id);
-  if (planned(task, lastEntries(home).get(id), date).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
+  checkPast(date, today);
+  if (planned(task, lastEntries(home).get(id), today).group === 'done') throw new AppError('notFound'); // done in another tab meanwhile
   /** @type {Entry} */
   const entry = { id: newId(), taskId: id, areaId: task.areaId, itemId: task.itemId, name: task.name, date, comment: '', createdAt: now(), updatedAt: now() };
   Object.assign(entry, located(task));
   assign(entry, { byId });
   if (gathered(home, task).length) {
-    const { left, round } = roundOf(home, task, date);
+    const { left, round } = roundOf(home, task, today);
     entry.doneIds = left.map((item) => item.id).filter((one) => !ids || ids.includes(one));
     if (!entry.doneIds.length) throw new AppError('nothingChosen');
     entry.round = round;
@@ -456,8 +465,7 @@ export function skipTask(home, id, date) {
 export function saveEntry(home, id, { date, comment, about, byId }, today) {
   /** @type {Entry} */
   const entry = id ? find(home.entries, id) : { id: newId(), taskId: null, areaId: '', itemId: null, name: '', date, comment: '', createdAt: now(), updatedAt: now() };
-  if (!isDay(date)) throw new AppError('dateInvalid');
-  if (date > today) throw new AppError('dateFuture');
+  checkPast(date, today);
   if (about) {
     const name = spaced(about.name);
     if (!name) throw new AppError('nameRequired');

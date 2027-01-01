@@ -9,6 +9,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 - A repeated task can be limited to a part of the year, such as the skimmers of the pool every week from May to September. Outside it, the task is not to do and waits for the next period. ([#201](https://github.com/garden-home/garden-home.github.io/issues/201))
 
+### Changed
+
+- Ticking a task first shows the day and the person who did it, which can be changed before it is marked as done. ([#202](https://github.com/garden-home/garden-home.github.io/issues/202))
+- Marking a problem as solved asks to confirm the day and the person too. ([#205](https://github.com/garden-home/garden-home.github.io/issues/205))
+
 ## 0.15.0 - 2027-01-01
 
 ### Added
