@@ -298,6 +298,10 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .leaf { fill: var(--path); fill-opacity: .35; }
 .gate { fill: var(--wall); fill-opacity: .55; }
 .passage { fill: transparent; }
+.relief .shade { fill: #000; fill-opacity: .16; }
+.relief .water { fill: var(--pool); fill-opacity: .6; stroke: none; }
+.relief .edge { fill: none; }
+.model .relief:focus-visible polygon { stroke: var(--accent); stroke-width: 3; }
 .fence .panel { fill: var(--path); fill-opacity: .2; stroke: none; }
 .fence .bars { stroke: var(--wall); stroke-width: 1.5; }
 .fence.railing .bars { stroke-width: 1; }

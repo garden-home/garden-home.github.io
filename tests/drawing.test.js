@@ -801,3 +801,19 @@ await test('the height and the depth of a fence are the usual ones, or those tha
   for (const size of [0, NaN, 30]) throws(() => changeOpening(home, id, { height: size }), 'sizeInvalid');
   for (const size of [0, 'tall', null]) throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, openings: [{ ...fence(), depth: size }] } })), 'invalidData');
 });
+await test('a zone can be raised or dug, a room cannot, and a flat one tells nothing', () => {
+  const home = started();
+  const id = addShape(home, { levelId: OUTSIDE, kind: 'pool', points: rectangle(0, 0, 8, 4) });
+  const pool = () => home.plan.shapes.find((one) => one.id === id);
+  const fields = { name: '', kind: 'pool', width: 8, height: 4 };
+  saveShape(home, id, { ...fields, rise: -1.5 });
+  equal(pool().height, -1.5);
+  saveShape(home, id, fields); // not told: it stays
+  equal([pool().height, JSON.stringify(parseHome(JSON.stringify(home)))], [-1.5, JSON.stringify(home)]);
+  for (const rise of [NaN, 30, -30]) throws(() => saveShape(home, id, { ...fields, rise }), 'sizeInvalid');
+  saveShape(home, id, { ...fields, rise: 0 });
+  equal('height' in pool(), false);
+  saveShape(home, id, { ...fields, kind: 'room', rise: 1 });
+  equal('height' in pool(), false);
+  throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, shapes: [{ ...pool(), height: 'deep' }] } })), 'invalidData');
+});
