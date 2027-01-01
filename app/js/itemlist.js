@@ -57,7 +57,7 @@ function itemLine(item, under) {
   const { state } = store;
   const inside = contentsOf(state, item).length;
   const around = [groupOf(state, item), roomOf(state, item)].map((one) => one?.name);
-  const line = row(iconOf(state, item), item.name, () => openItem(item), [(item.gathers || (inside && !isOpen(item))) && t('group.count', inside), ...around, partName(mountOf(state, item) ?? undefined), item.place].filter(Boolean).join(' · '));
+  const line = row(iconOf(state, item), item.name, () => openItem(item), [(item.gathers || (inside && !isOpen(item))) && t('group.count', inside), ...around, partName(mountOf(state, item) ?? undefined)].filter(Boolean).join(' · '));
   if (under) line.classList.add('inside');
   if (!inside || narrowed) return line;
   const open = isOpen(item);

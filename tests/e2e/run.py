@@ -137,7 +137,10 @@ def items(browser):
     page, url = Page(browser), f'http://localhost:{site.port}/'
     try:
         page.open(url)
-        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); fill('place', 'Côté nord'); press('Enregistrer')")
+        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
+        # The place of an older version is neither shown nor found, and goes away with the next change.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items[0].place = 'Côté ouest'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); press('Haie', 'main')")
+        equal(page.js("const shown = $('dialog').textContent.includes('ouest'); press('Modifier'); const asked = Boolean($('dialog [name=place]')); fill('notes', 'Côté nord'); press('Enregistrer'); return [shown, asked, JSON.parse(localStorage['garden-home']).items[0].place]"), [False, False, ''])
         equal(page.js("return [names(), $('[data-key^=filter-]')]"), [['Haie'], None])
         page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Piscine'); press('Enregistrer')")
         page.js("tab('items'); filterBy({ area: 'Piscine' }); $('#add').click()")
@@ -152,7 +155,7 @@ def items(browser):
         equal(page.js("return [names(), document.activeElement.value]"), [['Haie'], 'nord'])
         page.js("press('Haie', 'main')")
         equal(page.js("return $('dialog').textContent.includes('Côté nord')"), True)
-        page.js("press('Modifier'); fill('place', 'Sud'); press('Enregistrer')")
+        page.js("press('Modifier'); fill('notes', 'Sud'); press('Enregistrer')")
         equal(page.js("return $('main .empty').textContent"), 'Aucun élément trouvé.')
 
         # Deleting an area says what goes with it. The area shown is then forgotten.
@@ -233,6 +236,8 @@ def item_page(browser):
               ['Tondeuse', 'Outils · Cabanon · Jardin', ['Ajouter une tâche', 'Signaler un problème', 'Ajouter une photo']])
         # Nothing has to be scrolled to change it or close it.
         equal(page.js("$('dialog').getAnimations().forEach((one) => one.finish()); return [...document.querySelectorAll('dialog .actions button')].map((b) => [b.textContent, b.getBoundingClientRect().bottom <= innerHeight])"), [['Modifier', True], ['Fermer', True]])
+        # A message does not cover them.
+        equal(page.js("document.querySelector('dialog').append(Object.assign(document.createElement('div'), { id: 'toast', textContent: 'Fait' })); const { bottom } = $('#toast').getBoundingClientRect(); $('#toast').remove(); return bottom < $('dialog .actions').getBoundingClientRect().top"), True)
         entries = "[...document.querySelectorAll('dialog .name')].map((n) => n.textContent).filter((text) => /^(Vidange|Tout)/.test(text))"
         equal(page.js(f"return {entries}"), ['Vidange 5', 'Vidange 4', 'Vidange 3', 'Tout voir (5)'])
         equal(page.js(f"press('Tout voir (5)'); return [{entries}, document.activeElement.textContent.startsWith('Vidange 2')]"), [['Vidange 5', 'Vidange 4', 'Vidange 3', 'Vidange 2', 'Vidange 1'], True])
@@ -410,6 +415,20 @@ def usual_groups(browser):
         act("press('Enregistrer')")
         act("$('#add').click(); fill('name', 'Banc'); press('Enregistrer'); press('Banc', 'main'); press('Modifier'); fill('groupId', 'new'); fill('groupName', 'Mobilier'); press('Enregistrer')")
         equal(act("const { items } = data(); const groupOf = (name) => items.find((i) => i.id === items.find((one) => one.name === name).groupId); return ['Vessie', 'Banc'].map((name) => [groupOf(name).name, groupOf(name).gathers])"), [['Puits', True], ['Mobilier', True]])
+        # What is put in a group is not one, whatever its name.
+        act("$('#add').click(); fill('groupId', data().items.find((i) => i.name === 'Puits').id); fill('name', 'Forage'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true }))")
+        equal(act("const { gathers, groupId } = $('dialog form').elements; return [gathers.checked, groupId.selectedOptions[0].textContent]"), [False, 'Puits'])
+        act("press('Annuler')")
+        # A task that its group has is not proposed again, unless it becomes a group and leaves it.
+        act("$('#add').click(); fill('name', 'Réseau du fond'); fill('guide', 'irrigation'); fill('groupId', data().items.find((i) => i.name === 'Arrosage automatique').id)")
+        equal(act("const ticked = () => $('dialog [name=care-irrigationDrain]').checked; const one = ticked(); $('dialog [name=gathers]').click(); return [one, ticked()]"), [False, True])
+        act("press('Annuler')")
+        # A group is never in itself.
+        equal(act("press('Puits', 'main'); press('Modifier'); $('dialog [name=gathers]').click(); return [...$('dialog form').elements.groupId.options].some((o) => o.textContent === 'Puits')"), False)
+        act("press('Annuler')")
+        # Another device makes a group of it while its form is open: saving the notes changes nothing about that.
+        act("$('#add').click(); fill('name', 'Nichoir'); press('Enregistrer'); press('Nichoir', 'main'); press('Modifier'); const home = data(); const updatedAt = '2099-01-01T00:00:00.000Z'; const bench = home.items.find((i) => i.name === 'Nichoir'); Object.assign(bench, { gathers: true, updatedAt }); home.items.push({ ...bench, id: 'plank', name: 'Planche', gathers: undefined, groupId: bench.id, heldIn: 'garden' }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); fill('notes', 'En chêne'); press('Enregistrer')")
+        equal(act("const { items } = data(); const bench = items.find((i) => i.name === 'Nichoir'); return [bench.notes, bench.gathers, items.find((i) => i.id === 'plank').groupId === bench.id]"), ['En chêne', True, True])
         # An item that has the name of a usual group is one, unless it is unticked. It becomes one later too, with the parts that exist.
         typed = "$('#add').click(); fill('name', 'Arrosage automatique'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); "
         equal(act(typed + "const { gathers, holds } = $('dialog form').elements; return [gathers.checked, holds.checkVisibility(), $('dialog .members').parentNode.checkVisibility()]"), [True, True, True])

@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- The place of an item, a free text, is removed: the plan, its room and its group tell it. ([#173](https://github.com/garden-home/garden-home.github.io/issues/173))
 - The page of an item is shorter and easier to use: what can be added is at the top, **Edit** and **Close** stay within reach, its room and its group open from its title, and only the three latest things done are shown at first. Its form is shorter too. ([#172](https://github.com/garden-home/garden-home.github.io/issues/172))
 - An item can be a group with **It is a group**, like a room. The automatic watering, the well and the pool filtration are one as soon as they are added. ([#171](https://github.com/garden-home/garden-home.github.io/issues/171))
 - **In the group**, in the form of an item, can also create a new group. ([#170](https://github.com/garden-home/garden-home.github.io/issues/170))

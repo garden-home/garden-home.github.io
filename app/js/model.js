@@ -66,7 +66,7 @@ export function deleteArea(home, id) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string, guide?: string, holds?: boolean, insideId?: string, gathers?: boolean, groupId?: string }} fields the last four stay as they are when they are missing
+ * @param {{ areaId: string, name: string, notes: string, icon?: string, guide?: string, holds?: boolean, insideId?: string, gathers?: boolean, groupId?: string }} fields the last four stay as they are when they are missing
  */
 export function saveItem(home, id, fields) {
   const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
@@ -79,7 +79,9 @@ export function saveItem(home, id, fields) {
   // An item that is no longer a room lets go of what it contained: becoming one again later does not take it back.
   const released = fields.holds === false ? itemsInside(home, item) : [];
   const left = fields.holds || fields.gathers === false ? membersOf(home, item) : []; // the same for a group
-  Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
+  const staying = new Set([...released, ...left].flatMap((one) => [one, ...membersOf(home, one)])); // in their area, even if this one moves
+  // The place was a text that is no longer used. Older versions need the field: what was typed there goes away with the next change.
+  Object.assign(item, { areaId: fields.areaId, name, place: '', notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (fields.guide === '') delete item.guide;
@@ -102,7 +104,7 @@ export function saveItem(home, id, fields) {
   if (!item.holds) delete item.shapeId;
   for (const one of released) { delete one.insideId; hold(home, one); stamp(one); }
   for (const one of left) { delete one.groupId; hold(home, one); stamp(one); }
-  const following = item.holds || item.gathers ? [...inside] : [];
+  const following = item.holds || item.gathers ? [...inside].filter((one) => !staying.has(one)) : [];
   for (const one of following) { one.areaId = item.areaId; stamp(one); }
   // A room or a group that stayed in the other area no longer has it.
   for (const one of moved ? [item, ...following] : []) {
@@ -126,10 +128,10 @@ export function saveMembers(home, groupId, ids, shown = null) {
   for (const item of members) if (item.groupId !== groupId) { item.groupId = groupId; hold(home, item); stamp(item); }
 }
 
-// The group of an area that has this name, or a new one. Returns its id.
-/** @type {(home: Home, areaId: string, name: string) => string} */
-export const groupNamed = (home, areaId, name) => groupsIn(home, areaId).find((group) => fold(spaced(group.name)) === fold(spaced(name)))?.id
-  ?? saveItem(home, null, { areaId, name, place: '', notes: '', gathers: true });
+// The group of an area that has this name, other than the item that goes in it, or a new one. Returns its id.
+/** @type {(home: Home, areaId: string, name: string, except?: string) => string} */
+export const groupNamed = (home, areaId, name, except = undefined) => groupsIn(home, areaId).find((group) => group.id !== except && fold(spaced(group.name)) === fold(spaced(name)))?.id
+  ?? saveItem(home, null, { areaId, name, notes: '', gathers: true });
 
 // What makes two tasks the same one: their name, when they are repeated and what they are about.
 /** @param {Task} task */

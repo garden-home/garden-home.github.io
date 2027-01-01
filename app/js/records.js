@@ -133,7 +133,7 @@ export function searchItems(home, areaId, query = '') {
   const words = fold(query).split(/\s+/);
   return present(home.items)
     .filter((item) => !areaId || item.areaId === areaId)
-    .filter((item) => { const text = fold(`${item.name} ${item.place} ${item.notes} ${query ? [roomOf(home, item), groupOf(home, item)].map((around) => around?.name ?? '').join(' ') : ''}`); return words.every((word) => text.includes(word)); })
+    .filter((item) => { const text = fold(`${item.name} ${item.notes} ${query ? [roomOf(home, item), groupOf(home, item)].map((around) => around?.name ?? '').join(' ') : ''}`); return words.every((word) => text.includes(word)); })
     .sort((x, y) => compare(fold(x.name), fold(y.name)) || compare(x.id, y.id));
 }
 

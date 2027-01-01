@@ -38,9 +38,9 @@ const found = (home, area = null, query = '') => searchItems(home, area, query).
 await test('an item is added, changed, moved and deleted', () => {
   const home = createHome();
   const pool = saveArea(home, null, { name: 'Piscine', icon: 'pool' });
-  const id = saveItem(home, null, { areaId: 'garden', name: ' La  haie ', place: ' Côté   nord ', notes: ' Une ligne\nUne autre ' });
+  const id = saveItem(home, null, { areaId: 'garden', name: ' La  haie ', notes: ' Une ligne\nUne autre ' });
   const { updatedAt, ...item } = home.items[0];
-  equal(item, { id, areaId: 'garden', name: 'La haie', place: 'Côté nord', notes: 'Une ligne\nUne autre' });
+  equal(item, { id, areaId: 'garden', name: 'La haie', place: '', notes: 'Une ligne\nUne autre' });
   saveItem(home, id, { ...HEDGE, name: 'Pompe', areaId: pool });
   equal([home.items.length, found(home, 'garden'), found(home, pool), home.items[0].updatedAt > updatedAt, areaOf(home, home.items[0]).id], [1, [], ['Pompe'], true, pool]);
   deleteItem(home, id);
@@ -54,7 +54,8 @@ await test('an item needs a name and an area that exists', () => {
 });
 await test('items are searched by all their words, and sorted by name', () => {
   const home = createHome();
-  for (const [name, place, notes] of [['Tondeuse', 'Garage', ''], ['Érable', 'Au fond', 'Planté en 2020'], ['haie', 'Fond du jardin', '']]) saveItem(home, null, { ...HEDGE, name, place, notes });
+  for (const [name, notes] of [['Tondeuse', ''], ['Érable', 'Au fond. Planté en 2020'], ['haie', 'Fond du jardin']]) saveItem(home, null, { ...HEDGE, name, notes });
+  home.items[0].place = 'Au fond'; // from an older version: it is no longer used
   equal([found(home), found(home, null, 'FOND'), found(home, null, ' fond plante '), found(home, null, 'rosier')], [['Érable', 'haie', 'Tondeuse'], ['Érable', 'haie'], ['Érable'], []]);
 });
 await test('deleting an area deletes its items only', () => {
@@ -618,7 +619,8 @@ await test('a group that is named from an item is the one of the area that has t
   equal([home.items[0].name, home.items[0].gathers, home.items[0].areaId], ['Roses', true, 'garden']);
   equal([groupNamed(home, 'garden', 'roses') === first, groupNamed(home, house, 'Roses') === first, home.items.length], [true, false, 2]);
   throws(() => groupNamed(home, 'garden', ' '), 'nameRequired');
-  deleteItem(home, first);
+  equal(groupNamed(home, 'garden', 'Roses', first) === first, false); // never itself
+  for (const one of home.items) deleteItem(home, one.id);
   equal(groupNamed(home, 'garden', 'Roses') === first, false);
 });
 await test('an item becomes a group, and lets go of what it contained once it is no longer one', () => {
@@ -633,4 +635,16 @@ await test('an item becomes a group, and lets go of what it contained once it is
   saveItem(home, id, { ...fields, holds: false, gathers: false });
   saveItem(home, id, { ...fields, holds: false, gathers: true });
   equal(home.items.map(({ gathers, groupId, heldIn }) => [gathers, groupId, heldIn]), [[true, undefined, undefined], [undefined, undefined, undefined]]);
+});
+await test('a group that becomes a room in another area, or the other way round, leaves what it contained where it was', () => {
+  const home = createHome();
+  const pool = saveArea(home, null, { name: 'Pool', icon: 'pool' });
+  const fields = { areaId: 'garden', name: 'Well', notes: '' };
+  const id = saveItem(home, null, { ...fields, gathers: true });
+  saveItem(home, null, { ...fields, name: 'Pump', groupId: id });
+  saveItem(home, id, { ...fields, areaId: pool, holds: true, gathers: false });
+  const tank = saveItem(home, null, { ...fields, areaId: pool, name: 'Tank', gathers: true, insideId: id });
+  saveItem(home, null, { ...fields, areaId: pool, name: 'Valve', groupId: tank });
+  saveItem(home, id, { ...fields, holds: false, gathers: true });
+  equal(home.items.map((one) => [one.name, one.areaId === 'garden', one.insideId, one.groupId === tank]), [['Well', true, undefined, false], ['Pump', true, undefined, false], ['Tank', false, undefined, false], ['Valve', false, undefined, true]]);
 });
