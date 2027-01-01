@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.14.0 - 2027-01-01
+
 ### Changed
 
 - The place of an item, a free text, is removed: the plan, its room and its group tell it. ([#173](https://github.com/garden-home/garden-home.github.io/issues/173))
