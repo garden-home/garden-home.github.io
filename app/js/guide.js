@@ -390,6 +390,9 @@ export const GROUPS = {
 /** @type {(entry: string) => string[]} */
 export const partsOfGroup = (entry) => (Object.hasOwn(GROUPS, entry) ? GROUPS[entry] : []);
 
+/** @type {(entry: string) => string | null} the usual group that an entry is a part of */
+export const groupWith = (entry) => Object.keys(GROUPS).find((group) => GROUPS[group].includes(entry)) ?? null;
+
 // What a part of the plan usually has, with their icon. Their names are in i18n.js, as "fitting.<name>".
 /** @type {Record<string, Record<string, string>>} */
 export const FITTINGS = {

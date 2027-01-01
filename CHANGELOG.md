@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Changed
+
+- **In the group**, in the form of an item, can also create a new group. ([#170](https://github.com/garden-home/garden-home.github.io/issues/170))
+
 ## 0.13.0 - 2026-12-31
 
 ### Added

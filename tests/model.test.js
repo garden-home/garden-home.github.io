@@ -1,6 +1,6 @@
 // The changes a person can make.
 import { parseHome } from '../app/js/format.js';
-import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks, skipTask } from '../app/js/model.js';
+import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, groupNamed, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks, skipTask } from '../app/js/model.js';
 import { leftOf, plan } from '../app/js/planning.js';
 import { areaOf, areas, createHome, arranged, groupOf, iconOf, ICONS, ITEM_ICONS, itemsInside, journal, membersOf, past, roomOf, searchItems, tasksAbout } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
@@ -610,4 +610,14 @@ await test('joined tasks that are no longer planned remember that their season w
     return [planned, when(home, '2026-06-01')];
   };
   equal([joined(3), joined(2)], [['later 2027-02-20', 'later 2027-02-01'], ['later 2027-02-20', 'late 2026-03-31']]);
+});
+await test('a group that is named from an item is the one of the area that has this name, or a new one', () => {
+  const home = createHome();
+  const house = saveArea(home, null, { name: 'House', icon: 'house' });
+  const first = groupNamed(home, 'garden', ' Roses ');
+  equal([home.items[0].name, home.items[0].gathers, home.items[0].areaId], ['Roses', true, 'garden']);
+  equal([groupNamed(home, 'garden', 'roses') === first, groupNamed(home, house, 'Roses') === first, home.items.length], [true, false, 2]);
+  throws(() => groupNamed(home, 'garden', ' '), 'nameRequired');
+  deleteItem(home, first);
+  equal(groupNamed(home, 'garden', 'Roses') === first, false);
 });
