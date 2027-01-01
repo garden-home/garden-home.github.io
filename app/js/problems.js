@@ -35,9 +35,11 @@ export function saveProblem(home, id, fields, today) {
 }
 
 // Solved on a day by someone, or open again with null.
-/** @type {(home: Home, id: string, day: string | null, byId?: string) => void} */
-export function solveProblem(home, id, day, byId = '') {
+/** @type {(home: Home, id: string, day: string | null, byId?: string, today?: string | null) => void} */
+export function solveProblem(home, id, day, byId = '', today = day) {
   const problem = known(home, id);
+  if (day !== null && !isDay(day)) throw new AppError('dateInvalid');
+  if (day && today && day > today && day > problem.since) throw new AppError('dateFuture');
   problem.solved = day && day < problem.since ? problem.since : day; // the clock can have been set back
   assign(problem, { byId: day ? byId : '' });
   stamp(problem);

@@ -25,11 +25,11 @@ export function openTemplates() {
   // A task that the area already has is not proposed twice.
   const fill = () => {
     const known = new Set(tasksIn(store.state, area.value).map((task) => fold(task.name)));
-    list.replaceChildren(...templates().map(({ id, repeat = null, season = null }) => {
+    list.replaceChildren(...templates().map(({ id, repeat = null, season = null, months }) => {
       const name = t(`template.${id}`);
       const has = known.has(fold(name));
       return el('label', { className: 'row' }, el('input', { type: 'checkbox', name: id, checked: has, disabled: has }),
-        el('span', { className: 'text' }, el('span', { className: 'name', textContent: name }), el('small', { textContent: has ? t('template.known') : formatRepeat({ repeat, season }) })));
+        el('span', { className: 'text' }, el('span', { className: 'name', textContent: name }), el('small', { textContent: has ? t('template.known') : formatRepeat({ repeat, season, months }) })));
     }));
   };
   fill();
@@ -39,6 +39,6 @@ export function openTemplates() {
     list,
   ], (values) => store.change((home) => {
     const chosen = templates().filter(({ id }) => values[id]);
-    addTasks(home, values.areaId, chosen.map(({ id, repeat = null, season = null }) => ({ name: t(`template.${id}`), repeat, season, forId: me()?.id })), localDay());
+    addTasks(home, values.areaId, chosen.map(({ id, repeat = null, season = null, months }) => ({ name: t(`template.${id}`), repeat, season, months, forId: me()?.id })), localDay());
   }));
 }

@@ -337,9 +337,9 @@ def groups(browser):
         # Done for one of them: a line in the journal, and the task stays for the other.
         act("tab('tasks'); $('main .task .done').click()")
         equal(act("return boxes()"), [['Rosier blanc', True, False], ['Rosier rouge', True, False]])
-        act("press('Tout cocher ou décocher'); press('Enregistrer')")
+        act("press('Tout cocher ou décocher'); press(\"C'est fait\")")
         equal(act("return [$('dialog').open, $('#toast').textContent]"), [True, 'Choisissez au moins un élément.'])
-        act("tick('Rosier blanc'); press('Enregistrer')")
+        act("tick('Rosier blanc'); press(\"C'est fait\")")
         equal(act("return [$('dialog').open, $('#toast').textContent.includes('reste 1'), details()[0][0], details()[0][1].includes('reste 1 sur 2')]"), [False, True, 'Arroser', True])
         act("tab('journal'); press('Arroser', 'main')")
         equal(act("return $('dialog dl').textContent.includes('Fait pourRosier blanc')"), True)
@@ -350,7 +350,7 @@ def groups(browser):
         # From the page of an item, only this one is ticked.
         act("press('Fermer'); press('Rosiers', 'main'); press('Rosier rouge'); $('dialog .task .done').click()")
         equal(act("return boxes()"), [['Rosier rouge', True, False], ['Rosier blanc', True, True]])
-        act("press('Enregistrer')")
+        act("press(\"C'est fait\")")
         equal(act("return [$('dialog h2').textContent, document.querySelectorAll('dialog .task').length, data().entries.length]"), ['Rosier rouge', 0, 2])
         # Undone, it is to do again for this one only.
         act("press('Annuler', '#toast')")
@@ -400,7 +400,7 @@ def usual_groups(browser):
         # Draining is for the whole watering: about its own time, and done at once.
         act("press('Arrosage automatique', 'main'); [...document.querySelectorAll('dialog .task .row')].find((r) => r.querySelector('.name').textContent.startsWith(\"Vider l'arrosage\")).click()")
         equal(act("return [...document.querySelectorAll('dialog dd')].map((d) => d.textContent.replaceAll('\u00a0', ' ')).includes('environ 15 min')"), True)
-        act("press(\"C'est fait\")")
+        act("press(\"C'est fait\"); press(\"C'est fait\")")
         equal(act("const { entries } = data(); return [$('dialog').open, entries.length, Boolean(entries[0].taskId), entries[0].doneIds.length]"), [False, 1, True, 2])
         # A pump that exists is ticked for the group of the pool.
         act("$('#add').click(); fill('name', 'Pompe de piscine'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); press('Enregistrer'); press('Regrouper des éléments', 'main'); press('Filtration de la piscine')")
@@ -474,12 +474,21 @@ def tasks(browser):
         equal(page.js("return document.activeElement.name"), 'name')
         page.js("press('Annuler'); tab('tasks')")
 
-        # Done with one tap, then undone. The next date is counted from today.
+        # Nothing is done before the day is confirmed. Done the day before, the next date is counted from there.
         page.js("$('main .done').click()")
+        equal(page.js(f"const date = $('dialog [name=date]'); return [$('dialog h2').textContent, date.value === {day}(0), date.max === {day}(0), $('dialog [name=byId]')]"), ['Tondre', True, True, None])
+        page.js("press('Annuler')")
+        equal(page.js(plan)[0], ['En retard', ['Tondre']])
+        page.js(f"$('main .done').click(); fill('date', {day}(-1)); press(\"C'est fait\"); press('Tondre', 'main'); press('Modifier')")
+        equal(page.js(f"return $('dialog [name=due]').value === {day}(9)"), True)
+        page.js("press('Annuler'); press('Annuler', '#toast')")
+
+        # Done today, then undone.
+        page.js("$('main .done').click(); press(\"C'est fait\")")
         equal(page.js(plan), [['À faire maintenant', ['Ranger']], ['À venir', ['Tondre']], ['Plus tard (1)', ['Semer']]])
         page.js("press('Annuler', '#toast')")
         equal(page.js(plan)[0], ['En retard', ['Tondre']])
-        page.js("$('main .done').click(); press('Tondre', 'main'); press('Modifier')")
+        page.js("$('main .done').click(); press(\"C'est fait\"); press('Tondre', 'main'); press('Modifier')")
         equal(page.js(f"return [$('dialog [name=due]').value === {day}(10), $('dialog select').selectedOptions[0].textContent]"), [True, 'Jardin › Pelouse'])
         page.js("press('Annuler')")
 
@@ -490,7 +499,7 @@ def tasks(browser):
         equal(page.js("return $('main .empty').textContent"), 'Rien à faire pour le moment.')
 
         # A task to do once is over.
-        page.js("press('Ranger', 'main'); press(\"C'est fait\")")
+        page.js("press('Ranger', 'main'); press(\"C'est fait\"); press(\"C'est fait\")")
         equal(page.js(plan)[0], ['À venir', ['Tondre']])
 
         # Deleting an item says what goes with it.
@@ -508,7 +517,7 @@ def journal(browser):
     try:
         page.open(url)
         page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer'); press('Haie', 'main'); press('Ajouter une tâche'); fill('name', 'Tailler'); fill('unit', 'year'); press('Enregistrer')")
-        page.js("tab('tasks'); $('main .done').click(); tab('journal'); press('Tailler', 'main'); press('Modifier')")
+        page.js("tab('tasks'); $('main .done').click(); press(\"C'est fait\"); tab('journal'); press('Tailler', 'main'); press('Modifier')")
         # What comes from a task keeps its name. The date and the comment are corrected.
         equal(page.js("return $('dialog [name=name]')"), None)
         page.js("fill('date', '2024-02-29'); fill('comment', 'Très <i>haute</i>'); press('Enregistrer')")
@@ -554,7 +563,7 @@ def agenda(browser):
         equal(act("return [marks(-3), titles(), $('main .problem small').textContent.includes('depuis le')]"), [['mark-noticed'], ['Constaté ce jour-là'], True])
         act("press(\"Revenir à aujourd'hui\", 'main')")
         equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-problems'], ['En retard', 'Problèmes']])
-        act("$('main .problem .done').click()")
+        act("$('main .problem .done').click(); press('C\\'est résolu')")
         equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-over'], ['En retard', 'Déjà fait']])
         act("goTo(-3)")
         equal(act("return [marks(-3), titles()]"), [['mark-noticed'], ['Constaté ce jour-là']])
@@ -615,12 +624,26 @@ def seasons(browser):
         equal(page.js(tomorrow + "return [cell().getAttribute('aria-pressed'), cell().querySelector('i').className, names()]"), ['true', 'mark-todo', ['Tailler les rosiers']])
         page.js("press('Tailler les rosiers', 'main'); press('Planifier'); press('Ne plus planifier'); tab('tasks')")
         equal(page.js("return $('main small').textContent.startsWith(\"Jardin · jusqu'au \")"), True)
-        page.js("$('main .done').click()")
+        page.js("$('main .done').click(); press(\"C'est fait\")")
         equal([page.js(groups), page.js("return $('main .task small').textContent.includes('à partir du')")], [['Plus tard (1)'], True])
         page.js("press('Tailler les rosiers', 'main')")
         equal(page.js(f"return $('dialog').textContent.includes('Chaque année, en ') && $('dialog').textContent.includes('{year + 1}')"), True)
         page.js("press('Modifier'); fill('unit', ''); press('Enregistrer'); tab('tasks')")
         equal(page.js('return names()'), [])  # to do once: it is over
+
+        # Every week, but only in some months: this one, then the next one. Every year, the season tells it instead.
+        following = month % 12 + 1
+        page.js("$('#add').click(); fill('name', 'Vider les skimmers'); fill('unit', 'year')")
+        hidden = "const hidden = (name) => $(`dialog [name=${name}]`).closest('.pair, .row').hidden; "
+        equal(page.js(hidden + "const yearly = hidden('limited'); fill('unit', 'week'); const weekly = [hidden('limited'), hidden('from')]; $('dialog [name=limited]').click(); return [yearly, ...weekly, hidden('from'), $('dialog [name=due]').closest('label').hidden]"), [True, False, True, False, False])
+        page.js(f"fill('from', '{month}'); fill('to', '{month}'); press('Enregistrer')")
+        equal([page.js(groups), page.js("press('Vider les skimmers', 'main'); return $('dialog').textContent.includes('Toutes les semaines, en ')")], [['À faire maintenant'], True])
+        page.js(f"press('Modifier'); fill('from', '{following}'); fill('to', '{following}'); press('Enregistrer')")
+        equal([page.js(groups)[0] in ('À venir', 'Plus tard (1)'), page.js("return $('main .task small').textContent.includes(' 1 ') || $('main .task small').textContent.includes(' 1er ')")], [True, True])
+        page.js("press('Vider les skimmers', 'main'); press('Modifier')")
+        equal(page.js("return [$('dialog [name=limited]').checked, $('dialog [name=from]').value]"), [True, str(following)])
+        page.js("$('dialog [name=limited]').click(); press('Enregistrer')")
+        equal(page.js(groups), ['À faire maintenant'])
     finally:
         site.close()
 
@@ -662,6 +685,7 @@ def slots(browser):
     try:
         page.open(url)
         act("press('Choisir parmi les tâches courantes', 'main'); $('dialog [name=mow]').click(); $('dialog [name=weed]').click(); press('Enregistrer')")
+        act("const home = data(); for (const task of home.tasks) delete task.months; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")  # to do whatever the month of the test
         for name, duration in (('Balayer', '20'), ('Appeler', '')):
             act(f"tab('tasks'); $('#add').click(); fill('name', '{name}'); fill('duration', '{duration}'); press('Enregistrer')")
         act("tab('tasks'); press('Prévoir un créneau de travail', 'main'); fill('minutes', '90'); press('Proposer')")
@@ -673,9 +697,12 @@ def slots(browser):
         act("for (const box of [...document.querySelectorAll('dialog label.row input')].slice(0, 2)) box.click(); press('Planifier')")
         # Today: ticked one after another.
         equal(act("return [$('dialog h2').textContent, document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), ['Créneau du jour', 2, 'Reste 1 h 20'])
-        act("$('dialog .task .done').click()")
+        # Cancelling comes back to the list.
+        act("$('dialog .task .done').click(); press('Annuler')")
+        equal(act("return [document.querySelectorAll('dialog .task').length, data().entries.length]"), [2, 0])
+        act("$('dialog .task .done').click(); press(\"C'est fait\")")
         equal(act("return [document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' '), data().entries.length]"), [1, 'Reste 1 h', 1])
-        act("$('dialog .task .done').click()")
+        act("$('dialog .task .done').click(); press(\"C'est fait\")")
         equal(act("return [document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), [0, 'Tout est fait, bravo !'])
         # Another day: it opens in the agenda. Undone, the dates are back.
         act("press('Fermer'); const home = data(); home.areas.push({ ...home.areas[0], id: 'house', name: 'Maison' }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks'); press('Filtrer', 'main'); fill('area', 'house'); press('Appliquer')")
@@ -821,6 +848,21 @@ def guide_tab(browser):
         equal(act("return [$('dialog').textContent.includes('Modifiée'), rows('dialog')[0][1]]"), [False, 'Toutes les semaines'])
         act("press('Fermer')")
 
+        # What is repeated in some months tells them, and they can be changed, then taken off.
+        act("search('piscine'); press('Piscine', 'main')")
+        skimmers = "const skimmers = () => rows('dialog').find(([name]) => name.includes('skimmers'))[1]; "
+        equal(act(skimmers + "return skimmers()"), 'Toutes les semaines, de mai à octobre')
+        act("press('Modifier'); press('Enregistrer')")
+        equal(act("return (data().guides ?? []).filter((g) => !g.deletedAt).length"), 0)
+        act("press('Modifier'); fill('from-3', '6'); press('Enregistrer')")
+        equal(act(skimmers + "return [skimmers(), data().guides.find((g) => g.id === 'pool').periods]"), ['Toutes les semaines, de juin à octobre · modifiée', {'poolSkimmers': {'from': 6, 'to': 10}}])
+        act("press('Ajouter un élément'); press('Enregistrer')")
+        equal(act("return ['skimmers', 'sécurité'].map((word) => data().tasks.find((x) => x.name.includes(word)).months ?? null)"), [{'from': 6, 'to': 10}, None])
+        act("tab('guide'); search('piscine'); press('Piscine', 'main'); press('Modifier'); $('dialog [name=limited-3]').click(); press('Enregistrer')")
+        equal(act("return $('dialog label.row small').textContent.split('\u00a0: ')[1]"), 'Toutes les semaines')
+        act("press('Annuler'); press('Piscine', 'main'); press(\"Revenir à la fiche d'origine\"); press(\"Revenir à la fiche d'origine\")")
+        act("$('dialog').close(); const home = data(); home.items.pop(); home.tasks = home.tasks.filter((x) => home.items.some((i) => i.id === x.itemId)); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
+
         # One of the person, found by its other names and proposed for a new item, in both screens.
         act("search(''); $('#add').click(); fill('name', 'Robot de tonte'); fill('words', 'tondeuse automatique, robot'); fill('section', 'outdoors'); fill('task-0', 'Changer les lames'); fill('unit-0', 'month'); fill('every-0', '3'); fill('note', 'Couper le courant avant.'); press('Enregistrer')")
         equal(act("return [$('dialog h2').textContent, rows('dialog'), $('dialog').textContent.includes('Couper le courant')]"), ['Robot de tonte', [['Changer les lames', 'Tous les 3 mois'], ['Ajouter un élément', '']], True])
@@ -876,18 +918,25 @@ def people(browser):
         act("press('Annuler')")
 
         # Ticked here, it was done by the person of this device, or by the craftsman it is for.
-        act("for (const name of ['Balayer', 'Purger']) $(`main [aria-label*='${name}']`).click()")
-        equal(act("return data().entries.map((e) => [e.name, e.byId === who('Alice'), e.byId === who('Mme Martin')])"), [['Balayer', True, False], ['Purger', False, True]])
+        # Another person can be told before it is done.
+        act("$(\"main [aria-label*='Balayer']\").click()")
+        equal(act("return $('dialog [name=byId]').value === who('Alice')"), True)
+        act("fill('byId', who('Bruno')); press(\"C'est fait\"); press('Annuler', '#toast')")
+        equal(act("const { entries } = data(); return [entries.length, entries[0].byId === who('Bruno'), Boolean(entries[0].deletedAt)]"), [1, True, True])
+        act("for (const name of ['Balayer', 'Purger']) { $(`main [aria-label*='${name}']`).click(); press(\"C'est fait\"); }")
+        equal(act("return data().entries.filter((e) => !e.deletedAt).map((e) => [e.name, e.byId === who('Alice'), e.byId === who('Mme Martin')])"), [['Balayer', True, False], ['Purger', False, True]])
         act("tab('journal')")
         equal(act("return lines().map(([name, detail]) => [name, detail.split(' · ').at(-1)]).sort()"), [['Balayer', 'par Alice'], ['Purger', 'par Mme Martin']])
         # It can be corrected.
         act("press('Balayer', 'main'); press('Modifier'); fill('byId', who('Bruno')); press('Enregistrer')")
-        equal(act("return data().entries[0].byId === who('Bruno')"), True)
+        equal(act("return data().entries.find((e) => !e.deletedAt).byId === who('Bruno')"), True)
 
         # A problem works the same way, and so does the task made from it.
         act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Fuite'); fill('forId', who('Mme Martin')); press('Enregistrer'); press('Fuite', 'main'); press('Créer une tâche')")
         equal(act("return $('dialog [name=forId]').selectedOptions[0].textContent"), 'Mme Martin · Plombier')
         act("press('Annuler'); $('main .problem .done').click()")
+        equal(act("return [$('dialog [name=byId]').value === who('Mme Martin'), data().problems[0].solved]"), [True, None])
+        act("press('C\\'est résolu')")
         equal(act("return data().problems[0].byId === who('Mme Martin')"), True)
 
         # Someone who is deleted stays in the journal, and nothing is for them any more.
@@ -940,7 +989,7 @@ def filters(browser):
         act("$('[data-key=filter-late]').click(); $('[data-key=filter-guide]').click(); filterBy({ room: 'Cabanon' })")
         equal(act("return names()"), ['Vidanger'])
         # In the journal and the agenda too, without what only makes sense for what is still to do.
-        act("$('main .task .done').click(); $('[data-key=filter-room]').click(); press('Ratisser', 'main'); press(\"C'est fait\"); filterBy({ room: 'Cabanon', 'need-late': true }); tab('journal')")
+        act("$('main .task .done').click(); press(\"C'est fait\"); $('[data-key=filter-room]').click(); press('Ratisser', 'main'); press(\"C'est fait\"); press(\"C'est fait\"); filterBy({ room: 'Cabanon', 'need-late': true }); tab('journal')")
         equal(act("return [names(), chips()]"), [['Vidanger'], ['Cabanon']])
         act("$('[data-key=filter]').click()")
         equal(act("return document.querySelector('dialog [type=checkbox]')"), None)
@@ -1176,7 +1225,7 @@ def drawing(browser):
         browser.wait("document.querySelector('#title').textContent === 'Plan'", 'the plan to look at')
         ready()
         equal(act("return [$('.pin').getAttribute('class'), $('.pin').getAttribute('aria-label'), $('main .chip .count').textContent]"), ['pin now selected', 'Chaudière, À faire maintenant', '1'])
-        act("tap(middle('.pin .disc')); $('dialog .done').click()")
+        act("tap(middle('.pin .disc')); $('dialog .done').click(); press(\"C'est fait\")")
         equal(act("return [$('dialog h2').textContent, $('dialog .done'), $('.pin').getAttribute('aria-label')]"), ['Chaudière', None, 'Chaudière'])
         act("press('Annuler', '#toast')")
         equal(act("return [Boolean($('dialog .done')), $('.pin').getAttribute('aria-label')]"), [True, 'Chaudière, À faire maintenant'])
@@ -1734,11 +1783,14 @@ def problems(browser):
         page.js("fill('name', 'Changer le joint'); press('Enregistrer')")
 
         # Solved from the page of the item, then undone, then solved again: it is in the journal, and can come back.
+        # Nothing is solved before the day is confirmed, and cancelling comes back to the page of the item.
         page.js("tab('items'); press('Pompe', 'main'); $('dialog .problem .done').click()")
+        equal(page.js("const day = $('dialog [name=solved]'); const shown = [$('dialog h2').textContent, day.value === day.max, Boolean(day.min)]; press('Annuler'); return [...shown, $('dialog h2').textContent, Boolean($('dialog .problem'))]"), ['Fuite', True, True, 'Pompe', True])
+        page.js("$('dialog .problem .done').click(); press('C\\'est résolu')")
         equal(page.js("return [$('dialog .problem'), $('dialog').textContent.includes('Problème résolu')]"), [None, True])
         page.js("press('Annuler', '#toast')")
         equal(page.js("return [Boolean($('dialog .problem')), $('dialog').textContent.includes('Problème résolu')]"), [True, False])
-        page.js("$('dialog .problem .done').click(); press('Fermer'); tab('journal'); press('Fuite', 'main')")
+        page.js("$('dialog .problem .done').click(); press('C\\'est résolu'); press('Fermer'); tab('journal'); press('Fuite', 'main')")
         equal(page.js("return $('dialog dl').textContent.includes('Au raccord')"), True)
         equal(saved(), [['Clôture <b>', 'watch', 'normal', False], ['Fuite', 'watch', 'high', True]])
         page.js("press('Le problème est revenu'); tab('tasks')")
@@ -1765,7 +1817,7 @@ def problems(browser):
         page.js(f"$('[data-hit=shape]').{enter}; press('Signaler un problème'); fill('name', 'Fissure'); press('Enregistrer')")
         equal(page.js("const home = JSON.parse(localStorage['garden-home']); const { x, y } = home.problems.find((p) => p.name === 'Fissure').spot; const [[a, b], , [c, d]] = home.plan.shapes[0].points; return x > a && x < c && y > b && y < d"), True)
         equal(page.js("return [document.querySelectorAll('.pin.alone').length, $('main .chip .count').textContent]"), [2, '2'])
-        page.js(f"[...document.querySelectorAll('.pin')].find((p) => p.ariaLabel.startsWith('Fissure')).{enter}; press('C\\'est résolu')")
+        page.js(f"[...document.querySelectorAll('.pin')].find((p) => p.ariaLabel.startsWith('Fissure')).{enter}; press('C\\'est résolu'); press('C\\'est résolu')")
         equal(page.js("return document.querySelectorAll('.pin').length"), 1)
 
         # Deleting the item says that its problem goes with it. What is left is still there the next time.
@@ -2148,7 +2200,7 @@ def parts(browser):
         ready()
         equal(act("return $('.pin.selected').getAttribute('aria-label')"), 'Volet coincé, Problème')
         # Done: it is in the history of the wall, and no longer on the plan.
-        act("tab('tasks'); press('Purger le tuyau', 'main'); press(\"C'est fait\"); tab('plan')")
+        act("tab('tasks'); press('Purger le tuyau', 'main'); press(\"C'est fait\"); press(\"C'est fait\"); tab('plan')")
         ready()
         act("enter('[data-key=shape-s1]'); press('Choisir un mur'); press('Mur 3')")
         equal(act("return [document.querySelectorAll('dialog .task').length, [...document.querySelectorAll('dialog .name')].map((n) => n.textContent)]"), [0, ['Ajouter un élément ici', 'Ajouter une tâche', 'Signaler un problème', 'Purger le tuyau']])

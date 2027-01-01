@@ -43,6 +43,13 @@ await test('a repeated task is also expected afterwards, from today when it is l
   add(end, 'Test', { repeat: { every: 1, unit: 'month' }, due: '2026-05-31' });
   equal([shown(end, '2026-06-01'), shown(end, '2026-07-01')], [{ 30: ['~Test'] }, { 31: ['~Test'] }]); // never moved by a short month
 });
+await test('a repeated task limited to some months is only expected during them', () => {
+  const home = createHome();
+  add(home, 'Skim', { repeat: { every: 2, unit: 'week' }, months: { from: 5, to: 9 }, due: '2026-09-10' });
+  equal([shown(home, '2026-09-01'), shown(home, '2026-10-01'), shown(home, '2027-04-01'), shown(home, '2027-05-01')], [{ 10: ['Skim'], 24: ['~Skim'] }, {}, {}, { 1: ['~Skim'], 15: ['~Skim'], 29: ['~Skim'] }]);
+  // Out of them, it is on the first day of the next period, and not on today.
+  equal([shown(home, '2026-11-01', '2026-11-10'), shown(home, '2027-05-01', '2026-11-10')], [{}, { 1: ['Skim'], 15: ['~Skim'], 29: ['~Skim'] }]);
+});
 await test('a task in a season is told for the months of its season, now and the next years', () => {
   const home = createHome();
   add(home, 'Prune', { season: { from: 5, to: 6 } });

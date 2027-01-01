@@ -1,7 +1,7 @@
 // The changes a person can make.
 import { parseHome } from '../app/js/format.js';
 import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, groupNamed, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks, skipTask } from '../app/js/model.js';
-import { leftOf, plan } from '../app/js/planning.js';
+import { lastEntries, leftOf, nextDue, plan } from '../app/js/planning.js';
 import { areaOf, areas, createHome, arranged, groupOf, iconOf, ICONS, ITEM_ICONS, itemsInside, journal, membersOf, past, roomOf, searchItems, tasksAbout } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, test, throws } from './harness.js';
@@ -418,6 +418,21 @@ await test('an entry that comes late, or whose date is corrected, stays in its r
   saveEntry(home, home.entries[1].id, { date: '2026-03-08', comment: '', about: null }, '2026-03-10');
   equal([left(home, id, '2027-03-10').length, when(home, '2026-03-11')], [3, 'later 2027-03-10']);
 });
+await test('a task that was done before today is counted from that day, and stays in the round of today', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { areaId: 'garden', itemId: null, name: 'Mow', notes: '', repeat: { every: 1, unit: 'week' }, season: null, due: '2026-05-10' }, '2026-05-01');
+  throws(() => completeTask(home, id, '2026-05-13', null, '', '2026-05-12'), 'dateFuture');
+  throws(() => completeTask(home, id, '', null, '', '2026-05-12'), 'dateInvalid');
+  completeTask(home, id, '2026-05-09', null, '', '2026-05-12');
+  equal(nextDue(home.tasks[0], lastEntries(home).get(id)), '2026-05-16');
+  // The rest of a group, done by the end of the season before: still the round that was shown.
+  const group = saveItem(home, null, { areaId: 'garden', name: 'Roses', notes: '', gathers: true });
+  const [red, white] = ['Red', 'White'].map((name) => saveItem(home, null, { areaId: 'garden', name, notes: '', groupId: group }));
+  const prune = saveTask(home, null, { areaId: 'garden', itemId: group, name: 'Prune', notes: '', repeat: null, season: { from: 3, to: 4 }, due: null }, '2026-01-01');
+  completeTask(home, prune, '2027-02-02', [red]);
+  completeTask(home, prune, '2027-01-20', [white], '', '2027-02-03');
+  equal(home.entries.slice(-2).map(({ round, taskId }) => [round, taskId === prune]), [[0, false], [0, true]]);
+});
 await test('an entry deleted from a round opens it again for its items', () => {
   const { home, group, ids } = roses();
   const id = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-03-01');
@@ -647,4 +662,42 @@ await test('a group that becomes a room in another area, or the other way round,
   saveItem(home, null, { ...fields, areaId: pool, name: 'Valve', groupId: tank });
   saveItem(home, id, { ...fields, holds: false, gathers: true });
   equal(home.items.map((one) => [one.name, one.areaId === 'garden', one.insideId, one.groupId === tank]), [['Well', true, undefined, false], ['Pump', true, undefined, false], ['Tank', false, undefined, false], ['Valve', false, undefined, true]]);
+});
+
+const SKIM = { areaId: 'garden', itemId: null, name: 'Skim', notes: '', repeat: { every: 1, unit: 'week' }, season: null, months: { from: 5, to: 9 }, due: null };
+await test('a repeated task keeps the months it is limited to, which make no sense once or every year', () => {
+  const home = createHome();
+  const id = saveTask(home, null, SKIM, '2026-06-01');
+  const [task] = home.tasks;
+  equal(task.months, { from: 5, to: 9 });
+  saveTask(home, id, { ...SKIM, months: undefined, name: 'Skimmers' }, '2026-06-01');
+  equal(task.months, { from: 5, to: 9 });
+  throws(() => saveTask(home, null, { ...SKIM, months: { from: 0, to: 9 } }, '2026-06-01'), 'repeatInvalid');
+  for (const fields of [{ months: null }, { repeat: null }, { repeat: { every: 1, unit: 'year' } }, { season: { from: 5, to: 9 } }, { months: { from: 1, to: 12 } }]) {
+    saveTask(home, id, SKIM, '2026-06-01');
+    saveTask(home, id, { ...SKIM, ...fields }, '2026-06-01');
+    equal('months' in task, false);
+  }
+});
+await test('limiting a repeated task to some months takes its date with it, unless it is another one that is chosen', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...SKIM, months: null, due: '2026-12-15' }, '2026-12-01');
+  const due = () => nextDue(home.tasks[0], lastEntries(home).get(id));
+  saveTask(home, id, { ...SKIM, due: '2026-12-15' }, '2026-12-01');
+  equal([due(), plan(home, '2026-12-01').later[0].day], [null, '2027-05-01']);
+  saveTask(home, id, { ...SKIM, due: '2027-04-20' }, '2026-12-01');
+  equal(due(), '2027-04-20');
+});
+await test('the tasks of a group are only joined with the same months, and what was left of the period before is forgotten', () => {
+  const home = createHome();
+  const group = saveItem(home, null, { areaId: 'garden', name: 'Pools', notes: '', gathers: true });
+  const items = ['Large', 'Small', 'Paddling'].map((name) => saveItem(home, null, { areaId: 'garden', name, notes: '', groupId: group }));
+  items.forEach((itemId, i) => saveTask(home, null, { ...SKIM, itemId, months: i === 2 ? null : SKIM.months }, '2026-06-01'));
+  const shared = sharedTasks(home, group);
+  equal(shared.map(({ count }) => count), [2]);
+  joinTasks(home, group, shared.map(({ key }) => key), '2026-06-01');
+  const task = home.tasks.find(({ itemId }) => itemId === group);
+  equal(task.months, { from: 5, to: 9 });
+  completeTask(home, task.id, '2026-09-28', [items[0]]);
+  equal([leftOf(home, task, '2026-09-30').length, leftOf(home, task, '2027-05-02').length], [2, 3]);
 });

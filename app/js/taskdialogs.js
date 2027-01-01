@@ -13,19 +13,6 @@ import { UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { locatedFields, locatedOf, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
 
-// "after" shows again what is on screen, if it is a dialog. For a group, the person tells for which items: "only" is the one that is on screen.
-/** @type {(task: Task, after?: () => void, only?: string) => void} */
-function markDone(task, after = () => {}, only = undefined) {
-  if (gathered(store.state, task).length && !isWhole(task)) {
-    openDone(task, after, only);
-    return;
-  }
-  let entry = '';
-  if (!attempt((home) => { entry = completeTask(home, task.id, localDay(), null, doerOf(home, task, me())); })) return;
-  after();
-  told(task, entry, after);
-}
-
 /** @type {(task: Task, entry: string, after: () => void, left?: number, text?: string) => void} */
 const told = (task, entry, after, left = 0, text = t('task.marked', task.name)) => toast(left ? t('group.markedPart', task.name, left) : text, { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
 
@@ -35,29 +22,35 @@ function skip(task) {
   if (attempt((home) => { entry = skipTask(home, task.id, localDay()); })) told(task, entry, () => {}, 0, t('task.skipped', task.name));
 }
 
-// The items of a group for which a task was done. Those already done are shown, and cannot be ticked again.
-/** @type {(task: Task, after: () => void, only?: string) => void} */
-function openDone(task, after, only) {
+// Before a task is marked as done, the person confirms the day and who did it. For a group, they also tell for which items: "only" is the one that is on
+// screen. Those already done are shown, and cannot be ticked again. "after" shows again what was on screen, if it is a dialog.
+/** @type {(task: Task, after?: () => void, only?: string) => void} */
+function markDone(task, after = () => {}, only = undefined) {
   const today = localDay();
-  const left = leftOf(store.state, task, today);
+  const items = isWhole(task) ? [] : gathered(store.state, task);
+  const left = items.length ? leftOf(store.state, task, today) : [];
   const boxes = left.map((item) => ({ item, box: el('input', { type: 'checkbox', name: `item-${item.id}`, checked: !only || item.id === only }) }));
   const all = button(t('group.tickAll'), () => {
     const checked = !boxes.every(({ box }) => box.checked);
     for (const { box } of boxes) box.checked = checked;
   }, 'quiet');
-  const over = gathered(store.state, task).filter((item) => !left.some(({ id }) => id === item.id));
+  const over = items.filter((item) => !left.some(({ id }) => id === item.id));
   let [entry, rest] = ['', 0];
   openForm(task.name, [
-    el('p', { className: 'help', textContent: t('group.doneHelp') }),
-    group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name))),
-      ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), rowText(item.name, t('group.already'))))),
-    left.length > 1 && all,
+    ...(items.length ? [
+      el('p', { className: 'help', textContent: t('group.doneHelp') }),
+      group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name))),
+        ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), rowText(item.name, t('group.already'))))),
+      left.length > 1 && all,
+    ] : []),
+    field(t('journal.date'), el('input', { type: 'date', name: 'date', value: today, max: today, required: true })),
+    ...personFields('byId', doerOf(store.state, task, me())),
   ], (values) => store.change((home) => {
-    const ids = left.map(({ id }) => id).filter((id) => values[`item-${id}`]);
-    if (!ids.length) throw new AppError('noItemChosen');
-    entry = completeTask(home, task.id, today, ids, doerOf(home, task, me()));
-    rest = left.length - ids.length;
-  }), () => { after(); told(task, entry, after, rest); });
+    const ids = items.length ? left.map(({ id }) => id).filter((id) => values[`item-${id}`]) : null;
+    if (ids && !ids.length) throw new AppError('noItemChosen');
+    entry = completeTask(home, task.id, values.date, ids, values.byId, today);
+    rest = ids ? left.length - ids.length : 0;
+  }), () => { after(); told(task, entry, after, rest); }, t('task.done'), () => { closeDialog(); after(); });
 }
 
 // What is left of the group of a task, when a part of it is already done.
@@ -154,12 +147,16 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     ...['', ...UNITS, 'season'].map((value) => el('option', { value, textContent: value ? t(`unit.${value}`) : t('task.once'), selected: value === chosen })));
   const every = field(t('task.interval'), el('input', { type: 'number', name: 'every', value: String(task?.repeat?.every ?? 1), min: '1', max: '999', step: '1', inputMode: 'numeric', required: true }));
   const month = (/** @type {string} */ name, /** @type {number} */ value) => el('select', { name }, ...Array.from({ length: 12 }, (_, i) => el('option', { value: String(i + 1), textContent: monthName(i + 1), selected: i + 1 === value })));
-  const season = el('div', { className: 'pair' }, field(t('task.from'), month('from', task?.season?.from ?? 3)), field(t('task.to'), month('to', task?.season?.to ?? 4)));
+  const shown = task?.season ?? task?.months;
+  const limited = el('input', { type: 'checkbox', name: 'limited', checked: Boolean(task?.months), onchange: () => show() });
+  const limit = el('label', { className: 'row' }, limited, rowText(t('task.limited')));
+  const season = el('div', { className: 'pair' }, field(t('task.from'), month('from', shown?.from ?? 3)), field(t('task.to'), month('to', shown?.to ?? 4)));
   const due = field(t('task.dueOptional'), el('input', { type: 'date', name: 'due', value: (task && dueOf(task)) ?? '' }));
   const show = () => {
     const seasonal = unit.value === 'season';
     every.hidden = seasonal || !unit.value;
-    season.hidden = !seasonal;
+    limit.hidden = seasonal || !unit.value || unit.value === 'year'; // every year, a season tells it
+    season.hidden = !seasonal && (limit.hidden || !limited.checked);
     due.hidden = seasonal;
   };
   show();
@@ -169,6 +166,7 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     ...personFields('forId', task ? task.forId : located.forId ?? me()?.id),
     ...(where.kind || where.part ? locatedFields(where) : []), // of no use in the garden
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
+    limit,
     season,
     due,
     field(t('duration.field'), el('input', { type: 'number', name: 'duration', value: String(task?.duration ?? ''), placeholder: t('duration.about', (task ? estimateOf(task, gathered(store.state, task).length) : usualDuration(proposal)) ?? 30), min: '1', max: String(Math.max(LONGEST, task?.duration ?? 0)), step: '1', inputMode: 'numeric' })),
@@ -179,6 +177,7 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     store.change((home) => { saveTask(home, task?.id ?? null, {
       ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, forId: values.forId, duration: values.duration ? Number(values.duration) : null, ...(where.kind || where.part ? locatedOf(values, where) : {}),
       season: seasonal ? { from: Number(values.from), to: Number(values.to) } : null,
+      months: !seasonal && values.limited ? { from: Number(values.from), to: Number(values.to) } : null,
       // The date is hidden for a season: only the one of a seasonal task that was put off is kept.
       due: (!seasonal || task?.season) && values.due ? values.due : null,
     }, localDay()); });

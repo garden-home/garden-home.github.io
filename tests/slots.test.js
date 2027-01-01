@@ -35,6 +35,12 @@ await test('what was done lately, or waits for its season, is not ticked', () =>
   equal([show(chosen), show(early)], [[], ['Mow', 'Take out']]);
   equal(show(fillSlot(home, slot({ day: '2026-04-21', today: '2026-04-10' }), durationOf).chosen), ['Mow']);
 });
+await test('what is repeated in some months only is not ticked just before them', () => {
+  const home = make([['Skim', null, 10, { repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 9 } }]]);
+  completeTask(home, home.tasks[0].id, '2025-09-28');
+  const { chosen, early } = fillSlot(home, slot({ day: '2026-04-28', today: '2026-04-28' }), durationOf);
+  equal([show(chosen), show(early), show(fillSlot(home, slot(), durationOf).chosen)], [[], ['Skim'], ['Skim']]);
+});
 await test('what is in a slot is not taken by another one, earlier or later', () => {
   const home = make([['Once', null, 10], ['Weekly', null, 10, { repeat: { every: 1, unit: 'week' } }], ['Season', null, 10, { season: { from: 5, to: 6 } }]]);
   completeTask(home, home.tasks[1].id, '2026-04-20');

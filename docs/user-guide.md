@@ -17,7 +17,7 @@ Always open it from the same place: on an iPhone, the installed app and the page
 
 1. In **Plan**, touch **+** and type what you look after, such as "Boiler" or "Climbing rose".
 2. If the app knows it, its tasks appear, already ticked. Untick what you do not want, then save.
-3. In **To do**, touch the circle beside a task when it is done. The next date is found on its own.
+3. In **To do**, touch the circle beside a task when it is done, check the day and who did it, then touch **Done**. The next date is found on its own.
 
 That is enough. Everything below can wait until you need it.
 
@@ -33,12 +33,14 @@ The first screen answers one question: what needs me today?
 | Coming | Within a month |
 | Later | The rest, folded |
 
-- A task is done **once**, **every so often** (every 6 months) or **every year in a season** (from February to March).
+- A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).
+- Something repeated can be limited to **only a part of the year**: the skimmers of the pool every week, from May to September. Outside it, the task is never late: it waits for the first day of the next period. This is not a season, in which the task is done only once.
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
 - Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items. A task about the whole of it, such as draining the automatic watering, takes the same time whatever it contains.
 - A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.
 - Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
-- Two hours on Saturday? **Plan some time to work**, at the end of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list stays open so that you tick one after another.
+- Two hours on Saturday? **Plan some time to work**, at the end of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list comes back each time, so that you tick one after another.
+- Done yesterday, or by someone else? Change the day or the person before you touch **Done**. Until then, the task is still to do.
 - A mistake is undone at once with **Undo**, or later in the journal.
 
 ## Areas and items
@@ -80,7 +82,7 @@ contains. What is about the whole group, such as draining the automatic watering
 The guide knows the usual appliances, trees and plants, the pool, the car, the dog and the cat, and tells what they need and when. It finds the right entry from the name you type. To choose another one, touch **Maintenance guide** in the form: the list has sections and a search. For an item that already exists,
 open its page and touch **Propose tasks**.
 
-Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What comes back every week, such as the water of the pool, comes back in winter too: put it off until spring. The [list and its sources](templates.md#maintenance-guide) are public.
+Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What only makes sense in some months, such as the skimmers of the pool or mowing, is proposed for them: change them on the task, or in the entry for the next items. The tasks you already have do not change. The [list and its sources](templates.md#maintenance-guide) are public.
 
 The **Guide** tab has all the entries, with a search that also looks in their tasks: *dead leaves* finds the lawn. The **Usual tasks** of the whole garden, for which no item is needed, are at the end of the list and in the settings. Each one tells how many of your items have it. Open one to read its advice, its tasks and which of your items it is for, or to add an item that has it. There, you can also:
 
@@ -132,7 +134,7 @@ To save time, **Import** brings a plan in DXF, a format many measuring apps and 
 
 ## Problems
 
-A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**. It can have
+A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**: check the day and who did it, then confirm. It can have
 photos, a place on the plan and, with **Create a task**, something to do about it.
 
 In the building, a **type** tells what it is about: door, window, lock, shutter or gate, wall, plumbing, electricity, heating or roof. It is optional.

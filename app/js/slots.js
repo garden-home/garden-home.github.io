@@ -1,15 +1,15 @@
 // A slot of work: a day, a duration and an area. What fits in it, and giving its day to what is chosen. The slot itself is not saved.
 import { postponeTask } from './model.js';
 import { assignedTo } from './people.js';
-import { lastEntries, plan } from './planning.js';
+import { allowed, lastEntries, periodOf, plan } from './planning.js';
 import { stamp } from './records.js';
 
 const EARLY = 0.75; // the part of its interval after which something repeated can be done again
 
-// Whether what is only to do after that day can already be done then: not before its season, and not when it was done lately.
+// Whether what is only to do after that day can already be done then: not before its season, not out of its months, and not when it was done lately.
 /** @type {(line: PlannedTask, last: Entry | undefined, day: string) => boolean} */
 function isSoonEnough({ task, day: due }, last, day) {
-  if (!task.repeat || !last || !due) return false;
+  if (!task.repeat || !last || !due || allowed(periodOf(task), day) !== day) return false;
   const [from, to, at] = [last.date, due, day].map((one) => Date.parse(one));
   return at - from >= EARLY * (to - from);
 }

@@ -259,12 +259,21 @@ until the next season starts. Once done, it comes back the next year:
   does not skip February, and what was already done for a part of a group keeps its own season.
   When the season of the task changes, `season` becomes the one of the same time of the year.
 
+A repeated task can be limited to some months, such as every week from May to September. It is not a season, in which a task is done once, late until the next one. Both use the same months and `seasonOf`, and a task has only one of
+them. Every year or every few years, only the season is proposed.
+
+- The guide proposes such months, and an entry that is changed or added can have its own ones.
+- A next date that falls out of these months is the first day of the next period. Without any date, the task is to do now during them.
+- What was not done by the end of a period is not late after it: it waits for the first day of the next one.
+- A date that the person chooses out of these months is a firm one, as for a season. A date chosen before the months were is dropped if it is out of them.
+- For a group, what was left of the period before is forgotten, as for a season.
+
 ## Agenda
 
 The agenda is another view of the journal, for a month. `agenda.js` finds what is on each day, and nothing about it is saved.
 
 - What is late, or has no date, is on today. It is on no other day: the day it was planned is not the one it will be done.
-- The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
+- The next times of a repeated task are counted from its next date, or from today if it is late. Out of its months, a task that is limited to some of them starts again with the next ones. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
 - A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Planned on a day, it is on this day.
 - Past days have the entries and the problems that were solved. A problem is also on the day it was noticed, even once it is solved. As long as it is open, it is on today too, like what is late.
 - A swipe on the month changes it, like the arrows at the top. `touch-action` leaves the browser what goes up or down: the page still scrolls from there. Once the page is zoomed in, a finger moves it to the side too, and the arrows change the month.
@@ -311,7 +320,7 @@ A group, such as the roses, is an item that gathers others, for the same reasons
 - `GROUPS` in `guide.js` has the usual ones, such as the automatic watering, with the entries of their [parts](templates.md#usual-groups). They are only names and entries: once added, nothing makes them different. A group is known by its entry, or else by its name.
 - The task of a group is one task. Doing it for some items adds an entry that tells which ones, in `doneIds`, and that the task is not over, in `partOf` instead of `taskId`. The date of the task
   therefore does not change, and `leftOf` finds the items that are left. The entry for the last ones has a `taskId`, as usual: a repeated task is counted from that day.
-- Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected, stays
+- Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected or is before today, stays
   in its round. Deleting an entry opens its round again for its items, unless the next one has started. An item added to the group waits for the next round of a task that is over.
 - For a task in a season, what was left of the season before is forgotten: the next one is for all of them.
 - A task of the guide about the whole of a usual group, such as draining the automatic watering, is done at once for all its items, and takes the same time whatever their number. `isWhole` in `context.js` knows it by its name, in any language: once renamed, it is like the others.
@@ -337,7 +346,7 @@ The household and those from outside, such as a craftsman, are in the [data](dat
 
 - Without anyone, no screen asks or shows anything about it.
 - What is added on a device, from a form, the guide or the usual tasks, is for the person of this device, unless another one is chosen.
-- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Either can be corrected in the journal. What is skipped was done by nobody.
+- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Both the day and the person are shown before a task is marked as done, or a problem as solved, and can be changed there, or later in the journal. What is skipped was done by nobody.
 - The tasks joined for a group keep their person if it is the same one for all of them.
 - Only a name and a trade are asked. A deleted person keeps their name in the data, for the journal.
 
@@ -360,7 +369,7 @@ Off until the person gives the place of the home, in the settings: the position 
   non-commercial app, with less than 10,000 requests a day for each address, and it must be named where its data is shown.
 - Erasing it in the app erases everything at once. Withdrawing the permission in the browser does not: the app no longer needs it.
 - The daily lows of the last five whole years give the latest frost before the summer and the earliest one after it. They move the tasks that depend on frost, see `MARGIN` in `climate.js`.
-  Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
+  Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. The months of a repeated task never follow the frosts. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
 - A task that protects from frost is not ticked where none was recorded.
 - The forecast is asked for when the app opens or comes back, at most every 3 hours. A failure is silent and tried again after 10 minutes.
 - An entry that was added can be tender or thirsty too, when the person says so. Its dates are never moved: only the app knows which of its tasks depend on frost.

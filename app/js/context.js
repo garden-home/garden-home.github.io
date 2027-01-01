@@ -9,7 +9,7 @@ import { GROUPS, GUIDE } from './guide.js';
 import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
-import { leftOf } from './planning.js';
+import { leftOf, periodOf } from './planning.js';
 import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PART_TRADES, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
@@ -202,8 +202,9 @@ export function formatDuration(task) {
   return minutes === null ? '' : task.duration ? formatMinutes(minutes) : t('duration.about', formatMinutes(minutes));
 }
 
-/** @param {{ repeat: Repeat | null, season: Season | null }} task */
-export function formatRepeat({ repeat, season }) {
+/** @param {{ repeat: Repeat | null, season: Season | null, months?: Season }} task */
+export function formatRepeat({ repeat, season, months }) {
   if (season) return t('task.season', monthName(season.from), monthName(season.to));
-  return repeat ? t(`task.every.${repeat.unit}`, repeat.every) : '';
+  const period = periodOf({ repeat, season, months });
+  return repeat ? [t(`task.every.${repeat.unit}`, repeat.every), period && t('task.months', monthName(period.from), monthName(period.to))].filter(Boolean).join(', ') : '';
 }

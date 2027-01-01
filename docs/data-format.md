@@ -59,6 +59,8 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - `repeat` is `null` for a task to do once. `unit` is `day`, `week`, `month` or `year`.
 - `season` is `null`, or `{ "from", "to", "since" }`: months from 1 to 12, and the day this season was chosen. `to` can be before `from`:
   the season then goes over the new year. A task never has both `repeat` and `season`.
+- `months`, optional, is `{ "from", "to" }`, the months a repeated task is limited to, in the same way. It only counts with `repeat`, and neither for `year`, where `season` tells it, nor for the whole year. Versions before 0.16 keep it, and show the task
+  as repeated all year.
 - `duration` is optional: how long the task takes, in whole minutes, for the whole group if it is about one. Without it, the app shows an [order of magnitude](templates.md#durations) for the tasks it proposes, which is not saved.
   A task that is joined for a group gets the durations of its items, and those without one are counted like the others.
 - `due` is the date chosen by the person, or `null`. It only counts while the last entry of the task is `dueFrom`, `null` for none.
@@ -218,6 +220,8 @@ A problem, a task and an entry have two optional fields:
 - A record whose `id` is one of `GUIDE` in `app/js/guide.js` changes this entry, and its `name` is empty. Any other one was added by the person. Without a name, it is about an entry of a newer version: it is kept and not shown.
 - `tasks` are all the tasks of the entry: one of the app that is missing was removed, unless it is new. An empty `name`, or `repeat` and `season` both missing, stand for those of the app. A task that has neither a name nor a known `id` is not shown.
 - `known`, optional, has the `id` of every task of the app when its entry was changed: one that is neither there nor in `tasks` came with a later version, and is shown. Records from before 0.15 have no such list: only the tasks that came with it are then new, see `CAME_WITH_KNOWN` in `app/js/guides.js`. An added entry has none.
+- `periods`, optional, has the [months](#tasks-and-what-was-done) of the repeated tasks that are not those of the app, by the `id` of the task: `{ "poolSkimmers": { "from": 6, "to": 9 } }`, or `null` for all the year. It is apart from `tasks`, which a version that
+  does not know it writes again: versions before 0.16 keep it, and propose these tasks for all the year.
 - `note` is the advice. Without it, the one of the app is shown.
 - `tender` and `thirsty`, optional, are `true` for an added entry that fears frost, or that suffers first from a dry spell. For those of the app, `GUIDE` tells it.
 - `words` are the other names, separated by commas. `section` is one of `SECTIONS` in `app/js/guide.js`, or `other`. An unknown section or icon is kept, and shown as `other`.

@@ -32,6 +32,7 @@ await test('damaged data is refused', () => {
     ...['id', 'taskId', 'areaId', 'itemId', 'name', 'date', 'comment', 'createdAt', 'updatedAt'].map((key) => changed((home) => { delete home.entries[0][key]; })),
     ...[{ every: 0, unit: 'day' }, { every: 1.5, unit: 'day' }, { every: 1, unit: 'hour' }].map((repeat) => changed((home) => { home.tasks[0].repeat = repeat; })),
     ...[{ from: 0, to: 3 }, { from: 2, to: 13 }, { from: 2.5, to: 3 }, { from: 2 }, { from: 2, to: 3, since: '' }].map((season) => changed((home) => { home.tasks[0].season = { since: '2026-01-01', ...season }; })),
+    ...[null, 5, { from: 5 }, { from: 0, to: 9 }, { from: 5, to: 13 }].map((months) => changed((home) => { home.tasks[0].months = months; })),
     changed((home) => { home.tasks[0].due = '2026-02-30'; }),
     ...['id', 'areaId', 'name', 'place', 'notes', 'updatedAt'].map((key) => changed((home) => { delete home.items[0][key]; })),
     changed((home) => { home.areas[0] = null; }),
@@ -73,8 +74,7 @@ await test('a damaged plan is refused', () => {
 });
 await test('data from a newer version is refused, and said so', () => throws(() => parseHome(changed((home) => { home.version = FORMAT + 1; })), 'newerData'));
 await test('the first and last months are accepted', () => {
-  const text = changed((home) => { home.tasks[0].season = { from: 12, to: 1, since: '2026-01-01' }; });
-  equal(JSON.stringify(parseHome(text)), text);
+  for (const text of [changed((home) => { home.tasks[0].season = { from: 12, to: 1, since: '2026-01-01' }; }), changed((home) => { home.tasks[0].months = { from: 12, to: 1 }; })]) equal(JSON.stringify(parseHome(text)), text);
 });
 await test('migrations follow each other, without changing the original', () => {
   const data = { version: 1, list: [] };

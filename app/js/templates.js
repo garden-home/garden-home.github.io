@@ -5,8 +5,8 @@
 /** @type {Record<string, Template[]>} */
 export const TEMPLATES = {
   garden: [
-    { id: 'mow', repeat: { every: 2, unit: 'week' } },
-    { id: 'weed', repeat: { every: 2, unit: 'week' } },
+    { id: 'mow', repeat: { every: 2, unit: 'week' }, months: { from: 3, to: 10 } },
+    { id: 'weed', repeat: { every: 2, unit: 'week' }, months: { from: 3, to: 8 } },
     { id: 'scarify', season: { from: 3, to: 4 } },
     { id: 'perennials', season: { from: 9, to: 10 } },
     { id: 'bulbs', season: { from: 9, to: 11 } },

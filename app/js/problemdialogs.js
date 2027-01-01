@@ -15,12 +15,18 @@ import { ask, field, heading, openForm, terms } from './sheets.js';
 import { locatedFields, locatedOf, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
 import { openTaskForm } from './taskdialogs.js';
 
-// "after" shows again what is on screen, if it is a dialog.
+// Before a problem is marked as solved, the person confirms the day and who did it, as for a task. "after" shows again what was on screen, if it is a dialog.
 /** @type {(problem: Problem, after?: () => void) => void} */
 function markSolved(problem, after = () => {}) {
-  if (!attempt((home) => solveProblem(home, problem.id, localDay(), doerOf(home, problem, me())))) return;
-  after();
-  toast(t('problem.marked', problem.name), { text: t('common.undo'), run: () => { if (attempt((home) => solveProblem(home, problem.id, null))) after(); } });
+  const today = localDay();
+  const latest = problem.since > today ? problem.since : today; // the clock can have been set back
+  openForm(problem.name, [
+    field(t('problem.solvedOn'), el('input', { type: 'date', name: 'solved', value: latest, min: problem.since, max: latest, required: true })),
+    ...personFields('byId', doerOf(store.state, problem, me())),
+  ], ({ solved, byId }) => store.change((home) => solveProblem(home, problem.id, solved, byId, today)), () => {
+    after();
+    toast(t('problem.marked', problem.name), { text: t('common.undo'), run: () => { if (attempt((home) => solveProblem(home, problem.id, null))) after(); } });
+  }, t('problem.solve'), () => { closeDialog(); after(); });
 }
 
 // A problem is marked as solved from a list. The rest of the line opens it. Its priority is only told when it is not the usual one.
