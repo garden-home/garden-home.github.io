@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- An entry of the guide for drip irrigation, which is also proposed in the automatic watering. ([#181](https://github.com/garden-home/garden-home.github.io/issues/181))
+
 ## 0.14.0 - 2027-01-01
 
 ### Changed

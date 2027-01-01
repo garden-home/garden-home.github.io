@@ -70,7 +70,7 @@ Ten roses, and one task to prune them all: put similar items in a **group**.
 2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
 3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
 
-The automatic watering, the well and the pool filtration are usual groups: touch **Group items** and choose one, or add an item with this name, even if you have nothing to put in it yet. An item that you already have becomes a group with **Edit**, then **It is a group**. Its page opens. **Add an item here** then proposes its usual parts: sprinklers, solenoid valves and controller; pump and pressure tank; pump and sand filter.
+The automatic watering, the well and the pool filtration are usual groups: touch **Group items** and choose one, or add an item with this name, even if you have nothing to put in it yet. An item that you already have becomes a group with **Edit**, then **It is a group**. Its page opens. **Add an item here** then proposes its usual parts: sprinklers, drip irrigation, solenoid valves and controller; pump and pressure tank; pump and sand filter.
 
 Each item keeps its own page, photos, problems, tasks and place on the plan. The items of a group are in the same area. In the list, a group is a single line: open it, or search, to find what it
 contains. What is about the whole group, such as draining the automatic watering, is done at once, without choosing items. Deleting a group deletes its tasks and keeps its items.

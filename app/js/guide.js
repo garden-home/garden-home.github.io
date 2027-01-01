@@ -197,7 +197,7 @@ export const GUIDE = {
     { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
     { id: 'deckOil', repeat: { every: 1, unit: 'year' } },
   ] },
-  irrigation: { icon: 'watering', tender: true, tasks: [
+  irrigation: { icon: 'watering', general: true, tender: true, tasks: [
     { id: 'irrigationDrain', season: { from: 10, to: 11 }, frost: 'before' },
   ] },
   outdoorTap: { icon: 'tap', tender: true, tasks: [
@@ -338,6 +338,10 @@ export const GUIDE = {
   solenoidValve: { icon: 'watering', tasks: [
     { id: 'solenoidValveBox', repeat: { every: 1, unit: 'year' } },
   ] },
+  dripIrrigation: { icon: 'watering', general: true, tasks: [
+    { id: 'dripFlush', season: { from: 4, to: 4 } },
+    { id: 'dripCheck', repeat: { every: 1, unit: 'month' } },
+  ] },
   irrigationController: { icon: 'watering', tasks: [
     { id: 'controllerStart', season: { from: 3, to: 4 } },
   ] },
@@ -383,7 +387,7 @@ export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 
 // The usual groups, by the entry they have, with the entries of their parts: they are proposed in the group.
 /** @type {Record<string, string[]>} */
 export const GROUPS = {
-  irrigation: ['sprinkler', 'solenoidValve', 'irrigationController'],
+  irrigation: ['sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController'],
   well: ['wellPump', 'pressureTank'],
   poolFiltration: ['poolPump', 'sandFilter'],
 };
@@ -417,7 +421,7 @@ export const SECTIONS = {
   house: ['bed', 'frontDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
   outdoors: ['lawn', 'flowerBed', 'deck', 'gate', 'electricGate', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
-  water: ['irrigation', 'sprinkler', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter'],
+  water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
   flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],

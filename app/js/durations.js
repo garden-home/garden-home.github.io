@@ -10,7 +10,7 @@ const CARE = {
     electricGateSafety electricGateRail wellInspect poolPumpBasket sandBackwash`,
   15: `ventOutlets ventInlets basinTrap sinkTrap bedVacuum bedPillows bedDuvet hoodClean radiatorDust irrigationDrain rosesDeadhead rhodoDeadhead trumpetSuckers
     fourSow fourMulch feijoaMulch mapleMulch rhodoMulch hebeTidy hibiscusPrune lavender feijoaHarvest chainsawCheck
-    electricGateBox sprinklerCheck solenoidValveBox controllerStart tankPressure poolPumpMotor`,
+    electricGateBox sprinklerCheck dripFlush dripCheck solenoidValveBox controllerStart tankPressure poolPumpMotor`,
   30: `fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
     boxTrim oleanderPrune oleanderProtect papyrusCut bananaUnwrap feijoaPrune silkPrune maplePrune catalpa trumpetPrune wisteriaSummer dahliaPlant dahliaLift
     pelargoniumOut pelargoniumIn mower trimmerStore lawnFeed lemonRepot ficusRepot monsteraRepot orchidRepot peaceLilyRepot

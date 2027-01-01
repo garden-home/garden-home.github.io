@@ -55,6 +55,11 @@ await test('the entry of an item is kept until another one is chosen, even if it
   saveItem(home, id, { ...fields, guide: '' });
   equal('guide' in item, false);
 });
+await test('the watering gives way to what it waters, and to its parts', () => {
+  const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
+  equal(found('fr', 'Rosiers goutte à goutte', 'Robinet goutte à goutte', 'Électrovanne zone goutte-à-goutte', 'Arrosage automatique'), ['rose', 'tap', 'solenoidValve', 'irrigation']);
+  equal(found('en', 'Solenoid valve for drip irrigation', 'Drip irrigation solenoid valve', 'Drip irrigation', 'Irrigation'), ['solenoidValve', 'solenoidValve', 'dripIrrigation', 'irrigation']);
+});
 await test('only the whole name tells a usual room', () => {
   const room = (code) => (name) => roomFor(name, (id) => MESSAGES[code][`room.${id}.words`]);
   equal(['GARAGE', 'Abri de jardin', ' local  piscine', 'Sauna', 'Porte de garage', 'Piscine', ''].map(room('fr')), ['garage', 'shed', 'poolRoom', 'sauna', null, null, null]);
@@ -67,8 +72,8 @@ await test('the usual groups and their parts are entries of the guide, found by 
   equal(['Arrosage automatique', 'PUITS', 'Haie du puits', 'Piscine', ''].map((name) => groupFor(name, (id) => MESSAGES.fr[`guide.${id}.words`])), ['irrigation', 'well', null, null, null]);
   equal([partsOfGroup('well'), partsOfGroup('rose'), partsOfGroup('toString')], [['wellPump', 'pressureTank'], [], []]);
   setLanguage('fr');
-  equal(['Portail du fond', 'Portail électrique coulissant', 'Rosier du portail', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Baie vitrée', 'Fenêtre coulissante', 'Pompe à chaleur', 'Pompe de piscine', 'Puits', 'Électrovannes', 'Vessie', 'Haie du puits', "Volet roulant porte d'entrée", 'Pompe de filtration de la piscine', 'Pompe de forage', 'Portail coulissant motorisé', 'Portail battant électrique'].map((name) => entryFor(name, words)),
-    ['gate', 'electricGate', 'rose', 'frontDoor', null, 'patioDoor', 'patioDoor', 'patioDoor', 'heatPump', 'poolPump', 'well', 'solenoidValve', 'pressureTank', 'hedge', 'rollerShutter', 'poolPump', 'wellPump', 'electricGate', 'electricGate']);
+  equal(['Portail du fond', 'Portail électrique coulissant', 'Rosier du portail', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Baie vitrée', 'Fenêtre coulissante', 'Pompe à chaleur', 'Pompe de piscine', 'Puits', 'Électrovannes', 'Vessie', 'Haie du puits', "Volet roulant porte d'entrée", 'Pompe de filtration de la piscine', 'Pompe de forage', 'Portail coulissant motorisé', 'Portail battant électrique', 'Goutte à goutte', 'Électrovanne du goutte-à-goutte', 'Électrovanne goutte à goutte', 'Goutte-à-goutte du potager'].map((name) => entryFor(name, words)),
+    ['gate', 'electricGate', 'rose', 'frontDoor', null, 'patioDoor', 'patioDoor', 'patioDoor', 'heatPump', 'poolPump', 'well', 'solenoidValve', 'pressureTank', 'hedge', 'rollerShutter', 'poolPump', 'wellPump', 'electricGate', 'electricGate', 'dripIrrigation', 'solenoidValve', 'solenoidValve', 'dripIrrigation']);
 });
 await test('every entry is in one section of the list', () => {
   equal(Object.values(SECTIONS).flat().sort(), Object.keys(GUIDE).sort());
