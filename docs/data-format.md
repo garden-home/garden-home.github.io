@@ -216,7 +216,8 @@ A problem, a task and an entry have two optional fields:
 ```
 
 - A record whose `id` is one of `GUIDE` in `app/js/guide.js` changes this entry, and its `name` is empty. Any other one was added by the person. Without a name, it is about an entry of a newer version: it is kept and not shown.
-- `tasks` are all the tasks of the entry: one of the app that is missing was removed. An empty `name`, or `repeat` and `season` both missing, stand for those of the app. A task that has neither a name nor a known `id` is not shown.
+- `tasks` are all the tasks of the entry: one of the app that is missing was removed, unless it is new. An empty `name`, or `repeat` and `season` both missing, stand for those of the app. A task that has neither a name nor a known `id` is not shown.
+- `known`, optional, has the `id` of every task of the app when its entry was changed: one that is neither there nor in `tasks` came with a later version, and is shown. Records from before 0.15 have no such list: only the tasks that came with it are then new, see `CAME_WITH_KNOWN` in `app/js/guides.js`. An added entry has none.
 - `note` is the advice. Without it, the one of the app is shown.
 - `tender` and `thirsty`, optional, are `true` for an added entry that fears frost, or that suffers first from a dry spell. For those of the app, `GUIDE` tells it.
 - `words` are the other names, separated by commas. `section` is one of `SECTIONS` in `app/js/guide.js`, or `other`. An unknown section or icon is kept, and shown as `other`.
