@@ -35,7 +35,7 @@ The first screen answers one question: what needs me today?
 
 - A task is done **once**, **every so often** (every 6 months) or **every year in a season** (from February to March).
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
-- Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items.
+- Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items. A task about the whole of it, such as draining the automatic watering, takes the same time whatever it contains.
 - A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.
 - Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
 - Two hours on Saturday? **Plan some time to work**, at the end of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list stays open so that you tick one after another.
@@ -43,7 +43,7 @@ The first screen answers one question: what needs me today?
 
 ## Areas and items
 
-An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
+An **area** is a part of the home: the garden to start with, then the house, the pool, the car or the animals, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
 
 At the top of its page: add a task, report a problem, add a photo, see it on the plan. Touch the name of its room or its group, under the title, to open it. **Edit** and **Close** are always at the bottom of the screen. What was done shows the three latest: **Show all** gives the rest.
@@ -70,7 +70,7 @@ Ten roses, and one task to prune them all: put similar items in a **group**.
 2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
 3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
 
-The automatic watering, the well and the pool filtration are usual groups: touch **Group items** and choose one, or add an item with this name, even if you have nothing to put in it yet. An item that you already have becomes a group with **Edit**, then **It is a group**. Its page opens. **Add an item here** then proposes its usual parts: sprinklers, drip irrigation, solenoid valves and controller; pump and pressure tank; pump, filter, salt chlorinator, pH controller and heat pump.
+The automatic watering, the well and the pool filtration are usual groups: touch **Group items** and choose one, or add an item with this name, even if you have nothing to put in it yet. Its page opens, and **Add an item here** proposes its usual parts: sprinklers, drip irrigation, solenoid valves and controller; pump and pressure tank; pump, filter, salt chlorinator, pH controller and heat pump. An item that you already have becomes a group with **Edit**, then **It is a group**.
 
 Each item keeps its own page, photos, problems, tasks and place on the plan. The items of a group are in the same area. In the list, a group is a single line: open it, or search, to find what it
 contains. What is about the whole group, such as draining the automatic watering, is done at once, without choosing items. Deleting a group deletes its tasks and keeps its items.
@@ -80,7 +80,7 @@ contains. What is about the whole group, such as draining the automatic watering
 The guide knows the usual appliances, trees and plants, the pool, the car, the dog and the cat, and tells what they need and when. It finds the right entry from the name you type. To choose another one, touch **Maintenance guide** in the form: the list has sections and a search. For an item that already exists,
 open its page and touch **Propose tasks**.
 
-Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. The [list and its sources](templates.md#maintenance-guide) are public.
+Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What comes back every week, such as the water of the pool, comes back in winter too: put it off until spring. The [list and its sources](templates.md#maintenance-guide) are public.
 
 The **Guide** tab has all the entries, with a search that also looks in their tasks: *dead leaves* finds the lawn. The **Usual tasks** of the whole garden, for which no item is needed, are at the end of the list and in the settings. Each one tells how many of your items have it. Open one to read its advice, its tasks and which of your items it is for, or to add an item that has it. There, you can also:
 
@@ -115,7 +115,7 @@ Touch a gate, a front door, a French door or a patio door, then **Look after it*
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 
-A socket, a radiator, a picture on a wall, a shutter on a window: touch the wall, the door or the window, then **Add an item here**. The usual ones are proposed. They follow the wall when you move it, and stay in your list if you delete it. If a wall is hard to touch, touch the room, then **Choose a wall**. To move one along the wall, touch **Edit** and drag it.
+A socket, a radiator, a picture on a wall, a shutter on a window: touch the wall, the door, the window or the gate, then **Add an item here**. The usual ones are proposed. They follow the wall when you move it, and stay in your list if you delete it. If a wall is hard to touch, touch the room, then **Choose a wall**. To move one along the wall, touch **Edit** and drag it.
 
 **Search** at the top of the plan: only the items found stay on it, with their name. The list of the results tells the level of each one: touch one to see it on the plan. What is not on the plan yet opens its page.
 
@@ -129,9 +129,9 @@ To save time, **Import** brings a plan in DXF, a format many measuring apps and 
 A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**. It can have
 photos, a place on the plan and, with **Create a task**, something to do about it.
 
-In the building, a **type** tells what it is about: door, window, lock, shutter, wall, plumbing, electricity, heating or roof. It is optional.
+In the building, a **type** tells what it is about: door, window, lock, shutter or gate, wall, plumbing, electricity, heating or roof. It is optional.
 
-On the plan, touch a **wall**, a **door** or a **window** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
+On the plan, touch a **wall**, a **door**, a **window** or a **gate** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
 was done. If a wall is too thin to touch, touch the room, then **Choose a wall**.
 
 ## Journal and photos

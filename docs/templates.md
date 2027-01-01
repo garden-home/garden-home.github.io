@@ -27,7 +27,7 @@ Mowing has no season: it can be put off until spring.
 
 ## Maintenance guide
 
-The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
+The tasks of an appliance, a tree, a plant, a vehicle or an animal are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
 Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, drip irrigation included, or on 1 January 2027 from the car on and for the weekly tasks of the pool, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
@@ -257,7 +257,7 @@ The tasks of these groups are about the whole: `isWhole` in `context.js` knows t
 
 To the guide: add an entry to `GUIDE`, with its name, the words it is found by and its tasks in every language in `app/js/i18n.js`, and one line
 for each task above, with the page that was read, and its duration in `app/js/durations.js`. The tests refuse a task without its line, or with other dates. The id of an entry is saved in the data: never change it.
-A word that starts with `!` rules the entry out: a cat flap is not a cat. Accessories that are not listed this way can still be taken for the animal or the car.
+An entry that is `general` gives way to any other one that the name tells. A word that starts with `!` rules the entry out: a cat flap is not a cat. Accessories that are not listed this way can still be taken for the animal or the car.
 
 To the tasks of an area: add a list in `TEMPLATES` under the icon of the area, such as `pool`, then the names in every language in `app/js/i18n.js`. The app
 proposes it to the areas that have this icon.
