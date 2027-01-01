@@ -30,7 +30,7 @@ Mowing has no season: it can be put off until spring.
 The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
-Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, drip irrigation included, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
 the dead wood of the fir were removed for that reason. When a page gives no month or no frequency, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
 The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
@@ -189,6 +189,8 @@ The months are those proposed without a position. With one, the tasks that have 
 | Sprinkler | `sprinklerFlush` | Apr to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the first watering of the season. The month is a choice of ours |
 |  | `sprinklerCheck` | every month | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at least once a month during the season |
 | Solenoid valve | `solenoidValveBox` | every year | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the season, with every wire. [Rain Bird](https://www.rainbird.com/25ways/_media/irrigation_system_maintenance_check_sheet.pdf), a manufacturer: clean the valve boxes once a year, for a golf course |
+| Drip irrigation | `dripFlush` | Apr to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the first watering of the season, by taking off the end caps. The month is a choice of ours |
+|  | `dripCheck` | every month | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at least once a month during the season. Replace the clogged emitters, and add a filter if there is none |
 | Irrigation controller | `controllerStart` | Mar to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at the beginning of each season, with its wires. The months are a choice of ours |
 | Well | `wellTest` | every year | [EPA](https://www.epa.gov/privatewells/protect-your-homes-water), the American environment agency: every year for bacteria and nitrates, and after a flood or work on the well |
 |  | `wellInspect` | every year | [EPA](https://www.epa.gov/privatewells/protect-your-homes-water), the American environment agency: periodically. The frequency is a choice of ours |
@@ -213,7 +215,7 @@ items that are left. The tasks of a professional have none.
 
 | Group | Parts |
 |---|---|
-| Automatic watering | Sprinkler, solenoid valve, irrigation controller |
+| Automatic watering | Sprinkler, drip irrigation, solenoid valve, irrigation controller |
 | Well | Well pump, pressure tank |
 | Pool filtration | Pool pump, sand filter |
 
