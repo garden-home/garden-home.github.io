@@ -45,7 +45,7 @@ export const datesOf = (task, place) => (task.fixed ? { season: task.season, use
 /** @type {(query: string, text: string) => boolean} whether each word of a search is in a text */
 export const isIn = (query, text) => { const among = fold(text); return fold(query).split(/\s+/).every((word) => among.includes(word)); };
 
-const isNamed = (/** @type {string} */ query, /** @type {Card} */ card) => isIn(query, [cardName(card), cardWords(card), sectionName(card.section)].join(' '));
+const isNamed = (/** @type {string} */ query, /** @type {Card} */ card) => isIn(query, [cardName(card), cardWords(card).replace(/![^,]*/g, ''), sectionName(card.section)].join(' '));
 /** @type {(query: string, card: Card) => string[]} the tasks for which an entry is found, when its own names are not enough */
 export const tasksNamed = (query, card) => (isNamed(query, card) ? [] : card.tasks.map(cardTaskName).filter((name) => isIn(query, name)));
 
