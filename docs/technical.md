@@ -538,6 +538,7 @@ would come back from the shared file: the backup is merged instead.
 
 - "Areas", "People" and "About" are screens inside the settings, and drawing is inside the plan: they have an entry of their own in the browser's history, so that the back gesture of the
   phone leaves them. Tabs never add an entry.
+- On the page of an item, what can be added is under the title, as the lists can be long, and the buttons that change or close it stay at the bottom of the screen, like those of a form. Only the three latest things done are shown at first.
 - Forms, choices and questions open in the single `<dialog>` of the page, a sheet at the bottom of a phone and a window on a wide
   screen. A tap outside closes it, except a form: what has been typed would be lost.
 - Icons are drawn in `components.js`. System font and colors declared once for each theme at the top of `style.css`.

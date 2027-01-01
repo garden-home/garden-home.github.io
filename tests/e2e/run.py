@@ -217,6 +217,34 @@ def item_list(browser):
         site.close()
 
 
+def item_page(browser):
+    """The page of an item: what can be done at the top, what closes it within reach, and the latest things done."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Tondeuse'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2099-01-01T00:00:00.000Z'; const [item] = home.items;
+          home.items.push({ ...item, id: 'shed', name: 'Cabanon', holds: true, updatedAt }, { ...item, id: 'g', name: 'Outils', gathers: true, updatedAt });
+          Object.assign(item, { insideId: 'shed', groupId: 'g', heldIn: 'garden', updatedAt });
+          for (let i = 1; i <= 5; i++) home.entries.push({ id: `e${i}`, taskId: null, areaId: 'garden', itemId: item.id, name: `Vidange ${i}`, date: `2026-0${i}-01`, comment: '', createdAt: updatedAt, updatedAt });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); $('main .search').value = 'Tondeuse'; $('main .search').dispatchEvent(new Event('input')); press('Tondeuse', 'main')""")
+        equal(page.js("return [$('dialog h2').textContent, $('dialog hgroup p').textContent, [...document.querySelectorAll('dialog .tools button')].filter((b) => b.checkVisibility()).map((b) => b.textContent)]"),
+              ['Tondeuse', 'Outils · Cabanon · Jardin', ['Ajouter une tâche', 'Signaler un problème', 'Ajouter une photo']])
+        # Nothing has to be scrolled to change it or close it.
+        equal(page.js("$('dialog').getAnimations().forEach((one) => one.finish()); return [...document.querySelectorAll('dialog .actions button')].map((b) => [b.textContent, b.getBoundingClientRect().bottom <= innerHeight])"), [['Modifier', True], ['Fermer', True]])
+        entries = "[...document.querySelectorAll('dialog .name')].map((n) => n.textContent).filter((text) => /^(Vidange|Tout)/.test(text))"
+        equal(page.js(f"return {entries}"), ['Vidange 5', 'Vidange 4', 'Vidange 3', 'Tout voir (5)'])
+        equal(page.js(f"press('Tout voir (5)'); return [{entries}, document.activeElement.textContent.startsWith('Vidange 2')]"), [['Vidange 5', 'Vidange 4', 'Vidange 3', 'Vidange 2', 'Vidange 1'], True])
+        # Its group and its room open from its title.
+        equal(page.js("press('Cabanon'); const one = $('dialog h2').textContent; press('Tondeuse'); press('Outils'); return [one, $('dialog h2').textContent]"), ['Cabanon', 'Outils'])
+        # In the form, the icon is folded, and told.
+        equal(page.js("press('Tondeuse'); press('Modifier'); return [$('dialog .folded').open, $('dialog .folded .name').textContent]"), [False, 'Comme le domaine'])
+        equal(page.js("$('dialog [name=icon][value=mower]').click(); return $('dialog .folded .name').textContent"), 'Tondeuse')
+    finally:
+        site.close()
+
+
 def rooms(browser):
     """A room, such as the garden shed: declared, filled, moved and deleted."""
     site = static(ROOT / 'app')
@@ -2462,7 +2490,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, rooms, groups, usual_groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, gates, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, gates, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

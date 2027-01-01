@@ -253,6 +253,7 @@ export const MESSAGES = {
     'journal.confirmUndo': (name) => `Retirer «\u00a0${name}\u00a0» du journal ? La tâche redeviendra comme si cette fois n'avait pas eu lieu.`,
     'journal.confirmDelete': (name) => `Retirer «\u00a0${name}\u00a0» du journal ?`,
     'item.past': 'Déjà fait',
+    'item.allPast': (n) => `Tout voir (${n})`,
     'error.dateFuture': 'Cette date est dans le futur.',
 
     'unit.season': 'À une saison',
@@ -1263,6 +1264,7 @@ export const MESSAGES = {
     'journal.confirmUndo': (name) => `Remove “${name}” from the journal? The task will be as if this time had not happened.`,
     'journal.confirmDelete': (name) => `Remove “${name}” from the journal?`,
     'item.past': 'Already done',
+    'item.allPast': (n) => `Show all (${n})`,
     'error.dateFuture': 'This date is in the future.',
 
     'unit.season': 'In a season',
