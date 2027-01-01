@@ -7,8 +7,8 @@ import { t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
 import { freeShapes, isToPlace, levels, linkRoom, mount, mountOf, partOf, place, shapeOf, spotOf } from './drawing.js';
 import { change } from './edits.js';
-import { FITTINGS, GROUPS, partsOfGroup, ROOMS } from './guide.js';
-import { deleteItem, joinTasks, saveItem, saveMembers, sharedTasks } from './model.js';
+import { FITTINGS, GROUPS, groupWith, partsOfGroup, ROOMS } from './guide.js';
+import { deleteItem, groupNamed, joinTasks, saveItem, saveMembers, sharedTasks } from './model.js';
 import { localDay } from './days.js';
 import { photoSection } from './photodialogs.js';
 import { leftOf, plan } from './planning.js';
@@ -17,6 +17,8 @@ import { areas, contentsOf, groupOf, groupsIn, iconOf, ITEM_ICONS, itemsInside, 
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
 import { fold } from './text.js';
+
+const NEW = 'new'; // in the list of the groups, and never an id
 
 // A room of the plan, with its level: "Ground floor › Kitchen".
 /** @param {Shape} shape */
@@ -100,7 +102,19 @@ export function openItemForm(item, start = {}, added = () => {}) {
     if (input) input.checked = true;
   };
   const area = el('select', { name: 'areaId', onchange: () => { fillRooms(); care?.fill(); fillMembers(); } }, ...all.map((one) => el('option', { value: one.id, textContent: areaName(one), selected: one.id === chosen })));
-  const groups = el('select', { name: 'groupId', onchange: () => care?.fill() });
+  const groups = el('select', { name: 'groupId', onchange: () => { care?.fill(); nameGroup(true); } });
+  // A new group only needs a name. The usual one of what is added is proposed, such as the pool filtration for its pump.
+  const groupName = el('input', { name: 'groupName', placeholder: t('group.example'), maxLength: 80, autocomplete: 'off' });
+  const groupNameField = field(t('group.name'), groupName);
+  const nameGroup = (chosenNow = false) => {
+    const isNew = groups.value === NEW && !groupField.hidden;
+    groupNameField.hidden = !isNew;
+    groupName.required = isNew;
+    if (!isNew || !chosenNow) return;
+    const usualGroup = groupWith(item?.guide ?? (care?.entry() || suggested(name.value)));
+    if (!groupName.value && usualGroup) groupName.value = t(`guide.${usualGroup}`);
+    groupName.focus();
+  };
   const groupField = field(t('group.inside'), groups);
   /** @type {CareFields | null} */
   const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(cardOf(entry)?.icon ?? ''); fillMembers(); }, () => groups.value);
@@ -144,8 +158,9 @@ export function openItemForm(item, start = {}, added = () => {}) {
   const fillRooms = () => {
     const kept = rooms.value;
     const gathering = groupsIn(store.state, area.value);
-    groups.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...gathering.map((one) => el('option', { value: one.id, textContent: one.name, selected: one.id === groups.value })));
-    groupField.hidden = gathers || holds.checked || !gathering.length;
+    groups.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...gathering.map((one) => el('option', { value: one.id, textContent: one.name, selected: one.id === groups.value })), el('option', { value: NEW, textContent: t('group.new'), selected: groups.value === NEW }));
+    groupField.hidden = gathers || holds.checked;
+    nameGroup();
     const known = roomsIn(store.state, area.value).filter(({ id }) => id !== item?.id);
     rooms.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...known.map((room) => el('option', { value: room.id, textContent: room.name, selected: room.id === kept })));
     roomField.hidden = holds.checked || !known.length;
@@ -198,6 +213,7 @@ export function openItemForm(item, start = {}, added = () => {}) {
     ...(gathers ? [el('h3', { className: 'section', textContent: t('group.members') }), members, nobody] : []),
     roomField,
     groupField,
+    groupNameField,
     shapeField,
     partField,
     ...(care?.nodes ?? []),
@@ -206,14 +222,15 @@ export function openItemForm(item, start = {}, added = () => {}) {
     el('fieldset', {}, el('legend', { textContent: t('item.icon') }), icons),
   ], (values) => change((home) => { // the link with the plan can be undone there
     const { areaId, notes, icon: glyph, guide, insideId } = values;
-    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place: values.place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers, groupId: values.holds || gathers ? '' : values.groupId });
+    const groupId = values.holds || gathers ? '' : values.groupId === NEW ? groupNamed(home, areaId, values.groupName) : values.groupId;
+    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place: values.place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers, groupId });
     // The identical tasks are only looked for when something is added to a group: a refusal is not asked again at each change.
     if (gathers) {
       // Another device can have deleted or moved one of them meanwhile.
       const still = searchItems(home, areaId).filter((one) => !one.holds && !one.gathers && shown.includes(one.id) && values[`member-${one.id}`]).map((one) => one.id);
       saveMembers(home, id, still, shown);
       saved = still.some((one) => !former.some((other) => other.id === one)) ? id : '';
-    } else saved = !values.holds && values.groupId !== formerGroup ? values.groupId : '';
+    } else saved = !values.holds && groupId !== formerGroup ? groupId : '';
     if (values.holds && (!item || values.shapeId !== linked)) linkRoom(home, id, values.shapeId || null);
     if (start.spot) place(home, id, start.spot);
     if (part && (values.holds || !values.part)) { if (item) mount(home, id, null); } else if (part && !item) mount(home, id, part, false);

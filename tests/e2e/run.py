@@ -374,6 +374,14 @@ def usual_groups(browser):
         equal(act("return [...document.querySelectorAll('dialog .members label')].map((l) => [l.querySelector('.name').textContent, l.querySelector('input').checked])"), [['Pompe de piscine', True]])
         act("press('Enregistrer')")
         equal(act("const { items } = data(); const group = items.find((i) => i.guide === 'poolFiltration'); return items.filter((i) => i.groupId === group.id).map((i) => i.guide)"), ['poolPump'])
+        # A group can also be made from an item: a new one, or one that exists. The usual one of what is added is proposed.
+        act("$('#add').click(); fill('name', 'Vessie'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true }))")
+        equal(act("const { groupId, groupName } = $('dialog form').elements; return [[...groupId.options].map((o) => o.textContent), groupName.required, groupName.checkVisibility()]"), [['Aucun', 'Arrosage automatique', 'Filtration de la piscine', 'Nouveau groupe…'], False, False])
+        act("fill('groupId', 'new')")
+        equal(act("const { groupName } = $('dialog form').elements; return [groupName.value, groupName.required, groupName.checkVisibility()]"), ['Puits', True, True])
+        act("press('Enregistrer')")
+        act("$('#add').click(); fill('name', 'Banc'); press('Enregistrer'); press('Banc', 'main'); press('Modifier'); fill('groupId', 'new'); fill('groupName', 'Mobilier'); press('Enregistrer')")
+        equal(act("const { items } = data(); const groupOf = (name) => items.find((i) => i.id === items.find((one) => one.name === name).groupId); return ['Vessie', 'Banc'].map((name) => [groupOf(name).name, groupOf(name).gathers])"), [['Puits', True], ['Mobilier', True]])
     finally:
         site.close()
 

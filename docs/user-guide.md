@@ -64,6 +64,7 @@ A garage that you had added as an area still works, and can stay as it is.
 Ten roses, and one task to prune them all: put similar items in a **group**.
 
 1. In the list of the **Plan** tab, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
+   From an item, it is also possible: touch **Edit**, then **In the group**, and choose an existing one or **New group…**.
 2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
 3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
 

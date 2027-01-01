@@ -124,6 +124,11 @@ export function saveMembers(home, groupId, ids, shown = null) {
   for (const item of members) if (item.groupId !== groupId) { item.groupId = groupId; hold(home, item); stamp(item); }
 }
 
+// The group of an area that has this name, or a new one. Returns its id.
+/** @type {(home: Home, areaId: string, name: string) => string} */
+export const groupNamed = (home, areaId, name) => groupsIn(home, areaId).find((group) => fold(spaced(group.name)) === fold(spaced(name)))?.id
+  ?? saveItem(home, null, { areaId, name, place: '', notes: '', gathers: true });
+
 // What makes two tasks the same one: their name, when they are repeated and what they are about.
 /** @param {Task} task */
 const sameness = ({ name, repeat, season, kind, part }) => JSON.stringify([fold(name), repeat && [repeat.every, repeat.unit], season && [season.from, season.to], kind, part && [part.id, part.side]]);
