@@ -1,6 +1,6 @@
 // The plan seen as a model.
 import { rectangle } from '../app/js/geometry.js';
-import { fitted, gatesOf, hides, lens, ordered, shared, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
+import { barsOf, boxOf, fencesOf, fitted, gatesOf, hides, layered, lens, ordered, reliefOf, shared, shifted, sidesSeen, standingAt, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
 import { equal, test } from './harness.js';
 
 const SIZE = { width: 400, height: 600 };
@@ -88,4 +88,36 @@ await test('the furthest walls are drawn first, even a long one beside a short o
 await test('the levels are on top of each other, the outside under the ground floor', () => {
   const level = (id, floor) => ({ id, floor, name: '', updatedAt: '' });
   equal(stacked([level('outside', null), level('cellar', -1), level('ground', 0), level('attic', 1)]), [{ level: 'cellar', z: -STOREY }, { level: 'outside', z: 0 }, { level: 'ground', z: 0 }, { level: 'attic', z: STOREY }]);
+});
+await test('a fence stands alone, with a hole where its gate is, and cuts no wall of a room', () => {
+  const fence = { ...opening('fence', 5, 9, 10), style: 'lowWall' };
+  equal(fencesOf([fence, opening('gate', 4, 9, 2), opening('gate', 4, 5, 2)]).map(({ edge, long, holes: [{ top }] }) => [edge, near([long, top])]), [[[[0, 9], [3, 9]], [3, 0.8]], [[[5, 9], [10, 9]], [5, 0.8]]]);
+  equal(wallsOf([room('a', 0, 0, 4, 3)], [opening('fence', 2, 0, 4)]).flatMap(({ holes }) => holes), []);
+});
+await test('a hedge is a volume, seen from above and on the sides turned towards the person', () => {
+  const seen = (turn) => boxOf([[0, 0], [4, 0]], { height: 2, depth: 1 }, camera({ turn })).map(({ top, points }) => [top, ...near(points.slice(0, 2).flatMap(([point, high]) => [...point, high]))]);
+  const above = [true, 0, -0.5, 2, 4, -0.5, 2];
+  equal([seen(0), seen(180)], [[[false, 4, 0.5, 0, 0, 0.5, 0], above], [[false, 0, -0.5, 0, 4, -0.5, 0], above]]);
+  equal(seen(45).length, 3);
+});
+await test('a fence has posts and rails, and a railing has more bars', () => {
+  equal(barsOf(3, 1, false).slice(0, 3), [[[0, 0], [0, 1]], [[1.5, 0], [1.5, 1]], [[3, 0], [3, 1]]]);
+  equal([barsOf(3, 1, false).length, barsOf(3, 1, true).length, barsOf(900, 1, true).length], [6, 13, 153]);
+});
+const zone = (id, height, ...box) => ({ ...room(id, ...box), kind: 'terrace', ...(height && { height }) });
+await test('a zone starts from the top of the one it is on: a pool is dug in its terrace', () => {
+  const all = [zone('pool', -1.5, 4, 4, 4, 2), zone('terrace', 0.4, 2, 2, 8, 6), zone('lawn', 0, 0, 0, 20, 12), { ...room('shed', 2.5, 2.5, 1, 1), height: 9 }, zone('step', 0.3, 4, 4, 1, 1)];
+  const relief = reliefOf(all);
+  const told = Object.fromEntries([...relief].map(([{ id }, { under, base, top, ground }]) => [id, [under?.id ?? null, ...near([base, top, ground])]]));
+  equal(told, { lawn: [null, 0, 0, 0], terrace: ['lawn', 0, 0.4, 0.4], pool: ['terrace', 0.4, -1.1, 0.4], shed: ['terrace', 0.4, 0.4, 0.4], step: ['pool', -1.1, -0.8, -0.8] });
+  // On the lawn, on the terrace, at the edge of the pool, and on the side of the terrace for a railing.
+  equal(near([standingAt(relief, [1, 1]), standingAt(relief, [9, 7]), standingAt(relief, [7, 5]), standingAt(relief, [10.01, 5], 0.05), standingAt(relief, [50, 50])]), [0, 0.4, 0.4, 0.4, 0]);
+});
+await test('what is raised is drawn after what is flat, the furthest first, and with what it holds', () => {
+  const all = [zone('lawn', 0, 0, 0, 20, 12), zone('front', 0.5, 2, 8, 9, 3), zone('back', 0.5, 2, 1, 5, 3), zone('pool', -1, 3, 2, 2, 1), zone('path', 0, 15, 1, 1, 9), zone('pond', -1, 17, 1, 2, 2)];
+  const names = (turn) => { const { low, high } = layered(reliefOf(all), lens(camera({ turn }), SIZE).near); return [low.map(({ id }) => id), high.map(({ id }) => id)]; };
+  equal([names(0), names(180)], [[['lawn', 'path', 'pond'], ['back', 'pool', 'front']], [['lawn', 'path', 'pond'], ['front', 'back', 'pool']]]);
+});
+await test('the outside of what is raised is seen from the front, and the inside of a hole from the back', () => {
+  for (const points of [rectangle(0, 0, 4, 3), rectangle(0, 0, 4, 3).reverse()]) equal([false, true].map((dug) => sidesSeen(points, camera(), dug).map((edge) => edge.map(([, y]) => y))), [[[3, 3]], [[0, 0]]]);
 });

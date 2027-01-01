@@ -3,7 +3,7 @@ import { chip, chipsNamed, group, icon, iconButton, row } from './components.js'
 import { errorText, formatNumber, levelName, openingName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, gapOf, gateAt, GROUND, KINDS, laid, levels, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, placedOf, reshape, savedStyle, saveShape, scaledTo, shapesOn, spotOf, STYLES, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, endsOf, fenceAt, gapOf, gateAt, GROUND, isFree, KINDS, laid, levels, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, placedOf, reshape, savedStyle, saveShape, scaledTo, shapesOn, spanned, spotOf, STYLES, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
@@ -29,11 +29,11 @@ let size = { width: 0, height: 0 };
 /** @type {Selected | null} */
 let selected = null;
 let tool = 'select';
-const ADDED = ['room', 'zone', 'door', 'window', 'gate']; // the tools that add something, then give way to "select"
-const OPENED = ['door', 'window', 'gate'];
+const ADDED = ['room', 'zone', 'door', 'window', 'gate', 'fence']; // the tools that add something, then give way to "select"
+const OPENED = ['door', 'window', 'gate', 'fence'];
 /** @type {string | null} The kind of the next zone, once one was chosen. */
 let zoneKind = null;
-/** @type {Record<string, string>} The precise door, window and gate that was last chosen, by tool. */
+/** @type {Record<string, string>} The precise door, window, gate and fence that was last chosen, by tool. */
 const styles = {};
 /** @type {State | null} */
 let only = null;
@@ -469,7 +469,7 @@ function statusBar(placing) {
   if (tool === 'zone') return chipsNamed(t('drawing.hint.zone'), ...KINDS.filter((kind) => kind !== 'room')
     .map((kind) => chip(`kind-${kind}`, kind === kindOfZone(), () => { zoneKind = kind; ui.refresh(); }, el('span', { className: `swatch kind-${kind}`, ariaHidden: 'true' }), shapeName({ kind, name: '' }))));
   if (OPENED.includes(tool)) {
-    const text = tool === 'door' ? t('drawing.hint.door') : tool === 'window' ? t('drawing.hint.window') : t('drawing.hint.gate');
+    const text = tool === 'door' ? t('drawing.hint.door') : tool === 'window' ? t('drawing.hint.window') : tool === 'fence' ? t('drawing.hint.fence') : t('drawing.hint.gate');
     return el('div', {}, bar(t(`drawing.${styles[tool] ?? tool}`), text), chipsNamed(t('drawing.kind'), ...stylesOf([tool])
       .map((style) => chip(`style-${style}`, style === (styles[tool] ?? tool), () => { styles[tool] = style; ui.refresh(); }, t(`drawing.${style}`)))));
   }
@@ -516,8 +516,8 @@ function chosenOne() {
 }
 
 /** @param {Shape} shape */
-const copy = ({ levelId, kind, name, points }) => tried(() => change((home) => {
-  selected = { hit: 'shape', id: addShape(home, { levelId, kind, name, points: points.map(([x, y]) => [x + 1, y + 1]) }) };
+const copy = ({ levelId, kind, name, points, height }) => tried(() => change((home) => {
+  selected = { hit: 'shape', id: addShape(home, { levelId, kind, name, height, points: points.map(([x, y]) => [x + 1, y + 1]) }) };
 }));
 
 function removeSelected() {
@@ -549,6 +549,8 @@ function stage(editing, states, ...over) {
   let measure = null;
   /** @type {Point[] | null} */
   let sketch = null;
+  /** @type {[Point, Point] | null} The fence that is being drawn. */
+  let line = null;
   /** @type {Home | null} The data as it would be if the finger was lifted now. */
   let trial = null;
   /** @type {Selected | null} The item or the problem that a finger moves: it stays apart from the others. */
@@ -603,15 +605,26 @@ function stage(editing, states, ...over) {
   // A coordinate, put in line with a corner that is close, or else to the nearest 10 cm.
   const reach = () => 9 / camera().scale;
   const othersThan = (/** @type {string[]} */ except) => [...shapesOn(store.state, level).filter(({ id }) => !except.includes(id)), ...(level === OUTSIDE ? houseOf(store.state) : []), ...beside];
-  /** @type {(value: number, axis: 0 | 1, except?: string[]) => number} */
-  const snap = (value, axis, except = []) => {
-    const near = othersThan(except).flatMap(({ points }) => points.map((point) => point[axis])).sort((a, b) => Math.abs(a - value) - Math.abs(b - value))[0];
+  /** @type {(value: number, axis: 0 | 1, except?: string[], more?: Point[]) => number} */
+  const snap = (value, axis, except = [], more = []) => {
+    const near = [...othersThan(except).flatMap(({ points }) => points), ...more].map((point) => point[axis]).sort((a, b) => Math.abs(a - value) - Math.abs(b - value))[0];
     if (near === undefined || Math.abs(near - value) * camera().scale > 9) return Math.round(value * 10) / 10;
     guides.push([axis, near]);
     return near;
   };
   /** @type {(point: Point, except?: string[]) => Point} */
   const snapped = ([x, y], except) => [snap(x, 0, except), snap(y, 1, except)];
+  // An end of a fence: in line with the corners, the other fences, and its other end.
+  /** @type {(point: Point, more?: Point[], except?: string) => Point} */
+  const snappedEnd = ([x, y], more = [], except = undefined) => {
+    const all = [...more, ...openingsOn(store.state, level).filter(({ id, kind }) => kind === 'fence' && id !== except).flatMap(endsOf)];
+    return [snap(x, 0, [], all), snap(y, 1, [], all)];
+  };
+  /** @param {ReturnType<typeof spanned>} where */
+  const addOne = (where) => tried(() => change((home) => {
+    selected = { hit: 'opening', id: addOpening(home, { levelId: level, ...savedStyle(styles[tool] ?? tool), ...where }) };
+    tool = 'select';
+  }));
 
   /** @param {Point[]} points */
   const addDrawn = (points) => {
@@ -679,19 +692,15 @@ function stage(editing, states, ...over) {
       const [x, y] = snapped([point[0] - 2, point[1] - 1.5]);
       guides = [];
       addDrawn(rectangle(x, y, 4, 3));
-    } else if (OPENED.includes(tool) && hit === 'opening') { // not a second one over it
+    } else if (OPENED.includes(tool) && hit === 'opening' && !(tool === 'gate' && openingsOn(state, level).some((one) => one.id === id && one.kind === 'fence'))) { // not a second one over it, but a gate goes in a fence
       tool = 'select';
       select({ hit, id });
     } else if (OPENED.includes(tool)) {
       const style = styles[tool] ?? tool;
       const { width } = STYLES[style];
       const near = 40 / camera().scale;
-      const wall = tool === 'gate' ? gateAt(state, level, point, Math.min(1, near), { width, angle: 0 }, true) : wallAt(state, level, point, near, width);
-      if (wall) tried(() => change((home) => {
-        const added = addOpening(home, { levelId: level, ...savedStyle(style), ...wall });
-        selected = { hit: 'opening', id: added };
-        tool = 'select';
-      }));
+      const wall = tool === 'fence' ? fenceAt(state, level, point, Math.min(1, near), width) : tool === 'gate' ? gateAt(state, level, point, Math.min(1, near), { width, angle: 0 }, true) : wallAt(state, level, point, near, width);
+      if (wall) addOne(wall);
       else toast(t('drawing.noWall'));
     } else if (tool === 'link') {
       const shape = chosenOne()?.shape;
@@ -704,6 +713,7 @@ function stage(editing, states, ...over) {
     } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
     else if (hit === 'middle' && selected) select({ hit: 'shape', id: selected.id, side: Number(id) });
     else if (hit === 'side') { const shape = chosenOne()?.shape; if (shape) openSideForm(shape, Number(id)); }
+    else if (hit === 'end') return; // it is only dragged
     else if (close.length) openNear(close, toldOf(states), (record) => select({ hit: hitOf(record), id: record.id }));
     else select(hit && (hit === 'shape' || hit === 'opening' || isPin(hit)) ? { hit, id } : null);
   }
@@ -713,9 +723,9 @@ function stage(editing, states, ...over) {
   /** @type {(points: Point[], i: number) => string} */
   const cornerText = (points, i) => { const { length, corner } = sideOf(points, i); return [meters(sideOf(points, (i || points.length) - 1).length), degreesOf(corner), meters(length)].join(' · '); };
 
-  // Where a door, a window or a gate goes when it is moved to a point.
+  // Where a door, a window, a gate or a fence goes when it is moved to a point.
   /** @type {(opening: Opening, point: Point, within: number) => { x: number, y: number, angle: number, width: number } | null} */
-  const whereTo = (opening, point, within) => (opening.kind === 'gate' ? gateAt(store.state, level, point, Math.min(0.5, within), opening) : wallAt(store.state, level, point, within, opening.width));
+  const whereTo = (opening, point, within) => (isFree(opening) ? gateAt(store.state, level, point, Math.min(0.5, within), opening) : wallAt(store.state, level, point, within, opening.width));
 
   // What moving a finger over something would change. Without an answer, it moves the view.
   /** @type {(hit: string | undefined, id: string, from: Point, to: Point) => ((home: Home) => void) | null} */
@@ -731,13 +741,22 @@ function stage(editing, states, ...over) {
     if (hit === 'opening') {
       const opening = openingsOn(store.state, level).find((other) => other.id === id);
       const wall = opening && whereTo(opening, to, 1);
-      if (wall && opening.kind !== 'gate') { // how far it is from both corners
+      if (wall && !isFree(opening)) { // how far it is from both corners
         const at = /** @type {Point} */ ([wall.x, wall.y]);
         const [{ edge }] = shapesOn(store.state, level).filter(({ kind }) => kind === 'room').flatMap(({ points }) => edges(points))
           .map((side) => ({ edge: side, ...project(at, side) })).sort((a, b) => a.away - b.away);
         measure = { at: to, text: edge.map((corner) => meters(Math.max(0, distance(corner, at) - wall.width / 2))).join(' · ') };
       }
       return (home) => { if (wall) changeOpening(home, id, wall); };
+    }
+    if (hit === 'end') {
+      const fence = chosenOne()?.opening;
+      if (!fence) return null;
+      const fixed = endsOf(fence)[1 - Number(id)];
+      const end = snappedEnd(to, [fixed], fence.id);
+      const next = spanned(...(Number(id) ? /** @type {[Point, Point]} */ ([fixed, end]) : /** @type {[Point, Point]} */ ([end, fixed])));
+      measure = { at: to, text: meters(next.width) };
+      return (home) => changeOpening(home, fence.id, next);
     }
     const shape = chosenOne()?.shape;
     if (!shape) return null;
@@ -814,7 +833,7 @@ function stage(editing, states, ...over) {
   const forget = () => {
     if (gesture?.frame && imported && fingers.size) imported.frame = gesture.frame; // dropped by a second finger
     if (gesture?.picture && under && fingers.size) under.picture = gesture.picture;
-    gesture = null; trial = null; carried = null; sketch = null; guides = []; rays = []; measure = null;
+    gesture = null; trial = null; carried = null; sketch = null; line = null; guides = []; rays = []; measure = null;
   };
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -872,6 +891,11 @@ function stage(editing, states, ...over) {
     if (editing && !ui.placing && (tool === 'room' || tool === 'zone')) {
       const [[x, y], [u, v]] = [snapped(gesture.from), snapped(pointOf(event))];
       sketch = rectangle(Math.min(x, u), Math.min(y, v), Math.abs(u - x), Math.abs(v - y));
+    } else if (editing && !ui.placing && tool === 'fence') {
+      const from = snappedEnd(gesture.from);
+      line = [from, snappedEnd(pointOf(event), [from])];
+      rays = [line];
+      measure = { at: pointOf(event), text: meters(distance(...line)) };
     } else if (gesture.picture && under) {
       const [x, y] = pointOf(event);
       under.picture = { ...gesture.picture, x: gesture.picture.x + x - gesture.from[0], y: gesture.picture.y + y - gesture.from[1] };
@@ -901,7 +925,7 @@ function stage(editing, states, ...over) {
     if (resizedBy(event)) return;
     if (!fingers.delete(event.pointerId) || !gesture) return;
     const { hit, id, from, moved, action, picture } = gesture;
-    const drawn = sketch;
+    const [drawn, fenced] = [sketch, line];
     const to = laying && trial ? gapBetween(store.state, trial, level) : null;
     forget();
     if (to) { shiftLevel(level, to); show(); }
@@ -910,9 +934,13 @@ function stage(editing, states, ...over) {
     else if (drawn) {
       if (surface(drawn) > 0.2) addDrawn(drawn);
       else show();
+    } else if (fenced) {
+      if (distance(...fenced) >= 0.3) addOne(spanned(...fenced));
+      else show();
     } else if (action) {
       tried(() => change((home) => {
         action(home);
+        if (hit === 'end') return; // the fence stays selected
         if (hit === 'corner' || hit === 'middle' || hit === 'turn') selected = { hit: 'shape', id: selected?.id ?? '' };
         else if (hit) selected = { hit, id };
       }));
@@ -985,7 +1013,7 @@ function stage(editing, states, ...over) {
     const next = ([x, y]) => [x + arrow[0] / 10, y + arrow[1] / 10];
     const shape = hit === 'corner' || hit === 'turn' || hit === 'middle' ? chosenOne()?.shape : shapesOn(state, level).find((other) => other.id === id);
     const item = pinned(state, level).find((other) => other.id === id);
-    const opening = openingsOn(state, level).find((other) => other.id === id);
+    const opening = hit === 'end' ? chosenOne()?.opening : openingsOn(state, level).find((other) => other.id === id);
     tried(() => change((home) => {
       if (hit === 'corner' && shape) reshape(home, shape.id, shape.points.map((point, i) => (i === Number(id) ? next(point) : point)));
       else if (hit === 'middle' && shape) {
@@ -994,8 +1022,12 @@ function stage(editing, states, ...over) {
       } else if (hit === 'turn' && shape) turnShape(home, shape.id, arrow[0] + arrow[1]);
       else if (shape) moveShape(home, id, arrow[0] / 10, arrow[1] / 10);
       else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); place(home, id, { levelId: level, x, y }, 0.35); } // 5 cm more than where it is beside a wall: going away from it leaves it
-      else if (opening) { const [x, y] = next([opening.x, opening.y]); const wall = whereTo(opening, [x, y], opening.kind === 'gate' ? 0.05 : 1); if (wall) changeOpening(home, id, wall); }
-      if (hit !== 'corner' && hit !== 'turn' && hit !== 'middle') selected = { hit, id };
+      else if (hit === 'end' && opening) {
+        const ends = endsOf(opening);
+        ends[Number(id)] = next(ends[Number(id)]);
+        changeOpening(home, opening.id, spanned(...ends));
+      } else if (opening) { const [x, y] = next([opening.x, opening.y]); const wall = whereTo(opening, [x, y], isFree(opening) ? 0.05 : 1); if (wall) changeOpening(home, id, wall); }
+      if (hit !== 'corner' && hit !== 'turn' && hit !== 'middle' && hit !== 'end') selected = { hit, id };
     }));
   }
 
