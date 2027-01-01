@@ -16,16 +16,19 @@ const CARE = {
     fourSow fourMulch feijoaMulch mapleMulch rhodoMulch hebeTidy hibiscusPrune lavender feijoaHarvest chainsawCheck
     electricGateBox sprinklerCheck dripFlush dripCheck solenoidValveBox controllerStart tankPressure poolPumpMotor
     carCheck dogBrush litterChange
-    cartridgeClean poolRobotBrushes phCalibrate poolHeatPumpClean`,
+    cartridgeClean poolRobotBrushes phCalibrate poolHeatPumpClean
+    linerCheck bubbleCoverClean`,
   30: `fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
     boxTrim oleanderPrune oleanderProtect papyrusCut bananaUnwrap feijoaPrune silkPrune maplePrune catalpa trumpetPrune wisteriaSummer dahliaPlant dahliaLift
     pelargoniumOut pelargoniumIn mower trimmerStore lawnFeed lemonRepot ficusRepot monsteraRepot orchidRepot peaceLilyRepot
     gateCheck electricGateCheck electricGateGrease frontDoorCare patioDoorClean patioDoorGrease sprinklerFlush wellTest wellPumpDrain
     carWinter
-    poolHeatPumpDrain`,
+    poolHeatPumpDrain
+    linerStains`,
   60: `showerSealant bathSealant freezerDefrost shutterClean lawnMow lawnLeaves flowerBedWeed flowerBedDivide flowerBedBulbs gardenToolsClean fruit palmCut bananaProtect wisteriaWinter
     filtrationWinter sandClean
-    saltCellDescale poolCoverClean poolClean`,
+    saltCellDescale poolCoverClean poolClean
+    bubbleCoverStore`,
   120: 'heaterDescale guttersClean windowsClean deckClean lawnScarify flowerBedMulch cypress hedge',
   180: `poolStart poolWinter deckOil
     sandReplace`,

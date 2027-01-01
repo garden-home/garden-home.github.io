@@ -230,6 +230,10 @@ The months are those proposed without a position. With one, the tasks that have 
 | Pool heat pump | `poolHeatPumpClean` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/pompe-a-chaleur/entretien-et-verifications-d-une-pompe-a-chaleur-de-piscine-3247_A): twice a year for the back of the device |
 |  | `poolHeatPumpService` | every year | [Guide-Piscine](https://www.guide-piscine.fr/pompe-a-chaleur/entretien-et-verifications-d-une-pompe-a-chaleur-de-piscine-3247_A): at least once a year |
 |  | `poolHeatPumpDrain` | Oct to Nov | [Guide-Piscine](https://www.guide-piscine.fr/pompe-a-chaleur/hivernage-d-une-pompe-a-chaleur-de-piscine-4212_A): well before the winter. The months are a choice of ours |
+| Pool liner | `linerStains` | every month | [Guide-Piscine](https://www.guide-piscine.fr/liner-de-piscine/comment-nettoyer-un-liner-de-piscine-2269_A): as soon as they appear. Every month is a choice of ours |
+|  | `linerCheck` | every year | [Guide-Piscine](https://www.guide-piscine.fr/carnet-d-entretien/frequence-d-entretien-et-de-traitement-d-une-piscine-5056_A): every year for the lining. [Guide-Piscine](https://www.guide-piscine.fr/renover-liner/renover-ou-reparer-un-liner-de-piscine-2892_A): these are the signs of a liner that will leak |
+| Bubble cover | `bubbleCoverClean` | every week | [Guide-Piscine](https://www.guide-piscine.fr/installation-bache/comment-nettoyer-une-bache-de-piscine-3041_A): every week |
+|  | `bubbleCoverStore` | Sep to Oct | [Guide-Piscine](https://www.guide-piscine.fr/bache-de-piscine/la-bache-d-ete-pour-piscine-2159_A): at the end of the season. The months are a choice of ours |
 
 ## Durations
 

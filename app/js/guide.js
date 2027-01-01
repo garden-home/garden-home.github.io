@@ -415,6 +415,14 @@ export const GUIDE = {
     { id: 'poolHeatPumpService', repeat: { every: 1, unit: 'year' } },
     { id: 'poolHeatPumpDrain', season: { from: 10, to: 11 }, frost: 'before', noted: true },
   ] },
+  poolLiner: { icon: 'pool', noted: true, tasks: [
+    { id: 'linerStains', repeat: { every: 1, unit: 'month' }, noted: true },
+    { id: 'linerCheck', repeat: { every: 1, unit: 'year' } },
+  ] },
+  bubbleCover: { icon: 'pool', noted: true, tasks: [
+    { id: 'bubbleCoverClean', repeat: { every: 1, unit: 'week' } },
+    { id: 'bubbleCoverStore', season: { from: 9, to: 10 }, noted: true },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -469,7 +477,7 @@ export const SECTIONS = {
   house: ['bed', 'frontDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
   outdoors: ['lawn', 'flowerBed', 'deck', 'gate', 'electricGate', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
-  water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump', 'poolRobot', 'poolCover'],
+  water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump', 'poolRobot', 'poolLiner', 'poolCover', 'bubbleCover'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
   flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],
