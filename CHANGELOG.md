@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Changed
+
+- Ticking a task first shows the day and the person who did it, which can be changed before it is marked as done. ([#202](https://github.com/garden-home/garden-home.github.io/issues/202))
+
 ## 0.15.0 - 2027-01-01
 
 ### Added
