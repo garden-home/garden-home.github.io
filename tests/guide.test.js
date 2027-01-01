@@ -87,6 +87,13 @@ await test('an automatic watering is one, whatever it waters', () => {
   equal(found('fr', 'Arrosage automatique de la pelouse', 'Arrosage automatique de la haie', "Électrovanne de l'arrosage automatique", "Programmateur de l'arrosage automatique", 'Goutte à goutte arrosage automatique'), ['irrigation', 'irrigation', 'solenoidValve', 'irrigationController', 'irrigation']);
   equal(found('en', 'Lawn irrigation', 'Automatic watering of the hedge', 'Drip irrigation of the lawn', 'Irrigation controller'), ['irrigation', 'irrigation', 'lawn', 'irrigationController']);
 });
+await test('what encloses a garden has its entry, and gives way to what is on it', () => {
+  const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
+  // The names that the plan gives them.
+  for (const [style, entry] of Object.entries({ fence: 'fence', lowWall: 'gardenWall', gardenWall: 'gardenWall', railing: 'railing', hedge: 'hedge' })) for (const code of ['fr', 'en']) equal([style, code, ...found(code, MESSAGES[code][`drawing.${style}`])], [style, code, entry]);
+  equal(found('fr', 'Rosier de la clôture', 'Portail de la clôture', 'Clôture du fond', 'Cadre au mur', 'Terrasse en bois', 'Terrasse carrelée', 'Terrasse'), ['rose', 'gate', 'fence', null, 'deck', 'tiledTerrace', null]);
+  equal(found('en', 'Rose on the garden wall', 'Gate in the fence', 'Patio', 'Patio door', 'Dog fence'), ['rose', 'gate', 'tiledTerrace', 'patioDoor', 'fence']);
+});
 await test('what is made for an animal or a car is not one', () => {
   const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
   equal(found('fr', 'Arbre à chat', 'Niche du chien', 'Porte de garage voiture', 'Borne de recharge voiture', 'Gamelles du chat', 'Le chat', 'Rex le chien', 'Voiture de Léa'), [null, null, null, null, null, 'cat', 'dog', 'car']);
