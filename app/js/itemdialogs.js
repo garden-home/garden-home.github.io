@@ -108,7 +108,7 @@ function openJoin(groupId, after = () => {}, fresh = []) {
 /** @type {(item: Item | null, start?: { areaId?: string, insideId?: string, groupId?: string, holds?: boolean, gathers?: boolean, name?: string, guide?: string, shapeId?: string, spot?: Spot, part?: Part }, added?: (id: string) => void) => void} null to add one */
 export function openItemForm(item, start = {}, added = undefined) {
   const all = areas(store.state);
-  const gathersBefore = Boolean(item?.gathers);
+  const [gathersBefore, holdsBefore] = [Boolean(item?.gathers), Boolean(item?.holds)];
   const gathers = Boolean(item ? item.gathers : start.gathers);
   const chosen = item?.areaId ?? start.areaId ?? ui.area ?? all[0].id;
   const icons = el('div', { className: 'choices' }, iconChoice('', !item?.icon, t('item.sameIcon')), ...ITEM_ICONS.map((name) => iconChoice(name, name === item?.icon, icon(name))));
@@ -129,7 +129,7 @@ export function openItemForm(item, start = {}, added = undefined) {
     tellIcon();
   };
   const area = el('select', { name: 'areaId', onchange: () => { fillRooms(); care?.fill(); fillMembers(); } }, ...all.map((one) => el('option', { value: one.id, textContent: areaName(one), selected: one.id === chosen })));
-  const groups = el('select', { name: 'groupId', onchange: () => { care?.fill(); nameGroup(true); } });
+  const groups = el('select', { name: 'groupId', onchange: () => { if (groups.value) ownGroup = true; care?.fill(); nameGroup(true); } }); // what is put in a group is not one, whatever its name
   // A new group only needs a name. The usual one of what is added is proposed, such as the pool filtration for its pump.
   const groupName = el('input', { name: 'groupName', placeholder: t('group.example'), maxLength: 80, autocomplete: 'off' });
   const groupNameField = field(t('group.name'), groupName);
@@ -144,11 +144,11 @@ export function openItemForm(item, start = {}, added = undefined) {
   };
   const groupField = field(t('group.inside'), groups);
   /** @type {CareFields | null} */
-  const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(cardOf(entry)?.icon ?? ''); fillMembers(); }, () => groups.value);
+  const care = item ? null : careFields('', null, () => area.value, (entry) => { ownEntry = true; showIcon(cardOf(entry)?.icon ?? ''); fillMembers(); }, () => (groupField.hidden ? '' : groups.value));
   const name = el('input', { name: 'name', oninput: () => follow(), value: item?.name ?? start.name ?? '', placeholder: gathers ? t('group.example') : start.holds ? t('room.example') : t('item.example'), required: true, maxLength: 80, autocomplete: 'off' });
-  const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; if (holds.checked) { ownGroup = true; isGroup.checked = false; } follow(); } });
+  const holds = el('input', { type: 'checkbox', name: 'holds', checked: item ? Boolean(item.holds) : Boolean(start.holds), onchange: () => { ownKind = true; if (holds.checked) { ownGroup = true; isGroup.checked = false; } follow(); care?.fill(); } });
   // An item that contains others without being a room, such as the automatic watering. It is never both.
-  const isGroup = el('input', { type: 'checkbox', name: 'gathers', checked: gathers, onchange: () => { ownGroup = true; if (isGroup.checked) { ownKind = true; holds.checked = false; } follow(); } });
+  const isGroup = el('input', { type: 'checkbox', name: 'gathers', checked: gathers, onchange: () => { ownGroup = true; if (isGroup.checked) { ownKind = true; holds.checked = false; } follow(); care?.fill(); } });
   const groupRow = el('label', { className: 'chip' }, isGroup, icon('items'), t('group.gathers'));
   const holdsRow = el('label', { className: 'chip' }, holds, icon('room'), t('room.holds'));
   const kindHelp = el('p', { className: 'help' });
@@ -189,7 +189,7 @@ export function openItemForm(item, start = {}, added = undefined) {
   };
   const fillRooms = () => {
     const kept = rooms.value;
-    const gathering = groupsIn(store.state, area.value);
+    const gathering = groupsIn(store.state, area.value).filter(({ id }) => id !== item?.id);
     groups.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...gathering.map((one) => el('option', { value: one.id, textContent: one.name, selected: one.id === groups.value })), el('option', { value: NEW, textContent: t('group.new'), selected: groups.value === NEW }));
     groupField.hidden = isGroup.checked || holds.checked;
     kindHelp.textContent = holds.checked ? t('room.help') : isGroup.checked ? t('group.help') : '';
@@ -262,8 +262,10 @@ export function openItemForm(item, start = {}, added = undefined) {
   ], (values) => change((home) => { // the link with the plan can be undone there
     const { areaId, notes, icon: glyph, guide, insideId } = values;
     const nowGathers = Boolean(values.gathers) && !values.holds;
-    const groupId = values.holds || nowGathers ? '' : values.groupId === NEW ? groupNamed(home, areaId, values.groupName) : values.groupId;
-    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers: nowGathers, groupId });
+    const groupId = values.holds || nowGathers ? '' : values.groupId === NEW ? groupNamed(home, areaId, values.groupName, item?.id) : values.groupId;
+    // What was neither before nor now is not told: another device can have made it a room or a group since the form was opened.
+    const told = (/** @type {boolean} */ now, /** @type {boolean} */ before) => (item && !now && !before ? undefined : now);
+    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, notes, icon: glyph, guide, holds: told(Boolean(values.holds), holdsBefore), insideId: values.holds ? '' : insideId, gathers: told(nowGathers, gathersBefore), groupId });
     // The identical tasks are only looked for when something is added to a group: a refusal is not asked again at each change.
     if (nowGathers) {
       // Another device can have deleted or moved one of them meanwhile.

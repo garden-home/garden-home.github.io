@@ -619,7 +619,8 @@ await test('a group that is named from an item is the one of the area that has t
   equal([home.items[0].name, home.items[0].gathers, home.items[0].areaId], ['Roses', true, 'garden']);
   equal([groupNamed(home, 'garden', 'roses') === first, groupNamed(home, house, 'Roses') === first, home.items.length], [true, false, 2]);
   throws(() => groupNamed(home, 'garden', ' '), 'nameRequired');
-  deleteItem(home, first);
+  equal(groupNamed(home, 'garden', 'Roses', first) === first, false); // never itself
+  for (const one of home.items) deleteItem(home, one.id);
   equal(groupNamed(home, 'garden', 'Roses') === first, false);
 });
 await test('an item becomes a group, and lets go of what it contained once it is no longer one', () => {
@@ -634,4 +635,16 @@ await test('an item becomes a group, and lets go of what it contained once it is
   saveItem(home, id, { ...fields, holds: false, gathers: false });
   saveItem(home, id, { ...fields, holds: false, gathers: true });
   equal(home.items.map(({ gathers, groupId, heldIn }) => [gathers, groupId, heldIn]), [[true, undefined, undefined], [undefined, undefined, undefined]]);
+});
+await test('a group that becomes a room in another area, or the other way round, leaves what it contained where it was', () => {
+  const home = createHome();
+  const pool = saveArea(home, null, { name: 'Pool', icon: 'pool' });
+  const fields = { areaId: 'garden', name: 'Well', notes: '' };
+  const id = saveItem(home, null, { ...fields, gathers: true });
+  saveItem(home, null, { ...fields, name: 'Pump', groupId: id });
+  saveItem(home, id, { ...fields, areaId: pool, holds: true, gathers: false });
+  const tank = saveItem(home, null, { ...fields, areaId: pool, name: 'Tank', gathers: true, insideId: id });
+  saveItem(home, null, { ...fields, areaId: pool, name: 'Valve', groupId: tank });
+  saveItem(home, id, { ...fields, holds: false, gathers: true });
+  equal(home.items.map((one) => [one.name, one.areaId === 'garden', one.insideId, one.groupId === tank]), [['Well', true, undefined, false], ['Pump', true, undefined, false], ['Tank', false, undefined, false], ['Valve', false, undefined, true]]);
 });
