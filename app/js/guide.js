@@ -387,7 +387,7 @@ export const GUIDE = {
     { id: 'catFleas', repeat: { every: 1, unit: 'month' }, noted: true },
   ] },
   litterBox: { icon: 'animal', noted: true, tasks: [
-    { id: 'litterScoop', repeat: { every: 1, unit: 'day' } },
+    { id: 'litterScoop', repeat: { every: 1, unit: 'day' }, noted: true },
     { id: 'litterChange', repeat: { every: 1, unit: 'month' }, noted: true },
   ] },
 };
@@ -395,10 +395,16 @@ export const GUIDE = {
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
 // The entry that a name is about, such as "Old boiler", or null. Each word can be plural. The longest words win: a cypress hedge is not any hedge.
+// A word that starts with "!" rules its entry out: a cat flap is not a cat.
 /** @type {(name: string, wordsOf: (entry: string) => string, entries?: string[]) => string | null} */
 export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
   const text = ` ${plain(name)} `;
-  const found = entries.flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => word && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
+  const has = (/** @type {string} */ word) => Boolean(word) && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text);
+  const found = entries.flatMap((entry) => {
+    const words = wordsOf(entry).split(',');
+    if (words.some((word) => word.trim().startsWith('!') && has(plain(word)))) return [];
+    return words.map(plain).filter(has).map((word) => ({ entry, word }));
+  });
   const isGeneral = (/** @type {string} */ entry) => Number(Object.hasOwn(GUIDE, entry) && Boolean(GUIDE[entry].general));
   return found.sort((a, b) => isGeneral(a.entry) - isGeneral(b.entry) || b.word.length - a.word.length)[0]?.entry ?? null;
 }

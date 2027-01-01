@@ -66,6 +66,11 @@ await test('only the whole name tells a usual room', () => {
   equal(['Garage', 'Shed', 'pool house', 'Garage door'].map(room('en')), ['garage', 'shed', 'poolRoom', null]);
   for (const icon of Object.values(ROOMS)) equal(ITEM_ICONS.includes(icon), true);
 });
+await test('what is made for an animal or a car is not one', () => {
+  const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
+  equal(found('fr', 'Arbre à chat', 'Niche du chien', 'Porte de garage voiture', 'Borne de recharge voiture', 'Gamelles du chat', 'Le chat', 'Rex le chien', 'Voiture de Léa'), [null, null, null, null, null, 'cat', 'dog', 'car']);
+  equal(found('en', 'Cat flap', 'Dog bed', 'Car battery', 'Cat tree', 'Our dog Rex', 'Family car'), [null, null, null, null, 'dog', 'car']);
+});
 await test('the usual groups and their parts are entries of the guide, found by their names', () => {
   for (const [group, parts] of Object.entries(GROUPS)) equal([group, ...parts].filter((entry) => !Object.hasOwn(GUIDE, entry)), []);
   equal(['poolPump', 'rose', ''].map(groupWith), ['poolFiltration', null, null]);
@@ -73,7 +78,7 @@ await test('the usual groups and their parts are entries of the guide, found by 
   equal([partsOfGroup('well'), partsOfGroup('rose'), partsOfGroup('toString')], [['wellPump', 'pressureTank'], [], []]);
   setLanguage('fr');
   equal(['Portail du fond', 'Portail électrique coulissant', 'Rosier du portail', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Baie vitrée', 'Fenêtre coulissante', 'Pompe à chaleur', 'Pompe de piscine', 'Puits', 'Électrovannes', 'Vessie', 'Haie du puits', "Volet roulant porte d'entrée", 'Pompe de filtration de la piscine', 'Pompe de forage', 'Portail coulissant motorisé', 'Portail battant électrique', 'Goutte à goutte', 'Électrovanne du goutte-à-goutte', 'Électrovanne goutte à goutte', 'Goutte-à-goutte du potager', 'Ma voiture', 'Arrosage auto', 'Chatte Mina', 'Chiens', 'Litière du chat', 'Batterie de la voiture'].map((name) => entryFor(name, words)),
-    ['gate', 'electricGate', 'rose', 'frontDoor', null, 'patioDoor', 'patioDoor', 'patioDoor', 'heatPump', 'poolPump', 'well', 'solenoidValve', 'pressureTank', 'hedge', 'rollerShutter', 'poolPump', 'wellPump', 'electricGate', 'electricGate', 'dripIrrigation', 'solenoidValve', 'solenoidValve', 'dripIrrigation', 'car', null, 'cat', 'dog', 'litterBox', 'car']);
+    ['gate', 'electricGate', 'rose', 'frontDoor', null, 'patioDoor', 'patioDoor', 'patioDoor', 'heatPump', 'poolPump', 'well', 'solenoidValve', 'pressureTank', 'hedge', 'rollerShutter', 'poolPump', 'wellPump', 'electricGate', 'electricGate', 'dripIrrigation', 'solenoidValve', 'solenoidValve', 'dripIrrigation', 'car', null, 'cat', 'dog', 'litterBox', null]);
 });
 await test('every entry is in one section of the list', () => {
   equal(Object.values(SECTIONS).flat().sort(), Object.keys(GUIDE).sort());

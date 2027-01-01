@@ -240,6 +240,7 @@ The tasks of these groups are about the whole: `isWhole` in `context.js` knows t
 
 To the guide: add an entry to `GUIDE`, with its name, the words it is found by and its tasks in every language in `app/js/i18n.js`, and one line
 for each task above, with the page that was read, and its duration in `app/js/durations.js`. The tests refuse a task without its line, or with other dates. The id of an entry is saved in the data: never change it.
+A word that starts with `!` rules the entry out: a cat flap is not a cat. Accessories that are not listed this way can still be taken for the animal or the car.
 
 To the tasks of an area: add a list in `TEMPLATES` under the icon of the area, such as `pool`, then the names in every language in `app/js/i18n.js`. The app
 proposes it to the areas that have this icon.
