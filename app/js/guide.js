@@ -192,6 +192,10 @@ export const GUIDE = {
   pool: { icon: 'pool', tasks: [
     { id: 'poolStart', season: { from: 4, to: 5 } },
     { id: 'poolWinter', season: { from: 10, to: 11 } },
+    { id: 'poolWater', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolSkimmers', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolClean', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolSafety', repeat: { every: 1, unit: 'week' } },
   ] },
   deck: { icon: 'tools', tasks: [
     { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
@@ -338,6 +342,10 @@ export const GUIDE = {
   solenoidValve: { icon: 'watering', tasks: [
     { id: 'solenoidValveBox', repeat: { every: 1, unit: 'year' } },
   ] },
+  dripIrrigation: { icon: 'watering', general: true, tasks: [
+    { id: 'dripFlush', season: { from: 4, to: 4 } },
+    { id: 'dripCheck', repeat: { every: 1, unit: 'month' } },
+  ] },
   irrigationController: { icon: 'watering', tasks: [
     { id: 'controllerStart', season: { from: 3, to: 4 } },
   ] },
@@ -363,15 +371,102 @@ export const GUIDE = {
     { id: 'sandClean', repeat: { every: 6, unit: 'month' } },
     { id: 'sandReplace', repeat: { every: 5, unit: 'year' }, later: true },
   ] },
+  car: { icon: 'vehicle', general: true, noted: true, tasks: [
+    { id: 'carCheck', repeat: { every: 1, unit: 'month' } },
+    { id: 'carWipers', repeat: { every: 1, unit: 'year' } },
+    { id: 'carWinter', season: { from: 10, to: 11 } },
+    { id: 'carService', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'carInspection', repeat: { every: 2, unit: 'year' }, noted: true },
+  ] },
+  dog: { icon: 'animal', general: true, noted: true, tasks: [
+    { id: 'dogVet', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'dogWorms', repeat: { every: 3, unit: 'month' }, noted: true },
+    { id: 'dogFleas', repeat: { every: 1, unit: 'month' }, noted: true },
+    { id: 'dogBrush', repeat: { every: 1, unit: 'week' } },
+    { id: 'dogTeeth', repeat: { every: 3, unit: 'day' } },
+  ] },
+  cat: { icon: 'animal', general: true, noted: true, tasks: [
+    { id: 'catVet', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'catWorms', repeat: { every: 3, unit: 'month' }, noted: true },
+    { id: 'catFleas', repeat: { every: 1, unit: 'month' }, noted: true },
+  ] },
+  litterBox: { icon: 'animal', noted: true, tasks: [
+    { id: 'litterScoop', repeat: { every: 1, unit: 'day' }, noted: true },
+    { id: 'litterChange', repeat: { every: 1, unit: 'month' }, noted: true },
+  ] },
+  cartridgeFilter: { icon: 'pool', tasks: [
+    { id: 'cartridgeClean', repeat: { every: 1, unit: 'week' } },
+  ] },
+  poolRobot: { icon: 'pool', tasks: [
+    { id: 'poolRobotFilter', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolRobotBrushes', repeat: { every: 1, unit: 'year' } },
+  ] },
+  saltCell: { icon: 'pool', noted: true, tasks: [
+    { id: 'saltCellDescale', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  phController: { icon: 'pool', tasks: [
+    { id: 'phCalibrate', repeat: { every: 3, unit: 'month' } },
+  ] },
+  poolCover: { icon: 'shutter', tasks: [
+    { id: 'poolCoverClean', repeat: { every: 6, unit: 'month' } },
+  ] },
+  poolHeatPump: { icon: 'fan', tender: true, noted: true, tasks: [
+    { id: 'poolHeatPumpClean', repeat: { every: 6, unit: 'month' }, noted: true },
+    { id: 'poolHeatPumpService', repeat: { every: 1, unit: 'year' } },
+    { id: 'poolHeatPumpDrain', season: { from: 10, to: 11 }, frost: 'before', noted: true },
+  ] },
+  poolLiner: { icon: 'pool', noted: true, tasks: [
+    { id: 'linerStains', repeat: { every: 1, unit: 'month' }, noted: true },
+    { id: 'linerCheck', repeat: { every: 1, unit: 'year' } },
+  ] },
+  bubbleCover: { icon: 'pool', noted: true, tasks: [
+    { id: 'bubbleCoverClean', repeat: { every: 1, unit: 'week' } },
+    { id: 'bubbleCoverStore', season: { from: 9, to: 10 }, noted: true },
+  ] },
+  fence: { icon: 'fence', general: true, noted: true, tasks: [
+    { id: 'fenceCheck', season: { from: 3, to: 4 }, noted: true },
+    { id: 'fenceWash', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  gardenWall: { icon: 'wall', general: true, noted: true, tasks: [
+    { id: 'wallCheck', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  railing: { icon: 'fence', general: true, noted: true, tasks: [
+    { id: 'railingCheck', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'railingWash', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  tiledTerrace: { icon: 'tools', noted: true, tasks: [
+    { id: 'tilesClean', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
+const SMALL = ['de', 'la', 'le', 'les', 'l', 'd', 'du', 'des', 'pour', 'of', 'the', 'for']; // they only bind two words together
+const WITH = ['avec', 'et', 'a', 'au', 'with', 'and']; // what comes after them is not what the name is about
+
+// Whether a name is about another thing that is told beside a word: before it, or just after it, with at most one word between them.
+// A car battery is not a car, but a car with a trailer is one, and so is a car with 5 seats.
+/** @type {(text: string, from: number, to: number, other: [number, number]) => boolean} */
+function isBeside(text, from, to, [start, end]) {
+  if (end <= from + 1) return true;
+  if (start < to - 1) return false;
+  const between = text.slice(to, start + 1).split(' ').filter((word) => word && !SMALL.includes(word));
+  return between.length <= 1 && !between.some((word) => WITH.includes(word) || /^\d/.test(word));
+}
+
 // The entry that a name is about, such as "Old boiler", or null. Each word can be plural. The longest words win: a cypress hedge is not any hedge.
+// A word that starts with "!" rules its entry out when it is beside it: a cat flap is not a cat.
 /** @type {(name: string, wordsOf: (entry: string) => string, entries?: string[]) => string | null} */
 export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
   const text = ` ${plain(name)} `;
-  const found = entries.flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => word && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
+  /** @type {(word: string) => [number, number][]} where it is, with the spaces around it */
+  const placesOf = (word) => (word ? [...text.matchAll(new RegExp(`(?= (${word.split(' ').map((one) => `${one}[sx]?`).join(' ')}) )`, 'g'))].map(({ index, 1: { length } }) => [index, index + length + 2]) : []);
+  const found = entries.flatMap((entry) => {
+    const words = wordsOf(entry).split(',');
+    const others = words.filter((word) => word.trim().startsWith('!')).flatMap((word) => placesOf(plain(word)));
+    return words.filter((word) => !word.trim().startsWith('!')).map(plain)
+      .filter((word) => placesOf(word).some(([from, to]) => !others.some((other) => isBeside(text, from, to, other)))).map((word) => ({ entry, word }));
+  });
   const isGeneral = (/** @type {string} */ entry) => Number(Object.hasOwn(GUIDE, entry) && Boolean(GUIDE[entry].general));
   return found.sort((a, b) => isGeneral(a.entry) - isGeneral(b.entry) || b.word.length - a.word.length)[0]?.entry ?? null;
 }
@@ -383,9 +478,9 @@ export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 
 // The usual groups, by the entry they have, with the entries of their parts: they are proposed in the group.
 /** @type {Record<string, string[]>} */
 export const GROUPS = {
-  irrigation: ['sprinkler', 'solenoidValve', 'irrigationController'],
+  irrigation: ['sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController'],
   well: ['wellPump', 'pressureTank'],
-  poolFiltration: ['poolPump', 'sandFilter'],
+  poolFiltration: ['poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump'],
 };
 /** @type {(entry: string) => string[]} */
 export const partsOfGroup = (entry) => (Object.hasOwn(GROUPS, entry) ? GROUPS[entry] : []);
@@ -406,7 +501,7 @@ export const FITTINGS = {
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;
 
 /** @type {(name: string, wordsOf: (entry: string) => string) => string | null} the usual group that has this name, also only the whole one */
-export const groupFor = (name, wordsOf) => Object.keys(GROUPS).find((group) => wordsOf(group).split(',').map(plain).includes(plain(name))) ?? null;
+export const groupFor = (name, wordsOf) => Object.keys(GROUPS).find((group) => wordsOf(group).split(',').filter((word) => !word.trim().startsWith('!')).map(plain).includes(plain(name))) ?? null;
 
 // Where each entry is in the list, in the order of the sections. Their names are in i18n.js, as "care.section.<section>".
 /** @type {Record<string, string[]>} */
@@ -416,9 +511,11 @@ export const SECTIONS = {
   heating: ['boiler', 'radiator', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
   house: ['bed', 'frontDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
-  outdoors: ['lawn', 'flowerBed', 'deck', 'gate', 'electricGate', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
-  water: ['irrigation', 'sprinkler', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter'],
+  outdoors: ['lawn', 'flowerBed', 'deck', 'tiledTerrace', 'gate', 'electricGate', 'fence', 'gardenWall', 'railing', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
+  water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump', 'poolRobot', 'poolLiner', 'poolCover', 'bubbleCover'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
   flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],
+  vehicle: ['car'],
+  pets: ['dog', 'cat', 'litterBox'],
 };

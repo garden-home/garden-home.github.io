@@ -7,6 +7,9 @@ import { spaced } from './text.js';
 
 export const OTHER = 'other'; // the section of an added entry whose own one is not known
 
+// The tasks of the app that the records without "known" cannot know: those that came with it, in version 0.15. Later ones need nothing here.
+const CAME_WITH_KNOWN = ['poolWater', 'poolSkimmers', 'poolClean', 'poolSafety'];
+
 const isOriginal = (/** @type {string} */ id) => Object.hasOwn(GUIDE, id);
 const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -19,6 +22,11 @@ const tasksOf = (id, tasks) => tasks.flatMap(({ id: taskId, name, repeat, season
   return [{ id: taskId, name, repeat: repeat ?? null, season: season ?? null, fixed: true, state: base ? 'changed' : 'added', ...(base?.noted && { noted: base.noted }), ...(base?.later && { later: base.later }) }];
 })()));
 
+// The tasks that the app added to an entry since the person changed it: those that the person removed were known.
+/** @type {(record: GuideRecord) => GuideTask[]} */
+const newTasks = ({ id, known, tasks }) => GUIDE[id].tasks.filter((task) => !tasks.some((one) => one.id === task.id) && (known ? !known.includes(task.id) : CAME_WITH_KNOWN.includes(task.id)))
+  .map((task) => ({ id: task.id, name: '' }));
+
 // All the entries, in the order of the sections. A record without a name, that is not about an entry of the app, is about one of a newer version.
 /** @type {(home: Home) => Card[]} */
 export function cardsOf(home) {
@@ -26,7 +34,7 @@ export function cardsOf(home) {
   const originals = Object.entries(SECTIONS).flatMap(([section, ids]) => ids.map((id) => {
     const record = records.get(id);
     const { icon, noted, tender, thirsty, tasks } = GUIDE[id];
-    return { id, section, icon, own: false, changed: Boolean(record), name: '', words: '', note: record?.note, noted: Boolean(noted), tender: Boolean(tender), thirsty: Boolean(thirsty), tasks: tasksOf(id, record?.tasks ?? tasks.map((task) => ({ id: task.id, name: '' }))) };
+    return { id, section, icon, own: false, changed: Boolean(record), name: '', words: '', note: record?.note, noted: Boolean(noted), tender: Boolean(tender), thirsty: Boolean(thirsty), tasks: tasksOf(id, record ? [...record.tasks, ...newTasks(record)] : tasks.map((task) => ({ id: task.id, name: '' }))) };
   }));
   const added = [...records.values()].filter(({ id, name }) => name && !isOriginal(id)).map(({ id, name, section = OTHER, icon = '', words = '', note, tender = false, thirsty = false, tasks }) => ({
     id, section: Object.hasOwn(SECTIONS, section) ? section : OTHER, icon: ITEM_ICONS.includes(icon) ? icon : 'other', own: true, changed: false, name, words, note, noted: false, tender, thirsty, tasks: tasksOf(id, tasks),
@@ -86,7 +94,7 @@ export function saveCard(home, id, { name = '', words = '', section = OTHER, ico
   }
   /** @type {GuideRecord} */
   const record = known ?? { id: id ?? newId(), name: '', tasks: [], updatedAt: now() };
-  Object.assign(record, { name: original ? '' : spaced(name), tasks: next });
+  Object.assign(record, { name: original ? '' : spaced(name), tasks: next, ...(original && { known: [...new Set([...record.known ?? [], ...base.map((task) => task.id)])] }) });
   const texts = { note: note?.trim(), ...(!original && { words: spaced(words), section, icon }) };
   for (const [key, value] of Object.entries(texts)) {
     if (value === undefined) delete record[/** @type {'note'} */ (key)];

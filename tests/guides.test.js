@@ -199,3 +199,25 @@ await test('each entry tells how many items have it, without counting a group on
   deleteItem(home, first);
   equal([...usesOf(home)].sort(), [['bed', 1], ['lavender', 1], ['rose', 2]]);
 });
+await test('a task that the app adds later is shown in an entry that was changed, and one that was removed stays so', () => {
+  const ids = (home) => card(home, 'pool').tasks.map(({ id }) => id);
+  const all = GUIDE.pool.tasks.map(({ id }) => id);
+  // Changed before 0.15, without the winter: the four weekly tasks came since.
+  const home = createHome();
+  home.guides = [{ id: 'pool', name: '', note: 'Mine', tasks: [{ id: 'poolStart', name: '' }], updatedAt: '2026-12-29T10:00:00.000Z' }];
+  equal([ids(home), card(home, 'pool').note], [all.filter((id) => id !== 'poolWinter'), 'Mine']);
+  // One of them is removed: it does not come back.
+  saveCard(home, 'pool', { note: 'Mine', tasks: fields(home, 'pool').filter(({ id }) => id !== 'poolWater') });
+  equal([ids(home).includes('poolWater'), ids(home).includes('poolWinter'), home.guides[0].known], [false, false, all]);
+  // One that a later version adds, and what a newer version knew is kept.
+  home.guides[0].known = ['poolWater', 'poolWinter', 'later'];
+  home.guides[0].tasks = [{ id: 'poolStart', name: '' }];
+  equal(ids(home), all.filter((id) => !['poolWater', 'poolWinter'].includes(id)));
+  saveCard(home, 'pool', { tasks: fields(home, 'pool') });
+  equal(home.guides[0].known.includes('later'), true);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+  throws(() => parseHome(JSON.stringify({ ...home, guides: [{ ...home.guides[0], known: 'all' }] })), 'invalidData');
+  // An entry that was added has no such list.
+  const id = saveCard(home, null, VACUUM);
+  equal('known' in home.guides.find((one) => one.id === id), false);
+});

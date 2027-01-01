@@ -27,10 +27,10 @@ Mowing has no season: it can be put off until spring.
 
 ## Maintenance guide
 
-The tasks of an appliance, a tree or a plant are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
+The tasks of an appliance, a tree, a plant, a vehicle or an animal are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
-Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, drip irrigation included, or on 1 January 2027 from the car on, the fence to the terrace included, and for the weekly tasks of the pool, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
 the dead wood of the fir were removed for that reason. When a page gives no month or no frequency, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
 The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
@@ -122,6 +122,10 @@ The months are those proposed without a position. With one, the tasks that have 
 | Garden tools | `gardenToolsClean` | Dec to Feb | [RHS](https://www.rhs.org.uk/garden-jobs/cleaning-tools): clean after every use, dried and oiled, and kept sharp. The months are a choice of ours |
 | Swimming pool | `poolStart` | Apr to May | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is above 12 °C. The months are a choice of ours |
 |  | `poolWinter` | Oct to Nov | [Aquilus](https://www.aquilus-piscines.com/conseils/tous-nos-conseils-piscine/hivernage-piscine-guide-complet/), a builder: once the water is below 12 °C, and before it freezes. The months are a choice of ours |
+|  | `poolWater` | every week | [Guide-Piscine](https://www.guide-piscine.fr/carnet-d-entretien/frequence-d-entretien-et-de-traitement-d-une-piscine-5056_A): twice a week for the pH and once for the chlorine, more often in a heat wave. Every week is a choice of ours |
+|  | `poolSkimmers` | every week | [Guide-Piscine](https://www.guide-piscine.fr/carnet-d-entretien/la-check-list-pour-l-entretien-d-une-piscine-en-ete-4087_A): in summer, the water at three quarters of the skimmers. The frequency is a choice of ours |
+|  | `poolClean` | every week | [Guide-Piscine](https://www.guide-piscine.fr/carnet-d-entretien/la-check-list-pour-l-entretien-d-une-piscine-en-ete-4087_A): once a week, at least for the bottom |
+|  | `poolSafety` | every week | [Guide-Piscine](https://www.guide-piscine.fr/carnet-d-entretien/frequence-d-entretien-et-de-traitement-d-une-piscine-5056_A): every week. [Service-Public](https://www.service-public.gouv.fr/particuliers/actualites/A16519): having one is the **law** in France for a private pool in the ground |
 | Wooden terrace | `deckClean` | every 6 months | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): twice a year, in spring and autumn |
 |  | `deckOil` | every year | [Guide Terrasse Bois](https://guide-terrasse-bois.fr/entretien): once or twice a year. Only for the look |
 | Automatic watering | `irrigationDrain` | Oct to Nov | [Gardening Know How](https://www.gardeningknowhow.com/garden-how-to/watering/how-to-winterize-sprinklers): before the first hard freeze. The months are a choice of ours |
@@ -189,6 +193,8 @@ The months are those proposed without a position. With one, the tasks that have 
 | Sprinkler | `sprinklerFlush` | Apr to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the first watering of the season. The month is a choice of ours |
 |  | `sprinklerCheck` | every month | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at least once a month during the season |
 | Solenoid valve | `solenoidValveBox` | every year | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the season, with every wire. [Rain Bird](https://www.rainbird.com/25ways/_media/irrigation_system_maintenance_check_sheet.pdf), a manufacturer: clean the valve boxes once a year, for a golf course |
+| Drip irrigation | `dripFlush` | Apr to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): before the first watering of the season, by taking off the end caps. The month is a choice of ours |
+|  | `dripCheck` | every month | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at least once a month during the season. Replace the clogged emitters, and add a filter if there is none |
 | Irrigation controller | `controllerStart` | Mar to Apr | [Utah State University](https://extension.usu.edu/yardandgarden/research/irrigation-system-maintenance): at the beginning of each season, with its wires. The months are a choice of ours |
 | Well | `wellTest` | every year | [EPA](https://www.epa.gov/privatewells/protect-your-homes-water), the American environment agency: every year for bacteria and nitrates, and after a flood or work on the well |
 |  | `wellInspect` | every year | [EPA](https://www.epa.gov/privatewells/protect-your-homes-water), the American environment agency: periodically. The frequency is a choice of ours |
@@ -200,6 +206,40 @@ The months are those proposed without a position. With one, the tasks that have 
 | Sand filter | `sandBackwash` | every 2 weeks | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A): one to four times a month |
 |  | `sandClean` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A): about twice a year, in the middle of the season and for the winter |
 |  | `sandReplace` | every 5 years | [Guide-Piscine](https://www.guide-piscine.fr/filtre-a-sable/nettoyage-et-entretien-d-un-filtre-a-sable-de-piscine-4243_A) and [Spareka](https://www.spareka.fr/comment-reparer/piscine/filtre-a-sable/comment-entretenir-un-filtre-a-sable): about every 5 years, sooner if it has set hard |
+| Car | `carCheck` | every month | [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants), a fuel supplier: every month |
+|  | `carWipers` | every year | [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants), a fuel supplier: at least once a year |
+|  | `carWinter` | Oct to Nov | [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants), a fuel supplier: in winter. The months are a choice of ours |
+|  | `carService` | every year | [AD](https://www.ad.fr/guides/guide-conseil/entretien/faut-il-faire-reviser-sa-voiture-tous-les-ans), a chain of garages: ideally every year, never beyond two years, as the service book says. [TotalEnergies](https://services.totalenergies.fr/mon-vehicule/conseils-entretien/entretien-voiture-points-importants): every year or every 15,000 to 20,000 km |
+|  | `carInspection` | every 2 years | [Service-Public](https://www.service-public.gouv.fr/particuliers/vosdroits/F33354): **law** in France, in the 6 months before the car is 4 years old, then every 2 years |
+| Dog | `dogVet` | every year | [Santévet](https://www.santevet.com/articles/chiens-et-chats-quels-vaccins-sont-ils-conseilles), a pet insurer: a check-up every year, which sets when the vaccines are due: every 1, 2 or 3 years |
+|  | `dogWorms` | every 3 months | [ESCCAP](https://www.esccap.org/uploads/docs/df8ba4rq_1337_ESCCAP_GL1_FR__Standalone_Deworming_Flow_Charts_v1_Dogs.pdf), the European council of veterinary parasitologists: 4 times a year for a dog that meets others outdoors, on the advice of a veterinarian. An analysis can replace it |
+|  | `dogFleas` | every month | [Santévet](https://www.santevet.com/articles/entretien-du-chien-et-chat-des-gestes-au-quotidien), a pet insurer: all year round. How often depends on the product: every month is a choice of ours |
+|  | `dogBrush` | every week | [Santévet](https://www.santevet.com/articles/les-gestes-d-hygiene-et-d-entretien-chez-le-chien), a pet insurer: every week as a rule, more often while it sheds |
+|  | `dogTeeth` | every 3 days | [Santévet](https://www.santevet.com/articles/les-gestes-d-hygiene-et-d-entretien-chez-le-chien), a pet insurer: 2 to 3 times a week |
+| Cat | `catVet` | every year | [Santévet](https://www.santevet.com/articles/chiens-et-chats-quels-vaccins-sont-ils-conseilles), a pet insurer: a check-up every year, which sets when the vaccines are due: every 1, 2 or 3 years |
+|  | `catWorms` | every 3 months | [ESCCAP](https://www.esccap.org/uploads/docs/e5e5y7tc_1337_ESCCAP_GL1_FR__Standalone_Deworming_Flow_Charts_v1_Cats.pdf), the European council of veterinary parasitologists: at least 4 times a year for a cat that goes out, on the advice of a veterinarian. An analysis can replace it |
+|  | `catFleas` | every month | [Santévet](https://www.santevet.com/articles/entretien-du-chien-et-chat-des-gestes-au-quotidien), a pet insurer: all year round. How often depends on the product: every month is a choice of ours |
+| Litter box | `litterScoop` | every day | [Protégez-Vous](https://www.protegez-vous.ca/loisirs-et-famille/litiere-chat/litiere-chat-comment-utiliser), a consumer magazine: every day |
+|  | `litterChange` | every month | [Protégez-Vous](https://www.protegez-vous.ca/loisirs-et-famille/litiere-chat/litiere-chat-comment-utiliser), a consumer magazine: about once a month |
+| Cartridge filter | `cartridgeClean` | every week | [Guide-Piscine](https://www.guide-piscine.fr/colmatage-du-filtre/comment-nettoyer-un-filtre-a-cartouche-de-piscine-2694_A): once or twice a week when the pool is used every day |
+| Pool robot | `poolRobotFilter` | every week | [Guide-Piscine](https://www.guide-piscine.fr/robot-de-piscine/filtre-robot-de-piscine-usage-et-entretien-3265_A): after each use. Every week is a choice of ours |
+|  | `poolRobotBrushes` | every year | [Guide-Piscine](https://www.guide-piscine.fr/robot-de-piscine/l-entretien-d-un-robot-de-piscine-3397_A): the brushes after one season |
+| Salt chlorinator | `saltCellDescale` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/traitement-sel/nettoyage-et-detartrage-d-une-cellule-d-electrolyse-de-piscine-4828_A): twice a year with soft water, more often with hard water |
+| pH controller | `phCalibrate` | every 3 months | [Guide-Piscine](https://www.guide-piscine.fr/ph-eau-piscine/etalonner-une-sonde-de-piscine-3408_A): when the pool starts again, and at least twice during the season. Every 3 months is a choice of ours |
+| Pool cover | `poolCoverClean` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/entretien-volet-piscine/nettoyage-d-un-volet-de-piscine-2599_A): twice a year, before the winter and when the pool starts again |
+| Pool heat pump | `poolHeatPumpClean` | every 6 months | [Guide-Piscine](https://www.guide-piscine.fr/pompe-a-chaleur/entretien-et-verifications-d-une-pompe-a-chaleur-de-piscine-3247_A): twice a year for the back of the device |
+|  | `poolHeatPumpService` | every year | [Guide-Piscine](https://www.guide-piscine.fr/pompe-a-chaleur/entretien-et-verifications-d-une-pompe-a-chaleur-de-piscine-3247_A): at least once a year |
+|  | `poolHeatPumpDrain` | Oct to Nov | [Guide-Piscine](https://www.guide-piscine.fr/pompe-a-chaleur/hivernage-d-une-pompe-a-chaleur-de-piscine-4212_A): well before the winter. The months are a choice of ours |
+| Pool liner | `linerStains` | every month | [Guide-Piscine](https://www.guide-piscine.fr/liner-de-piscine/comment-nettoyer-un-liner-de-piscine-2269_A): as soon as they appear. Every month is a choice of ours |
+|  | `linerCheck` | every year | [Guide-Piscine](https://www.guide-piscine.fr/carnet-d-entretien/frequence-d-entretien-et-de-traitement-d-une-piscine-5056_A): every year for the lining. [Guide-Piscine](https://www.guide-piscine.fr/renover-liner/renover-ou-reparer-un-liner-de-piscine-2892_A): these are the signs of a liner that will leak |
+| Bubble cover | `bubbleCoverClean` | every week | [Guide-Piscine](https://www.guide-piscine.fr/installation-bache/comment-nettoyer-une-bache-de-piscine-3041_A): every week |
+|  | `bubbleCoverStore` | Sep to Oct | [Guide-Piscine](https://www.guide-piscine.fr/bache-de-piscine/la-bache-d-ete-pour-piscine-2159_A): at the end of the season. The months are a choice of ours |
+| Fence | `fenceCheck` | Mar to Apr | [Protégez-Vous](https://www.protegez-vous.ca/habitation/comment-entretenir-cloture), a consumer organisation: look for mould, rust and a worn coating in spring, and check the fixings of its gate. We look at those of the fence at the same time |
+|  | `fenceWash` | every year | [Protégez-Vous](https://www.protegez-vous.ca/habitation/comment-entretenir-cloture): once a year, whatever it is made of, never at high pressure |
+| Garden wall | `wallCheck` | every year | [GOV.UK](https://www.gov.uk/guidance/your-garden-walls-better-to-be-safe), the British government: what to look at, and that walls are inspected from time to time. The frequency is a choice of ours |
+| Railing | `railingCheck` | every year | [Soumission Rénovation](https://soumissionrenovation.ca/fr/blogue/comment-restaurer-garde-corps-aluminium): at least once a year, more often near a pool. Its fixings get loose, which is dangerous |
+|  | `railingWash` | every 6 months | [Deckorators](https://deckorators.com/cdn/shop/files/deckorators-aluminum-railing-care-and-cleaning-guidelines-fr.pdf), a manufacturer: every six months, or every three by the sea |
+| Tiled or stone terrace | `tilesClean` | every 6 months | [Kärcher](https://www.kaercher.com/fr/services/services-home-garden/informations-generales/astuces-pour-garder-sa-maison-propre/nettoyer-les-dalles-de-terrasse.html), a manufacturer: at least twice a year, joints included. [Spareka](https://www.spareka.fr/comment-reparer/jardin/nettoyeur-haute-pression/comment-nettoyer-une-terrasse-en-carrelage): high pressure must stay exceptional |
 
 ## Durations
 
@@ -213,9 +253,9 @@ items that are left. The tasks of a professional have none.
 
 | Group | Parts |
 |---|---|
-| Automatic watering | Sprinkler, solenoid valve, irrigation controller |
+| Automatic watering | Sprinkler, drip irrigation, solenoid valve, irrigation controller |
 | Well | Well pump, pressure tank |
-| Pool filtration | Pool pump, sand filter |
+| Pool filtration | Pool pump, sand filter, cartridge filter, salt chlorinator, pH controller, pool heat pump |
 
 The tasks of these groups are about the whole: `isWhole` in `context.js` knows them by their name. They take the same time whatever the number of parts, and are done at once.
 
@@ -223,6 +263,7 @@ The tasks of these groups are about the whole: `isWhole` in `context.js` knows t
 
 To the guide: add an entry to `GUIDE`, with its name, the words it is found by and its tasks in every language in `app/js/i18n.js`, and one line
 for each task above, with the page that was read, and its duration in `app/js/durations.js`. The tests refuse a task without its line, or with other dates. The id of an entry is saved in the data: never change it.
+An entry that is `general` gives way to any other one that the name tells. A word that starts with `!` rules the entry out when it comes before its word, or just after it with at most one word between them: a cat flap is not a cat, but a car with a trailer or with 5 seats is a car. Accessories that are not listed this way can still be taken for the animal or the car.
 
 To the tasks of an area: add a list in `TEMPLATES` under the icon of the area, such as `pool`, then the names in every language in `app/js/i18n.js`. The app
 proposes it to the areas that have this icon.

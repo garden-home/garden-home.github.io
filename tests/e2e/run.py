@@ -392,7 +392,7 @@ def usual_groups(browser):
         act("press('Enregistrer')")
         equal(act("return $('dialog h2').textContent"), 'Arrosage automatique')
         act("press('Ajouter un élément ici')")
-        equal(act("return chips()"), ['Arroseur', 'Électrovanne', "Programmateur d'arrosage"])
+        equal(act("return chips()"), ['Arroseur', 'Goutte-à-goutte', 'Électrovanne', "Programmateur d'arrosage"])
         act("press('Arroseur'); press('Enregistrer')")
         act("press('Arrosage automatique', 'main'); press('Ajouter un élément ici'); press('Arroseur')")
         equal(act("return [$('dialog [name=name]').value, $('dialog [name=guide]').value]"), ['Arroseur 2', 'sprinkler'])
@@ -747,7 +747,7 @@ def guide(browser):
         # The list: sections, a search that also knows the other names, and what was typed in the form stays.
         opener = "$('dialog .opener')"
         act("$('#add').click(); type('Coin du fond'); fill('notes', 'Au rez-de-chaussée')")
-        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 97, 'Aucune'])
+        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 114, 'Aucune'])
         browser.type('dialog .panel .search', 'wc')
         equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Toilettes'])
         act("const s = $('dialog .panel .search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))")
@@ -778,7 +778,7 @@ def guide_tab(browser):
         act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); $('#add').click(); type('Lit du haut'); press('Enregistrer'); tab('guide')")
         mine = "const mine = (name) => { const { items, tasks } = data(); const { id } = items.find((x) => x.name === name); return tasks.filter((x) => x.itemId === id && !x.deletedAt).map((x) => [x.name, x.repeat?.every ?? null]); }; "
         kept = act(mine + "return mine('Lit du haut')")
-        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [97, 0, 'Salle de bain'])
+        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [114, 0, 'Salle de bain'])
         # The search keeps the focus while typing.
         browser.type('main .search', 'wc')
         equal(act("return [rows('main').map(([name]) => name), document.activeElement === $('main .search')]"), [['Toilettes'], True])
@@ -989,7 +989,8 @@ def weather(browser):
         act("give((yes) => yes({ coords: { latitude: 48.87654, longitude: 2.41234 } })); press('Utiliser ma position')")
         browser.wait("JSON.parse(localStorage['garden-home-weather'] ?? '{}').frosts", 'the weather to arrive')
         equal(sorted(service.asked), [('/v1/archive', '48.9', '2.4'), ('/v1/forecast', '48.9', '2.4')])
-        equal(act("tab('tasks'); return [$('.advice .name').textContent.includes('(-3'), $('.advice small').textContent.includes('Dahlia'), document.querySelectorAll('.advice').length, JSON.stringify(data()).includes('48.9')]"), [True, True, 1, False])
+        # The position is not in the data. The dates are left out: a change made at 48.9 seconds would be taken for it.
+        equal(act("tab('tasks'); return [$('.advice .name').textContent.includes('(-3'), $('.advice small').textContent.includes('Dahlia'), document.querySelectorAll('.advice').length, JSON.stringify(data()).replace(/\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z/g, '').includes('48.9')]"), [True, True, 1, False])
         # The new tasks follow the frosts. Those already there have not moved.
         act("tab('items'); $('#add').click(); type('Géranium')")
         equal(act("return $('dialog form').textContent.includes('14 avril')"), True)
@@ -1260,12 +1261,12 @@ def gates(browser):
         browser.wait("document.querySelector('[data-hit=opening]')", 'the plan to be drawn')
         # One that was drawn before can become a patio door.
         act("tap(middle('[data-key=opening-w1] .touch')); press('Modifier', 'main')")
-        equal(act("return [$('dialog h2').textContent, [...$('dialog form').elements.style.options].map((o) => o.textContent)]"), ['Fenêtre', ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Fenêtre', 'Fenêtre coulissante']])
+        equal(act("return [$('dialog h2').textContent, [...$('dialog form').elements.style.options].map((o) => o.textContent)]"), ['Fenêtre', ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Passage sans porte', 'Fenêtre', 'Fenêtre coulissante']])
         act("fill('style', 'patioDoor'); fill('width', '2,4'); press('Enregistrer')")
         equal(act("return [open(), $('.status strong').textContent]"), [[['door', 'patioDoor', 2.4]], 'Baie vitrée'])
         # The kind is chosen before the wall is touched.
         act("add('door')")
-        equal(act("return chips()"), ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée'])
+        equal(act("return chips()"), ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Passage sans porte'])
         act("$('[data-key=style-frontDoor]').click(); const { left, top, height } = $('[data-hit=shape]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); tap([left + 2 - at.left, top + height / 2 - at.top])")
         equal(act("return open()[1]"), ['door', 'frontDoor', 0.9])
         # A gate, on the side of the lawn, then moved away from it.
@@ -1290,6 +1291,81 @@ def gates(browser):
         equal(act("return [...document.querySelectorAll('dialog .name')].some((n) => n.textContent === 'Suivre son entretien')"), False)
         act("press('Fermer'); turn()")
         browser.wait("document.querySelector('.model .gate')", 'the model to be drawn')
+    finally:
+        site.close()
+
+
+def fences(browser):
+    """What encloses a garden or a terrace: on the side of a zone, drawn with the finger, made shorter, with a gate. And a covered terrace, with an opening and no door."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const open = () => plan().openings.filter((o) => !o.deletedAt).map((o) => [o.kind, o.style ?? null, o.x, o.y, Math.abs(o.angle) % 180, o.width]); const spot = (x, y) => { const box = $('[data-key=shape-z1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); return [box.left - at.left + (x / 6) * box.width, box.top - at.top + (y / 4) * box.height]; }; " + script)  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Banc'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          const box = (id, levelId, kind, x, y, w, h) => ({ id, name: '', levelId, kind, points: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [box('l1', 'outside', 'lawn', 0, 0, 12, 10), box('z1', 'outside', 'terrace', 2, 2, 6, 4), box('s1', 'ground', 'room', 2, -3, 6, 4)], openings: [] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-outside]').click(); document.querySelector('.edit').click()""")
+        browser.wait("document.querySelector('[data-key=shape-z1]')", 'the plan to be drawn')
+        # The browser tells the new size of the canvas a little after it changed, such as in Safari: until then, the plan can be larger than it.
+        whole = lambda: browser.wait("(document.querySelector('[aria-label=\"Tout voir\"]').click(), document.querySelector('[data-key=shape-l1]').getBoundingClientRect().bottom < document.querySelector('.canvas').getBoundingClientRect().bottom)", 'the whole plan to be in view')  # noqa: E731
+        # Touching the side of the terrace: the low wall goes all along it.
+        act("add('fence')")
+        equal(act("return [...document.querySelectorAll('[data-key^=style-]')].map((c) => c.textContent)"), ['Clôture', 'Muret', 'Mur de jardin', 'Garde-corps', 'Haie'])
+        act("$('[data-key=style-lowWall]').click(); tap(spot(3, 4.05))")
+        equal(act("return [open(), $('.status strong').textContent]"), [[['fence', 'lowWall', 5, 6, 0, 6]], 'Muret'])
+        act("for (let i = 0; i < 2; i++) $('[aria-label=\"Agrandir\"]').click()")  # the ends are not put in line with what is less than 9 pixels away
+        # Its end is dragged, which leaves a way through. A tap on it changes nothing.
+        act("tap(middle('[data-key=end-0] .touch'))")
+        act("const from = middle('[data-key=end-0] .touch'); drag(from, spot(3, 4))")
+        equal(act("const [[, , x, y, , width]] = open(); return [x, y, width, $('.status strong').textContent]"), [3.5, 6, 3, 'Muret'])
+        # Its exact length: the end at the corner of the terrace stays there.
+        act("press('Modifier', 'main'); fill('width', '4'); press('Enregistrer')")
+        equal(act("const [[, , x, , , width]] = open(); return [x, width]"), [4, 4])
+        # A hedge has the usual thickness, and another one can be typed. A fence is thin.
+        act("press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; const now = () => [f.height.value, f.depth.value, f.depth.closest('.field').checkVisibility()]; const before = now(); fill('style', 'fence'); const thin = now(); fill('style', 'hedge'); return [before, thin, now()]"), [['0,8', '0,2', True], ['1,6', '0,2', False], ['1,6', '0,6', True]])
+        act("fill('depth', '0,8'); press('Enregistrer')")
+        equal(act("const [{ style, height, depth }] = plan().openings; return [style, height ?? null, depth]"), ['hedge', None, 0.8])
+        act("press('Modifier', 'main'); fill('style', 'lowWall'); fill('depth', '0,2'); press('Enregistrer')")
+        equal(act("const [{ style, height, depth }] = plan().openings; return [style, height ?? null, depth ?? null]"), ['lowWall', None, None])
+        # A fence is drawn from an end to the other, and a gate goes in it. The canvas is smaller once a tool is chosen: the whole plan is then shown again. From a corner of the lawn to the next one, whatever the size of the screen.
+        act("add('fence'); $('[data-key=style-fence]').click();")
+        whole()
+        act("drag(spot(-1.9, 7.9), spot(9.9, 7.9))")
+        equal(act("return open()[1]"), ['fence', None, 6, 10, 0, 12])
+        act("add('gate'); $('[data-key=style-wicketGate]').click();")
+        whole()
+        act("tap(spot(2, 8))")
+        equal(act("return open()[2]"), ['gate', 'wicketGate', 4, 10, 0, 1])
+        # The terrace is raised, and a pool is dug in it. A room has no such height.
+        act("$('[data-key=shape-z1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Modifier', 'main')")
+        equal(act("const { rise, kind } = $('dialog form').elements; const before = rise.value; fill('kind', 'room'); const room = rise.checkVisibility(); fill('kind', 'terrace'); return [before, room, rise.checkVisibility()]"), ['0', False, True])
+        act("fill('rise', '0,4'); press('Enregistrer')")
+        act("press('Copier', 'main'); press('Modifier', 'main'); fill('kind', 'pool'); fill('width', '3'); fill('height', '2'); fill('rise', '-1,5'); press('Enregistrer')")
+        equal(act("return shapes().map(({ kind, height }) => [kind, height ?? null])"), [['lawn', None], ['terrace', 0.4], ['room', None], ['pool', -1.5]])
+        # An opening without a door, in the wall of a room.
+        act("$('[data-key=level-ground]').click()")
+        browser.wait("document.querySelector('[data-key=shape-s1]')", 'the room to be drawn')
+        act("add('door'); $('[data-key=style-passage]').click(); const { left, top, width } = $('[data-key=shape-s1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); tap([left + width / 2 - at.left, top + 2 - at.top])")
+        equal(act("return [open()[3].filter((_, i) => i !== 2), $('.status strong').textContent]"), [['door', 'passage', -3, 0, 1.2], 'Passage sans porte'])
+        # Outside the drawing, a fence opens its page.
+        act("$('[data-key=level-outside]').click(); history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        act("$('.opening[aria-label=\"Muret\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(act("return $('dialog h2').textContent"), 'Muret')
+        act("press('Suivre son entretien')")
+        equal(act("return [$('dialog [name=name]').value, $('dialog [name=guide]').value, $('dialog [name=areaId]').selectedOptions[0].textContent]"), ['Muret', 'gardenWall', 'Jardin'])
+        act("press('Annuler'); if ($('dialog').open) press('Fermer'); $('.opening[aria-label=\"Muret\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        act("press('Ajouter une tâche'); fill('name', 'Nettoyer le muret'); press('Enregistrer')")
+        equal(act("const { tasks: [{ part }], plan: { openings: [{ id }] } } = JSON.parse(localStorage['garden-home']); return part.id === id"), True)
+        act("if ($('dialog').open) press('Fermer'); turn()")
+        browser.wait("document.querySelector('.model .fence')", 'the model to be drawn')
+        equal(act("return [document.querySelectorAll('.model .fence').length, document.querySelectorAll('.model .gate').length]"), [3, 1])
+        equal(act("return [[...document.querySelectorAll('.model .relief')].map((n) => n.getAttribute('class')), document.querySelectorAll('.model .relief .water').length]"), [['relief kind-terrace', 'relief kind-pool'], 1])
+        act("$('.relief.kind-pool').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(act("return $('dialog h2').textContent"), 'Piscine')
     finally:
         site.close()
 
@@ -2509,7 +2585,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, gates, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, people, filters, weather, calendar, backup, drawing, doors, gates, fences, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

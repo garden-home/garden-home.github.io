@@ -40,9 +40,10 @@ const isSpot = (r) => isId(r?.levelId) && isNumber(r.x) && isNumber(r.y);
 /** @param {any} p */
 const isPlan = (p) => ['levels', 'shapes', 'openings'].every((key) => Array.isArray(p?.[key]))
   && p.levels.every((/** @type {any} */ l) => isRecord(l) && (l.floor === null || Number.isInteger(l.floor)))
-  && p.shapes.every((/** @type {any} */ s) => isRecord(s) && isId(s.levelId) && isId(s.kind) && (s.group === undefined || isId(s.group)) && Array.isArray(s.points) && s.points.length >= 3
+  && p.shapes.every((/** @type {any} */ s) => isRecord(s) && isId(s.levelId) && isId(s.kind) && (s.group === undefined || isId(s.group)) && (s.height === undefined || isNumber(s.height)) && Array.isArray(s.points) && s.points.length >= 3
     && s.points.every((/** @type {any} */ point) => Array.isArray(point) && point.length === 2 && point.every(isNumber)))
-  && p.openings.every((/** @type {any} */ o) => isRecord({ name: '', ...o }) && isSpot(o) && isId(o.kind) && (o.style === undefined || isId(o.style)) && isNumber(o.angle) && isNumber(o.width) && o.width > 0);
+  && p.openings.every((/** @type {any} */ o) => isRecord({ name: '', ...o }) && isSpot(o) && isId(o.kind) && (o.style === undefined || isId(o.style)) && isNumber(o.angle) && isNumber(o.width) && o.width > 0
+    && [o.height, o.depth].every((size) => size === undefined || (isNumber(size) && size > 0)));
 
 // An unknown action or priority is accepted too.
 /** @param {any} p */
@@ -59,7 +60,7 @@ const isPerson = (p) => isRecord(p) && [undefined, true, false].includes(p.outsi
 
 // An entry of the guide. An unknown section or icon is accepted.
 /** @param {any} g */
-const isGuide = (g) => isRecord(g) && [g.words, g.section, g.icon, g.note].every((value) => value === undefined || isText(value)) && [g.tender, g.thirsty].every((value) => [undefined, true, false].includes(value)) && Array.isArray(g.tasks)
+const isGuide = (g) => isRecord(g) && [g.words, g.section, g.icon, g.note].every((value) => value === undefined || isText(value)) && [g.tender, g.thirsty].every((value) => [undefined, true, false].includes(value)) && (g.known === undefined || (Array.isArray(g.known) && g.known.every(isId))) && Array.isArray(g.tasks)
   && g.tasks.every((/** @type {any} */ x) => isId(x?.id) && isText(x.name) && (x.repeat === undefined || isRepeat(x.repeat)) && (x.season === undefined || x.season === null || (isMonth(x.season.from) && isMonth(x.season.to))));
 
 // Validates saved or imported data before it is used. What this version does not know is kept.

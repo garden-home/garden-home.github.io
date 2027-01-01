@@ -4,20 +4,35 @@
 /** @type {Record<number, string>} */
 const CARE = {
   5: `smokeTest safetyGroup toiletBrush toothbrushReplace towelsChange hoodCharcoal softenerSalt bedRotate cookerHose firWater papyrusWater palmPests camelliaWater
-    lemonFeed lemonWinterFeed ficusFeed monsteraFeed aloeFeed aloeDry pottedPapyrusWater pottedPapyrusFeed orchidWater peaceLilyFeed`,
+    lemonFeed lemonWinterFeed ficusFeed monsteraFeed aloeFeed aloeDry pottedPapyrusWater pottedPapyrusFeed orchidWater peaceLilyFeed
+    dogWorms dogFleas dogTeeth catWorms catFleas litterScoop
+    poolSafety`,
   10: `smokeReplace toiletDescale showerHead showerDrain bathDrain bedSheets bedProtector tapAerator washerClean washerDescale dishwasherClean dryerCondenser softenerFilter solarCheck
     hobClean microwaveClean kettleDescale monsteraLeaves tapDrain fourThin rosesFeed camelliaFeed bambooFeed lemonOut lemonIn pottedPapyrusIn
-    electricGateSafety electricGateRail wellInspect poolPumpBasket sandBackwash`,
+    electricGateSafety electricGateRail wellInspect poolPumpBasket sandBackwash
+    carWipers
+    poolRobotFilter poolWater poolSkimmers`,
   15: `ventOutlets ventInlets basinTrap sinkTrap bedVacuum bedPillows bedDuvet hoodClean radiatorDust irrigationDrain rosesDeadhead rhodoDeadhead trumpetSuckers
     fourSow fourMulch feijoaMulch mapleMulch rhodoMulch hebeTidy hibiscusPrune lavender feijoaHarvest chainsawCheck
-    electricGateBox sprinklerCheck solenoidValveBox controllerStart tankPressure poolPumpMotor`,
+    electricGateBox sprinklerCheck dripFlush dripCheck solenoidValveBox controllerStart tankPressure poolPumpMotor
+    carCheck dogBrush litterChange
+    cartridgeClean poolRobotBrushes phCalibrate poolHeatPumpClean
+    linerCheck bubbleCoverClean
+    wallCheck railingCheck`,
   30: `fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
     boxTrim oleanderPrune oleanderProtect papyrusCut bananaUnwrap feijoaPrune silkPrune maplePrune catalpa trumpetPrune wisteriaSummer dahliaPlant dahliaLift
     pelargoniumOut pelargoniumIn mower trimmerStore lawnFeed lemonRepot ficusRepot monsteraRepot orchidRepot peaceLilyRepot
-    gateCheck electricGateCheck electricGateGrease frontDoorCare patioDoorClean patioDoorGrease sprinklerFlush wellTest wellPumpDrain`,
+    gateCheck electricGateCheck electricGateGrease frontDoorCare patioDoorClean patioDoorGrease sprinklerFlush wellTest wellPumpDrain
+    carWinter
+    poolHeatPumpDrain
+    linerStains
+    fenceCheck railingWash`,
   60: `showerSealant bathSealant freezerDefrost shutterClean lawnMow lawnLeaves flowerBedWeed flowerBedDivide flowerBedBulbs gardenToolsClean fruit palmCut bananaProtect wisteriaWinter
-    filtrationWinter sandClean`,
-  120: 'heaterDescale guttersClean windowsClean deckClean lawnScarify flowerBedMulch cypress hedge',
+    filtrationWinter sandClean
+    saltCellDescale poolCoverClean poolClean
+    bubbleCoverStore
+    fenceWash`,
+  120: 'heaterDescale guttersClean windowsClean deckClean tilesClean lawnScarify flowerBedMulch cypress hedge',
   180: `poolStart poolWinter deckOil
     sandReplace`,
 };
@@ -31,4 +46,4 @@ const keys = (lists, kind) => Object.entries(lists).flatMap(([minutes, ids]) => 
 export const DURATIONS = new Map([...keys(CARE, 'care'), ...keys(USUAL, 'template')]);
 
 // Those that a professional comes for: nothing tells how long the person has to be there.
-export const PROFESSIONAL = ['boilerService', 'sweep', 'heatPumpService', 'pelletService', 'softenerService', 'septicEmpty'];
+export const PROFESSIONAL = ['boilerService', 'sweep', 'heatPumpService', 'pelletService', 'softenerService', 'septicEmpty', 'poolHeatPumpService', 'carService', 'carInspection', 'dogVet', 'catVet'];
