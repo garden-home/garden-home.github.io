@@ -563,7 +563,7 @@ def agenda(browser):
         equal(act("return [marks(-3), titles(), $('main .problem small').textContent.includes('depuis le')]"), [['mark-noticed'], ['Constaté ce jour-là'], True])
         act("press(\"Revenir à aujourd'hui\", 'main')")
         equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-problems'], ['En retard', 'Problèmes']])
-        act("$('main .problem .done').click()")
+        act("$('main .problem .done').click(); press('C\\'est résolu')")
         equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-over'], ['En retard', 'Déjà fait']])
         act("goTo(-3)")
         equal(act("return [marks(-3), titles()]"), [['mark-noticed'], ['Constaté ce jour-là']])
@@ -905,6 +905,8 @@ def people(browser):
         act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Fuite'); fill('forId', who('Mme Martin')); press('Enregistrer'); press('Fuite', 'main'); press('Créer une tâche')")
         equal(act("return $('dialog [name=forId]').selectedOptions[0].textContent"), 'Mme Martin · Plombier')
         act("press('Annuler'); $('main .problem .done').click()")
+        equal(act("return [$('dialog [name=byId]').value === who('Mme Martin'), data().problems[0].solved]"), [True, None])
+        act("press('C\\'est résolu')")
         equal(act("return data().problems[0].byId === who('Mme Martin')"), True)
 
         # Someone who is deleted stays in the journal, and nothing is for them any more.
@@ -1751,11 +1753,14 @@ def problems(browser):
         page.js("fill('name', 'Changer le joint'); press('Enregistrer')")
 
         # Solved from the page of the item, then undone, then solved again: it is in the journal, and can come back.
+        # Nothing is solved before the day is confirmed, and cancelling comes back to the page of the item.
         page.js("tab('items'); press('Pompe', 'main'); $('dialog .problem .done').click()")
+        equal(page.js("const day = $('dialog [name=solved]'); const shown = [$('dialog h2').textContent, day.value === day.max, Boolean(day.min)]; press('Annuler'); return [...shown, $('dialog h2').textContent, Boolean($('dialog .problem'))]"), ['Fuite', True, True, 'Pompe', True])
+        page.js("$('dialog .problem .done').click(); press('C\\'est résolu')")
         equal(page.js("return [$('dialog .problem'), $('dialog').textContent.includes('Problème résolu')]"), [None, True])
         page.js("press('Annuler', '#toast')")
         equal(page.js("return [Boolean($('dialog .problem')), $('dialog').textContent.includes('Problème résolu')]"), [True, False])
-        page.js("$('dialog .problem .done').click(); press('Fermer'); tab('journal'); press('Fuite', 'main')")
+        page.js("$('dialog .problem .done').click(); press('C\\'est résolu'); press('Fermer'); tab('journal'); press('Fuite', 'main')")
         equal(page.js("return $('dialog dl').textContent.includes('Au raccord')"), True)
         equal(saved(), [['Clôture <b>', 'watch', 'normal', False], ['Fuite', 'watch', 'high', True]])
         page.js("press('Le problème est revenu'); tab('tasks')")
@@ -1782,7 +1787,7 @@ def problems(browser):
         page.js(f"$('[data-hit=shape]').{enter}; press('Signaler un problème'); fill('name', 'Fissure'); press('Enregistrer')")
         equal(page.js("const home = JSON.parse(localStorage['garden-home']); const { x, y } = home.problems.find((p) => p.name === 'Fissure').spot; const [[a, b], , [c, d]] = home.plan.shapes[0].points; return x > a && x < c && y > b && y < d"), True)
         equal(page.js("return [document.querySelectorAll('.pin.alone').length, $('main .chip .count').textContent]"), [2, '2'])
-        page.js(f"[...document.querySelectorAll('.pin')].find((p) => p.ariaLabel.startsWith('Fissure')).{enter}; press('C\\'est résolu')")
+        page.js(f"[...document.querySelectorAll('.pin')].find((p) => p.ariaLabel.startsWith('Fissure')).{enter}; press('C\\'est résolu'); press('C\\'est résolu')")
         equal(page.js("return document.querySelectorAll('.pin').length"), 1)
 
         # Deleting the item says that its problem goes with it. What is left is still there the next time.

@@ -133,7 +133,7 @@ To save time, **Import** brings a plan in DXF, a format many measuring apps and 
 
 ## Problems
 
-A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**. It can have
+A crack, a drip, a strange noise: **Report a problem**, say whether it is **to repair** or only **to watch**, and how much it matters. It stays at the top of the first screen until **It is solved**: check the day and who did it, then confirm. It can have
 photos, a place on the plan and, with **Create a task**, something to do about it.
 
 In the building, a **type** tells what it is about: door, window, lock, shutter or gate, wall, plumbing, electricity, heating or roof. It is optional.

@@ -337,7 +337,7 @@ The household and those from outside, such as a craftsman, are in the [data](dat
 
 - Without anyone, no screen asks or shows anything about it.
 - What is added on a device, from a form, the guide or the usual tasks, is for the person of this device, unless another one is chosen.
-- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Both the day and the person are shown before the task is marked as done, and can be changed there, or later in the journal. What is skipped was done by nobody.
+- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Both the day and the person are shown before a task is marked as done, or a problem as solved, and can be changed there, or later in the journal. What is skipped was done by nobody.
 - The tasks joined for a group keep their person if it is the same one for all of them.
 - Only a name and a trade are asked. A deleted person keeps their name in the data, for the journal.
 
