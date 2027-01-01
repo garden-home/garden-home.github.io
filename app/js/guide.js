@@ -390,6 +390,9 @@ export const GROUPS = {
 /** @type {(entry: string) => string[]} */
 export const partsOfGroup = (entry) => (Object.hasOwn(GROUPS, entry) ? GROUPS[entry] : []);
 
+/** @type {(entry: string) => string | null} the usual group that an entry is a part of */
+export const groupWith = (entry) => Object.keys(GROUPS).find((group) => GROUPS[group].includes(entry)) ?? null;
+
 // What a part of the plan usually has, with their icon. Their names are in i18n.js, as "fitting.<name>".
 /** @type {Record<string, Record<string, string>>} */
 export const FITTINGS = {
@@ -401,6 +404,9 @@ export const FITTINGS = {
 
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;
+
+/** @type {(name: string, wordsOf: (entry: string) => string) => string | null} the usual group that has this name, also only the whole one */
+export const groupFor = (name, wordsOf) => Object.keys(GROUPS).find((group) => wordsOf(group).split(',').map(plain).includes(plain(name))) ?? null;
 
 // Where each entry is in the list, in the order of the sections. Their names are in i18n.js, as "care.section.<section>".
 /** @type {Record<string, string[]>} */

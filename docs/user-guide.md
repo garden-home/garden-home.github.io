@@ -46,6 +46,8 @@ The first screen answers one question: what needs me today?
 An **area** is a part of the home: the garden to start with, then the house or the pool, in *Settings > Areas*. An **item** is what you look after in it. Its page holds everything about
 it: tasks, problems, photos, notes, and what was done over the years. Next time someone asks when the boiler was last serviced, you know.
 
+At the top of its page: add a task, report a problem, add a photo, see it on the plan. Touch the name of its room or its group, under the title, to open it. **Edit** and **Close** are always at the bottom of the screen. What was done shows the three latest: **Show all** gives the rest.
+
 They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
 Touch the arrow of a room or a group to open or close it, and its name to see its page.
 
@@ -64,10 +66,11 @@ A garage that you had added as an area still works, and can stay as it is.
 Ten roses, and one task to prune them all: put similar items in a **group**.
 
 1. In the list of the **Plan** tab, touch **Group items** and type a name, such as "Roses". The items that look like it are already ticked: change what you want, then save.
+   From an item, it is also possible: touch **Edit**, then **In the group**, and choose an existing one or **New group…**.
 2. If several of them have the same task, the app offers to **join** them into a single one, on the earliest date. Nothing is joined without your agreement, and the journal keeps what was done.
 3. When you mark the task as done, tick the items it was done for. The journal keeps them, and the task stays to do for the others.
 
-The automatic watering, the well and the pool filtration are usual groups: touch **Group items** and choose one, even if you have nothing to put in it yet. Its page opens. **Add an item here** then proposes its usual parts: sprinklers, solenoid valves and controller; pump and pressure tank; pump and sand filter.
+The automatic watering, the well and the pool filtration are usual groups: touch **Group items** and choose one, or add an item with this name, even if you have nothing to put in it yet. An item that you already have becomes a group with **Edit**, then **It is a group**. Its page opens. **Add an item here** then proposes its usual parts: sprinklers, solenoid valves and controller; pump and pressure tank; pump and sand filter.
 
 Each item keeps its own page, photos, problems, tasks and place on the plan. The items of a group are in the same area. In the list, a group is a single line: open it, or search, to find what it
 contains. What is about the whole group, such as draining the automatic watering, is done at once, without choosing items. Deleting a group deletes its tasks and keeps its items.

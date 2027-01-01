@@ -208,7 +208,7 @@ export function openPart(part) {
     heading(partName(part), t('drawing.length', formatNumber(found.length, 2))),
     el('h3', { className: 'section', textContent: t('part.items') }),
     group(
-      ...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), item.place)),
+      ...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item))),
       ...(looked ? [el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { part, areaId: house.areaId, ...(house.itemId && { insideId: house.itemId }), name: t(`drawing.${found.style}`) }) }, icon('journal'), rowText(t('part.care'), t('part.careDetail')))] : []),
       el('button', { type: 'button', className: 'row', onclick: () => addOnPart(part) }, icon('add'), rowText(t('room.addInside')))),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, told(problem, [itemHere(problem)]), again)))] : []),

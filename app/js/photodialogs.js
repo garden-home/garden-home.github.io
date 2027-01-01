@@ -23,9 +23,10 @@ async function show(canvas, blob, side = 0) {
   image.close();
 }
 
-// What is put on the page of a record. "again" shows this page again. One that is only on another device is received once it is touched.
-/** @type {(owner: Owner, again: () => void) => HTMLElement[]} */
-export function photoSection(owner, again) {
+// What is put on the page of a record. "again" shows this page again, and "opener" is the button of this page
+// that adds one, if it has its own. One that is only on another device is received once it is touched.
+/** @type {(owner: Owner, again: () => void, opener?: HTMLElement) => HTMLElement[]} */
+export function photoSection(owner, again, opener) {
   const all = photosAbout(store.state, owner.id);
   const seen = all.map((photo, i) => {
     const canvas = el('canvas', { width: 1, height: 1 });
@@ -38,10 +39,11 @@ export function photoSection(owner, again) {
     return node;
   });
   const file = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: () => add(owner, file, again) });
+  if (opener) Object.assign(opener, { hidden: all.length >= MOST, onclick: () => file.click() });
   return [
     ...(all.length ? [el('h3', { className: 'section', textContent: t('photo.title') }), el('div', { className: 'photos' }, ...seen),
       el('p', { className: 'help', textContent: syncer.config ? t('photo.shared') : t('photo.onlyHere') })] : []),
-    ...(all.length < MOST ? [el('div', { className: 'group' }, el('button', { type: 'button', className: 'row', onclick: () => file.click() }, icon('camera'), rowText(t('photo.add')))), file] : []),
+    ...(opener ? [file] : all.length < MOST ? [el('div', { className: 'group' }, el('button', { type: 'button', className: 'row', onclick: () => file.click() }, icon('camera'), rowText(t('photo.add')))), file] : []),
   ];
 }
 

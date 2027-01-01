@@ -307,6 +307,7 @@ plan. A version that does not know the rooms shows them as ordinary items, and l
 
 A group, such as the roses, is an item that gathers others, for the same reasons as a [room](#rooms). An item can be in a room and in a group, both of its area. A room is in no group.
 
+- An item becomes a group, and is no longer one, like a room: what it contained is then let go. The whole name of a usual group tells one.
 - `GROUPS` in `guide.js` has the usual ones, such as the automatic watering, with the entries of their [parts](templates.md#usual-groups). They are only names and entries: once added, nothing makes them different. A group is known by its entry, or else by its name.
 - The task of a group is one task. Doing it for some items adds an entry that tells which ones, in `doneIds`, and that the task is not over, in `partOf` instead of `taskId`. The date of the task
   therefore does not change, and `leftOf` finds the items that are left. The entry for the last ones has a `taskId`, as usual: a repeated task is counted from that day.
@@ -432,7 +433,7 @@ The tab of the plan shows either the plan or the items as a list, in `itemlist.j
 
 ### Search
 
-A search at the top of the plan leaves only the items found on it, in 2D and in 3D. The words are looked for as in the list of the items: in the name, the place, the notes, and the name of the room or the group.
+A search at the top of the plan leaves only the items found on it, in 2D and in 3D. The words are looked for as in the list of the items: in the name, the notes, and the name of the room or the group.
 
 - The problems and the walls are left out meanwhile. The levels tell how many results they have, and not what is to do. The choice of what is late or to do is hidden, to leave room.
 - While typing, all but the search itself is drawn again: replacing the field would close the keyboard of a phone.
@@ -537,6 +538,7 @@ would come back from the shared file: the backup is merged instead.
 
 - "Areas", "People" and "About" are screens inside the settings, and drawing is inside the plan: they have an entry of their own in the browser's history, so that the back gesture of the
   phone leaves them. Tabs never add an entry.
+- On the page of an item, what can be added is under the title, as the lists can be long, and the buttons that change or close it stay at the bottom of the screen, like those of a form. Only the three latest things done are shown at first.
 - Forms, choices and questions open in the single `<dialog>` of the page, a sheet at the bottom of a phone and a window on a wide
   screen. A tap outside closes it, except a form: what has been typed would be lost.
 - Icons are drawn in `components.js`. System font and colors declared once for each theme at the top of `style.css`.
