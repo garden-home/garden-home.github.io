@@ -297,6 +297,16 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .glass { fill: var(--glass); fill-opacity: .55; }
 .leaf { fill: var(--path); fill-opacity: .35; }
 .gate { fill: var(--wall); fill-opacity: .55; }
+.passage { fill: transparent; }
+.fence { fill: var(--path); fill-opacity: .6; }
+.fence:is(.lowWall, .gardenWall) { fill: var(--side); fill-opacity: .85; }
+.fence.railing { fill: var(--glass); fill-opacity: .3; }
+.fence.hedge { fill: var(--bed); fill-opacity: .8; }
+.opening.fence { fill-opacity: 1; }
+.opening.fence .gap { fill: var(--path); }
+.opening.fence:is(.lowWall, .gardenWall) .gap { fill: var(--wall); }
+.opening.fence.railing .gap { fill: var(--glass); }
+.opening.fence.hedge .gap { fill: var(--bed); }
 .model [data-hit="house"]:focus-visible polygon { stroke: var(--accent); stroke-width: 3; }
 .pin .disc { fill: var(--card); stroke: var(--soft); stroke-width: 1.5; }
 .pin svg { width: 18px; height: 18px; stroke: var(--ink); }

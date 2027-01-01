@@ -1,11 +1,13 @@
 // The plan seen as a model, from above and at an angle: where each point is on the screen, the walls and what hides what. Nothing is saved
 // about heights: they are the usual ones. There is no perspective, so that what is parallel stays parallel.
-import { endsOf, openingUnder } from './drawing.js';
-import { bounds, distance, edges, rounded } from './geometry.js';
+import { endsOf, openingUnder, styleOf } from './drawing.js';
+import { along, bounds, distance, edges, project, rounded } from './geometry.js';
 
 export const WALL_HEIGHT = 2.5; // meters, like all that follows
 export const STOREY = 2.7; // from a floor to the next one
 const GATE_HEIGHT = 1.6;
+/** @type {Record<string, number>} */
+const FENCE_HEIGHTS = { fence: 1.6, lowWall: 0.8, gardenWall: 2, railing: 1, hedge: 1.6 };
 /** @type {(kind: string) => [number, number]} The bottom and the top of a window or a door */
 const heights = (kind) => (kind === 'window' ? [0.9, 2.1] : [0, 2.1]);
 
@@ -67,7 +69,7 @@ export function fitted({ turn, tilt }, size, points) {
 export const wallsOf = (rooms, openings) => rooms.flatMap((shape) => {
   const all = edges(shape.points);
   const way = Math.sign(all.reduce((sum, [[x, y], [u, v]]) => sum + x * v - u * y, 0)) || 1;
-  const under = openings.map((opening) => ({ opening, on: openingUnder(shape, opening) }));
+  const under = openings.filter(({ kind }) => kind !== 'fence').map((opening) => ({ opening, on: openingUnder(shape, opening) }));
   return all.map((edge, side) => {
     const [[x, y], [u, v]] = edge;
     const long = distance(...edge);
@@ -85,6 +87,27 @@ export const wallsOf = (rooms, openings) => rooms.flatMap((shape) => {
 export const gatesOf = (rooms, openings) => openings.filter((opening) => opening.kind === 'gate' && !rooms.some((shape) => openingUnder(shape, opening))).map((opening) => {
   const edge = endsOf(opening);
   return { shape: { ...opening, kind: 'gate', name: '', points: edge }, side: 0, edge, long: opening.width, gate: true, holes: [{ opening, from: 0, to: opening.width, bottom: 0, top: GATE_HEIGHT }], inward: [0, 0] };
+});
+
+// The fences, each one a wall of its own that is only a hole, like a gate. One with gates is in several pieces, on both sides of each of them.
+/** @type {(openings: Opening[]) => Wall[]} */
+export const fencesOf = (openings) => openings.filter(({ kind }) => kind === 'fence').flatMap((opening) => {
+  const [start, end] = endsOf(opening);
+  const gates = openings.filter(({ kind }) => kind === 'gate').flatMap((gate) => {
+    const [from, to] = endsOf(gate).map((point) => project(point, [start, end]));
+    return from.away < 0.05 && to.away < 0.05 ? [[from.at, to.at].map((at) => at * opening.width).sort((a, b) => a - b)] : [];
+  }).sort(([a], [b]) => a - b);
+  /** @type {[number, number][]} */
+  const pieces = [];
+  let done = 0;
+  for (const [from, to] of [...gates, [opening.width, opening.width]]) {
+    if (from - done > 0.01) pieces.push([done, from]);
+    done = Math.max(done, to);
+  }
+  return pieces.map(([from, to]) => {
+    const edge = /** @type {[Point, Point]} */ ([along([start, end], from / opening.width), along([start, end], to / opening.width)]);
+    return { shape: { ...opening, name: '', points: edge }, side: 0, edge, long: to - from, gate: /** @type {true} */ (true), holes: [{ opening, from: 0, to: to - from, bottom: 0, top: FENCE_HEIGHTS[styleOf(opening)] }], inward: /** @type {Point} */ ([0, 0]) };
+  });
 });
 
 // How far along a wall a place of the screen is, from 0 to 1. How high it is does not matter.

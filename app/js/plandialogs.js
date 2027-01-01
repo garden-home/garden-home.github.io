@@ -4,7 +4,7 @@ import { group, icon, row, rowText } from './components.js';
 import { formatNumber, itemPlace, levelName, openingName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, checkTurn, deleteLevel, isToPlace, KINDS, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, stylesOf } from './drawing.js';
+import { changeOpening, checkTurn, deleteLevel, isFree, isToPlace, KINDS, lengthened, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, stylesOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -66,17 +66,19 @@ export function openSideForm(shape, side) {
 
 /** @param {Opening} opening */
 export function openOpeningForm(opening) {
-  const isGate = opening.kind === 'gate';
+  const free = isFree(opening);
+  const isFence = opening.kind === 'fence';
   const shown = styleOf(opening);
   openForm(openingName(opening), [
-    // A French door can have been drawn as a window, by hand or in a file. A gate is never one of them.
-    field(t('drawing.kind'), el('select', { name: 'style' }, ...stylesOf(isGate ? ['gate'] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
-    field(t('drawing.width'), meters('width', opening.width)),
-    isGate && turnField(),
+    // A French door can have been drawn as a window, by hand or in a file. A gate or a fence is never one of them.
+    field(t('drawing.kind'), el('select', { name: 'style' }, ...stylesOf(free ? [opening.kind] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
+    field(isFence ? t('drawing.sideLength') : t('drawing.width'), meters('width', opening.width)),
+    free && turnField(),
   ], ({ style, width, angle }) => change((home) => {
-    const turn = isGate ? numberOf(angle) : 0;
+    const turn = free ? numberOf(angle) : 0;
     checkTurn(turn);
-    changeOpening(home, opening.id, { width: typed(width, opening.width), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
+    const long = typed(width, opening.width);
+    changeOpening(home, opening.id, { width: long, ...(isFence && long !== opening.width && lengthened(home, opening, long)), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
   }));
 }
 
@@ -241,6 +243,7 @@ export function openAdd(choose, item) {
     group(line('room', 'room', t('drawing.kind.room'), t('drawing.roomDetail')), line('zone', 'zone', t('drawing.zone'), t('drawing.zoneDetail')),
       line('door', 'door', t('drawing.door'), t('drawing.doorDetail')), line('window', 'window', t('drawing.window'), t('drawing.windowDetail')),
       line('gate', 'gate', t('drawing.gate'), t('drawing.gateDetail')),
+      line('fence', 'fence', t('drawing.fences'), t('drawing.fenceDetail')),
       line('item', 'pin', t('drawing.item'), t('drawing.itemDetail'), item)),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }

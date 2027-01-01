@@ -88,7 +88,7 @@ know them keeps them.
 - It is ignored on a room: a room is not in another one.
 - `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
 
-- `part`, optional, is the wall, the door, the window or the gate of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
+- `part`, optional, is the wall, the door, the window, the gate or the fence of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
   a version that does not know it has then moved the item.
 
 ## Groups
@@ -143,8 +143,8 @@ app that does not know them keeps them.
   "other", so that a newer version can add some. An empty `name` shows the kind.
 - The shapes of a level with the same `group` move and turn together. It is missing for a shape on its own, and one alone in its group is like it. Version 0.3
   keeps it, but moves each shape on its own.
-- An opening is a door, a window or a gate: its middle, its direction and its width. Its `kind` is `door`, `window` or `gate`. An unknown one is accepted and shown as a door: this is what the versions before 0.13 do with a gate.
-- `style`, optional, is a more precise door, window or gate, one of `STYLES` in `app/js/drawing.js`, such as `frontDoor`. It is missing when nothing more was told. An unknown one, or one of another kind, is kept and shown as its `kind`.
+- An opening is a door, a window, a gate or a fence: its middle, its direction and its width, which is the length of a fence. Its `kind` is `door`, `window`, `gate` or `fence`. An unknown one is accepted and shown as a door: this is what the versions before 0.13 do with a gate, and those before 0.15 with a fence.
+- `style`, optional, is a more precise door, window, gate or fence, one of `STYLES` in `app/js/drawing.js`, such as `frontDoor` or `lowWall`. It is missing when nothing more was told. An unknown one, or one of another kind, is kept and shown as its `kind`.
 - An opening has a place of its own rather than an edge of a shape: a wall
   can be shared by two rooms, or come from an imported plan where rooms are not known.
 - What is imported from a file is saved as shapes and openings like the others: nothing tells where they come from.
@@ -180,7 +180,7 @@ A problem, a task and an entry have two optional fields:
 ```
 
 - `kind` is one of `TRADES` in `app/js/records.js`. An unknown one is accepted, kept and not shown.
-- `part` is a door, a window or a gate, with the `id` of the opening alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
+- `part` is a door, a window, a gate or a fence, with the `id` of the opening alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
   deleted, or if the side does not exist.
 - An entry has those its task had.
 

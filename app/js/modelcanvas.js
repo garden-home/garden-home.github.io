@@ -5,7 +5,7 @@ import { KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from './drawing
 import { along, bounds, clearest, clustered, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { APART, DOTS_APART, groupNode, hitOf, houseOf, NEAR, pinNode, touchable } from './plancanvas.js';
-import { gatesOf, hides, lens, ordered, shared, wallsOf, WALL_HEIGHT } from './solid.js';
+import { fencesOf, gatesOf, hides, lens, ordered, shared, wallsOf, WALL_HEIGHT } from './solid.js';
 
 // What does not depend on where the model is seen from: it is found once, and not each time a finger moves.
 /** @type {(home: Home, floors: Floor[]) => Storey[]} */
@@ -23,8 +23,8 @@ export const storeysOf = (home, floors) => [...new Set(floors.map(({ z }) => z))
     const spot = clearest(shape.points, over, pins.map(({ spot: { x, y } }) => [x, y]));
     return spot && !over.some((points) => inside(spot, points)) ? [{ shape, spot, text: shapeName(shape) }] : [];
   }));
-  // A gate stands in front of what is behind it, like a wall.
-  const gates = here.flatMap(({ level, shapes }) => gatesOf(shapes.filter(isRoom), openingsOn(home, level)));
+  // A gate and a fence stand in front of what is behind them, like a wall.
+  const gates = here.flatMap(({ level, shapes }) => [...gatesOf(shapes.filter(isRoom), openingsOn(home, level)), ...fencesOf(openingsOn(home, level))]);
   return { z, flats: [...all.filter((shape) => !isRoom(shape)), ...all.filter(isRoom)], house, houseWalls, walls: [...walls, ...gates], shared: shared(walls), names };
 });
 
@@ -56,7 +56,8 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
       ...(wall.gate ? [] : [draw('path', { d, 'fill-rule': 'evenodd', class: `wall ${shade}${front ? ' front' : ''}`, ...(front ? {} : hit) })]),
       ...holes.map(({ opening, from, to, bottom, top }) => {
         const { id } = opening;
-        const look = opening.kind === 'gate' ? 'gate' : STYLES[styleOf(opening)].glazed ? 'glass' : 'leaf';
+        const { kind, glazed, open } = STYLES[styleOf(opening)];
+        const look = kind === 'gate' ? 'gate' : kind === 'fence' ? `fence ${styleOf(opening)}` : glazed ? 'glass' : open ? 'passage' : 'leaf';
         const first = !house && !told.has(id);
         told.add(id);
         return draw('polygon', { points: line(face(from, to, bottom, top)), class: `${look}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, openingName(opening)) : !house ? { 'data-hit': 'opening', 'data-id': id } : front ? { 'pointer-events': 'none' } : hit) });

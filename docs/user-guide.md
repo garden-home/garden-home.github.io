@@ -106,10 +106,14 @@ dates: a few kilometers can change the altitude a lot.
 Draw your home, and see at a glance where something needs you.
 
 1. In **Plan**, touch **Start the plan**, choose a level, then **Edit**.
-2. **Add** a room, a zone such as a lawn or a pool, a door, a window or a gate. Drag the corners and the walls. Touch the length of a side to type the exact one.
+2. **Add** a room, a zone such as a lawn or a pool, a door, a window, a gate or a fence. Drag the corners and the walls. Touch the length of a side to type the exact one.
 3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem: touch it, and its page starts with the tasks that are late or to do now.
 
 For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
+
+For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length. A gate goes in it: touch where it is.
+
+A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
 
 Touch a gate, a front door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
 
@@ -131,7 +135,7 @@ photos, a place on the plan and, with **Create a task**, something to do about i
 
 In the building, a **type** tells what it is about: door, window, lock, shutter or gate, wall, plumbing, electricity, heating or roof. It is optional.
 
-On the plan, touch a **wall**, a **door**, a **window** or a **gate** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
+On the plan, touch a **wall**, a **door**, a **window**, a **gate** or a **fence** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
 was done. If a wall is too thin to touch, touch the room, then **Choose a wall**.
 
 ## Journal and photos
