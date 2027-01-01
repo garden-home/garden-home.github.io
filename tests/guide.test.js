@@ -73,10 +73,27 @@ await test('the equipment of a pool is told apart from the pool, from the house 
   equal(found('en', 'Salt water pool', 'Heat pump of the pool', 'Heat pump for the pool', 'Heat pump', 'Cover of the pool', 'Robot of the pool', 'Pond liner', 'Pool liner', 'Solar pool cover', 'Bubble pool cover', 'Winter pool cover'),
     ['pool', 'poolHeatPump', 'poolHeatPump', 'heatPump', 'poolCover', 'poolRobot', null, 'poolLiner', 'bubbleCover', 'bubbleCover', null]);
 });
+await test('the equipment of a pool is found however it is told, and a pool with its equipment is a pool', () => {
+  const found = (code, name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]);
+  const french = { Liner: 'poolLiner', Robot: 'poolRobot', Volet: 'poolCover', 'Volet roulant': 'poolCover', PAC: 'poolHeatPump', 'Pompe à chaleur': 'poolHeatPump', Pompe: 'poolPump', Filtration: 'poolFiltration', 'Filtre à cartouche': 'cartridgeFilter', 'Électrolyseur': 'saltCell', 'Bâche à bulles': 'bubbleCover' };
+  for (const [name, entry] of Object.entries(french)) for (const link of ['', 'de ', 'de la ', 'pour ', 'pour la ']) equal([name, link, found('fr', `${name} ${link}piscine`)], [name, link, entry]);
+  const english = { liner: 'poolLiner', robot: 'poolRobot', cover: 'poolCover', 'heat pump': 'poolHeatPump', pump: 'poolPump', filtration: 'poolFiltration', 'sand filter': 'sandFilter', 'salt cell': 'saltCell', 'cartridge filter': 'cartridgeFilter', 'bubble cover': 'bubbleCover', 'solar blanket': 'bubbleCover' };
+  for (const [name, entry] of Object.entries(english)) for (const pool of ['pool', 'swimming pool']) equal([name, pool, ...[`${pool} ${name}`, `${name} of the ${pool}`, `${name} for the ${pool}`].map((text) => found('en', text))], [name, pool, entry, entry, entry]);
+  equal(['Piscine avec couverture', 'Piscine avec bâche', 'Piscine hors-sol et sa bâche', 'Couverture de piscine', 'Ancienne couverture pour la piscine'].map((name) => found('fr', name)), ['pool', 'pool', 'pool', null, null]);
+  equal(['Swimming pool with cover', 'Pool with a cover', 'Pool winter cover', 'Winter cover of the swimming pool'].map((name) => found('en', name)), ['pool', 'pool', null, null]);
+});
+await test('an automatic watering is one, whatever it waters', () => {
+  const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
+  equal(found('fr', 'Arrosage automatique de la pelouse', 'Arrosage automatique de la haie', "Électrovanne de l'arrosage automatique", "Programmateur de l'arrosage automatique", 'Goutte à goutte arrosage automatique'), ['irrigation', 'irrigation', 'solenoidValve', 'irrigationController', 'irrigation']);
+  equal(found('en', 'Lawn irrigation', 'Automatic watering of the hedge', 'Drip irrigation of the lawn', 'Irrigation controller'), ['irrigation', 'irrigation', 'lawn', 'irrigationController']);
+});
 await test('what is made for an animal or a car is not one', () => {
   const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
   equal(found('fr', 'Arbre à chat', 'Niche du chien', 'Porte de garage voiture', 'Borne de recharge voiture', 'Gamelles du chat', 'Le chat', 'Rex le chien', 'Voiture de Léa'), [null, null, null, null, null, 'cat', 'dog', 'car']);
   equal(found('en', 'Cat flap', 'Dog bed', 'Car battery', 'Cat tree', 'Our dog Rex', 'Family car'), [null, null, null, null, 'dog', 'car']);
+  // What a car has, or where it is, does not change what it is.
+  equal(found('fr', 'Voiture 5 places', 'Voiture familiale 7 places', 'Voiture avec remorque', 'Place de parking voiture', 'Liner de la mare'), ['car', 'car', 'car', null, null]);
+  equal(found('en', 'Car (charging at home)', 'Car with a trailer', 'Car charging station', 'Car key', 'Key of the car', 'Dog water bowl', 'Car roof rack'), ['car', 'car', null, null, null, null, null]);
 });
 await test('the usual groups and their parts are entries of the guide, found by their names', () => {
   for (const [group, parts] of Object.entries(GROUPS)) equal([group, ...parts].filter((entry) => !Object.hasOwn(GUIDE, entry)), []);
