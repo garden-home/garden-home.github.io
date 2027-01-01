@@ -36,7 +36,7 @@ await test('an entry is found from a name, whole words only, the most precise on
   setLanguage('fr');
   equal(['Massif de roses', 'Parterre de rosiers', 'Massif de buis', 'Lit en chêne massif', 'Massif du fond'].map((name) => entryFor(name, words)), ['rose', 'rose', 'boxwood', 'bed', 'flowerBed']);
   equal(['Chaudière du garage', 'Haie de cyprès', 'Haie', 'Lauriers roses', 'Laurier-rose', 'ROSIER grimpant', 'Papirus', 'Lagerstromia', 'Sapins', 'Chauffe-eau', 'PAC', 'Pack de piles', 'Belles de nuit', 'Vache', 'Taille-haie', 'Haie de buis', 'Tondeuse à gazon', 'Poêle à granulés', 'Robinet de la cuisine', 'Géraniums', 'Robinet extérieur', 'WC du haut', 'Four à pizza', 'Fournil', 'Lave-linge', 'Sèche linge', 'Frigo congélateur', 'Salle de bain', 'Brosses à dents', 'Brosse', 'Lit de Zoé', 'Matelas', 'Litière', 'Serviettes de bain', 'Sèche-serviettes'].map((name) => entryFor(name, words)),
-    ['boiler', 'cypress', 'hedge', 'oleander', 'oleander', 'rose', 'papyrus', 'crapeMyrtle', 'fir', 'waterHeater', 'heatPump', null, 'fourOClock', null, 'hedgeTrimmer', 'boxwood', 'mower', 'pelletStove', 'tap', 'pelargonium', 'outdoorTap', 'toilet', 'oven', null, 'washer', 'dryer', 'freezer', null, 'toothbrush', null, 'bed', 'bed', null, 'towels', null]);
+    ['boiler', 'cypress', 'hedge', 'oleander', 'oleander', 'rose', 'papyrus', 'crapeMyrtle', 'fir', 'waterHeater', 'heatPump', null, 'fourOClock', null, 'hedgeTrimmer', 'boxwood', 'mower', 'pelletStove', 'tap', 'pelargonium', 'outdoorTap', 'toilet', 'oven', null, 'washer', 'dryer', 'freezer', null, 'toothbrush', null, 'bed', 'bed', 'litterBox', 'towels', null]);
   equal(['Radiateur', 'Sèche-serviettes', 'Plaques de cuisson', 'Plaque de cuisson à gaz', 'Four à micro-ondes', 'Four', 'Citronnier', 'Papyrus', 'Papyrus en pot', 'Aloès', 'Volet', 'Volets roulants', 'Fenêtre du salon', 'Machine à laver', 'Cafetière'].map((name) => entryFor(name, words)),
     ['radiator', null, 'hob', 'cooker', 'microwave', 'oven', 'pottedLemon', 'papyrus', 'pottedPapyrus', 'pottedAloe', null, 'rollerShutter', 'windows', 'washer', 'coffeeMachine']);
   for (const entry of Object.keys(GUIDE)) equal([entry, entryFor(t(`guide.${entry}`), words)], [entry, entry]);
@@ -66,14 +66,19 @@ await test('only the whole name tells a usual room', () => {
   equal(['Garage', 'Shed', 'pool house', 'Garage door'].map(room('en')), ['garage', 'shed', 'poolRoom', null]);
   for (const icon of Object.values(ROOMS)) equal(ITEM_ICONS.includes(icon), true);
 });
+await test('what is made for an animal or a car is not one', () => {
+  const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
+  equal(found('fr', 'Arbre à chat', 'Niche du chien', 'Porte de garage voiture', 'Borne de recharge voiture', 'Gamelles du chat', 'Le chat', 'Rex le chien', 'Voiture de Léa'), [null, null, null, null, null, 'cat', 'dog', 'car']);
+  equal(found('en', 'Cat flap', 'Dog bed', 'Car battery', 'Cat tree', 'Our dog Rex', 'Family car'), [null, null, null, null, 'dog', 'car']);
+});
 await test('the usual groups and their parts are entries of the guide, found by their names', () => {
   for (const [group, parts] of Object.entries(GROUPS)) equal([group, ...parts].filter((entry) => !Object.hasOwn(GUIDE, entry)), []);
   equal(['poolPump', 'rose', ''].map(groupWith), ['poolFiltration', null, null]);
   equal(['Arrosage automatique', 'PUITS', 'Haie du puits', 'Piscine', ''].map((name) => groupFor(name, (id) => MESSAGES.fr[`guide.${id}.words`])), ['irrigation', 'well', null, null, null]);
   equal([partsOfGroup('well'), partsOfGroup('rose'), partsOfGroup('toString')], [['wellPump', 'pressureTank'], [], []]);
   setLanguage('fr');
-  equal(['Portail du fond', 'Portail électrique coulissant', 'Rosier du portail', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Baie vitrée', 'Fenêtre coulissante', 'Pompe à chaleur', 'Pompe de piscine', 'Puits', 'Électrovannes', 'Vessie', 'Haie du puits', "Volet roulant porte d'entrée", 'Pompe de filtration de la piscine', 'Pompe de forage', 'Portail coulissant motorisé', 'Portail battant électrique', 'Goutte à goutte', 'Électrovanne du goutte-à-goutte', 'Électrovanne goutte à goutte', 'Goutte-à-goutte du potager'].map((name) => entryFor(name, words)),
-    ['gate', 'electricGate', 'rose', 'frontDoor', null, 'patioDoor', 'patioDoor', 'patioDoor', 'heatPump', 'poolPump', 'well', 'solenoidValve', 'pressureTank', 'hedge', 'rollerShutter', 'poolPump', 'wellPump', 'electricGate', 'electricGate', 'dripIrrigation', 'solenoidValve', 'solenoidValve', 'dripIrrigation']);
+  equal(['Portail du fond', 'Portail électrique coulissant', 'Rosier du portail', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Baie vitrée', 'Fenêtre coulissante', 'Pompe à chaleur', 'Pompe de piscine', 'Puits', 'Électrovannes', 'Vessie', 'Haie du puits', "Volet roulant porte d'entrée", 'Pompe de filtration de la piscine', 'Pompe de forage', 'Portail coulissant motorisé', 'Portail battant électrique', 'Goutte à goutte', 'Électrovanne du goutte-à-goutte', 'Électrovanne goutte à goutte', 'Goutte-à-goutte du potager', 'Ma voiture', 'Arrosage auto', 'Chatte Mina', 'Chiens', 'Litière du chat', 'Batterie de la voiture'].map((name) => entryFor(name, words)),
+    ['gate', 'electricGate', 'rose', 'frontDoor', null, 'patioDoor', 'patioDoor', 'patioDoor', 'heatPump', 'poolPump', 'well', 'solenoidValve', 'pressureTank', 'hedge', 'rollerShutter', 'poolPump', 'wellPump', 'electricGate', 'electricGate', 'dripIrrigation', 'solenoidValve', 'solenoidValve', 'dripIrrigation', 'car', null, 'cat', 'dog', 'litterBox', null]);
 });
 await test('every entry is in one section of the list', () => {
   equal(Object.values(SECTIONS).flat().sort(), Object.keys(GUIDE).sort());

@@ -367,15 +367,44 @@ export const GUIDE = {
     { id: 'sandClean', repeat: { every: 6, unit: 'month' } },
     { id: 'sandReplace', repeat: { every: 5, unit: 'year' }, later: true },
   ] },
+  car: { icon: 'vehicle', general: true, noted: true, tasks: [
+    { id: 'carCheck', repeat: { every: 1, unit: 'month' } },
+    { id: 'carWipers', repeat: { every: 1, unit: 'year' } },
+    { id: 'carWinter', season: { from: 10, to: 11 } },
+    { id: 'carService', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'carInspection', repeat: { every: 2, unit: 'year' }, noted: true },
+  ] },
+  dog: { icon: 'animal', general: true, noted: true, tasks: [
+    { id: 'dogVet', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'dogWorms', repeat: { every: 3, unit: 'month' }, noted: true },
+    { id: 'dogFleas', repeat: { every: 1, unit: 'month' }, noted: true },
+    { id: 'dogBrush', repeat: { every: 1, unit: 'week' } },
+    { id: 'dogTeeth', repeat: { every: 3, unit: 'day' } },
+  ] },
+  cat: { icon: 'animal', general: true, noted: true, tasks: [
+    { id: 'catVet', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'catWorms', repeat: { every: 3, unit: 'month' }, noted: true },
+    { id: 'catFleas', repeat: { every: 1, unit: 'month' }, noted: true },
+  ] },
+  litterBox: { icon: 'animal', noted: true, tasks: [
+    { id: 'litterScoop', repeat: { every: 1, unit: 'day' }, noted: true },
+    { id: 'litterChange', repeat: { every: 1, unit: 'month' }, noted: true },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
 // The entry that a name is about, such as "Old boiler", or null. Each word can be plural. The longest words win: a cypress hedge is not any hedge.
+// A word that starts with "!" rules its entry out: a cat flap is not a cat.
 /** @type {(name: string, wordsOf: (entry: string) => string, entries?: string[]) => string | null} */
 export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
   const text = ` ${plain(name)} `;
-  const found = entries.flatMap((entry) => wordsOf(entry).split(',').map(plain).filter((word) => word && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text)).map((word) => ({ entry, word })));
+  const has = (/** @type {string} */ word) => Boolean(word) && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text);
+  const found = entries.flatMap((entry) => {
+    const words = wordsOf(entry).split(',');
+    if (words.some((word) => word.trim().startsWith('!') && has(plain(word)))) return [];
+    return words.map(plain).filter(has).map((word) => ({ entry, word }));
+  });
   const isGeneral = (/** @type {string} */ entry) => Number(Object.hasOwn(GUIDE, entry) && Boolean(GUIDE[entry].general));
   return found.sort((a, b) => isGeneral(a.entry) - isGeneral(b.entry) || b.word.length - a.word.length)[0]?.entry ?? null;
 }
@@ -425,4 +454,6 @@ export const SECTIONS = {
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
   flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],
+  vehicle: ['car'],
+  pets: ['dog', 'cat', 'litterBox'],
 };
