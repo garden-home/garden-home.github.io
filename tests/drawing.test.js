@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, freeShapes, freeSpot, gapOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, bulkOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, lengthened, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -741,4 +741,63 @@ await test('a gate goes on the side of a zone, or anywhere else', () => {
   deleteShape(home, lawn);
   equal(openingsOn(home, OUTSIDE).map((one) => one.id), [id]);
   equal(endsOf({ x: 1, y: 1, angle: 0, width: 2 }), [[0, 1], [2, 1]]);
+});
+await test('a fence goes all along the side of a zone, and stays as long as it', () => {
+  const home = started();
+  const terrace = addShape(home, { levelId: OUTSIDE, kind: 'terrace', points: rectangle(0, 0, 30, 4) });
+  room(home, 0, -3, 6, 3);
+  equal(fenceAt(home, OUTSIDE, [4, 0.3], 0.5, 3), { x: 15, y: 0, angle: 0, width: 30 });
+  equal(fenceAt(home, OUTSIDE, [40, 9], 0.5, 3), { x: 40, y: 9, angle: 0, width: 3 });
+  const id = addOpening(home, { levelId: OUTSIDE, ...savedStyle('lowWall'), ...fenceAt(home, OUTSIDE, [4, 0.3], 0.5, 3) });
+  const short = addOpening(home, { levelId: OUTSIDE, kind: 'fence', ...spanned([0, 4], [5, 4]) });
+  equal([partOf(home, { id }).kind, partOf(home, { id }).style, partOf(home, { id }).rooms], ['fence', 'lowWall', []]);
+  reshape(home, terrace, rectangle(0, 0, 12, 4));
+  equal([opening(home, id), opening(home, short)], [[6, 0, 0, 12], [2.5, 4, 0, 5]]);
+  // A corner that is added in the side cuts it in two: each part has its own, and both follow.
+  reshape(home, terrace, [[0, 0], [5, 0], [12, 0], [12, 4], [0, 4]]);
+  reshape(home, terrace, [[0, 0], [5, -2], [12, 0], [12, 4], [0, 4]]);
+  const low = openingsOn(home, OUTSIDE).filter(({ style }) => style === 'lowWall').map((one) => endsOf(one).flat().map((value) => Math.round(value * 100) / 100 || 0));
+  equal(low.sort(([a], [b]) => a - b), [[0, 0, 5, -2], [5, -2, 12, 0]]);
+  const at = (x, length) => { const { x: middle, width } = lengthened(home, { levelId: OUTSIDE, x, y: 4, angle: 0, width: 4 }, length); return [middle, width]; };
+  equal([at(2, 3), at(10, 3), at(6, 3)], [[1.5, 3], [10.5, 3], [5.5, 3]]); // at the left corner, at the right one, and at none
+  deleteShape(home, terrace);
+  equal(openingsOn(home, OUTSIDE).length, 3);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+});
+await test('a gate goes in a fence, which takes it when it is moved and leaves it in place when it is made longer', () => {
+  const home = started();
+  const fence = addOpening(home, { levelId: OUTSIDE, kind: 'fence', ...spanned([0, 0], [10, 0]) });
+  const gate = addOpening(home, { levelId: OUTSIDE, kind: 'gate', ...gateAt(home, OUTSIDE, [3, 0.2], 0.5, { width: 1, angle: 40 }) });
+  const beside = addOpening(home, { levelId: OUTSIDE, kind: 'gate', x: 3, y: 2, angle: 0, width: 1 });
+  equal(opening(home, gate), [3, 0, 0, 1]);
+  changeOpening(home, fence, { x: 6, y: 1 });
+  equal([opening(home, gate), opening(home, beside)], [[4, 1, 0, 1], [3, 2, 0, 1]]);
+  changeOpening(home, fence, spanned([1, 1], [21, 1]));
+  equal(opening(home, gate), [4, 1, 0, 1]);
+  changeOpening(home, fence, { angle: 90 });
+  equal(opening(home, gate), [11, -6, 90, 1]);
+});
+await test('an opening without a door is in the wall of a room, and is a door for a version that does not know it', () => {
+  const home = started();
+  room(home, 0, 0, 6, 4);
+  const id = addOpening(home, { levelId: GROUND, ...savedStyle('passage'), ...wallAt(home, GROUND, [3, 4], 0.5, STYLES.passage.width) });
+  const { kind, style, width } = home.plan.openings[0];
+  equal([kind, style, width, partOf(home, { id }).rooms.length], ['door', 'passage', 1.2, 1]);
+});
+await test('the height and the depth of a fence are the usual ones, or those that were told', () => {
+  const home = started();
+  const id = addOpening(home, { levelId: OUTSIDE, ...savedStyle('hedge'), ...spanned([0, 0], [10, 0]) });
+  const fence = () => home.plan.openings[0];
+  equal(bulkOf(fence()), { height: 1.6, depth: 0.6 });
+  changeOpening(home, id, { height: 1.8, depth: 0.6 });
+  equal([bulkOf(fence()), fence().height, fence().depth], [{ height: 1.8, depth: 0.6 }, 1.8, undefined]);
+  changeOpening(home, id, { depth: 1 });
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+  // A railing is thin.
+  changeOpening(home, id, savedStyle('railing'));
+  equal([bulkOf(fence()), 'depth' in fence()], [{ height: 1.8, depth: 0 }, false]);
+  changeOpening(home, id, { height: 1 });
+  equal('height' in fence(), false);
+  for (const size of [0, NaN, 30]) throws(() => changeOpening(home, id, { height: size }), 'sizeInvalid');
+  for (const size of [0, 'tall', null]) throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, openings: [{ ...fence(), depth: size }] } })), 'invalidData');
 });

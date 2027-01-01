@@ -1,6 +1,6 @@
 // The plan seen as a model.
 import { rectangle } from '../app/js/geometry.js';
-import { fitted, gatesOf, hides, lens, ordered, shared, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
+import { barsOf, boxOf, fencesOf, fitted, gatesOf, hides, lens, ordered, shared, shifted, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
 import { equal, test } from './harness.js';
 
 const SIZE = { width: 400, height: 600 };
@@ -88,4 +88,19 @@ await test('the furthest walls are drawn first, even a long one beside a short o
 await test('the levels are on top of each other, the outside under the ground floor', () => {
   const level = (id, floor) => ({ id, floor, name: '', updatedAt: '' });
   equal(stacked([level('outside', null), level('cellar', -1), level('ground', 0), level('attic', 1)]), [{ level: 'cellar', z: -STOREY }, { level: 'outside', z: 0 }, { level: 'ground', z: 0 }, { level: 'attic', z: STOREY }]);
+});
+await test('a fence stands alone, with a hole where its gate is, and cuts no wall of a room', () => {
+  const fence = { ...opening('fence', 5, 9, 10), style: 'lowWall' };
+  equal(fencesOf([fence, opening('gate', 4, 9, 2), opening('gate', 4, 5, 2)]).map(({ edge, long, holes: [{ top }] }) => [edge, near([long, top])]), [[[[0, 9], [3, 9]], [3, 0.8]], [[[5, 9], [10, 9]], [5, 0.8]]]);
+  equal(wallsOf([room('a', 0, 0, 4, 3)], [opening('fence', 2, 0, 4)]).flatMap(({ holes }) => holes), []);
+});
+await test('a hedge is a volume, seen from above and on the sides turned towards the person', () => {
+  const seen = (turn) => boxOf([[0, 0], [4, 0]], { height: 2, depth: 1 }, camera({ turn })).map(({ top, points }) => [top, ...near(points.slice(0, 2).flatMap(([point, high]) => [...point, high]))]);
+  const above = [true, 0, -0.5, 2, 4, -0.5, 2];
+  equal([seen(0), seen(180)], [[[false, 4, 0.5, 0, 0, 0.5, 0], above], [[false, 0, -0.5, 0, 4, -0.5, 0], above]]);
+  equal(seen(45).length, 3);
+});
+await test('a fence has posts and rails, and a railing has more bars', () => {
+  equal(barsOf(3, 1, false).slice(0, 3), [[[0, 0], [0, 1]], [[1.5, 0], [1.5, 1]], [[3, 0], [3, 1]]]);
+  equal([barsOf(3, 1, false).length, barsOf(3, 1, true).length, barsOf(900, 1, true).length], [6, 13, 153]);
 });

@@ -1,7 +1,7 @@
 // The plan seen as a model, from above and at an angle: where each point is on the screen, the walls and what hides what. Nothing is saved
 // about heights: they are the usual ones. There is no perspective, so that what is parallel stays parallel.
-import { endsOf, openingUnder } from './drawing.js';
-import { bounds, distance, edges, rounded } from './geometry.js';
+import { bulkOf, endsOf, openingUnder, piecesOf } from './drawing.js';
+import { along, bounds, distance, edges, rounded } from './geometry.js';
 
 export const WALL_HEIGHT = 2.5; // meters, like all that follows
 export const STOREY = 2.7; // from a floor to the next one
@@ -67,7 +67,7 @@ export function fitted({ turn, tilt }, size, points) {
 export const wallsOf = (rooms, openings) => rooms.flatMap((shape) => {
   const all = edges(shape.points);
   const way = Math.sign(all.reduce((sum, [[x, y], [u, v]]) => sum + x * v - u * y, 0)) || 1;
-  const under = openings.map((opening) => ({ opening, on: openingUnder(shape, opening) }));
+  const under = openings.filter(({ kind }) => kind !== 'fence').map((opening) => ({ opening, on: openingUnder(shape, opening) }));
   return all.map((edge, side) => {
     const [[x, y], [u, v]] = edge;
     const long = distance(...edge);
@@ -86,6 +86,40 @@ export const gatesOf = (rooms, openings) => openings.filter((opening) => opening
   const edge = endsOf(opening);
   return { shape: { ...opening, kind: 'gate', name: '', points: edge }, side: 0, edge, long: opening.width, gate: true, holes: [{ opening, from: 0, to: opening.width, bottom: 0, top: GATE_HEIGHT }], inward: [0, 0] };
 });
+
+// The fences, each one a wall of its own that is only a hole, like a gate. One with gates is in several pieces, on both sides of each of them.
+/** @type {(openings: Opening[]) => Wall[]} */
+export const fencesOf = (openings) => openings.filter(({ kind }) => kind === 'fence').flatMap((opening) => {
+  const ends = endsOf(opening);
+  return piecesOf(opening, openings).map(([from, to]) => {
+    const edge = /** @type {[Point, Point]} */ ([along(ends, from / opening.width), along(ends, to / opening.width)]);
+    return { shape: { ...opening, name: '', points: edge }, side: 0, edge, long: to - from, gate: /** @type {true} */ (true), holes: [{ opening, from: 0, to: to - from, bottom: 0, top: bulkOf(opening).height }], inward: /** @type {Point} */ ([0, 0]) };
+  });
+});
+
+// What is seen of a fence that is deep: the sides that are turned towards the person, and its top. Each point has its height.
+/** @type {(edge: [Point, Point], size: { height: number, depth: number }, camera: ModelCamera) => { top: boolean, points: [Point, number][] }[]} */
+export function boxOf(edge, { height, depth }, { turn }) {
+  const [[x, y], [u, v]] = edge;
+  const long = distance(...edge) || 1;
+  const [right, down] = [(-(v - y) / long) * (depth / 2), ((u - x) / long) * (depth / 2)];
+  /** @type {Point[]} */
+  const base = [[x - right, y - down], [u - right, v - down], [u + right, v + down], [x + right, y + down]];
+  const [sin, cos] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+  const sides = edges(base).filter(([[a, b], [c, d]]) => (d - b) * sin - (c - a) * cos > 0.001);
+  return [
+    ...sides.map(([from, to]) => ({ top: false, points: /** @type {[Point, number][]} */ ([[from, 0], [to, 0], [to, height], [from, height]]) })),
+    { top: true, points: base.map((point) => /** @type {[Point, number]} */ ([point, height])) },
+  ];
+}
+
+// The posts and the rails of a fence, or the bars of a railing: the two ends of each line, as how far along it and how high.
+/** @type {(long: number, height: number, railing: boolean) => [Point, Point][]} */
+export function barsOf(long, height, railing) {
+  const count = Math.max(1, Math.min(150, Math.ceil(long / (railing ? 0.3 : 2))));
+  const posts = Array.from({ length: count + 1 }, (_, i) => /** @type {[Point, Point]} */ ([[(long * i) / count, 0], [(long * i) / count, height]]));
+  return [...posts, ...(railing ? [0.1, 1] : [0.2, 0.55, 0.9]).map((part) => /** @type {[Point, Point]} */ ([[0, height * part], [long, height * part]]))];
+}
 
 // How far along a wall a place of the screen is, from 0 to 1. How high it is does not matter.
 /** @type {(edge: [Point, Point], view: Lens, place: Point) => number} */

@@ -7,6 +7,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- Low walls, walls, fences, railings and hedges on the plan, along the side of a zone or drawn with the finger, with their height and their thickness. A gate goes in them, and the model shows them as volumes. ([#189](https://github.com/garden-home/garden-home.github.io/issues/189))
+- An opening without a door in the wall of a room, such as the one of a covered terrace. ([#189](https://github.com/garden-home/garden-home.github.io/issues/189))
 - Entries of the guide for the equipment of a pool: cartridge filter, robot, salt chlorinator, pH controller, liner, cover, bubble cover and heat pump. The entry of the pool has the weekly tasks too: the water, the skimmers, the cleaning and the safety device. ([#184](https://github.com/garden-home/garden-home.github.io/issues/184))
 - Entries of the guide for a car, a dog, a cat and a litter box, in two new sections. ([#183](https://github.com/garden-home/garden-home.github.io/issues/183))
 - An entry of the guide for drip irrigation, which is also proposed in the automatic watering. ([#181](https://github.com/garden-home/garden-home.github.io/issues/181))
