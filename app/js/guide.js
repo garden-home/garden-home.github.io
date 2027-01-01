@@ -197,7 +197,7 @@ export const GUIDE = {
     { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
     { id: 'deckOil', repeat: { every: 1, unit: 'year' } },
   ] },
-  irrigation: { icon: 'watering', tender: true, tasks: [
+  irrigation: { icon: 'watering', general: true, tender: true, tasks: [
     { id: 'irrigationDrain', season: { from: 10, to: 11 }, frost: 'before' },
   ] },
   outdoorTap: { icon: 'tap', tender: true, tasks: [
@@ -338,7 +338,7 @@ export const GUIDE = {
   solenoidValve: { icon: 'watering', tasks: [
     { id: 'solenoidValveBox', repeat: { every: 1, unit: 'year' } },
   ] },
-  dripIrrigation: { icon: 'watering', tasks: [
+  dripIrrigation: { icon: 'watering', general: true, tasks: [
     { id: 'dripFlush', season: { from: 4, to: 4 } },
     { id: 'dripCheck', repeat: { every: 1, unit: 'month' } },
   ] },
