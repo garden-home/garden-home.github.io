@@ -87,6 +87,8 @@ interface Task extends Dated, Subject, Located, Assigned {
   repeat: Repeat | null;
   /** "since" is the day it was chosen: the seasons already over do not count. */
   season: (Season & { since: string }) | null;
+  /** The months a repeated task is limited to. They only count with "repeat", and not every year: see periodOf in planning.js. */
+  months?: Season;
   /** The date chosen by the person. It counts as long as the last time the task was done is still "dueFrom". */
   due: string | null; dueFrom: string | null;
   /** In minutes, for the whole task, as the person estimates it. */

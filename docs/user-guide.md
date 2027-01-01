@@ -33,7 +33,8 @@ The first screen answers one question: what needs me today?
 | Coming | Within a month |
 | Later | The rest, folded |
 
-- A task is done **once**, **every so often** (every 6 months) or **every year in a season** (from February to March).
+- A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).
+- Something repeated can be limited to **only a part of the year**: the skimmers of the pool every week, from May to September. Outside it, the task is never late: it waits for the first day of the next period. This is not a season, in which the task is done only once.
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
 - Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items. A task about the whole of it, such as draining the automatic watering, takes the same time whatever it contains.
 - A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.

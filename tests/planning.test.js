@@ -78,3 +78,36 @@ await test('a day planned in a season that goes by leaves the task to do until t
 await test('a season can last a single month', () => {
   equal(season(6, 6, '2025-01-01', null, ['2026-06-01', '2026-06-30', '2026-07-01']), ['now until 2026-06-30', 'now until 2026-06-30', 'late until 2026-06-30']);
 });
+
+// A weekly task limited to some months, on several days.
+const weekly = (from, to, done, days, fields = {}) => {
+  const home = createHome();
+  home.tasks = [task('t', { repeat: { every: 1, unit: 'week' }, months: { from, to }, ...fields })];
+  if (done) home.entries = [entry('e', 't', done)];
+  return days.map((today) => {
+    const [[group, [{ day, bound }]]] = Object.entries(plan(home, today)).filter(([, tasks]) => tasks.length);
+    return [group, bound, day].filter(Boolean).join(' ');
+  });
+};
+await test('a repeated task limited to some months waits for them, and is never late out of them', () => {
+  // Without any date: to do now, or from the first day of the next period.
+  equal(weekly(5, 9, null, ['2026-01-10', '2026-04-15', '2026-05-01', '2026-09-30', '2026-10-01']), ['later 2026-05-01', 'coming 2026-05-01', 'now', 'now', 'later 2027-05-01']);
+  equal(weekly(5, 9, '2026-06-10', ['2026-06-10', '2026-06-17', '2026-06-18']), ['coming 2026-06-17', 'now 2026-06-17', 'late 2026-06-17']);
+  // The next time is after the period: it is the first day of the next one.
+  equal(weekly(5, 9, '2026-09-28', ['2026-09-29', '2026-12-01', '2027-05-01', '2027-05-02']), ['later 2027-05-01', 'later 2027-05-01', 'now 2027-05-01', 'late 2027-05-01']);
+  // Not done by the end of the period: what was late is forgotten, even if the app is only opened during the next one.
+  equal(weekly(5, 9, '2026-09-10', ['2026-09-30', '2026-10-01', '2027-04-30', '2027-05-01', '2027-06-01']), ['late 2026-09-17', 'later 2027-05-01', 'coming 2027-05-01', 'now 2027-05-01', 'late 2027-05-01']);
+});
+await test('the months of a repeated task can go over the new year, or be a single one', () => {
+  equal(weekly(11, 2, '2026-12-28', ['2026-12-29', '2027-01-04', '2027-02-28', '2027-03-01']), ['coming 2027-01-04', 'now 2027-01-04', 'late 2027-01-04', 'later 2027-11-01']);
+  equal(weekly(6, 6, null, ['2026-06-30', '2026-07-01']), ['now', 'later 2027-06-01']);
+});
+await test('a date chosen out of the months of a repeated task is a firm one', () => {
+  equal(weekly(5, 9, null, ['2026-04-01', '2026-04-20', '2026-04-21', '2026-05-10'], { due: '2026-04-20' }), ['coming 2026-04-20', 'now 2026-04-20', 'late 2026-04-20', 'late 2026-04-20']);
+});
+await test('the months only count for a repetition that is not every year, and not for the whole year', () => {
+  equal(weekly(5, 9, null, ['2026-01-10'], { repeat: null }), ['now']);
+  equal(weekly(5, 9, null, ['2026-01-10'], { repeat: { every: 2, unit: 'year' } }), ['now']);
+  equal(weekly(5, 9, null, ['2026-01-10'], { season: { from: 2, to: 3, since: '2026-01-01' } }), ['coming from 2026-02-01']);
+  equal(weekly(4, 3, '2026-03-20', ['2026-04-02']), ['late 2026-03-27']);
+});

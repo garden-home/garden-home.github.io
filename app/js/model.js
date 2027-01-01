@@ -2,7 +2,7 @@
 import { isDay } from './days.js';
 import { AppError } from './errors.js';
 import { GUIDE } from './guide.js';
-import { gathered, lastEntries, nextDue, planned, roundOf, seasonInstead, skippedSeason } from './planning.js';
+import { allowed, gathered, lastEntries, nextDue, periodOf, planned, roundOf, seasonInstead, skippedSeason } from './planning.js';
 import { areas, contentsOf, groupOf, groupsIn, hold, ICONS, ITEM_ICONS, itemOf, itemsInside, membersOf, newId, now, openProblems, photosAbout, present, roomOf, roomsIn, stamp, tasksAbout, tasksIn, TRADES, UNITS } from './records.js';
 import { compare, fold, spaced } from './text.js';
 
@@ -133,9 +133,12 @@ export function saveMembers(home, groupId, ids, shown = null) {
 export const groupNamed = (home, areaId, name, except = undefined) => groupsIn(home, areaId).find((group) => group.id !== except && fold(spaced(group.name)) === fold(spaced(name)))?.id
   ?? saveItem(home, null, { areaId, name, notes: '', gathers: true });
 
+/** @param {Season | null | undefined} months */
+const monthsKey = (months) => (months ? `${months.from}-${months.to}` : '');
+
 // What makes two tasks the same one: their name, when they are repeated and what they are about.
 /** @param {Task} task */
-const sameness = ({ name, repeat, season, kind, part }) => JSON.stringify([fold(name), repeat && [repeat.every, repeat.unit], season && [season.from, season.to], kind, part && [part.id, part.side]]);
+const sameness = ({ name, repeat, season, months, kind, part }) => JSON.stringify([fold(name), repeat && [repeat.every, repeat.unit], season && [season.from, season.to], monthsKey(periodOf({ repeat, season, months })), kind, part && [part.id, part.side]]);
 
 // The tasks that several items of a group each have, or that one of them has like the group itself. "count" is the number of these items.
 /** @type {(home: Home, groupId: string) => { key: string, task: Task, count: number }[]} */
@@ -168,7 +171,7 @@ export function joinTasks(home, groupId, keys, today, fresh = []) {
     const [first] = tasks;
     const known = tasksAbout(home, groupId).find((task) => sameness(task) === key && (task.repeat || task.season || !last.has(task.id)));
     const id = known?.id ?? saveTask(home, null, {
-      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, due: null,
+      areaId: group.areaId, itemId: groupId, name: first.name, notes: '', repeat: first.repeat, season: first.season, months: first.months, due: null,
     }, today);
     const task = find(home.tasks, id);
     if (!known) Object.assign(task, located(first));
@@ -276,11 +279,20 @@ function setDuration(task, duration) {
   }
 }
 
+// The months a repeated task is limited to, null for all the year. What is missing stays as it was, unless the repetition has no such months.
+/** @type {(task: Task, months?: Season | null) => void} */
+function limitTo(task, months = task.months) {
+  if (months && ![months.from, months.to].every((month) => Number.isInteger(month) && month >= 1 && month <= 12)) throw new AppError('repeatInvalid');
+  const period = periodOf({ repeat: task.repeat, season: task.season, months: months ?? undefined });
+  if (!period) delete task.months;
+  else if (monthsKey(period) !== monthsKey(task.months)) task.months = { from: period.from, to: period.to };
+}
+
 // Without an id, adds the task. Returns its id. "due" is the next date: left as it was, it keeps following the repetition.
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, due: string | null, kind?: string, part?: Part | null, forId?: string, duration?: number | null }} fields
+ * @param {Subject & { name: string, notes: string, repeat: Repeat | null, season: Season | null, months?: Season | null, due: string | null, kind?: string, part?: Part | null, forId?: string, duration?: number | null }} fields
  * @param {string} today
  */
 export function saveTask(home, id, fields, today) {
@@ -299,8 +311,14 @@ export function saveTask(home, id, fields, today) {
     if (task.season) due = null; // planned for the former season
     task.season = { from: season.from, to: season.to, since: today };
   }
-  if (due !== nextDue(task, lastEntries(home).get(task.id))) setDue(home, task, due);
+  const isNewDate = due !== nextDue(task, lastEntries(home).get(task.id));
+  if (isNewDate) setDue(home, task, due);
   Object.assign(task, { areaId: fields.areaId, itemId: fields.itemId, name, notes: fields.notes.trim(), repeat: season ? null : fields.repeat });
+  const former = monthsKey(task.months);
+  limitTo(task, fields.months);
+  // A date chosen before the task was limited to other months does not take it out of them.
+  const next = nextDue(task, lastEntries(home).get(task.id));
+  if (id && !isNewDate && next && monthsKey(task.months) !== former && allowed(periodOf(task), next) !== next) setDue(home, task, null);
   locate(task, fields);
   assign(task, { forId: fields.forId });
   if (id) stamp(task);

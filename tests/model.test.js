@@ -663,3 +663,41 @@ await test('a group that becomes a room in another area, or the other way round,
   saveItem(home, id, { ...fields, holds: false, gathers: true });
   equal(home.items.map((one) => [one.name, one.areaId === 'garden', one.insideId, one.groupId === tank]), [['Well', true, undefined, false], ['Pump', true, undefined, false], ['Tank', false, undefined, false], ['Valve', false, undefined, true]]);
 });
+
+const SKIM = { areaId: 'garden', itemId: null, name: 'Skim', notes: '', repeat: { every: 1, unit: 'week' }, season: null, months: { from: 5, to: 9 }, due: null };
+await test('a repeated task keeps the months it is limited to, which make no sense once or every year', () => {
+  const home = createHome();
+  const id = saveTask(home, null, SKIM, '2026-06-01');
+  const [task] = home.tasks;
+  equal(task.months, { from: 5, to: 9 });
+  saveTask(home, id, { ...SKIM, months: undefined, name: 'Skimmers' }, '2026-06-01');
+  equal(task.months, { from: 5, to: 9 });
+  throws(() => saveTask(home, null, { ...SKIM, months: { from: 0, to: 9 } }, '2026-06-01'), 'repeatInvalid');
+  for (const fields of [{ months: null }, { repeat: null }, { repeat: { every: 1, unit: 'year' } }, { season: { from: 5, to: 9 } }, { months: { from: 1, to: 12 } }]) {
+    saveTask(home, id, SKIM, '2026-06-01');
+    saveTask(home, id, { ...SKIM, ...fields }, '2026-06-01');
+    equal('months' in task, false);
+  }
+});
+await test('limiting a repeated task to some months takes its date with it, unless it is another one that is chosen', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { ...SKIM, months: null, due: '2026-12-15' }, '2026-12-01');
+  const due = () => nextDue(home.tasks[0], lastEntries(home).get(id));
+  saveTask(home, id, { ...SKIM, due: '2026-12-15' }, '2026-12-01');
+  equal([due(), plan(home, '2026-12-01').later[0].day], [null, '2027-05-01']);
+  saveTask(home, id, { ...SKIM, due: '2027-04-20' }, '2026-12-01');
+  equal(due(), '2027-04-20');
+});
+await test('the tasks of a group are only joined with the same months, and what was left of the period before is forgotten', () => {
+  const home = createHome();
+  const group = saveItem(home, null, { areaId: 'garden', name: 'Pools', notes: '', gathers: true });
+  const items = ['Large', 'Small', 'Paddling'].map((name) => saveItem(home, null, { areaId: 'garden', name, notes: '', groupId: group }));
+  items.forEach((itemId, i) => saveTask(home, null, { ...SKIM, itemId, months: i === 2 ? null : SKIM.months }, '2026-06-01'));
+  const shared = sharedTasks(home, group);
+  equal(shared.map(({ count }) => count), [2]);
+  joinTasks(home, group, shared.map(({ key }) => key), '2026-06-01');
+  const task = home.tasks.find(({ itemId }) => itemId === group);
+  equal(task.months, { from: 5, to: 9 });
+  completeTask(home, task.id, '2026-09-28', [items[0]]);
+  equal([leftOf(home, task, '2026-09-30').length, leftOf(home, task, '2027-05-02').length], [2, 3]);
+});

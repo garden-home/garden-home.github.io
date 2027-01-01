@@ -147,12 +147,16 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     ...['', ...UNITS, 'season'].map((value) => el('option', { value, textContent: value ? t(`unit.${value}`) : t('task.once'), selected: value === chosen })));
   const every = field(t('task.interval'), el('input', { type: 'number', name: 'every', value: String(task?.repeat?.every ?? 1), min: '1', max: '999', step: '1', inputMode: 'numeric', required: true }));
   const month = (/** @type {string} */ name, /** @type {number} */ value) => el('select', { name }, ...Array.from({ length: 12 }, (_, i) => el('option', { value: String(i + 1), textContent: monthName(i + 1), selected: i + 1 === value })));
-  const season = el('div', { className: 'pair' }, field(t('task.from'), month('from', task?.season?.from ?? 3)), field(t('task.to'), month('to', task?.season?.to ?? 4)));
+  const shown = task?.season ?? task?.months;
+  const limited = el('input', { type: 'checkbox', name: 'limited', checked: Boolean(task?.months), onchange: () => show() });
+  const limit = el('label', { className: 'row' }, limited, rowText(t('task.limited')));
+  const season = el('div', { className: 'pair' }, field(t('task.from'), month('from', shown?.from ?? 3)), field(t('task.to'), month('to', shown?.to ?? 4)));
   const due = field(t('task.dueOptional'), el('input', { type: 'date', name: 'due', value: (task && dueOf(task)) ?? '' }));
   const show = () => {
     const seasonal = unit.value === 'season';
     every.hidden = seasonal || !unit.value;
-    season.hidden = !seasonal;
+    limit.hidden = seasonal || !unit.value || unit.value === 'year'; // every year, a season tells it
+    season.hidden = !seasonal && (limit.hidden || !limited.checked);
     due.hidden = seasonal;
   };
   show();
@@ -162,6 +166,7 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     ...personFields('forId', task ? task.forId : located.forId ?? me()?.id),
     ...(where.kind || where.part ? locatedFields(where) : []), // of no use in the garden
     el('div', { className: 'pair' }, field(t('task.repeat'), unit), every),
+    limit,
     season,
     due,
     field(t('duration.field'), el('input', { type: 'number', name: 'duration', value: String(task?.duration ?? ''), placeholder: t('duration.about', (task ? estimateOf(task, gathered(store.state, task).length) : usualDuration(proposal)) ?? 30), min: '1', max: String(Math.max(LONGEST, task?.duration ?? 0)), step: '1', inputMode: 'numeric' })),
@@ -172,6 +177,7 @@ export function openTaskForm(task, about = proposed(), proposal = '', located = 
     store.change((home) => { saveTask(home, task?.id ?? null, {
       ...subjectOf(values.subject), name: values.name, notes: values.notes, repeat, forId: values.forId, duration: values.duration ? Number(values.duration) : null, ...(where.kind || where.part ? locatedOf(values, where) : {}),
       season: seasonal ? { from: Number(values.from), to: Number(values.to) } : null,
+      months: !seasonal && values.limited ? { from: Number(values.from), to: Number(values.to) } : null,
       // The date is hidden for a season: only the one of a seasonal task that was put off is kept.
       due: (!seasonal || task?.season) && values.due ? values.due : null,
     }, localDay()); });

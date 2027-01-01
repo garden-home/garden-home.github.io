@@ -1,6 +1,6 @@
 // What there is on each day of a month: what is to do, what should come after it, and what was done.
 import { addTo } from './days.js';
-import { plan, seasonOf } from './planning.js';
+import { allowed, periodOf, plan, seasonOf } from './planning.js';
 import { openProblems, past, problemsAbout } from './records.js';
 import { compare, fold } from './text.js';
 
@@ -11,15 +11,20 @@ export const monthOf = (day) => `${day.slice(0, 7)}-01`;
 export const daysOf = (month) => Array.from({ length: Number(addTo(addTo(month, 1, 'month'), -1, 'day').slice(8)) }, (_, i) => addTo(month, i, 'day'));
 
 // The next days of a repeated task, after the one that is to do. What is late is counted from today, as if it was done now: the real days
-// depend on when it is done.
+// depend on when it is done. Out of its months, it starts again with the next ones.
 /** @type {(line: PlannedTask, today: string, from: string, to: string) => string[]} */
-function repeated({ task: { repeat }, day }, today, from, to) {
+function repeated({ task, day }, today, from, to) {
+  const { repeat } = task;
   if (!repeat) return [];
-  const start = !day || day < today ? today : day;
+  const period = periodOf(task);
+  let start = !day || day < today ? today : day;
   const found = [];
   for (let count = 1; ; count++) {
-    const next = addTo(start, count * repeat.every, repeat.unit);
-    if (next > to || next <= start) return found; // after the year 9999, days are no longer in the order of their texts
+    const counted = addTo(start, count * repeat.every, repeat.unit);
+    if (counted > to || counted <= start) return found; // after the year 9999, days are no longer in the order of their texts
+    const next = allowed(period, counted);
+    if (next > to || next < counted) return found;
+    if (next !== counted) [start, count] = [next, 0];
     if (next >= from) found.push(next);
   }
 }
