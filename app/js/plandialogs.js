@@ -4,7 +4,7 @@ import { group, icon, row, rowText } from './components.js';
 import { formatNumber, itemPlace, levelName, openingName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { changeOpening, checkTurn, deleteLevel, isFree, isToPlace, KINDS, lengthened, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, stylesOf } from './drawing.js';
+import { bulkOf, changeOpening, checkTurn, deleteLevel, isFree, isToPlace, KINDS, lengthened, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, STYLES, stylesOf } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -22,9 +22,11 @@ import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
 /** @param {number} value */
 const shownLength = (value) => { const whole = Math.round(value * 100) / 100; return Math.abs(whole - value) < 0.0035 ? whole : rounded(value); };
 
+/** @param {number} value */
+const lengthText = (value) => String(shownLength(value)).replace('.', formatNumber(0.5, 1)[1]);
 // A text field rather than a number one, which can refuse the comma or the point depending on the browser: both are accepted here.
 /** @type {(name: string, value: number) => HTMLElement} */
-const meters = (name, value) => el('input', { name, value: String(shownLength(value)).replace('.', formatNumber(0.5, 1)[1]), inputMode: 'decimal', autocomplete: 'off', required: true });
+const meters = (name, value) => el('input', { name, value: lengthText(value), inputMode: 'decimal', autocomplete: 'off', required: true });
 const turnField = () => field(t('import.turn'), el('input', { name: 'angle', value: '0', inputMode: 'text', autocomplete: 'off', required: true }));
 const numberOf = (/** @type {string} */ text) => Number(text.trim().replace(',', '.'));
 
@@ -69,16 +71,32 @@ export function openOpeningForm(opening) {
   const free = isFree(opening);
   const isFence = opening.kind === 'fence';
   const shown = styleOf(opening);
+  const bulk = bulkOf(opening);
+  const [high, deep] = [meters('height', bulk.height), meters('depth', bulk.depth || 0.2)].map((node) => /** @type {HTMLInputElement} */ (node));
+  const depthField = field(t('drawing.fenceDepth'), deep);
+  depthField.hidden = !bulk.depth;
+  // The usual sizes of the kind that is chosen, unless others were typed or saved.
+  let usual = STYLES[shown];
+  const typedIn = { height: opening.height !== undefined, depth: opening.depth !== undefined };
+  high.addEventListener('input', () => { typedIn.height = true; });
+  deep.addEventListener('input', () => { typedIn.depth = true; });
+  const follow = (/** @type {Event} */ { target }) => {
+    usual = STYLES[/** @type {HTMLSelectElement} */ (target).value];
+    if (!typedIn.height && usual.height) high.value = lengthText(usual.height);
+    if (!typedIn.depth && usual.depth) deep.value = lengthText(usual.depth);
+    depthField.hidden = !usual.depth;
+  };
   openForm(openingName(opening), [
     // A French door can have been drawn as a window, by hand or in a file. A gate or a fence is never one of them.
-    field(t('drawing.kind'), el('select', { name: 'style' }, ...stylesOf(free ? [opening.kind] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
+    field(t('drawing.kind'), el('select', { name: 'style', onchange: isFence ? follow : undefined }, ...stylesOf(free ? [opening.kind] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
     field(isFence ? t('drawing.sideLength') : t('drawing.width'), meters('width', opening.width)),
+    isFence && el('div', { className: 'pair' }, field(t('drawing.fenceHeight'), high), depthField),
     free && turnField(),
-  ], ({ style, width, angle }) => change((home) => {
+  ], ({ style, width, angle, height, depth }) => change((home) => {
     const turn = free ? numberOf(angle) : 0;
     checkTurn(turn);
     const long = typed(width, opening.width);
-    changeOpening(home, opening.id, { width: long, ...(isFence && long !== opening.width && lengthened(home, opening, long)), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
+    changeOpening(home, opening.id, { width: long, ...(isFence && long !== opening.width && lengthened(home, opening, long)), ...(isFence && { height: typed(height, bulk.height) }), ...(isFence && usual.depth && { depth: typed(depth, bulk.depth) }), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
   }));
 }
 

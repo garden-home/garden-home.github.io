@@ -1320,6 +1320,13 @@ def fences(browser):
         # Its exact length: the end at the corner of the terrace stays there.
         act("press('Modifier', 'main'); fill('width', '4'); press('Enregistrer')")
         equal(act("const [[, , x, , , width]] = open(); return [x, width]"), [4, 4])
+        # A hedge has the usual thickness, and another one can be typed. A fence is thin.
+        act("press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; const now = () => [f.height.value, f.depth.value, f.depth.closest('.field').checkVisibility()]; const before = now(); fill('style', 'fence'); const thin = now(); fill('style', 'hedge'); return [before, thin, now()]"), [['0,8', '0,2', True], ['1,6', '0,2', False], ['1,6', '0,6', True]])
+        act("fill('depth', '0,8'); press('Enregistrer')")
+        equal(act("const [{ style, height, depth }] = plan().openings; return [style, height ?? null, depth]"), ['hedge', None, 0.8])
+        act("press('Modifier', 'main'); fill('style', 'lowWall'); fill('depth', '0,2'); press('Enregistrer')")
+        equal(act("const [{ style, height, depth }] = plan().openings; return [style, height ?? null, depth ?? null]"), ['lowWall', None, None])
         # A fence is drawn from an end to the other, and a gate goes in it.
         act("add('fence'); $('[data-key=style-fence]').click(); drag(spot(-1.9, 6), spot(9.9, 6))")
         equal(act("return open()[1]"), ['fence', None, 6, 8, 0, 12])

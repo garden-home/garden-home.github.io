@@ -449,7 +449,8 @@ A search at the top of the plan leaves only the items found on it, in 2D and in 
 The plan can also be seen in 3D, as a model that is turned with a finger, moved and zoomed with two. It is only looked at: the plan is drawn from above.
 
 - `solid.js` finds where each point is on the screen, without any page. There is no perspective: a wall is always a flat shape, drawn in SVG like the plan. Neither a library nor WebGL is needed.
-- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window, 1.6 m for a gate, and from 0.8 m for a low wall to 2 m for a wall around a garden. Nothing about them is saved.
+- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window, 1.6 m for a gate. Nothing about them is saved. Only what encloses a garden can have its own: `bulkOf` gives its height and its depth, which are saved when they are not the usual ones of `STYLES`.
+- A hedge, a low wall and a wall are drawn as volumes by `boxOf`, with the sides turned towards the person and the top. A fence and a railing are thin, with the lines of `barsOf`. All of them are ordered with the walls by their middle line.
 - What is far is drawn first. Two walls are compared where one is in front of the other, as the middle of a long one tells nothing. Rooms that are drawn one over the other can be in the wrong order.
   What is at the same height is compared together, such as the house and a shed in the garden.
 - A wall that hides its room is seen through, and touched through. So is the one that another room has at the same place. The pins are over everything.

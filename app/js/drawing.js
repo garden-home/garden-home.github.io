@@ -7,8 +7,8 @@ import { compare, spaced } from './text.js';
 
 export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
 
-// What is in a wall, a gate, or what encloses a garden, with the usual width in meters: the kind alone, then those that are more precise, which are saved in "style". Stored values.
-/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true }>} */
+// What is in a wall, a gate, or what encloses a garden, with the usual width in meters, and height and depth for a fence: the kind alone, then those that are more precise, which are saved in "style". Stored values.
+/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true, height?: number, depth?: number }>} */
 export const STYLES = {
   door: { kind: 'door', width: 0.9 },
   frontDoor: { kind: 'door', width: 0.9 },
@@ -24,11 +24,11 @@ export const STYLES = {
   manualGate: { kind: 'gate', width: 3, double: true },
   electricGate: { kind: 'gate', width: 3.5, double: true },
   slidingGate: { kind: 'gate', width: 3.5, slides: true },
-  fence: { kind: 'fence', width: 3 },
-  lowWall: { kind: 'fence', width: 3 },
-  gardenWall: { kind: 'fence', width: 3 },
-  railing: { kind: 'fence', width: 3 },
-  hedge: { kind: 'fence', width: 3 },
+  fence: { kind: 'fence', width: 3, height: 1.6 }, // thin, like a railing: without a depth
+  lowWall: { kind: 'fence', width: 3, height: 0.8, depth: 0.2 },
+  gardenWall: { kind: 'fence', width: 3, height: 2, depth: 0.2 },
+  railing: { kind: 'fence', width: 3, height: 1 },
+  hedge: { kind: 'fence', width: 3, height: 1.6, depth: 0.6 },
 };
 /** @type {(kinds: string[]) => string[]} */
 export const stylesOf = (kinds) => Object.keys(STYLES).filter((style) => kinds.includes(STYLES[style].kind));
@@ -45,6 +45,13 @@ export const savedStyle = (style) => { const { kind } = STYLES[style]; return st
 // What can be anywhere, and on the side of a zone, unlike what is in the wall of a room.
 /** @param {{ kind: string }} opening */
 export const isFree = ({ kind }) => kind === 'gate' || kind === 'fence';
+
+// How high and how deep a fence is: what was told, or else what is usual. A thin one has no depth.
+/** @type {(fence: Opening) => { height: number, depth: number }} */
+export function bulkOf(fence) {
+  const { height = 1.6, depth } = STYLES[styleOf(fence)];
+  return { height: fence.height ?? height, depth: depth === undefined ? 0 : fence.depth ?? depth };
+}
 
 // The levels a plan starts with. They have the same id and date everywhere, like the first area.
 export const OUTSIDE = 'outside';
@@ -592,14 +599,20 @@ export function addBlock(home, levelId, { shapes, openings }) {
   for (const opening of openings) addOpening(home, { levelId, ...opening });
 }
 
-/** @type {(home: Home, id: string, changes: { width?: number, x?: number, y?: number, angle?: number, kind?: string, style?: string }) => void} "style" goes with "kind", and is left out for the kind alone */
+/** @type {(home: Home, id: string, changes: { width?: number, x?: number, y?: number, angle?: number, kind?: string, style?: string, height?: number, depth?: number }) => void} "style" goes with "kind", and is left out for the kind alone */
 export function changeOpening(home, id, changes) {
   const opening = find(planOf(home).openings, id);
   if (changes.width !== undefined) checkWidth(changes.width, changes.kind ?? opening.kind);
+  for (const size of [changes.height, changes.depth]) if (size !== undefined && !(size >= 0.05 && size <= 20)) throw new AppError('sizeInvalid');
   const gates = opening.kind === 'fence' ? gatesIn(home, opening) : [];
   const before = { ...opening };
   if (changes.kind) delete opening.style;
   Object.assign(opening, changes);
+  // What is usual is not saved.
+  const usual = STYLES[styleOf(opening)];
+  if (changes.height !== undefined && changes.height === usual.height) delete opening.height;
+  if (changes.depth !== undefined && changes.depth === usual.depth) delete opening.depth;
+  if (changes.kind && usual.depth === undefined) delete opening.depth;
   // The longest wall under it, if it is shared by two rooms. A gate or a fence that is turned, or too long for the side it was on, is no longer on it.
   const [wall] = shapesOn(home, opening.levelId).flatMap((shape) => {
     const found = sideUnder(shape, opening);
@@ -619,6 +632,24 @@ export function changeOpening(home, id, changes) {
     Object.assign(gate, next);
     stamp(gate);
   }
+}
+
+// The parts of a fence between its gates, in meters from its first end.
+/** @type {(fence: Opening, openings: Opening[]) => [number, number][]} */
+export function piecesOf(fence, openings) {
+  const edge = endsOf(fence);
+  const gates = openings.filter(({ kind }) => kind === 'gate').flatMap((gate) => {
+    const [from, to] = endsOf(gate).map((point) => project(point, edge));
+    return from.away < ON_WALL && to.away < ON_WALL ? [[from.at, to.at].map((at) => at * fence.width).sort((a, b) => a - b)] : [];
+  }).sort(([a], [b]) => a - b);
+  /** @type {[number, number][]} */
+  const pieces = [];
+  let done = 0;
+  for (const [from, to] of [...gates, [fence.width, fence.width]]) {
+    if (from - done > 0.01) pieces.push([done, from]);
+    done = Math.max(done, to);
+  }
+  return pieces;
 }
 
 // The gates that are in a fence.

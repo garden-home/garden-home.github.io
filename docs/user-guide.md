@@ -111,7 +111,7 @@ Draw your home, and see at a glance where something needs you.
 
 For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
 
-For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length. A gate goes in it: touch where it is.
+For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
 

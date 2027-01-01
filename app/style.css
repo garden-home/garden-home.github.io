@@ -224,8 +224,8 @@ dialog:has(form, .actions.stay) #toast { top: calc(1rem + env(safe-area-inset-to
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } }
 
 /* The plan: it fills the screen between the title and the tabs */
-:root { --ground: #e9efe5; --room: #fffdf8; --wall: #3a443a; --lawn: #c4dfb4; --bed: #7fae76; --terrace: #e6d6bd; --path: #d5d3cc; --pool: #a9d8e8; --other: #dcd8e6; --side: #dfe2d9; --end: #f3f3ec; --glass: #a9d8e8; }
-@media (prefers-color-scheme: dark) { :root { --ground: #151d14; --room: #262c25; --wall: #c5cfc2; --lawn: #2c4a2a; --bed: #3c6b3c; --terrace: #4a4133; --path: #3d3f3c; --pool: #1f4f60; --other: #413c4d; --side: #4a5548; --end: #5b6858; --glass: #7fb6c9; } }
+:root { --ground: #e9efe5; --room: #fffdf8; --wall: #3a443a; --lawn: #c4dfb4; --bed: #7fae76; --terrace: #e6d6bd; --path: #d5d3cc; --pool: #a9d8e8; --other: #dcd8e6; --side: #dfe2d9; --end: #f3f3ec; --glass: #a9d8e8; --hedge: #5f8f57; }
+@media (prefers-color-scheme: dark) { :root { --ground: #151d14; --room: #262c25; --wall: #c5cfc2; --lawn: #2c4a2a; --bed: #3c6b3c; --terrace: #4a4133; --path: #3d3f3c; --pool: #1f4f60; --other: #413c4d; --side: #4a5548; --end: #5b6858; --glass: #7fb6c9; --hedge: #2b522b; } }
 body:is([data-view="plan"], [data-view="draw"]):has(.stage) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); overflow: hidden; }
 body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 -1rem; }
 .finder { flex: none; display: flex; gap: .6rem; }
@@ -298,11 +298,14 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .leaf { fill: var(--path); fill-opacity: .35; }
 .gate { fill: var(--wall); fill-opacity: .55; }
 .passage { fill: transparent; }
-.fence { fill: var(--path); fill-opacity: .6; }
-.fence:is(.lowWall, .gardenWall) { fill: var(--side); fill-opacity: .85; }
-.fence.railing { fill: var(--glass); fill-opacity: .3; }
-.fence.hedge { fill: var(--bed); fill-opacity: .8; }
-.opening.fence { fill-opacity: 1; }
+.fence .panel { fill: var(--path); fill-opacity: .2; stroke: none; }
+.fence .bars { stroke: var(--wall); stroke-width: 1.5; }
+.fence.railing .bars { stroke-width: 1; }
+.fence .face { fill: var(--side); fill-opacity: .9; }
+.fence .top { fill: var(--end); }
+.fence.hedge .face { fill: var(--hedge); }
+.fence.hedge .top { fill: var(--bed); }
+.model .fence:is(.selected, :focus-visible) :is(polygon, path) { stroke: var(--accent); stroke-width: 2.5; }
 .opening.fence .gap { fill: var(--path); }
 .opening.fence:is(.lowWall, .gardenWall) .gap { fill: var(--wall); }
 .opening.fence.railing .gap { fill: var(--glass); }

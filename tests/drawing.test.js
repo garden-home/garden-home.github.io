@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, lengthened, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, bulkOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, lengthened, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -783,4 +783,21 @@ await test('an opening without a door is in the wall of a room, and is a door fo
   const id = addOpening(home, { levelId: GROUND, ...savedStyle('passage'), ...wallAt(home, GROUND, [3, 4], 0.5, STYLES.passage.width) });
   const { kind, style, width } = home.plan.openings[0];
   equal([kind, style, width, partOf(home, { id }).rooms.length], ['door', 'passage', 1.2, 1]);
+});
+await test('the height and the depth of a fence are the usual ones, or those that were told', () => {
+  const home = started();
+  const id = addOpening(home, { levelId: OUTSIDE, ...savedStyle('hedge'), ...spanned([0, 0], [10, 0]) });
+  const fence = () => home.plan.openings[0];
+  equal(bulkOf(fence()), { height: 1.6, depth: 0.6 });
+  changeOpening(home, id, { height: 1.8, depth: 0.6 });
+  equal([bulkOf(fence()), fence().height, fence().depth], [{ height: 1.8, depth: 0.6 }, 1.8, undefined]);
+  changeOpening(home, id, { depth: 1 });
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+  // A railing is thin.
+  changeOpening(home, id, savedStyle('railing'));
+  equal([bulkOf(fence()), 'depth' in fence()], [{ height: 1.8, depth: 0 }, false]);
+  changeOpening(home, id, { height: 1 });
+  equal('height' in fence(), false);
+  for (const size of [0, NaN, 30]) throws(() => changeOpening(home, id, { height: size }), 'sizeInvalid');
+  for (const size of [0, 'tall', null]) throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, openings: [{ ...fence(), depth: size }] } })), 'invalidData');
 });

@@ -30,8 +30,8 @@ interface Level extends Dated { name: string; floor: number | null }
 /** A room or a zone. Without a name, its kind is shown. The shapes with the same "group" move together. */
 interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[]; group?: string }
 
-/** A door, a window, a gate or a fence: its middle, its direction in degrees and its width, or its length for a fence. "style" is the precise one, such as a front door, once it was told. */
-interface Opening extends Dated, Spot { kind: string; style?: string; angle: number; width: number }
+/** A door, a window, a gate or a fence: its middle, its direction in degrees and its width, or its length for a fence. "style" is the precise one, such as a front door, once it was told. "height" and "depth" are only for a fence, when they are not the usual ones. */
+interface Opening extends Dated, Spot { kind: string; style?: string; angle: number; width: number; height?: number; depth?: number }
 
 /** Rooms, doors and windows read from a file, that are not on the plan yet. */
 interface Block { shapes: Pick<Shape, 'kind' | 'name' | 'points'>[]; openings: Pick<Opening, 'kind' | 'x' | 'y' | 'angle' | 'width'>[] }
