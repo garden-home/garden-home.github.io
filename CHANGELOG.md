@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.15.0 - 2027-01-01
+
 ### Added
 
 - Entries of the guide for a fence, a garden wall, a railing and a tiled or stone terrace. **Look after it** proposes them on the plan. ([#196](https://github.com/garden-home/garden-home.github.io/issues/196))
