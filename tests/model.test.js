@@ -418,6 +418,21 @@ await test('an entry that comes late, or whose date is corrected, stays in its r
   saveEntry(home, home.entries[1].id, { date: '2026-03-08', comment: '', about: null }, '2026-03-10');
   equal([left(home, id, '2027-03-10').length, when(home, '2026-03-11')], [3, 'later 2027-03-10']);
 });
+await test('a task that was done before today is counted from that day, and stays in the round of today', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { areaId: 'garden', itemId: null, name: 'Mow', notes: '', repeat: { every: 1, unit: 'week' }, season: null, due: '2026-05-10' }, '2026-05-01');
+  throws(() => completeTask(home, id, '2026-05-13', null, '', '2026-05-12'), 'dateFuture');
+  throws(() => completeTask(home, id, '', null, '', '2026-05-12'), 'dateInvalid');
+  completeTask(home, id, '2026-05-09', null, '', '2026-05-12');
+  equal(nextDue(home.tasks[0], lastEntries(home).get(id)), '2026-05-16');
+  // The rest of a group, done by the end of the season before: still the round that was shown.
+  const group = saveItem(home, null, { areaId: 'garden', name: 'Roses', notes: '', gathers: true });
+  const [red, white] = ['Red', 'White'].map((name) => saveItem(home, null, { areaId: 'garden', name, notes: '', groupId: group }));
+  const prune = saveTask(home, null, { areaId: 'garden', itemId: group, name: 'Prune', notes: '', repeat: null, season: { from: 3, to: 4 }, due: null }, '2026-01-01');
+  completeTask(home, prune, '2027-02-02', [red]);
+  completeTask(home, prune, '2027-01-20', [white], '', '2027-02-03');
+  equal(home.entries.slice(-2).map(({ round, taskId }) => [round, taskId === prune]), [[0, false], [0, true]]);
+});
 await test('an entry deleted from a round opens it again for its items', () => {
   const { home, group, ids } = roses();
   const id = saveTask(home, null, { ...PRUNE, itemId: group }, '2026-03-01');

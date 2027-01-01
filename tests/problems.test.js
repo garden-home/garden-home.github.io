@@ -31,6 +31,10 @@ await test('a problem is reported, changed, solved, open again and deleted', () 
   deleteProblem(home, id);
   equal([names(home), past(home)], [[], []]);
   throws(() => solveProblem(home, id, TODAY), 'notFound');
+  const other = add(home, {});
+  throws(() => solveProblem(home, other, '2099-01-01', '', TODAY), 'dateFuture');
+  throws(() => solveProblem(home, other, '', '', TODAY), 'dateInvalid');
+  equal(home.problems.at(-1).solved, null);
 });
 await test('a problem needs a name, a subject and dates that make sense', () => {
   const home = createHome();

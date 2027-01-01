@@ -320,7 +320,7 @@ A group, such as the roses, is an item that gathers others, for the same reasons
 - `GROUPS` in `guide.js` has the usual ones, such as the automatic watering, with the entries of their [parts](templates.md#usual-groups). They are only names and entries: once added, nothing makes them different. A group is known by its entry, or else by its name.
 - The task of a group is one task. Doing it for some items adds an entry that tells which ones, in `doneIds`, and that the task is not over, in `partOf` instead of `taskId`. The date of the task
   therefore does not change, and `leftOf` finds the items that are left. The entry for the last ones has a `taskId`, as usual: a repeated task is counted from that day.
-- Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected, stays
+- Each time the task is to do is a round, whose number is in its entries. It is over once every item it was for is done, even by two devices. An entry that arrives late, or whose date is corrected or is before today, stays
   in its round. Deleting an entry opens its round again for its items, unless the next one has started. An item added to the group waits for the next round of a task that is over.
 - For a task in a season, what was left of the season before is forgotten: the next one is for all of them.
 - A task of the guide about the whole of a usual group, such as draining the automatic watering, is done at once for all its items, and takes the same time whatever their number. `isWhole` in `context.js` knows it by its name, in any language: once renamed, it is like the others.
@@ -346,7 +346,7 @@ The household and those from outside, such as a craftsman, are in the [data](dat
 
 - Without anyone, no screen asks or shows anything about it.
 - What is added on a device, from a form, the guide or the usual tasks, is for the person of this device, unless another one is chosen.
-- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Either can be corrected in the journal. What is skipped was done by nobody.
+- What is ticked was done by the person of the device, whoever it was for. Someone from outside has no device: what is for them was done by them. Both the day and the person are shown before a task is marked as done, or a problem as solved, and can be changed there, or later in the journal. What is skipped was done by nobody.
 - The tasks joined for a group keep their person if it is the same one for all of them.
 - Only a name and a trade are asked. A deleted person keeps their name in the data, for the journal.
 
