@@ -384,7 +384,9 @@ def usual_groups(browser):
         equal(act("const { items } = data(); const groupOf = (name) => items.find((i) => i.id === items.find((one) => one.name === name).groupId); return ['Vessie', 'Banc'].map((name) => [groupOf(name).name, groupOf(name).gathers])"), [['Puits', True], ['Mobilier', True]])
         # An item that has the name of a usual group is one, unless it is unticked. It becomes one later too, with the parts that exist.
         typed = "$('#add').click(); fill('name', 'Arrosage automatique'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); "
-        equal(act(typed + "const { gathers, holds } = $('dialog form').elements; return [gathers.checked, holds.checkVisibility(), $('dialog .members').parentNode.checkVisibility()]"), [True, False, True])
+        equal(act(typed + "const { gathers, holds } = $('dialog form').elements; return [gathers.checked, holds.checkVisibility(), $('dialog .members').parentNode.checkVisibility()]"), [True, True, True])
+        # A room or a group, never both: ticking one unticks the other.
+        equal(act("const { gathers, holds } = $('dialog form').elements; holds.click(); const one = [gathers.checked, holds.checked, gathers.checkVisibility()]; gathers.click(); return [one, [gathers.checked, holds.checked]]"), [[False, True, True], [True, False]])
         act("$('dialog [name=gathers]').click(); press('Enregistrer')")
         equal(act("return [$('dialog').open, data().items.at(-1).gathers ?? false]"), [False, False])
         act("$('#add').click(); fill('name', 'Électrovanne'); $('dialog [name=name]').dispatchEvent(new Event('input', { bubbles: true })); press('Enregistrer'); [...document.querySelectorAll('main .row')].filter((r) => r.querySelector('.name').textContent === 'Arrosage automatique').at(-1).click(); press('Modifier'); $('dialog [name=gathers]').click()")

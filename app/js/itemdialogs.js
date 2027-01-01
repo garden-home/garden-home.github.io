@@ -166,8 +166,9 @@ export function openItemForm(item, start = {}, added = undefined) {
     const gathering = groupsIn(store.state, area.value);
     groups.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...gathering.map((one) => el('option', { value: one.id, textContent: one.name, selected: one.id === groups.value })), el('option', { value: NEW, textContent: t('group.new'), selected: groups.value === NEW }));
     groupField.hidden = isGroup.checked || holds.checked;
-    holdsRow.hidden = isGroup.checked || Boolean(start.part);
-    groupRow.hidden = holds.checked || Boolean(start.part || start.groupId || start.gathers);
+    // Both stay: ticking one unticks the other.
+    holdsRow.hidden = Boolean(start.part || start.gathers);
+    groupRow.hidden = Boolean(start.part || start.groupId || start.holds || start.gathers);
     nameGroup();
     const known = roomsIn(store.state, area.value).filter(({ id }) => id !== item?.id);
     rooms.replaceChildren(el('option', { value: '', textContent: t('room.none') }), ...known.map((room) => el('option', { value: room.id, textContent: room.name, selected: room.id === kept })));
