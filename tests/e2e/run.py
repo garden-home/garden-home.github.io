@@ -1327,11 +1327,13 @@ def fences(browser):
         equal(act("const [{ style, height, depth }] = plan().openings; return [style, height ?? null, depth]"), ['hedge', None, 0.8])
         act("press('Modifier', 'main'); fill('style', 'lowWall'); fill('depth', '0,2'); press('Enregistrer')")
         equal(act("const [{ style, height, depth }] = plan().openings; return [style, height ?? null, depth ?? null]"), ['lowWall', None, None])
-        # A fence is drawn from an end to the other, and a gate goes in it.
-        act("add('fence'); $('[data-key=style-fence]').click(); drag(spot(-1.9, 6), spot(9.9, 6))")
-        equal(act("return open()[1]"), ['fence', None, 6, 8, 0, 12])
-        act("add('gate'); $('[data-key=style-wicketGate]').click(); tap(spot(2, 6.1))")
-        equal(act("return open()[2]"), ['gate', 'wicketGate', 4, 8, 0, 1])
+        # A fence is drawn from an end to the other, and a gate goes in it. The canvas is smaller once a tool is chosen: the whole plan is then shown again. From a corner of the lawn to the next one, whatever the size of the screen.
+        act("add('fence'); $('[data-key=style-fence]').click();")
+        act("$('[aria-label=\"Tout voir\"]').click(); drag(spot(-1.9, 7.9), spot(9.9, 7.9))")
+        equal(act("return open()[1]"), ['fence', None, 6, 10, 0, 12])
+        act("add('gate'); $('[data-key=style-wicketGate]').click();")
+        act("$('[aria-label=\"Tout voir\"]').click(); tap(spot(2, 8))")
+        equal(act("return open()[2]"), ['gate', 'wicketGate', 4, 10, 0, 1])
         # The terrace is raised, and a pool is dug in it. A room has no such height.
         act("$('[data-key=shape-z1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Modifier', 'main')")
         equal(act("const { rise, kind } = $('dialog form').elements; const before = rise.value; fill('kind', 'room'); const room = rise.checkVisibility(); fill('kind', 'terrace'); return [before, room, rise.checkVisibility()]"), ['0', False, True])
