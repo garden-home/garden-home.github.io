@@ -201,7 +201,7 @@ export const GUIDE = {
     { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
     { id: 'deckOil', repeat: { every: 1, unit: 'year' } },
   ] },
-  irrigation: { icon: 'watering', general: true, tender: true, tasks: [
+  irrigation: { icon: 'watering', tender: true, tasks: [
     { id: 'irrigationDrain', season: { from: 10, to: 11 }, frost: 'before' },
   ] },
   outdoorTap: { icon: 'tap', tender: true, tasks: [
@@ -427,16 +427,31 @@ export const GUIDE = {
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
+const SMALL = ['de', 'la', 'le', 'les', 'l', 'd', 'du', 'des', 'pour', 'of', 'the', 'for']; // they only bind two words together
+const WITH = ['avec', 'et', 'a', 'au', 'with', 'and']; // what comes after them is not what the name is about
+
+// Whether a name is about another thing that is told beside a word: before it, or just after it, with at most one word between them.
+// A car battery is not a car, but a car with a trailer is one, and so is a car with 5 seats.
+/** @type {(text: string, from: number, to: number, other: [number, number]) => boolean} */
+function isBeside(text, from, to, [start, end]) {
+  if (end <= from + 1) return true;
+  if (start < to - 1) return false;
+  const between = text.slice(to, start + 1).split(' ').filter((word) => word && !SMALL.includes(word));
+  return between.length <= 1 && !between.some((word) => WITH.includes(word) || /^\d/.test(word));
+}
+
 // The entry that a name is about, such as "Old boiler", or null. Each word can be plural. The longest words win: a cypress hedge is not any hedge.
-// A word that starts with "!" rules its entry out: a cat flap is not a cat.
+// A word that starts with "!" rules its entry out when it is beside it: a cat flap is not a cat.
 /** @type {(name: string, wordsOf: (entry: string) => string, entries?: string[]) => string | null} */
 export function entryFor(name, wordsOf, entries = Object.keys(GUIDE)) {
   const text = ` ${plain(name)} `;
-  const has = (/** @type {string} */ word) => Boolean(word) && new RegExp(` ${word.split(' ').map((one) => `${one}[sx]?`).join(' ')} `).test(text);
+  /** @type {(word: string) => [number, number][]} where it is, with the spaces around it */
+  const placesOf = (word) => (word ? [...text.matchAll(new RegExp(`(?= (${word.split(' ').map((one) => `${one}[sx]?`).join(' ')}) )`, 'g'))].map(({ index, 1: { length } }) => [index, index + length + 2]) : []);
   const found = entries.flatMap((entry) => {
     const words = wordsOf(entry).split(',');
-    if (words.some((word) => word.trim().startsWith('!') && has(plain(word)))) return [];
-    return words.map(plain).filter(has).map((word) => ({ entry, word }));
+    const others = words.filter((word) => word.trim().startsWith('!')).flatMap((word) => placesOf(plain(word)));
+    return words.filter((word) => !word.trim().startsWith('!')).map(plain)
+      .filter((word) => placesOf(word).some(([from, to]) => !others.some((other) => isBeside(text, from, to, other)))).map((word) => ({ entry, word }));
   });
   const isGeneral = (/** @type {string} */ entry) => Number(Object.hasOwn(GUIDE, entry) && Boolean(GUIDE[entry].general));
   return found.sort((a, b) => isGeneral(a.entry) - isGeneral(b.entry) || b.word.length - a.word.length)[0]?.entry ?? null;
@@ -472,7 +487,7 @@ export const FITTINGS = {
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;
 
 /** @type {(name: string, wordsOf: (entry: string) => string) => string | null} the usual group that has this name, also only the whole one */
-export const groupFor = (name, wordsOf) => Object.keys(GROUPS).find((group) => wordsOf(group).split(',').map(plain).includes(plain(name))) ?? null;
+export const groupFor = (name, wordsOf) => Object.keys(GROUPS).find((group) => wordsOf(group).split(',').filter((word) => !word.trim().startsWith('!')).map(plain).includes(plain(name))) ?? null;
 
 // Where each entry is in the list, in the order of the sections. Their names are in i18n.js, as "care.section.<section>".
 /** @type {Record<string, string[]>} */
