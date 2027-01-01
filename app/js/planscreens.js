@@ -516,8 +516,8 @@ function chosenOne() {
 }
 
 /** @param {Shape} shape */
-const copy = ({ levelId, kind, name, points }) => tried(() => change((home) => {
-  selected = { hit: 'shape', id: addShape(home, { levelId, kind, name, points: points.map(([x, y]) => [x + 1, y + 1]) }) };
+const copy = ({ levelId, kind, name, points, height }) => tried(() => change((home) => {
+  selected = { hit: 'shape', id: addShape(home, { levelId, kind, name, height, points: points.map(([x, y]) => [x + 1, y + 1]) }) };
 }));
 
 function removeSelected() {

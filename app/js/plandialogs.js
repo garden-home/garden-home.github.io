@@ -35,17 +35,23 @@ const numberOf = (/** @type {string} */ text) => Number(text.trim().replace(',',
 const typed = (text, value) => (numberOf(text) === shownLength(value) ? value : numberOf(text));
 
 // "save" changes the shape, or adds it if it is new: until then, nothing is saved.
-/** @type {(shape: Pick<Shape, 'kind' | 'name' | 'points'>, save: (fields: { name: string, kind: string, width: number, height: number, turn: number }) => void) => void} */
+/** @type {(shape: Pick<Shape, 'kind' | 'name' | 'points' | 'height'>, save: (fields: { name: string, kind: string, width: number, height: number, turn: number, rise: number }) => void) => void} */
 export function openShapeForm(shape, save) {
   const size = measured(shape.points);
   const kinds = KINDS.includes(shape.kind) ? KINDS : [...KINDS, shape.kind]; // the one of a newer version stays
+  // Only for a zone. The keyboard of some phones for numbers has no minus sign.
+  const rise = el('div', {}, field(t('drawing.fenceHeight'), el('input', { name: 'rise', value: lengthText(shape.height ?? 0), inputMode: 'text', autocomplete: 'off', required: true })),
+    el('p', { className: 'help', textContent: t('drawing.riseHelp') }));
+  rise.hidden = shape.kind === 'room';
+  const follow = (/** @type {Event} */ { target }) => { rise.hidden = /** @type {HTMLSelectElement} */ (target).value === 'room'; };
   openForm(t('drawing.editShape'), [
     field(t('common.name'), el('input', { name: 'name', value: shape.name, placeholder: shapeName({ ...shape, name: '' }), maxLength: 80, autocomplete: 'off' })),
-    field(t('drawing.kind'), el('select', { name: 'kind' }, ...kinds.map((kind) => el('option', { value: kind, textContent: shapeName({ ...shape, name: '', kind }), selected: kind === shape.kind })))),
+    field(t('drawing.kind'), el('select', { name: 'kind', onchange: follow }, ...kinds.map((kind) => el('option', { value: kind, textContent: shapeName({ ...shape, name: '', kind }), selected: kind === shape.kind })))),
     el('div', { className: 'pair' }, field(t('drawing.width'), meters('width', size.width)), field(t('drawing.height'), meters('height', size.height))),
     turnField(),
     el('p', { className: 'help', textContent: t('drawing.sizeHelp') }),
-  ], ({ name, kind, width, height, angle }) => save({ name, kind, width: typed(width, size.width), height: typed(height, size.height), turn: numberOf(angle) }));
+    rise,
+  ], ({ name, kind, width, height, angle, rise: high }) => save({ name, kind, width: typed(width, size.width), height: typed(height, size.height), turn: numberOf(angle), rise: kind === 'room' ? 0 : typed(high, shape.height ?? 0) }));
 }
 
 // A side of a shape. Only what was typed changes: the values shown are rounded.

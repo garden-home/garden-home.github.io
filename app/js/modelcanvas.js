@@ -5,14 +5,16 @@ import { bulkOf, KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from '.
 import { along, bounds, clearest, clustered, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { APART, DOTS_APART, groupNode, hitOf, houseOf, NEAR, pinNode, touchable } from './plancanvas.js';
-import { barsOf, boxOf, fencesOf, gatesOf, hides, lens, ordered, shared, wallsOf, WALL_HEIGHT } from './solid.js';
+import { barsOf, boxOf, fencesOf, gatesOf, hides, layered, lens, ordered, reliefOf, shared, sidesSeen, standingAt, wallsOf, WALL_HEIGHT } from './solid.js';
+
+const WATER = 0.15; // meters, under the edge of a pool
 
 // What does not depend on where the model is seen from: it is found once, and not each time a finger moves.
 /** @type {(home: Home, floors: Floor[]) => Storey[]} */
 export const storeysOf = (home, floors) => [...new Set(floors.map(({ z }) => z))].map((z) => {
   const here = floors.filter((floor) => floor.z === z).map(({ level, pins }) => ({ level, pins, shapes: shapesOn(home, level).sort((a, b) => surface(b.points) - surface(a.points)) }));
   const isRoom = (/** @type {Shape} */ { kind }) => kind === 'room';
-  const all = here.flatMap(({ shapes }) => shapes);
+  const reliefs = new Map(here.map(({ level, shapes }) => [level, reliefOf(shapes)]));
   // From the outside alone, the house is one thing.
   const house = floors.length === 1 && floors[0].level === OUTSIDE ? houseOf(home) : [];
   const houseWalls = new Set(house.length ? wallsOf(house, openingsOn(home, house[0].levelId)) : []);
@@ -21,11 +23,15 @@ export const storeysOf = (home, floors) => [...new Set(floors.map(({ z }) => z))
   const names = floors.length > 1 ? [] : here.flatMap(({ pins, shapes }) => shapes.flatMap((shape, i) => {
     const over = isRoom(shape) ? [] : [...shapes.slice(i + 1), ...house].map(({ points }) => points);
     const spot = clearest(shape.points, over, pins.map(({ spot: { x, y } }) => [x, y]));
-    return spot && !over.some((points) => inside(spot, points)) ? [{ shape, spot, text: shapeName(shape) }] : [];
+    return spot && !over.some((points) => inside(spot, points)) ? [{ shape, spot, text: shapeName(shape), high: reliefs.get(shape.levelId)?.get(shape)?.ground ?? 0 }] : [];
   }));
   // A gate and a fence stand in front of what is behind them, like a wall.
   const gates = here.flatMap(({ level, shapes }) => [...gatesOf(shapes.filter(isRoom), openingsOn(home, level)), ...fencesOf(openingsOn(home, level))]);
-  return { z, flats: [...all.filter((shape) => !isRoom(shape)), ...all.filter(isRoom)], house, houseWalls, walls: [...walls, ...gates], shared: shared(walls), names };
+  for (const wall of [...walls, ...gates]) {
+    const relief = reliefs.get(wall.shape.levelId);
+    wall.base = houseWalls.has(wall) || !relief ? 0 : wall.gate ? standingAt(relief, along(wall.edge, 0.5), 0.05) : relief.get(wall.shape)?.base ?? 0;
+  }
+  return { z, reliefs, house, houseWalls, walls: [...walls, ...gates], shared: shared(walls), names };
 });
 
 /**
@@ -38,6 +44,7 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
   const close = few || scale >= NEAR;
   const line = (/** @type {Point[]} */ points) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
+  let dugs = 0;
   /** @type {Set<string>} A door between two rooms is on two walls: both are touched, and one is reached with the keyboard. */
   const told = new Set();
   /** @type {(wall: Wall, z: number) => Node} */
@@ -54,7 +61,8 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
           draw('path', { d: barsOf(long, bulk.height, style === 'railing').map((ends) => `M${line(ends.map(([far, high]) => at(far, high))).replace(' ', 'L')}`).join(''), class: 'bars' })]));
   };
   /** @type {(wall: Wall, storey: Storey) => Node[]} */
-  const wallNodes = (wall, { z, houseWalls, shared: same }) => {
+  const wallNodes = (wall, { z: floor, houseWalls, shared: same }) => {
+    const z = floor + (wall.base ?? 0);
     if (wall.holes[0]?.opening.kind === 'fence') return [fenceNode(wall, z)];
     const house = houseWalls.has(wall);
     const { edge, long, holes, inward, shape, side } = wall;
@@ -82,16 +90,41 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
   // What is at the same height is drawn together: a shed can be in front of the house, or behind it.
   /** @type {(storey: Storey) => Node[]} */
   const storeyNodes = (storey) => {
-    const { z, flats, house, walls } = storey;
-    const flat = (/** @type {Shape} */ { points, kind }, attributes = {}) => draw('polygon', { points: line(points.map((point) => view.at(point, z))), class: `kind-${KINDS.includes(kind) ? kind : 'other'}`, ...attributes });
+    const { z, reliefs, house, walls } = storey;
+    const outline = (/** @type {Point[]} */ points, /** @type {number} */ high) => line(points.map((point) => view.at(point, z + high)));
+    const look = (/** @type {Shape} */ { kind }) => `kind-${KINDS.includes(kind) ? kind : 'other'}`;
+    const flat = (/** @type {Shape} */ shape, high = 0, attributes = {}) => draw('polygon', { points: outline(shape.points, high), class: look(shape), ...attributes });
+    const touched = (/** @type {Shape} */ shape) => touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`);
+    /** @type {(shape: Shape, where: Relief) => Node} */
+    const zone = (shape, { base, top }) => {
+      if (Math.abs(top - base) < 0.001) return flat(shape, base, touched(shape));
+      const { points } = shape;
+      const dug = top < base;
+      const sides = sidesSeen(points, camera, dug).flatMap(([from, to]) => ['', 'shade'].map((name) => draw('polygon', { points: line([view.at(from, z + base), view.at(to, z + base), view.at(to, z + top), view.at(from, z + top)]), class: name })));
+      const end = draw('polygon', { points: outline(points, top) });
+      if (!dug) return draw('g', { class: `relief ${look(shape)}`, ...touched(shape) }, ...sides, end);
+      // Only what is seen through the hole. The water is a little under the edge.
+      const id = `hole-${dugs++}`;
+      return draw('g', { class: `relief ${look(shape)}`, ...touched(shape) },
+        draw('clipPath', { id }, draw('polygon', { points: outline(points, base) })),
+        draw('g', { 'clip-path': `url(#${id})` }, end, ...sides, shape.kind === 'pool' && base - top > WATER && draw('polygon', { points: outline(points, base - WATER), class: 'water' })),
+        draw('polygon', { points: outline(points, base), class: 'edge' }));
+    };
+    const layers = [...reliefs.values()].map((relief) => ({ relief, ...layered(relief, view.near) }));
+    const zones = (/** @type {'low' | 'high'} */ name) => layers.flatMap(({ relief, [name]: some }) => some.map((shape) => zone(shape, /** @type {Relief} */ (relief.get(shape)))));
+    const floorsOf = (/** @type {boolean} */ high) => layers.flatMap(({ relief }) => [...relief].filter(([{ kind }, { base }]) => kind === 'room' && base > 0 === high).map(([shape, { base }]) => flat(shape, base, touched(shape))));
     return /** @type {Node[]} */ ([
-      ...flats.map((shape) => flat(shape, touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`))),
+      ...zones('low'), ...floorsOf(false),
       house.length > 0 && draw('g', touchable('house', '', t('drawing.house')), ...house.map((shape) => flat(shape))),
+      ...zones('high'), ...floorsOf(true),
       ...ordered(walls, view).flatMap((wall) => wallNodes(wall, storey)),
     ].filter(Boolean));
   };
 
-  const pins = floors.flatMap(({ pins: all, z }) => all.map((record) => ({ record, at: view.at([record.spot.x, record.spot.y], z) })));
+  const pins = floors.flatMap(({ level, pins: all, z }) => {
+    const relief = storeys.find((storey) => storey.z === z)?.reliefs.get(level) ?? new Map();
+    return all.map((record) => ({ record, at: view.at([record.spot.x, record.spot.y], z + standingAt(relief, [record.spot.x, record.spot.y])) }));
+  });
   const isBig = (/** @type {Pin} */ record) => selected?.hit === hitOf(record) && selected.id === record.id;
   const isDot = (/** @type {Pin} */ record) => !('since' in record) && !isBig(record) && !states.get(record.id)?.length && !close;
   // The one that is selected stays apart, over the others.
@@ -103,10 +136,10 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
   const around = (x, y, wide, high) => ({ left: x - wide / 2, right: x + wide / 2, top: y - high / 2, bottom: y + high / 2 });
   const taken = found.map(({ x, y }) => around(x, y, 36, 36));
   // The names go where there is room for them.
-  const names = storeys.flatMap(({ z, names: all }) => all.flatMap(({ shape, spot, text }) => {
-    const seen = bounds(shape.points.map((point) => view.at(point, z)));
+  const names = storeys.flatMap(({ z, names: all }) => all.flatMap(({ shape, spot, text, high }) => {
+    const seen = bounds(shape.points.map((point) => view.at(point, z + high)));
     if (seen.right - seen.left < text.length * 8 || seen.bottom - seen.top < 20) return [];
-    const [x, y] = view.at(spot, z);
+    const [x, y] = view.at(spot, z + high);
     const box = around(x, y, text.length * 8, 18);
     if (taken.some((other) => overlap(box, other))) return [];
     taken.push(box);

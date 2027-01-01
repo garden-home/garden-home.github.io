@@ -1332,6 +1332,12 @@ def fences(browser):
         equal(act("return open()[1]"), ['fence', None, 6, 8, 0, 12])
         act("add('gate'); $('[data-key=style-wicketGate]').click(); tap(spot(2, 6.1))")
         equal(act("return open()[2]"), ['gate', 'wicketGate', 4, 8, 0, 1])
+        # The terrace is raised, and a pool is dug in it. A room has no such height.
+        act("$('[data-key=shape-z1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Modifier', 'main')")
+        equal(act("const { rise, kind } = $('dialog form').elements; const before = rise.value; fill('kind', 'room'); const room = rise.checkVisibility(); fill('kind', 'terrace'); return [before, room, rise.checkVisibility()]"), ['0', False, True])
+        act("fill('rise', '0,4'); press('Enregistrer')")
+        act("press('Copier', 'main'); press('Modifier', 'main'); fill('kind', 'pool'); fill('width', '3'); fill('height', '2'); fill('rise', '-1,5'); press('Enregistrer')")
+        equal(act("return shapes().map(({ kind, height }) => [kind, height ?? null])"), [['lawn', None], ['terrace', 0.4], ['room', None], ['pool', -1.5]])
         # An opening without a door, in the wall of a room.
         act("$('[data-key=level-ground]').click()")
         browser.wait("document.querySelector('[data-key=shape-s1]')", 'the room to be drawn')
@@ -1347,6 +1353,9 @@ def fences(browser):
         act("if ($('dialog').open) press('Fermer'); turn()")
         browser.wait("document.querySelector('.model .fence')", 'the model to be drawn')
         equal(act("return [document.querySelectorAll('.model .fence').length, document.querySelectorAll('.model .gate').length]"), [3, 1])
+        equal(act("return [[...document.querySelectorAll('.model .relief')].map((n) => n.getAttribute('class')), document.querySelectorAll('.model .relief .water').length]"), [['relief kind-terrace', 'relief kind-pool'], 1])
+        act("$('.relief.kind-pool').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        equal(act("return $('dialog h2').textContent"), 'Piscine')
     finally:
         site.close()
 

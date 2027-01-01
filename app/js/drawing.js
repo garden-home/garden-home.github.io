@@ -274,25 +274,28 @@ function outline(points) {
   return kept;
 }
 
-/** @type {(home: Home, fields: { levelId: string, kind: string, points: Point[], name?: string }) => string} */
-export function addShape(home, { levelId, kind, points, name = '' }) {
+/** @type {(home: Home, fields: { levelId: string, kind: string, points: Point[], name?: string, height?: number }) => string} */
+export function addShape(home, { levelId, kind, points, name = '', height }) {
   const plan = planOf(home);
   find(plan.levels, levelId);
-  const shape = { id: newId(), levelId, kind, name, points: outline(points), updatedAt: now() };
+  const shape = { id: newId(), levelId, kind, name, points: outline(points), ...(height && { height }), updatedAt: now() };
   plan.shapes.push(shape);
   return shape.id;
 }
 
 // The name can be empty: the kind is shown instead. The size is the one of the whole outline along its sides, which is stretched to it.
-// It is then turned, in degrees, with the shapes it is linked to.
-/** @type {(home: Home, id: string, fields: { name: string, kind: string, width: number, height: number, turn?: number }) => void} */
-export function saveShape(home, id, { name, kind, width, height, turn = 0 }) {
+// It is then turned, in degrees, with the shapes it is linked to. "rise" is how high a zone is, or how deep when it is negative: a room has none.
+/** @type {(home: Home, id: string, fields: { name: string, kind: string, width: number, height: number, turn?: number, rise?: number }) => void} */
+export function saveShape(home, id, { name, kind, width, height, turn = 0, rise = find(planOf(home).shapes, id).height ?? 0 }) {
   const shape = find(planOf(home).shapes, id);
   if (!(width >= SMALLEST && height >= SMALLEST && width <= 1000 && height <= 1000)) throw new AppError('sizeInvalid');
+  if (!(Math.abs(rise) <= 20)) throw new AppError('sizeInvalid');
   checkTurn(turn);
   const before = measured(shape.points);
   shape.name = spaced(name);
   shape.kind = kind;
+  if (rise && kind !== 'room') shape.height = rounded(rise);
+  else delete shape.height;
   if (Math.abs(width - before.width) < 0.001 && Math.abs(height - before.height) < 0.001) stamp(shape); // the outline stays exactly as it is
   else {
     const upright = turned(shape.points, -before.turn).map(([x, y]) => /** @type {Point} */ ([before.left + ((x - before.left) * width) / before.width, before.top + ((y - before.top) * height) / before.height]));
