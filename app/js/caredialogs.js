@@ -168,8 +168,8 @@ export function openCare(item) {
   const care = careFields(item.guide ?? (item.holds ? '' : suggested(item.name)), item, () => item.areaId);
   openForm(t('care.propose'), care.nodes, (values) => store.change((home) => {
     // Another device can have changed the rest since the page was opened.
-    const { areaId, name, place, notes } = home.items.find(({ id }) => id === item.id) ?? item;
-    const id = saveItem(home, item.id, { areaId, name, place, notes, guide: care.kept() ? undefined : values.guide });
+    const { areaId, name, notes } = home.items.find(({ id }) => id === item.id) ?? item;
+    const id = saveItem(home, item.id, { areaId, name, notes, guide: care.kept() ? undefined : values.guide });
     addCare(home, /** @type {Item} */ (home.items.find((one) => one.id === id)), values, care.place);
   }));
 }

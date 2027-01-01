@@ -137,7 +137,10 @@ def items(browser):
     page, url = Page(browser), f'http://localhost:{site.port}/'
     try:
         page.open(url)
-        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); fill('place', 'Côté nord'); press('Enregistrer')")
+        page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer')")
+        # The place of an older version is neither shown nor found, and goes away with the next change.
+        page.js("const home = JSON.parse(localStorage['garden-home']); home.items[0].place = 'Côté ouest'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); press('Haie', 'main')")
+        equal(page.js("const shown = $('dialog').textContent.includes('ouest'); press('Modifier'); const asked = Boolean($('dialog [name=place]')); fill('notes', 'Côté nord'); press('Enregistrer'); return [shown, asked, JSON.parse(localStorage['garden-home']).items[0].place]"), [False, False, ''])
         equal(page.js("return [names(), $('[data-key^=filter-]')]"), [['Haie'], None])
         page.js("tab('settings'); $('main [data-view=areas]').click(); press('Ajouter un domaine', 'main'); fill('name', 'Piscine'); press('Enregistrer')")
         page.js("tab('items'); filterBy({ area: 'Piscine' }); $('#add').click()")
@@ -152,7 +155,7 @@ def items(browser):
         equal(page.js("return [names(), document.activeElement.value]"), [['Haie'], 'nord'])
         page.js("press('Haie', 'main')")
         equal(page.js("return $('dialog').textContent.includes('Côté nord')"), True)
-        page.js("press('Modifier'); fill('place', 'Sud'); press('Enregistrer')")
+        page.js("press('Modifier'); fill('notes', 'Sud'); press('Enregistrer')")
         equal(page.js("return $('main .empty').textContent"), 'Aucun élément trouvé.')
 
         # Deleting an area says what goes with it. The area shown is then forgotten.

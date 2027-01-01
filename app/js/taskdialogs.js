@@ -49,7 +49,7 @@ function openDone(task, after, only) {
   let [entry, rest] = ['', 0];
   openForm(task.name, [
     el('p', { className: 'help', textContent: t('group.doneHelp') }),
-    group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name, item.place))),
+    group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name))),
       ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), rowText(item.name, t('group.already'))))),
     left.length > 1 && all,
   ], (values) => store.change((home) => {

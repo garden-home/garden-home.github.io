@@ -66,7 +66,7 @@ export function deleteArea(home, id) {
 /**
  * @param {Home} home
  * @param {string | null} id
- * @param {{ areaId: string, name: string, place: string, notes: string, icon?: string, guide?: string, holds?: boolean, insideId?: string, gathers?: boolean, groupId?: string }} fields the last four stay as they are when they are missing
+ * @param {{ areaId: string, name: string, notes: string, icon?: string, guide?: string, holds?: boolean, insideId?: string, gathers?: boolean, groupId?: string }} fields the last four stay as they are when they are missing
  */
 export function saveItem(home, id, fields) {
   const item = id ? find(home.items, id) : { id: newId(), areaId: '', name: '', place: '', notes: '', updatedAt: now() };
@@ -79,7 +79,8 @@ export function saveItem(home, id, fields) {
   // An item that is no longer a room lets go of what it contained: becoming one again later does not take it back.
   const released = fields.holds === false ? itemsInside(home, item) : [];
   const left = fields.holds || fields.gathers === false ? membersOf(home, item) : []; // the same for a group
-  Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
+  // The place was a text that is no longer used. Older versions need the field: what was typed there goes away with the next change.
+  Object.assign(item, { areaId: fields.areaId, name, place: '', notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
   if (fields.guide === '') delete item.guide;
@@ -129,7 +130,7 @@ export function saveMembers(home, groupId, ids, shown = null) {
 // The group of an area that has this name, or a new one. Returns its id.
 /** @type {(home: Home, areaId: string, name: string) => string} */
 export const groupNamed = (home, areaId, name) => groupsIn(home, areaId).find((group) => fold(spaced(group.name)) === fold(spaced(name)))?.id
-  ?? saveItem(home, null, { areaId, name, place: '', notes: '', gathers: true });
+  ?? saveItem(home, null, { areaId, name, notes: '', gathers: true });
 
 // What makes two tasks the same one: their name, when they are repeated and what they are about.
 /** @param {Task} task */

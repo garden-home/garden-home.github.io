@@ -62,7 +62,7 @@ export function openItem(item) {
       iconButton('problem', t('problem.add'), () => openProblemForm(null, about)),
       camera,
       store.state.plan && (spot || isToPlace(store.state, item)) && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot }))),
-    terms([[t('room.shape'), shape ? shapeLabel(shape) : ''], [t('item.place'), item.place], [t('common.notes'), item.notes]]),
+    terms([[t('room.shape'), shape ? shapeLabel(shape) : ''], [t('common.notes'), item.notes]]),
     ...(mounted ? [group(row(partOf(store.state, mounted)?.kind ?? 'wall', partName(mounted), () => ui.showPart(mounted), t('part.title')))] : []),
     ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, '', again)))] : []),
     ...taskSections([...tasks, ...shared], (planned) => (shared.includes(planned) ? taskRow(planned, around?.name, again, item.id) : taskRow(planned, '', again)),
@@ -70,13 +70,13 @@ export function openItem(item) {
     ...(item.holds ? [
       el('h3', { className: 'section', textContent: t('room.content') }),
       group(
-        ...itemsInside(store.state, item).map((one) => row(iconOf(store.state, one), one.name, () => openItem(one), one.place)),
+        ...itemsInside(store.state, item).map((one) => row(iconOf(store.state, one), one.name, () => openItem(one))),
         el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { areaId: item.areaId, insideId: item.id }) }, icon('add'), rowText(t('room.addInside')))),
     ] : []),
     ...(item.gathers ? [
       el('h3', { className: 'section', textContent: t('group.content') }),
       group(
-        ...membersOf(store.state, item).map((one) => row(iconOf(store.state, one), one.name, () => openItem(one), one.place)),
+        ...membersOf(store.state, item).map((one) => row(iconOf(store.state, one), one.name, () => openItem(one))),
         el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { areaId: item.areaId, groupId: item.id }) }, icon('add'), rowText(t('room.addInside'))),
         ...(sharedTasks(store.state, item.id).length ? [el('button', { type: 'button', className: 'row', onclick: () => openJoin(item.id, again) }, icon('link'), rowText(t('group.join')))] : [])),
     ] : []),
@@ -182,7 +182,7 @@ export function openItemForm(item, start = {}, added = undefined) {
     shown = found.map(({ id }) => id);
     members.replaceChildren(...found.map((one) => {
       const box = el('input', { type: 'checkbox', name: `member-${one.id}`, checked: ticked.get(one.id) ?? isLike(entry, one.guide ?? suggested(one.name)), onchange: () => ticked.set(one.id, box.checked) });
-      return el('label', { className: 'row' }, box, rowText(one.name, one.place));
+      return el('label', { className: 'row' }, box, rowText(one.name));
     }));
     members.hidden = !found.length;
     nobody.hidden = Boolean(found.length);
@@ -257,14 +257,13 @@ export function openItemForm(item, start = {}, added = undefined) {
     shapeField,
     partField,
     ...(care?.nodes ?? []),
-    field(t('item.place'), el('input', { name: 'place', value: item?.place ?? '', maxLength: 80, autocomplete: 'off' })),
     field(t('common.notes'), el('textarea', { name: 'notes', value: item?.notes ?? '', rows: 3, maxLength: 2000 })),
     el('details', { className: 'folded' }, el('summary', {}, el('span', { className: 'text' }, el('small', { textContent: t('item.icon') }), shownIcon), icon('down')), icons),
   ], (values) => change((home) => { // the link with the plan can be undone there
     const { areaId, notes, icon: glyph, guide, insideId } = values;
     const nowGathers = Boolean(values.gathers) && !values.holds;
     const groupId = values.holds || nowGathers ? '' : values.groupId === NEW ? groupNamed(home, areaId, values.groupName) : values.groupId;
-    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, place: values.place, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers: nowGathers, groupId });
+    const id = saveItem(home, item?.id ?? null, { name: values.name, areaId, notes, icon: glyph, guide, holds: Boolean(values.holds), insideId: values.holds ? '' : insideId, gathers: nowGathers, groupId });
     // The identical tasks are only looked for when something is added to a group: a refusal is not asked again at each change.
     if (nowGathers) {
       // Another device can have deleted or moved one of them meanwhile.

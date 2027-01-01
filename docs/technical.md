@@ -433,7 +433,7 @@ The tab of the plan shows either the plan or the items as a list, in `itemlist.j
 
 ### Search
 
-A search at the top of the plan leaves only the items found on it, in 2D and in 3D. The words are looked for as in the list of the items: in the name, the place, the notes, and the name of the room or the group.
+A search at the top of the plan leaves only the items found on it, in 2D and in 3D. The words are looked for as in the list of the items: in the name, the notes, and the name of the room or the group.
 
 - The problems and the walls are left out meanwhile. The levels tell how many results they have, and not what is to do. The choice of what is late or to do is hidden, to leave room.
 - While typing, all but the search itself is drawn again: replacing the field would close the keyboard of a phone.

@@ -38,9 +38,9 @@ const found = (home, area = null, query = '') => searchItems(home, area, query).
 await test('an item is added, changed, moved and deleted', () => {
   const home = createHome();
   const pool = saveArea(home, null, { name: 'Piscine', icon: 'pool' });
-  const id = saveItem(home, null, { areaId: 'garden', name: ' La  haie ', place: ' Côté   nord ', notes: ' Une ligne\nUne autre ' });
+  const id = saveItem(home, null, { areaId: 'garden', name: ' La  haie ', notes: ' Une ligne\nUne autre ' });
   const { updatedAt, ...item } = home.items[0];
-  equal(item, { id, areaId: 'garden', name: 'La haie', place: 'Côté nord', notes: 'Une ligne\nUne autre' });
+  equal(item, { id, areaId: 'garden', name: 'La haie', place: '', notes: 'Une ligne\nUne autre' });
   saveItem(home, id, { ...HEDGE, name: 'Pompe', areaId: pool });
   equal([home.items.length, found(home, 'garden'), found(home, pool), home.items[0].updatedAt > updatedAt, areaOf(home, home.items[0]).id], [1, [], ['Pompe'], true, pool]);
   deleteItem(home, id);
@@ -54,7 +54,8 @@ await test('an item needs a name and an area that exists', () => {
 });
 await test('items are searched by all their words, and sorted by name', () => {
   const home = createHome();
-  for (const [name, place, notes] of [['Tondeuse', 'Garage', ''], ['Érable', 'Au fond', 'Planté en 2020'], ['haie', 'Fond du jardin', '']]) saveItem(home, null, { ...HEDGE, name, place, notes });
+  for (const [name, notes] of [['Tondeuse', ''], ['Érable', 'Au fond. Planté en 2020'], ['haie', 'Fond du jardin']]) saveItem(home, null, { ...HEDGE, name, notes });
+  home.items[0].place = 'Au fond'; // from an older version: it is no longer used
   equal([found(home), found(home, null, 'FOND'), found(home, null, ' fond plante '), found(home, null, 'rosier')], [['Érable', 'haie', 'Tondeuse'], ['Érable', 'haie'], ['Érable'], []]);
 });
 await test('deleting an area deletes its items only', () => {

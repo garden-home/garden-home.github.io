@@ -11,7 +11,7 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
     { "id": "a1", "name": "Pool", "icon": "pool", "updatedAt": "2026-12-01T10:00:00.000Z" }
   ],
   "items": [
-    { "id": "i1", "areaId": "garden", "name": "Hedge", "place": "North side", "notes": "", "updatedAt": "2026-12-01T10:00:00.000Z" }
+    { "id": "i1", "areaId": "garden", "name": "Hedge", "place": "", "notes": "", "updatedAt": "2026-12-01T10:00:00.000Z" }
   ],
   "tasks": [
     {
@@ -46,6 +46,7 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 
 - An item is what is looked after: a plant, a tool, a piece of equipment. It is in one area, `areaId`, that can change. Deleting it also deletes its
   tasks and its open problems.
+- `place` is a text that is no longer used since version 0.14: the plan, the room and the group tell it. Older versions need the field, so it stays, and is emptied the next time the item is changed.
 - `icon` is one of `ITEM_ICONS` in `app/js/records.js`. Without it, or if it is unknown, the one of the area is shown. An unknown one is kept until the person chooses
   another. Versions before 0.5 keep it without showing it.
 - `guide` is the entry of the [maintenance guide](templates.md#maintenance-guide) chosen for the item, one of `GUIDE` in `app/js/guide.js` or one that was [added](#entries-of-the-guide). It is missing without any. An unknown one is kept, and
