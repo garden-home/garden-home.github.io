@@ -1,5 +1,5 @@
 // What a place changes to the guide, and what its weather asks for.
-import { adviceOf, frostsOf, seasonAt } from '../app/js/climate.js';
+import { adviceOf, frostsOf, monthsAt, seasonAt } from '../app/js/climate.js';
 import { GUIDE } from '../app/js/guide.js';
 import { removeCard, saveCard } from '../app/js/guides.js';
 import { saveItem, saveMembers } from '../app/js/model.js';
@@ -83,4 +83,8 @@ await test('the weather tells about the entries that the person added and marked
   // Once the entry is deleted, nothing tells it any more.
   removeCard(home, lemon);
   equal(told(), [null, ['A fern']]);
+});
+await test('the months of a repetition only change with the half of the earth', () => {
+  const pool = { from: 5, to: 10 };
+  equal([monthsAt(pool, null), monthsAt(pool, { latitude: 45, longitude: 5 }), monthsAt(pool, { latitude: -33, longitude: 151 }), monthsAt(undefined, { latitude: -33, longitude: 151 })], [pool, pool, { from: 11, to: 4 }, undefined]);
 });

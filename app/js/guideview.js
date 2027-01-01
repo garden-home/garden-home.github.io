@@ -18,7 +18,7 @@ let query = '';
 /** @param {Card} card */
 const stateOf = (card) => (card.own ? t('card.own') : card.changed ? t('card.changed') : '');
 /** @param {CardTask} task */
-const whenOf = (task) => formatRepeat({ repeat: task.repeat, season: datesOf(task, weather.place).season }) || t('task.once');
+const whenOf = (task) => formatRepeat({ repeat: task.repeat, ...datesOf(task, weather.place) }) || t('task.once');
 
 export function renderGuide() {
   const uses = usesOf(store.state);
@@ -91,17 +91,24 @@ export function openCard(id) {
 // A task in the form: its name, and how often or when. "key" makes the names of its fields.
 /** @type {(task: CardTask | null, key: number, remove: (node: HTMLElement) => void) => HTMLElement} */
 function taskFields(task, key, remove) {
-  const season = task && datesOf(task, weather.place).season;
+  const { season = null, months: limits = undefined } = task ? datesOf(task, weather.place) : {};
+  const shown = season ?? limits;
   const chosen = season ? 'season' : task?.repeat?.unit ?? (task ? '' : 'year');
   const unit = el('select', { name: `unit-${key}`, onchange: () => show() }, ...['', ...UNITS, 'season'].map((value) => el('option', { value, textContent: value ? t(`unit.${value}`) : t('task.once'), selected: value === chosen })));
   const every = field(t('task.interval'), el('input', { type: 'number', name: `every-${key}`, value: String(task?.repeat?.every ?? 1), min: '1', max: '999', step: '1', inputMode: 'numeric', required: true }));
   const month = (/** @type {string} */ name, /** @type {number} */ value) => el('select', { name: `${name}-${key}` }, ...Array.from({ length: 12 }, (_, i) => el('option', { value: String(i + 1), textContent: monthName(i + 1), selected: i + 1 === value })));
-  const months = el('div', { className: 'pair' }, field(t('task.from'), month('from', season?.from ?? 3)), field(t('task.to'), month('to', season?.to ?? 4)));
-  const show = () => { every.hidden = unit.value === 'season' || !unit.value; months.hidden = unit.value !== 'season'; };
+  const months = el('div', { className: 'pair' }, field(t('task.from'), month('from', shown?.from ?? 3)), field(t('task.to'), month('to', shown?.to ?? 4)));
+  const limited = el('input', { type: 'checkbox', name: `limited-${key}`, checked: Boolean(limits), onchange: () => show() });
+  const limit = el('label', { className: 'row' }, limited, rowText(t('task.limited')));
+  const show = () => {
+    every.hidden = unit.value === 'season' || !unit.value;
+    limit.hidden = every.hidden || unit.value === 'year'; // every year, a season tells it
+    months.hidden = unit.value !== 'season' && (limit.hidden || !limited.checked);
+  };
   show();
   const node = el('fieldset', { className: 'card-task' },
     field(t('card.task'), el('input', { name: `task-${key}`, value: task ? cardTaskName(task) : '', placeholder: t('task.example'), required: true, maxLength: 80, autocomplete: 'off' })),
-    el('div', { className: 'pair' }, field(t('task.repeat'), unit), every), months,
+    el('div', { className: 'pair' }, field(t('task.repeat'), unit), every), limit, months,
     button(t('card.removeTask'), () => remove(node), 'danger-text'));
   return node;
 }
@@ -140,14 +147,17 @@ export function openCardForm(card) {
   ], (values) => store.change((home) => {
     const chosen = [...tasks].map(([key, task]) => {
       const kind = values[`unit-${key}`];
-      const season = kind === 'season' ? { from: Number(values[`from-${key}`]), to: Number(values[`to-${key}`]) } : null;
+      const chosenMonths = { from: Number(values[`from-${key}`]), to: Number(values[`to-${key}`]) };
+      const season = kind === 'season' ? chosenMonths : null;
       const repeat = kind && !season ? { every: Number(values[`every-${key}`]), unit: kind } : null;
       const name = values[`task-${key}`].trim();
-      if (!task) return { name, repeat, season };
+      // Only a repetition that can have months tells them.
+      const months = !repeat || repeat.unit === 'year' ? undefined : values[`limited-${key}`] ? chosenMonths : null;
+      if (!task) return { name, repeat, season, months };
       // Months that were left as they were shown, moved by the climate, are still those of the app.
-      const shown = datesOf(task, weather.place).season;
-      const kept = season && shown && season.from === shown.from && season.to === shown.to;
-      return { id: task.id, name: own || name !== t(`care.${task.id}`) || task.state === 'added' ? name : '', repeat, season: kept ? task.season : season };
+      const shown = datesOf(task, weather.place);
+      const isShown = (/** @type {Season | null | undefined} */ one, /** @type {Season | null | undefined} */ former) => one && former && one.from === former.from && one.to === former.to;
+      return { id: task.id, name: own || name !== t(`care.${task.id}`) || task.state === 'added' ? name : '', repeat, season: isShown(season, shown.season) ? task.season : season, months: isShown(months, shown.months) ? task.months : months };
     });
     const note = values.note.trim();
     saved = saveCard(home, card?.id ?? null, { tasks: chosen, note: !own && card && note === (card.noted ? t(`guide.${card.id}.note`) : '') ? undefined : note, ...(own && { name: values.name, words: values.words, section: values.section, icon: values.icon ?? '', tender: Boolean(values.tender), thirsty: Boolean(values.thirsty) }) });

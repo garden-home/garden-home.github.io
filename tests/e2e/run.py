@@ -685,6 +685,7 @@ def slots(browser):
     try:
         page.open(url)
         act("press('Choisir parmi les tâches courantes', 'main'); $('dialog [name=mow]').click(); $('dialog [name=weed]').click(); press('Enregistrer')")
+        act("const home = data(); for (const task of home.tasks) delete task.months; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")  # to do whatever the month of the test
         for name, duration in (('Balayer', '20'), ('Appeler', '')):
             act(f"tab('tasks'); $('#add').click(); fill('name', '{name}'); fill('duration', '{duration}'); press('Enregistrer')")
         act("tab('tasks'); press('Prévoir un créneau de travail', 'main'); fill('minutes', '90'); press('Proposer')")
@@ -846,6 +847,21 @@ def guide_tab(browser):
         equal(act(mine + "return mine('Lit').sort().join() === mine('Lit du haut').sort().join()"), True)
         equal(act("return [$('dialog').textContent.includes('Modifiée'), rows('dialog')[0][1]]"), [False, 'Toutes les semaines'])
         act("press('Fermer')")
+
+        # What is repeated in some months tells them, and they can be changed, then taken off.
+        act("search('piscine'); press('Piscine', 'main')")
+        skimmers = "const skimmers = () => rows('dialog').find(([name]) => name.includes('skimmers'))[1]; "
+        equal(act(skimmers + "return skimmers()"), 'Toutes les semaines, de mai à octobre')
+        act("press('Modifier'); press('Enregistrer')")
+        equal(act("return (data().guides ?? []).filter((g) => !g.deletedAt).length"), 0)
+        act("press('Modifier'); fill('from-3', '6'); press('Enregistrer')")
+        equal(act(skimmers + "return [skimmers(), data().guides.find((g) => g.id === 'pool').periods]"), ['Toutes les semaines, de juin à octobre · modifiée', {'poolSkimmers': {'from': 6, 'to': 10}}])
+        act("press('Ajouter un élément'); press('Enregistrer')")
+        equal(act("return ['skimmers', 'sécurité'].map((word) => data().tasks.find((x) => x.name.includes(word)).months ?? null)"), [{'from': 6, 'to': 10}, None])
+        act("tab('guide'); search('piscine'); press('Piscine', 'main'); press('Modifier'); $('dialog [name=limited-3]').click(); press('Enregistrer')")
+        equal(act("return $('dialog label.row small').textContent.split('\u00a0: ')[1]"), 'Toutes les semaines')
+        act("press('Annuler'); press('Piscine', 'main'); press(\"Revenir à la fiche d'origine\"); press(\"Revenir à la fiche d'origine\")")
+        act("$('dialog').close(); const home = data(); home.items.pop(); home.tasks = home.tasks.filter((x) => home.items.some((i) => i.id === x.itemId)); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
 
         # One of the person, found by its other names and proposed for a new item, in both screens.
         act("search(''); $('#add').click(); fill('name', 'Robot de tonte'); fill('words', 'tondeuse automatique, robot'); fill('section', 'outdoors'); fill('task-0', 'Changer les lames'); fill('unit-0', 'month'); fill('every-0', '3'); fill('note', 'Couper le courant avant.'); press('Enregistrer')")

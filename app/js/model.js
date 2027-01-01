@@ -330,7 +330,7 @@ export function saveTask(home, id, fields, today) {
 /**
  * @param {Home} home
  * @param {string} areaId
- * @param {{ name: string, repeat: Repeat | null, season: Season | null, itemId?: string, notes?: string, due?: string | null, forId?: string }[]} tasks
+ * @param {{ name: string, repeat: Repeat | null, season: Season | null, months?: Season, itemId?: string, notes?: string, due?: string | null, forId?: string }[]} tasks
  * @param {string} today
  */
 export function addTasks(home, areaId, tasks, today) {
@@ -338,7 +338,7 @@ export function addTasks(home, areaId, tasks, today) {
   for (const task of tasks) saveTask(home, null, { areaId, itemId: null, notes: '', due: null, ...task }, today);
 }
 
-const datesKey = (/** @type {{ repeat: Repeat | null, season: Season | null }} */ { repeat, season }) => JSON.stringify([repeat && [repeat.every, repeat.unit], season && [season.from, season.to]]);
+const datesKey = (/** @type {{ repeat: Repeat | null, season: Season | null, months?: Season }} */ { repeat, season, months }) => JSON.stringify([repeat && [repeat.every, repeat.unit], season && [season.from, season.to], monthsKey(periodOf({ repeat, season, months }))]);
 
 // A task was saved with its name in the language of the device that added it, which can be another one.
 /** @type {(task: Task, plain: PlainTask) => boolean} */
@@ -359,8 +359,8 @@ export function stepsToFollow(home, itemId, before, after) {
       const wanted = after.find(({ id }) => id === former.id);
       if (!task) return [];
       if (!wanted) return [{ task }];
-      const { repeat, season } = datesKey(former) === datesKey(wanted) ? task : wanted;
-      const next = { ...wanted, name: former.name === wanted.name ? task.name : wanted.name, repeat, season };
+      const { repeat, season, months } = datesKey(former) === datesKey(wanted) ? task : wanted;
+      const next = { ...wanted, name: former.name === wanted.name ? task.name : wanted.name, repeat, season, months };
       return next.name === task.name && datesKey(next) === datesKey(task) ? [] : [{ task, next }];
     }),
     ...(around?.guide && around.guide === item?.guide ? [] : after).filter((next) => !before.some(({ id }) => id === next.id) && ![...own, ...shared].some((one) => isCalled(one, next))).map((next) => ({ next })),
@@ -382,9 +382,9 @@ export function followEntry(home, itemIds, before, after, today) {
   for (const item of present(home.items).filter(({ id }) => itemIds.includes(id))) {
     for (const { task, next } of stepsToFollow(home, item.id, before, after)) {
       // The date of a repeated task means nothing for a season.
-      if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, due: next.season && !task.season ? null : nextDue(task, lastEntries(home).get(task.id)) }, today);
+      if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, months: next.months ?? null, due: next.season && !task.season ? null : nextDue(task, lastEntries(home).get(task.id)) }, today);
       else if (task) erase(task);
-      else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, due: next.due ?? null, forId: next.forId }, today);
+      else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, months: next.months, due: next.due ?? null, forId: next.forId }, today);
     }
   }
 }

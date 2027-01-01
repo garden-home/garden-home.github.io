@@ -221,3 +221,37 @@ await test('a task that the app adds later is shown in an entry that was changed
   const id = saveCard(home, null, VACUUM);
   equal('known' in home.guides.find((one) => one.id === id), false);
 });
+const withMonths = (home, id) => card(home, id).tasks.map(({ id: task, name, repeat, season, months = null }) => ({ id: task, name, repeat, season, months }));
+await test('the months of a repetition are those of the app until the person changes them, apart from the task', () => {
+  const home = createHome();
+  const change = (months, more = {}) => saveCard(home, 'palm', { tasks: withMonths(home, 'palm').map((task) => (task.id === 'palmPests' ? { ...task, months, ...more } : task)) });
+  const pests = () => { const { months, ownMonths, state } = card(home, 'palm').tasks[1]; return [months, Boolean(ownMonths), state]; };
+  const usual = { from: 3, to: 10 };
+  equal(pests(), [usual, false, null]);
+  change(usual);
+  equal(home.guides, undefined);
+  change({ from: 4, to: 9 });
+  equal([pests(), home.guides[0].periods, home.guides[0].tasks.find(({ id }) => id === 'palmPests')], [[{ from: 4, to: 9 }, true, 'changed'], { palmPests: { from: 4, to: 9 } }, { id: 'palmPests', name: '' }]);
+  equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+  // A change that says nothing about them leaves them.
+  saveCard(home, 'palm', { note: 'Look up.', tasks: fields(home, 'palm') });
+  equal(pests()[0], { from: 4, to: 9 });
+  change(null);
+  equal([pests(), home.guides[0].periods], [[undefined, true, 'changed'], { palmPests: null }]);
+  // Another repetition keeps the months of the app.
+  change(usual, { repeat: { every: 2, unit: 'week' } });
+  equal([pests(), 'periods' in home.guides[0]], [[usual, false, 'changed'], false]);
+  throws(() => change({ from: 0, to: 9 }), 'repeatInvalid');
+  for (const periods of [null, [], 'x', { palmPests: {} }, { palmPests: { from: 1, to: 13 } }]) throws(() => parseHome(JSON.stringify({ ...home, guides: [{ ...home.guides[0], periods }] })), 'invalidData');
+});
+await test('the items that follow an entry get its months, and lose them with it', () => {
+  const home = createHome();
+  const id = saveItem(home, null, { areaId: 'garden', name: 'Pool', place: '', notes: '' });
+  const plain = { id: 'a', name: 'Skim', repeat: { every: 1, unit: 'week' }, season: null };
+  const limited = { ...plain, months: { from: 5, to: 10 } };
+  const once = { ...plain, repeat: null, season: { from: 5, to: 10 } };
+  followEntry(home, [id], [], [once], '2026-06-10');
+  const steps = (before, after) => { const count = stepsToFollow(home, id, [before], [after]).length; followEntry(home, [id], [before], [after], '2026-06-10'); return [count, home.tasks[0].months, followsEntry(home, id, [after])]; };
+  equal([steps(once, limited), steps(limited, limited), steps(limited, plain)], [[1, limited.months, true], [0, limited.months, true], [1, undefined, true]]);
+  equal(followsEntry(home, id, [limited]), false);
+});
