@@ -192,6 +192,10 @@ export const GUIDE = {
   pool: { icon: 'pool', tasks: [
     { id: 'poolStart', season: { from: 4, to: 5 } },
     { id: 'poolWinter', season: { from: 10, to: 11 } },
+    { id: 'poolWater', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolSkimmers', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolClean', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolSafety', repeat: { every: 1, unit: 'week' } },
   ] },
   deck: { icon: 'tools', tasks: [
     { id: 'deckClean', repeat: { every: 6, unit: 'month' } },
@@ -390,6 +394,27 @@ export const GUIDE = {
     { id: 'litterScoop', repeat: { every: 1, unit: 'day' } },
     { id: 'litterChange', repeat: { every: 1, unit: 'month' }, noted: true },
   ] },
+  cartridgeFilter: { icon: 'pool', tasks: [
+    { id: 'cartridgeClean', repeat: { every: 1, unit: 'week' } },
+  ] },
+  poolRobot: { icon: 'pool', tasks: [
+    { id: 'poolRobotFilter', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolRobotBrushes', repeat: { every: 1, unit: 'year' } },
+  ] },
+  saltCell: { icon: 'pool', noted: true, tasks: [
+    { id: 'saltCellDescale', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  phController: { icon: 'pool', tasks: [
+    { id: 'phCalibrate', repeat: { every: 3, unit: 'month' } },
+  ] },
+  poolCover: { icon: 'shutter', tasks: [
+    { id: 'poolCoverClean', repeat: { every: 6, unit: 'month' } },
+  ] },
+  poolHeatPump: { icon: 'fan', tender: true, noted: true, tasks: [
+    { id: 'poolHeatPumpClean', repeat: { every: 6, unit: 'month' }, noted: true },
+    { id: 'poolHeatPumpService', repeat: { every: 1, unit: 'year' } },
+    { id: 'poolHeatPumpDrain', season: { from: 10, to: 11 }, frost: 'before', noted: true },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -412,7 +437,7 @@ export const ROOMS = { garage: 'garage', shed: 'shed', poolRoom: 'pool', sauna: 
 export const GROUPS = {
   irrigation: ['sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController'],
   well: ['wellPump', 'pressureTank'],
-  poolFiltration: ['poolPump', 'sandFilter'],
+  poolFiltration: ['poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump'],
 };
 /** @type {(entry: string) => string[]} */
 export const partsOfGroup = (entry) => (Object.hasOwn(GROUPS, entry) ? GROUPS[entry] : []);
@@ -444,7 +469,7 @@ export const SECTIONS = {
   house: ['bed', 'frontDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
   outdoors: ['lawn', 'flowerBed', 'deck', 'gate', 'electricGate', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
-  water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter'],
+  water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump', 'poolRobot', 'poolCover'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],
   flowers: ['rose', 'lavender', 'dahlia', 'pelargonium', 'fourOClock', 'papyrus', 'clematis', 'trumpetVine', 'wisteria'],
