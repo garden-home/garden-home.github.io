@@ -747,7 +747,7 @@ def guide(browser):
         # The list: sections, a search that also knows the other names, and what was typed in the form stays.
         opener = "$('dialog .opener')"
         act("$('#add').click(); type('Coin du fond'); fill('notes', 'Au rez-de-chaussée')")
-        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 102, 'Aucune'])
+        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 110, 'Aucune'])
         browser.type('dialog .panel .search', 'wc')
         equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Toilettes'])
         act("const s = $('dialog .panel .search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))")
@@ -778,7 +778,7 @@ def guide_tab(browser):
         act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); $('#add').click(); type('Lit du haut'); press('Enregistrer'); tab('guide')")
         mine = "const mine = (name) => { const { items, tasks } = data(); const { id } = items.find((x) => x.name === name); return tasks.filter((x) => x.itemId === id && !x.deletedAt).map((x) => [x.name, x.repeat?.every ?? null]); }; "
         kept = act(mine + "return mine('Lit du haut')")
-        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [102, 0, 'Salle de bain'])
+        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [110, 0, 'Salle de bain'])
         # The search keeps the focus while typing.
         browser.type('main .search', 'wc')
         equal(act("return [rows('main').map(([name]) => name), document.activeElement === $('main .search')]"), [['Toilettes'], True])
