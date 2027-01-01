@@ -989,7 +989,8 @@ def weather(browser):
         act("give((yes) => yes({ coords: { latitude: 48.87654, longitude: 2.41234 } })); press('Utiliser ma position')")
         browser.wait("JSON.parse(localStorage['garden-home-weather'] ?? '{}').frosts", 'the weather to arrive')
         equal(sorted(service.asked), [('/v1/archive', '48.9', '2.4'), ('/v1/forecast', '48.9', '2.4')])
-        equal(act("tab('tasks'); return [$('.advice .name').textContent.includes('(-3'), $('.advice small').textContent.includes('Dahlia'), document.querySelectorAll('.advice').length, JSON.stringify(data()).includes('48.9')]"), [True, True, 1, False])
+        # The position is not in the data. The dates are left out: a change made at 48.9 seconds would be taken for it.
+        equal(act("tab('tasks'); return [$('.advice .name').textContent.includes('(-3'), $('.advice small').textContent.includes('Dahlia'), document.querySelectorAll('.advice').length, JSON.stringify(data()).replace(/\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z/g, '').includes('48.9')]"), [True, True, 1, False])
         # The new tasks follow the frosts. Those already there have not moved.
         act("tab('items'); $('#add').click(); type('Géranium')")
         equal(act("return $('dialog form').textContent.includes('14 avril')"), True)
