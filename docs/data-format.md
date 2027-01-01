@@ -59,6 +59,8 @@ are in [AGENTS.md](../AGENTS.md#changing-the-data-format).
 - `repeat` is `null` for a task to do once. `unit` is `day`, `week`, `month` or `year`.
 - `season` is `null`, or `{ "from", "to", "since" }`: months from 1 to 12, and the day this season was chosen. `to` can be before `from`:
   the season then goes over the new year. A task never has both `repeat` and `season`.
+- `months`, optional, is `{ "from", "to" }`, the months a repeated task is limited to, in the same way. It only counts with `repeat`, and neither for `year`, where `season` tells it, nor for the whole year. Versions before 0.16 keep it, and show the task
+  as repeated all year.
 - `duration` is optional: how long the task takes, in whole minutes, for the whole group if it is about one. Without it, the app shows an [order of magnitude](templates.md#durations) for the tasks it proposes, which is not saved.
   A task that is joined for a group gets the durations of its items, and those without one are counted like the others.
 - `due` is the date chosen by the person, or `null`. It only counts while the last entry of the task is `dueFrom`, `null` for none.

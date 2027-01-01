@@ -621,6 +621,20 @@ def seasons(browser):
         equal(page.js(f"return $('dialog').textContent.includes('Chaque année, en ') && $('dialog').textContent.includes('{year + 1}')"), True)
         page.js("press('Modifier'); fill('unit', ''); press('Enregistrer'); tab('tasks')")
         equal(page.js('return names()'), [])  # to do once: it is over
+
+        # Every week, but only in some months: this one, then the next one. Every year, the season tells it instead.
+        following = month % 12 + 1
+        page.js("$('#add').click(); fill('name', 'Vider les skimmers'); fill('unit', 'year')")
+        hidden = "const hidden = (name) => $(`dialog [name=${name}]`).closest('.pair, .row').hidden; "
+        equal(page.js(hidden + "const yearly = hidden('limited'); fill('unit', 'week'); const weekly = [hidden('limited'), hidden('from')]; $('dialog [name=limited]').click(); return [yearly, ...weekly, hidden('from'), $('dialog [name=due]').closest('label').hidden]"), [True, False, True, False, False])
+        page.js(f"fill('from', '{month}'); fill('to', '{month}'); press('Enregistrer')")
+        equal([page.js(groups), page.js("press('Vider les skimmers', 'main'); return $('dialog').textContent.includes('Toutes les semaines, en ')")], [['À faire maintenant'], True])
+        page.js(f"press('Modifier'); fill('from', '{following}'); fill('to', '{following}'); press('Enregistrer')")
+        equal([page.js(groups)[0] in ('À venir', 'Plus tard (1)'), page.js("return $('main .task small').textContent.includes(' 1 ') || $('main .task small').textContent.includes(' 1er ')")], [True, True])
+        page.js("press('Vider les skimmers', 'main'); press('Modifier')")
+        equal(page.js("return [$('dialog [name=limited]').checked, $('dialog [name=from]').value]"), [True, str(following)])
+        page.js("$('dialog [name=limited]').click(); press('Enregistrer')")
+        equal(page.js(groups), ['À faire maintenant'])
     finally:
         site.close()
 

@@ -259,12 +259,20 @@ until the next season starts. Once done, it comes back the next year:
   does not skip February, and what was already done for a part of a group keeps its own season.
   When the season of the task changes, `season` becomes the one of the same time of the year.
 
+A repeated task can be limited to some months, such as every week from May to September. It is not a season, in which a task is done once, late until the next one. Both use the same months and `seasonOf`, and a task has only one of
+them. Every year or every few years, only the season is proposed.
+
+- A next date that falls out of these months is the first day of the next period. Without any date, the task is to do now during them.
+- What was not done by the end of a period is not late after it: it waits for the first day of the next one.
+- A date that the person chooses out of these months is a firm one, as for a season. A date chosen before the months were is dropped if it is out of them.
+- For a group, what was left of the period before is forgotten, as for a season.
+
 ## Agenda
 
 The agenda is another view of the journal, for a month. `agenda.js` finds what is on each day, and nothing about it is saved.
 
 - What is late, or has no date, is on today. It is on no other day: the day it was planned is not the one it will be done.
-- The next times of a repeated task are counted from its next date, or from today if it is late. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
+- The next times of a repeated task are counted from its next date, or from today if it is late. Out of its months, a task that is limited to some of them starts again with the next ones. They are shown as expected, as they depend on the day it is really done, and cannot be marked as done.
 - A task in a season is not on a day, which would mark two whole months. It is listed under the days, in each month of its season. Planned on a day, it is on this day.
 - Past days have the entries and the problems that were solved. A problem is also on the day it was noticed, even once it is solved. As long as it is open, it is on today too, like what is late.
 - A swipe on the month changes it, like the arrows at the top. `touch-action` leaves the browser what goes up or down: the page still scrolls from there. Once the page is zoomed in, a finger moves it to the side too, and the arrows change the month.

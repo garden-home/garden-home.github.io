@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- A repeated task can be limited to a part of the year, such as the skimmers of the pool every week from May to September. Outside it, the task is not to do and waits for the next period. ([#201](https://github.com/garden-home/garden-home.github.io/issues/201))
+
 ## 0.15.0 - 2027-01-01
 
 ### Added
