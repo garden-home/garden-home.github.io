@@ -17,15 +17,17 @@ await test('every entry can be used, and its tasks added to an item', () => {
     equal([guide, ITEM_ICONS.includes(icon), tasks.length > 0], [guide, true, true]);
     const home = createHome();
     const itemId = saveItem(home, null, { areaId: 'garden', name: guide, place: '', notes: '', icon, guide });
-    addTasks(home, 'garden', tasks.map(({ id, repeat = null, season = null }) => ({ itemId, name: id, repeat, season })), '2026-05-01');
+    addTasks(home, 'garden', tasks.map(({ id, repeat = null, season = null, months }) => ({ itemId, name: id, repeat, season, months })), '2026-05-01');
     for (const task of tasksAbout(home, itemId)) equal([task.name, Boolean(task.repeat) !== Boolean(task.season)], [task.name, true]);
+    for (const { id, months } of tasks) equal([id, tasksAbout(home, itemId).find(({ name }) => name === id).months], [id, months]); // they make sense for it
     equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
   }
 });
 await test('every task has its source in docs/templates.md, with the same dates', async () => {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const lines = (await read('../docs/templates.md')).matchAll(/^\|[^|]*\| `(\w+)` \| ([^|]+) \| .*\]\(https:\/\/[^)]+\).*\|$/gm);
-  equal([...lines].map(([, id, when]) => [id, when]), Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id, repeat, season }) => [id, repeat ? `every ${repeat.every === 1 ? repeat.unit : `${repeat.every} ${repeat.unit}s`}` : `${MONTHS[season.from - 1]} to ${MONTHS[season.to - 1]}`])));
+  const during = ({ from, to }) => `${MONTHS[from - 1]} to ${MONTHS[to - 1]}`;
+  equal([...lines].map(([, id, when]) => [id, when]), Object.values(GUIDE).flatMap(({ tasks }) => tasks.map(({ id, repeat, season, months }) => [id, repeat ? [`every ${repeat.every === 1 ? repeat.unit : `${repeat.every} ${repeat.unit}s`}`, months && during(months)].filter(Boolean).join(', ') : during(season)])));
 });
 await test('an entry is found from a name, whole words only, the most precise one first', () => {
   setLanguage('en');
@@ -121,7 +123,7 @@ await test('a usual task that is also in the guide has the same name and the sam
   for (const [id, care] of Object.entries(pairs)) {
     for (const messages of Object.values(MESSAGES)) equal(messages[`template.${id}`], messages[`care.${care}`]);
     const [usual, guided] = [TEMPLATES.garden.find((task) => task.id === id), tasks.find((task) => task.id === care)];
-    equal([usual.repeat ?? null, usual.season ?? null], [guided.repeat ?? null, guided.season ?? null]);
+    equal([usual.repeat, usual.season, usual.months], [guided.repeat, guided.season, guided.months]);
   }
 });
 await test('every task that is proposed has a duration, except those of a professional', () => {

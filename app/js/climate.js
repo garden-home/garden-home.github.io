@@ -51,6 +51,10 @@ export function seasonAt({ season = null, frost }, place) {
   return starting(month + (late && date > SETTLED ? 1 : 0));
 }
 
+// The months of a repeated task: only the half of the earth changes them.
+/** @type {(months: Season | undefined, place: Place | null) => Season | undefined} */
+export const monthsAt = (months, place) => (months && place && place.latitude < 0 ? { from: shifted(months.from, 6), to: shifted(months.to, 6) } : months);
+
 // What the weather asks for: the items to protect from the first frost that is forecast, and those to water.
 /** @type {(home: Home, forecast: Weather[], today: string, areaId: string | null) => { frost: { day: string, min: number, items: Item[] } | null, dry: Item[] }} */
 export function adviceOf(home, forecast, today, areaId = null) {

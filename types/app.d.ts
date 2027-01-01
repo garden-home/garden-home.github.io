@@ -63,19 +63,19 @@ interface Repeat { every: number; unit: string }
 interface Season { from: number; to: number }
 
 /** A usual task that the app proposes, with a repetition or a season. */
-interface Template { id: string; repeat?: Repeat; season?: Season }
+interface Template { id: string; repeat?: Repeat; season?: Season; months?: Season }
 /** A usual task of the maintenance guide. */
 interface Care extends Template { noted?: true; later?: true; frost?: 'last' | 'after' | 'later' | 'before' | 'first' }
 
-/** An entry of the maintenance guide that the person changed or added. The id is the one of the entry of the app, whose name is then empty. What is missing is as in the app. "known" has the tasks of the app when it was changed: one that is not in "tasks" was removed, and another one is new. */
+/** An entry of the maintenance guide that the person changed or added. The id is the one of the entry of the app, whose name is then empty. What is missing is as in the app. "known" has the tasks of the app when it was changed: one that is not in "tasks" was removed, and another one is new. "periods" has the months of the tasks, by their id, when they are not those of the app: null for all the year. */
 interface GuideTask { id: string; name: string; repeat?: Repeat | null; season?: Season | null }
-interface GuideRecord extends Dated { name: string; words?: string; section?: string; icon?: string; note?: string; tender?: boolean; thirsty?: boolean; tasks: GuideTask[]; known?: string[] }
-/** An entry as it is shown. An empty name, or no note, stands for the one of the app. "fixed" when the dates were chosen by the person: the climate does not move them. */
-interface CardTask { id: string; name: string; repeat: Repeat | null; season: Season | null; state: 'changed' | 'added' | null; fixed?: true; noted?: true; later?: true; frost?: Care['frost'] }
+interface GuideRecord extends Dated { name: string; words?: string; section?: string; icon?: string; note?: string; tender?: boolean; thirsty?: boolean; tasks: GuideTask[]; known?: string[]; periods?: Record<string, Season | null> }
+/** An entry as it is shown. An empty name, or no note, stands for the one of the app. "fixed" when the dates were chosen by the person: the climate does not move them. "ownMonths" is the same for the months of a repetition. */
+interface CardTask { id: string; name: string; repeat: Repeat | null; season: Season | null; state: 'changed' | 'added' | null; months?: Season; fixed?: true; ownMonths?: true; noted?: true; later?: true; frost?: Care['frost'] }
 interface Card { id: string; section: string; icon: string; own: boolean; changed: boolean; name: string; words: string; note?: string; noted: boolean; tender: boolean; thirsty: boolean; tasks: CardTask[] }
 
 /** A task of an entry as it is given to an item: with the name and the dates that are shown. "names" are those it has in every language. */
-interface PlainTask { id: string; name: string; names?: string[]; repeat: Repeat | null; season: Season | null; notes?: string; due?: string | null; forId?: string }
+interface PlainTask { id: string; name: string; names?: string[]; repeat: Repeat | null; season: Season | null; months?: Season; notes?: string; due?: string | null; forId?: string }
 
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
 interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }

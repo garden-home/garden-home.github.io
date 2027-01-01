@@ -262,6 +262,7 @@ until the next season starts. Once done, it comes back the next year:
 A repeated task can be limited to some months, such as every week from May to September. It is not a season, in which a task is done once, late until the next one. Both use the same months and `seasonOf`, and a task has only one of
 them. Every year or every few years, only the season is proposed.
 
+- The guide proposes such months, and an entry that is changed or added can have its own ones.
 - A next date that falls out of these months is the first day of the next period. Without any date, the task is to do now during them.
 - What was not done by the end of a period is not late after it: it waits for the first day of the next one.
 - A date that the person chooses out of these months is a firm one, as for a season. A date chosen before the months were is dropped if it is out of them.
@@ -368,7 +369,7 @@ Off until the person gives the place of the home, in the settings: the position 
   non-commercial app, with less than 10,000 requests a day for each address, and it must be named where its data is shown.
 - Erasing it in the app erases everything at once. Withdrawing the permission in the browser does not: the app no longer needs it.
 - The daily lows of the last five whole years give the latest frost before the summer and the earliest one after it. They move the tasks that depend on frost, see `MARGIN` in `climate.js`.
-  Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
+  Months are whole: what has to wait for the last frost never starts before it. The other tasks keep their months. The months of a repeated task never follow the frosts. South of the equator, everything moves by six months. The dates are fixed when the tasks are added: nothing changes afterwards.
 - A task that protects from frost is not ticked where none was recorded.
 - The forecast is asked for when the app opens or comes back, at most every 3 hours. A failure is silent and tried again after 10 minutes.
 - An entry that was added can be tender or thirsty too, when the person says so. Its dates are never moved: only the app knows which of its tasks depend on frost.

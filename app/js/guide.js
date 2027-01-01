@@ -2,6 +2,7 @@
 // "care.<task>", with the words an entry is found by. The sources are in docs/templates.md.
 import { fold } from './text.js';
 
+// "months": what is repeated is only to do during them.
 // "noted": the note of the entry goes with the task. "later": it is only to do after a whole period.
 // "frost": the usual frosts of a place move its months: see MARGIN in climate.js.
 // An entry that is "general" gives way to any other one that is found: a bed of roses is about the roses.
@@ -88,7 +89,7 @@ export const GUIDE = {
     { id: 'mower', season: { from: 11, to: 12 } },
   ] },
   fir: { icon: 'tree', thirsty: true, tasks: [
-    { id: 'firWater', season: { from: 6, to: 8 } },
+    { id: 'firWater', repeat: { every: 1, unit: 'week' }, months: { from: 6, to: 8 } },
   ] },
   cypress: { icon: 'hedge', noted: true, tasks: [
     { id: 'cypress', season: { from: 8, to: 8 }, noted: true },
@@ -97,7 +98,7 @@ export const GUIDE = {
     { id: 'hedge', season: { from: 8, to: 9 }, noted: true },
   ] },
   papyrus: { icon: 'flower', thirsty: true, tender: true, noted: true, tasks: [
-    { id: 'papyrusWater', season: { from: 6, to: 8 } },
+    { id: 'papyrusWater', repeat: { every: 1, unit: 'week' }, months: { from: 6, to: 8 } },
     { id: 'papyrusCut', season: { from: 10, to: 11 }, frost: 'before', noted: true },
   ] },
   banana: { icon: 'tree', thirsty: true, tender: true, tasks: [
@@ -115,14 +116,14 @@ export const GUIDE = {
   rose: { icon: 'flower', tasks: [
     { id: 'roses', season: { from: 2, to: 3 } },
     { id: 'rosesFeed', season: { from: 3, to: 4 } },
-    { id: 'rosesDeadhead', season: { from: 6, to: 9 } },
+    { id: 'rosesDeadhead', repeat: { every: 2, unit: 'week' }, months: { from: 6, to: 9 } },
   ] },
   crapeMyrtle: { icon: 'tree', tasks: [
     { id: 'crapeMyrtle', season: { from: 2, to: 3 } },
   ] },
   palm: { icon: 'tree', tasks: [
     { id: 'palmCut', season: { from: 11, to: 2 } },
-    { id: 'palmPests', repeat: { every: 1, unit: 'month' } },
+    { id: 'palmPests', repeat: { every: 1, unit: 'month' }, months: { from: 3, to: 10 } },
   ] },
   silkTree: { icon: 'tree', tasks: [
     { id: 'silkPrune', season: { from: 3, to: 3 } },
@@ -137,7 +138,7 @@ export const GUIDE = {
   ] },
   trumpetVine: { icon: 'flower', tasks: [
     { id: 'trumpetPrune', season: { from: 2, to: 3 } },
-    { id: 'trumpetSuckers', season: { from: 5, to: 9 } },
+    { id: 'trumpetSuckers', repeat: { every: 1, unit: 'month' }, months: { from: 5, to: 9 } },
   ] },
   fourOClock: { icon: 'flower', tender: true, noted: true, tasks: [
     { id: 'fourSow', season: { from: 5, to: 6 }, frost: 'after', noted: true },
@@ -175,13 +176,13 @@ export const GUIDE = {
     { id: 'hoodCharcoal', repeat: { every: 6, unit: 'month' } },
   ] },
   lawn: { icon: 'mower', tasks: [
-    { id: 'lawnMow', repeat: { every: 2, unit: 'week' } },
+    { id: 'lawnMow', repeat: { every: 2, unit: 'week' }, months: { from: 3, to: 10 } },
     { id: 'lawnLeaves', season: { from: 10, to: 12 } },
     { id: 'lawnFeed', season: { from: 3, to: 3 } },
     { id: 'lawnScarify', season: { from: 10, to: 10 } },
   ] },
   flowerBed: { icon: 'flower', general: true, noted: true, tasks: [
-    { id: 'flowerBedWeed', repeat: { every: 2, unit: 'week' } },
+    { id: 'flowerBedWeed', repeat: { every: 2, unit: 'week' }, months: { from: 3, to: 8 } },
     { id: 'flowerBedMulch', season: { from: 2, to: 3 } },
     { id: 'flowerBedDivide', season: { from: 9, to: 10 }, noted: true },
     { id: 'flowerBedBulbs', season: { from: 9, to: 11 } },
@@ -192,9 +193,9 @@ export const GUIDE = {
   pool: { icon: 'pool', tasks: [
     { id: 'poolStart', season: { from: 4, to: 5 } },
     { id: 'poolWinter', season: { from: 10, to: 11 } },
-    { id: 'poolWater', repeat: { every: 1, unit: 'week' } },
-    { id: 'poolSkimmers', repeat: { every: 1, unit: 'week' } },
-    { id: 'poolClean', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolWater', repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 10 } },
+    { id: 'poolSkimmers', repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 10 } },
+    { id: 'poolClean', repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 10 } },
     { id: 'poolSafety', repeat: { every: 1, unit: 'week' } },
   ] },
   deck: { icon: 'tools', tasks: [
@@ -220,7 +221,7 @@ export const GUIDE = {
   camellia: { icon: 'flower', thirsty: true, tasks: [
     { id: 'camelliaFeed', season: { from: 3, to: 4 } },
     { id: 'camelliaPrune', season: { from: 4, to: 5 } },
-    { id: 'camelliaWater', season: { from: 6, to: 8 } },
+    { id: 'camelliaWater', repeat: { every: 1, unit: 'week' }, months: { from: 6, to: 8 } },
   ] },
   rhododendron: { icon: 'flower', tasks: [
     { id: 'rhodoMulch', season: { from: 3, to: 4 } },
@@ -294,20 +295,20 @@ export const GUIDE = {
   ] },
   pottedFicus: { icon: 'flower', noted: true, tasks: [
     { id: 'ficusRepot', season: { from: 3, to: 4 } },
-    { id: 'ficusFeed', season: { from: 4, to: 4 } },
+    { id: 'ficusFeed', repeat: { every: 1, unit: 'month' }, months: { from: 4, to: 8 } },
   ] },
   pottedMonstera: { icon: 'flower', noted: true, tasks: [
-    { id: 'monsteraFeed', season: { from: 4, to: 4 } },
+    { id: 'monsteraFeed', repeat: { every: 1, unit: 'month' }, months: { from: 4, to: 9 } },
     { id: 'monsteraLeaves', repeat: { every: 1, unit: 'month' } },
     { id: 'monsteraRepot', repeat: { every: 3, unit: 'year' }, later: true, noted: true },
   ] },
   pottedAloe: { icon: 'flower', noted: true, tasks: [
-    { id: 'aloeFeed', season: { from: 5, to: 5 } },
+    { id: 'aloeFeed', repeat: { every: 1, unit: 'month' }, months: { from: 5, to: 8 } },
     { id: 'aloeDry', season: { from: 11, to: 11 } },
   ] },
   pottedPapyrus: { icon: 'flower', thirsty: true, tender: true, tasks: [
     { id: 'pottedPapyrusWater', repeat: { every: 1, unit: 'week' } },
-    { id: 'pottedPapyrusFeed', season: { from: 4, to: 4 } },
+    { id: 'pottedPapyrusFeed', repeat: { every: 1, unit: 'month' }, months: { from: 4, to: 9 } },
     { id: 'pottedPapyrusIn', season: { from: 10, to: 10 }, frost: 'before' },
   ] },
   orchid: { icon: 'flower', tasks: [
@@ -316,7 +317,7 @@ export const GUIDE = {
   ] },
   peaceLily: { icon: 'flower', noted: true, tasks: [
     { id: 'peaceLilyRepot', season: { from: 3, to: 4 }, noted: true },
-    { id: 'peaceLilyFeed', season: { from: 4, to: 4 } },
+    { id: 'peaceLilyFeed', repeat: { every: 1, unit: 'month' }, months: { from: 4, to: 10 } },
   ] },
   gate: { icon: 'gate', general: true, tasks: [
     { id: 'gateCheck', repeat: { every: 1, unit: 'year' } },
@@ -337,14 +338,14 @@ export const GUIDE = {
   ] },
   sprinkler: { icon: 'watering', tasks: [
     { id: 'sprinklerFlush', season: { from: 4, to: 4 } },
-    { id: 'sprinklerCheck', repeat: { every: 1, unit: 'month' } },
+    { id: 'sprinklerCheck', repeat: { every: 1, unit: 'month' }, months: { from: 4, to: 9 } },
   ] },
   solenoidValve: { icon: 'watering', tasks: [
     { id: 'solenoidValveBox', repeat: { every: 1, unit: 'year' } },
   ] },
   dripIrrigation: { icon: 'watering', general: true, tasks: [
     { id: 'dripFlush', season: { from: 4, to: 4 } },
-    { id: 'dripCheck', repeat: { every: 1, unit: 'month' } },
+    { id: 'dripCheck', repeat: { every: 1, unit: 'month' }, months: { from: 4, to: 9 } },
   ] },
   irrigationController: { icon: 'watering', tasks: [
     { id: 'controllerStart', season: { from: 3, to: 4 } },
@@ -363,11 +364,11 @@ export const GUIDE = {
     { id: 'filtrationWinter', season: { from: 10, to: 11 }, frost: 'before' },
   ] },
   poolPump: { icon: 'pool', noted: true, tasks: [
-    { id: 'poolPumpBasket', repeat: { every: 1, unit: 'week' }, noted: true },
+    { id: 'poolPumpBasket', repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 10 }, noted: true },
     { id: 'poolPumpMotor', repeat: { every: 6, unit: 'month' }, noted: true },
   ] },
   sandFilter: { icon: 'pool', tasks: [
-    { id: 'sandBackwash', repeat: { every: 2, unit: 'week' } },
+    { id: 'sandBackwash', repeat: { every: 2, unit: 'week' }, months: { from: 5, to: 10 } },
     { id: 'sandClean', repeat: { every: 6, unit: 'month' } },
     { id: 'sandReplace', repeat: { every: 5, unit: 'year' }, later: true },
   ] },
@@ -395,17 +396,17 @@ export const GUIDE = {
     { id: 'litterChange', repeat: { every: 1, unit: 'month' }, noted: true },
   ] },
   cartridgeFilter: { icon: 'pool', tasks: [
-    { id: 'cartridgeClean', repeat: { every: 1, unit: 'week' } },
+    { id: 'cartridgeClean', repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 10 } },
   ] },
   poolRobot: { icon: 'pool', tasks: [
-    { id: 'poolRobotFilter', repeat: { every: 1, unit: 'week' } },
+    { id: 'poolRobotFilter', repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 10 } },
     { id: 'poolRobotBrushes', repeat: { every: 1, unit: 'year' } },
   ] },
   saltCell: { icon: 'pool', noted: true, tasks: [
     { id: 'saltCellDescale', repeat: { every: 6, unit: 'month' }, noted: true },
   ] },
   phController: { icon: 'pool', tasks: [
-    { id: 'phCalibrate', repeat: { every: 3, unit: 'month' } },
+    { id: 'phCalibrate', repeat: { every: 3, unit: 'month' }, months: { from: 5, to: 10 } },
   ] },
   poolCover: { icon: 'shutter', tasks: [
     { id: 'poolCoverClean', repeat: { every: 6, unit: 'month' } },
@@ -416,11 +417,11 @@ export const GUIDE = {
     { id: 'poolHeatPumpDrain', season: { from: 10, to: 11 }, frost: 'before', noted: true },
   ] },
   poolLiner: { icon: 'pool', noted: true, tasks: [
-    { id: 'linerStains', repeat: { every: 1, unit: 'month' }, noted: true },
+    { id: 'linerStains', repeat: { every: 1, unit: 'month' }, months: { from: 5, to: 10 }, noted: true },
     { id: 'linerCheck', repeat: { every: 1, unit: 'year' } },
   ] },
   bubbleCover: { icon: 'pool', noted: true, tasks: [
-    { id: 'bubbleCoverClean', repeat: { every: 1, unit: 'week' } },
+    { id: 'bubbleCoverClean', repeat: { every: 1, unit: 'week' }, months: { from: 5, to: 9 } },
     { id: 'bubbleCoverStore', season: { from: 9, to: 10 }, noted: true },
   ] },
   fence: { icon: 'fence', general: true, noted: true, tasks: [

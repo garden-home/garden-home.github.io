@@ -81,7 +81,7 @@ contains. What is about the whole group, such as draining the automatic watering
 The guide knows the usual appliances, trees and plants, the pool, the car, the dog and the cat, and tells what they need and when. It finds the right entry from the name you type. To choose another one, touch **Maintenance guide** in the form: the list has sections and a search. For an item that already exists,
 open its page and touch **Propose tasks**.
 
-Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What comes back every week, such as the water of the pool, comes back in winter too: put it off until spring. The [list and its sources](templates.md#maintenance-guide) are public.
+Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What only makes sense in some months, such as the skimmers of the pool or mowing, is proposed for them: change them on the task, or in the entry for the next items. The tasks you already have do not change. The [list and its sources](templates.md#maintenance-guide) are public.
 
 The **Guide** tab has all the entries, with a search that also looks in their tasks: *dead leaves* finds the lawn. The **Usual tasks** of the whole garden, for which no item is needed, are at the end of the list and in the settings. Each one tells how many of your items have it. Open one to read its advice, its tasks and which of your items it is for, or to add an item that has it. There, you can also:
 

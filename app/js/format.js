@@ -58,9 +58,12 @@ const isPhoto = (p) => isRecord({ name: '', ...p }) && /^[\w-]{1,64}$/.test(p.id
 /** @param {any} p */
 const isPerson = (p) => isRecord(p) && [undefined, true, false].includes(p.outside) && (p.trade === undefined || isText(p.trade));
 
+/** @param {any} v the months of the tasks, by their id */
+const isPeriods = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((period) => period === null || (isMonth(period?.from) && isMonth(period.to)));
+
 // An entry of the guide. An unknown section or icon is accepted.
 /** @param {any} g */
-const isGuide = (g) => isRecord(g) && [g.words, g.section, g.icon, g.note].every((value) => value === undefined || isText(value)) && [g.tender, g.thirsty].every((value) => [undefined, true, false].includes(value)) && (g.known === undefined || (Array.isArray(g.known) && g.known.every(isId))) && Array.isArray(g.tasks)
+const isGuide = (g) => isRecord(g) && [g.words, g.section, g.icon, g.note].every((value) => value === undefined || isText(value)) && [g.tender, g.thirsty].every((value) => [undefined, true, false].includes(value)) && (g.periods === undefined || isPeriods(g.periods)) && (g.known === undefined || (Array.isArray(g.known) && g.known.every(isId))) && Array.isArray(g.tasks)
   && g.tasks.every((/** @type {any} */ x) => isId(x?.id) && isText(x.name) && (x.repeat === undefined || isRepeat(x.repeat)) && (x.season === undefined || x.season === null || (isMonth(x.season.from) && isMonth(x.season.to))));
 
 // Validates saved or imported data before it is used. What this version does not know is kept.
