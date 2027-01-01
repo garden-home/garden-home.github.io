@@ -13,19 +13,6 @@ import { UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { locatedFields, locatedOf, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
 
-// "after" shows again what is on screen, if it is a dialog. For a group, the person tells for which items: "only" is the one that is on screen.
-/** @type {(task: Task, after?: () => void, only?: string) => void} */
-function markDone(task, after = () => {}, only = undefined) {
-  if (gathered(store.state, task).length && !isWhole(task)) {
-    openDone(task, after, only);
-    return;
-  }
-  let entry = '';
-  if (!attempt((home) => { entry = completeTask(home, task.id, localDay(), null, doerOf(home, task, me())); })) return;
-  after();
-  told(task, entry, after);
-}
-
 /** @type {(task: Task, entry: string, after: () => void, left?: number, text?: string) => void} */
 const told = (task, entry, after, left = 0, text = t('task.marked', task.name)) => toast(left ? t('group.markedPart', task.name, left) : text, { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
 
@@ -35,29 +22,35 @@ function skip(task) {
   if (attempt((home) => { entry = skipTask(home, task.id, localDay()); })) told(task, entry, () => {}, 0, t('task.skipped', task.name));
 }
 
-// The items of a group for which a task was done. Those already done are shown, and cannot be ticked again.
-/** @type {(task: Task, after: () => void, only?: string) => void} */
-function openDone(task, after, only) {
+// Before a task is marked as done, the person confirms the day and who did it. For a group, they also tell for which items: "only" is the one that is on
+// screen. Those already done are shown, and cannot be ticked again. "after" shows again what was on screen, if it is a dialog.
+/** @type {(task: Task, after?: () => void, only?: string) => void} */
+function markDone(task, after = () => {}, only = undefined) {
   const today = localDay();
-  const left = leftOf(store.state, task, today);
+  const items = isWhole(task) ? [] : gathered(store.state, task);
+  const left = items.length ? leftOf(store.state, task, today) : [];
   const boxes = left.map((item) => ({ item, box: el('input', { type: 'checkbox', name: `item-${item.id}`, checked: !only || item.id === only }) }));
   const all = button(t('group.tickAll'), () => {
     const checked = !boxes.every(({ box }) => box.checked);
     for (const { box } of boxes) box.checked = checked;
   }, 'quiet');
-  const over = gathered(store.state, task).filter((item) => !left.some(({ id }) => id === item.id));
+  const over = items.filter((item) => !left.some(({ id }) => id === item.id));
   let [entry, rest] = ['', 0];
   openForm(task.name, [
-    el('p', { className: 'help', textContent: t('group.doneHelp') }),
-    group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name))),
-      ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), rowText(item.name, t('group.already'))))),
-    left.length > 1 && all,
+    ...(items.length ? [
+      el('p', { className: 'help', textContent: t('group.doneHelp') }),
+      group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name))),
+        ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), rowText(item.name, t('group.already'))))),
+      left.length > 1 && all,
+    ] : []),
+    field(t('journal.date'), el('input', { type: 'date', name: 'date', value: today, max: today, required: true })),
+    ...personFields('byId', doerOf(store.state, task, me())),
   ], (values) => store.change((home) => {
-    const ids = left.map(({ id }) => id).filter((id) => values[`item-${id}`]);
-    if (!ids.length) throw new AppError('noItemChosen');
-    entry = completeTask(home, task.id, today, ids, doerOf(home, task, me()));
-    rest = left.length - ids.length;
-  }), () => { after(); told(task, entry, after, rest); });
+    const ids = items.length ? left.map(({ id }) => id).filter((id) => values[`item-${id}`]) : null;
+    if (ids && !ids.length) throw new AppError('noItemChosen');
+    entry = completeTask(home, task.id, values.date, ids, values.byId, today);
+    rest = ids ? left.length - ids.length : 0;
+  }), () => { after(); told(task, entry, after, rest); }, t('task.done'), () => { closeDialog(); after(); });
 }
 
 // What is left of the group of a task, when a part of it is already done.
