@@ -30,7 +30,7 @@ Mowing has no season: it can be put off until spring.
 The tasks of an appliance, a tree, a plant, a vehicle or an animal are in `app/js/guide.js`. The app proposes them when an item is added, from its name, or from the page of an item. The entry chosen
 is [saved with the item](data-format.md#items). The plants are in open ground, except those of the section *Plants in a pot*.
 
-Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, drip irrigation included, or on 1 January 2027 from the car on and for the weekly tasks of the pool, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
+Every task was checked on 28 December 2026, or on 29 December 2026 from the gas cooker on, or on 30 December 2026 for the flower bed, the garden tools, mowing and the dead leaves, or on 31 December 2026 from the gate on, drip irrigation included, or on 1 January 2027 from the car on, the fence to the terrace included, and for the weekly tasks of the pool, against the page linked here, which was opened and read. A task that no page confirms is not proposed: the search for psyllids on the silk tree and
 the dead wood of the fir were removed for that reason. When a page gives no month or no frequency, the last column says so. The British and American pages speak of their own climate, and nothing was tried in a garden.
 
 The months are those proposed without a position. With one, the tasks that have a `frost` in `guide.js` [follow the frosts of the place](technical.md#climate-and-weather).
@@ -234,6 +234,12 @@ The months are those proposed without a position. With one, the tasks that have 
 |  | `linerCheck` | every year | [Guide-Piscine](https://www.guide-piscine.fr/carnet-d-entretien/frequence-d-entretien-et-de-traitement-d-une-piscine-5056_A): every year for the lining. [Guide-Piscine](https://www.guide-piscine.fr/renover-liner/renover-ou-reparer-un-liner-de-piscine-2892_A): these are the signs of a liner that will leak |
 | Bubble cover | `bubbleCoverClean` | every week | [Guide-Piscine](https://www.guide-piscine.fr/installation-bache/comment-nettoyer-une-bache-de-piscine-3041_A): every week |
 |  | `bubbleCoverStore` | Sep to Oct | [Guide-Piscine](https://www.guide-piscine.fr/bache-de-piscine/la-bache-d-ete-pour-piscine-2159_A): at the end of the season. The months are a choice of ours |
+| Fence | `fenceCheck` | Mar to Apr | [Protégez-Vous](https://www.protegez-vous.ca/habitation/comment-entretenir-cloture), a consumer organisation: look for mould, rust and a worn coating in spring, and check the fixings of its gate. We look at those of the fence at the same time |
+|  | `fenceWash` | every year | [Protégez-Vous](https://www.protegez-vous.ca/habitation/comment-entretenir-cloture): once a year, whatever it is made of, never at high pressure |
+| Garden wall | `wallCheck` | every year | [GOV.UK](https://www.gov.uk/guidance/your-garden-walls-better-to-be-safe), the British government: what to look at, and that walls are inspected from time to time. The frequency is a choice of ours |
+| Railing | `railingCheck` | every year | [Soumission Rénovation](https://soumissionrenovation.ca/fr/blogue/comment-restaurer-garde-corps-aluminium): at least once a year, more often near a pool. Its fixings get loose, which is dangerous |
+|  | `railingWash` | every 6 months | [Deckorators](https://deckorators.com/cdn/shop/files/deckorators-aluminum-railing-care-and-cleaning-guidelines-fr.pdf), a manufacturer: every six months, or every three by the sea |
+| Tiled or stone terrace | `tilesClean` | every 6 months | [Kärcher](https://www.kaercher.com/fr/services/services-home-garden/informations-generales/astuces-pour-garder-sa-maison-propre/nettoyer-les-dalles-de-terrasse.html), a manufacturer: at least twice a year, joints included. [Spareka](https://www.spareka.fr/comment-reparer/jardin/nettoyeur-haute-pression/comment-nettoyer-une-terrasse-en-carrelage): high pressure must stay exceptional |
 
 ## Durations
 

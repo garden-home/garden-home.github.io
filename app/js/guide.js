@@ -423,6 +423,20 @@ export const GUIDE = {
     { id: 'bubbleCoverClean', repeat: { every: 1, unit: 'week' } },
     { id: 'bubbleCoverStore', season: { from: 9, to: 10 }, noted: true },
   ] },
+  fence: { icon: 'fence', general: true, noted: true, tasks: [
+    { id: 'fenceCheck', season: { from: 3, to: 4 }, noted: true },
+    { id: 'fenceWash', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  gardenWall: { icon: 'wall', general: true, noted: true, tasks: [
+    { id: 'wallCheck', repeat: { every: 1, unit: 'year' }, noted: true },
+  ] },
+  railing: { icon: 'fence', general: true, noted: true, tasks: [
+    { id: 'railingCheck', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'railingWash', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
+  tiledTerrace: { icon: 'tools', noted: true, tasks: [
+    { id: 'tilesClean', repeat: { every: 6, unit: 'month' }, noted: true },
+  ] },
 };
 
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -497,7 +511,7 @@ export const SECTIONS = {
   heating: ['boiler', 'radiator', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
   house: ['bed', 'frontDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
-  outdoors: ['lawn', 'flowerBed', 'deck', 'gate', 'electricGate', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
+  outdoors: ['lawn', 'flowerBed', 'deck', 'tiledTerrace', 'gate', 'electricGate', 'fence', 'gardenWall', 'railing', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
   water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump', 'poolRobot', 'poolLiner', 'poolCover', 'bubbleCover'],
   trees: ['fir', 'apple', 'banana', 'feijoa', 'catalpa', 'crapeMyrtle', 'palm', 'silkTree', 'maple'],
   shrubs: ['hedge', 'cypress', 'boxwood', 'bamboo', 'oleander', 'camellia', 'rhododendron', 'lilac', 'forsythia', 'buddleja', 'hibiscus', 'hebe', 'hydrangea'],

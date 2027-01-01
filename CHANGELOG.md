@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 
+- Entries of the guide for a fence, a garden wall, a railing and a tiled or stone terrace. **Look after it** proposes them on the plan. ([#196](https://github.com/garden-home/garden-home.github.io/issues/196))
 - Low walls, walls, fences, railings and hedges on the plan, along the side of a zone or drawn with the finger, with their height and their thickness. A gate goes in them, and the model shows them as volumes. ([#189](https://github.com/garden-home/garden-home.github.io/issues/189))
 - A zone can have a height: a raised terrace, or a pool that is dug in it, seen in the model. ([#190](https://github.com/garden-home/garden-home.github.io/issues/190))
 - An opening without a door in the wall of a room, such as the one of a covered terrace. ([#189](https://github.com/garden-home/garden-home.github.io/issues/189))

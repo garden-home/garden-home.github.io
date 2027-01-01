@@ -747,7 +747,7 @@ def guide(browser):
         # The list: sections, a search that also knows the other names, and what was typed in the form stays.
         opener = "$('dialog .opener')"
         act("$('#add').click(); type('Coin du fond'); fill('notes', 'Au rez-de-chaussée')")
-        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 110, 'Aucune'])
+        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 114, 'Aucune'])
         browser.type('dialog .panel .search', 'wc')
         equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Toilettes'])
         act("const s = $('dialog .panel .search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))")
@@ -778,7 +778,7 @@ def guide_tab(browser):
         act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); $('#add').click(); type('Lit du haut'); press('Enregistrer'); tab('guide')")
         mine = "const mine = (name) => { const { items, tasks } = data(); const { id } = items.find((x) => x.name === name); return tasks.filter((x) => x.itemId === id && !x.deletedAt).map((x) => [x.name, x.repeat?.every ?? null]); }; "
         kept = act(mine + "return mine('Lit du haut')")
-        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [110, 0, 'Salle de bain'])
+        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [114, 0, 'Salle de bain'])
         # The search keeps the focus while typing.
         browser.type('main .search', 'wc')
         equal(act("return [rows('main').map(([name]) => name), document.activeElement === $('main .search')]"), [['Toilettes'], True])
@@ -1310,7 +1310,7 @@ def fences(browser):
         browser.wait("document.querySelector('[data-key=shape-z1]')", 'the plan to be drawn')
         # Touching the side of the terrace: the low wall goes all along it.
         act("add('fence')")
-        equal(act("return [...document.querySelectorAll('[data-key^=style-]')].map((c) => c.textContent)"), ['Clôture', 'Muret', 'Mur', 'Garde-corps', 'Haie'])
+        equal(act("return [...document.querySelectorAll('[data-key^=style-]')].map((c) => c.textContent)"), ['Clôture', 'Muret', 'Mur de jardin', 'Garde-corps', 'Haie'])
         act("$('[data-key=style-lowWall]').click(); tap(spot(3, 4.05))")
         equal(act("return [open(), $('.status strong').textContent]"), [[['fence', 'lowWall', 5, 6, 0, 6]], 'Muret'])
         act("for (let i = 0; i < 2; i++) $('[aria-label=\"Agrandir\"]').click()")  # the ends are not put in line with what is less than 9 pixels away
@@ -1351,6 +1351,9 @@ def fences(browser):
         browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
         act("$('.opening[aria-label=\"Muret\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
         equal(act("return $('dialog h2').textContent"), 'Muret')
+        act("press('Suivre son entretien')")
+        equal(act("return [$('dialog [name=name]').value, $('dialog [name=guide]').value, $('dialog [name=areaId]').selectedOptions[0].textContent]"), ['Muret', 'gardenWall', 'Jardin'])
+        act("press('Annuler'); if ($('dialog').open) press('Fermer'); $('.opening[aria-label=\"Muret\"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
         act("press('Ajouter une tâche'); fill('name', 'Nettoyer le muret'); press('Enregistrer')")
         equal(act("const { tasks: [{ part }], plan: { openings: [{ id }] } } = JSON.parse(localStorage['garden-home']); return part.id === id"), True)
         act("if ($('dialog').open) press('Fermer'); turn()")

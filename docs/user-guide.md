@@ -117,7 +117,7 @@ A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Ed
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
 
-Touch a gate, a front door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
+Touch a gate, a fence, a wall, a railing, a hedge, a front door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 
