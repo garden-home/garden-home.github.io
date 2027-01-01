@@ -1308,6 +1308,8 @@ def fences(browser):
           home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [box('l1', 'outside', 'lawn', 0, 0, 12, 10), box('z1', 'outside', 'terrace', 2, 2, 6, 4), box('s1', 'ground', 'room', 2, -3, 6, 4)], openings: [] };
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-outside]').click(); document.querySelector('.edit').click()""")
         browser.wait("document.querySelector('[data-key=shape-z1]')", 'the plan to be drawn')
+        # The browser tells the new size of the canvas a little after it changed, such as in Safari: until then, the plan can be larger than it.
+        whole = lambda: browser.wait("(document.querySelector('[aria-label=\"Tout voir\"]').click(), document.querySelector('[data-key=shape-l1]').getBoundingClientRect().bottom < document.querySelector('.canvas').getBoundingClientRect().bottom)", 'the whole plan to be in view')  # noqa: E731
         # Touching the side of the terrace: the low wall goes all along it.
         act("add('fence')")
         equal(act("return [...document.querySelectorAll('[data-key^=style-]')].map((c) => c.textContent)"), ['Clôture', 'Muret', 'Mur de jardin', 'Garde-corps', 'Haie'])
@@ -1330,10 +1332,12 @@ def fences(browser):
         equal(act("const [{ style, height, depth }] = plan().openings; return [style, height ?? null, depth ?? null]"), ['lowWall', None, None])
         # A fence is drawn from an end to the other, and a gate goes in it. The canvas is smaller once a tool is chosen: the whole plan is then shown again. From a corner of the lawn to the next one, whatever the size of the screen.
         act("add('fence'); $('[data-key=style-fence]').click();")
-        act("$('[aria-label=\"Tout voir\"]').click(); drag(spot(-1.9, 7.9), spot(9.9, 7.9))")
+        whole()
+        act("drag(spot(-1.9, 7.9), spot(9.9, 7.9))")
         equal(act("return open()[1]"), ['fence', None, 6, 10, 0, 12])
         act("add('gate'); $('[data-key=style-wicketGate]').click();")
-        act("$('[aria-label=\"Tout voir\"]').click(); tap(spot(2, 8))")
+        whole()
+        act("tap(spot(2, 8))")
         equal(act("return open()[2]"), ['gate', 'wicketGate', 4, 10, 0, 1])
         # The terrace is raised, and a pool is dug in it. A room has no such height.
         act("$('[data-key=shape-z1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Modifier', 'main')")
