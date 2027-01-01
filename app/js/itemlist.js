@@ -68,9 +68,7 @@ function itemLine(item, under) {
 }
 
 export function renderItems() {
-  // A usual group is empty at first: its page proposes its parts.
-  const gathered = (/** @type {string} */ id) => { const made = searchItems(store.state, null).find((item) => item.id === id); if (made && !contentsOf(store.state, made).length) openItem(made); };
-  const groups = button(t('group.add'), () => openItemForm(null, { gathers: true }, gathered), 'quiet wide');
+  const groups = button(t('group.add'), () => openItemForm(null, { gathers: true }), 'quiet wide');
   const rooms = button(t('room.add'), () => openItemForm(null, { holds: true }), 'quiet wide');
   if (!searchItems(store.state, null).length) return [el('div', { className: 'finder' }, ...viewChoice()), el('p', { className: 'empty', textContent: t('item.empty') }), groups, rooms, ...(hasPlan() ? [] : [el('p', { className: 'empty', textContent: t('drawing.empty') })]), ...planInvitation()];
   const list = el('div');

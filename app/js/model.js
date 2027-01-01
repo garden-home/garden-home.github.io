@@ -78,6 +78,7 @@ export function saveItem(home, id, fields) {
   const inside = new Set(moved ? contentsOf(home, item).flatMap((one) => [one, ...membersOf(home, one)]) : []);
   // An item that is no longer a room lets go of what it contained: becoming one again later does not take it back.
   const released = fields.holds === false ? itemsInside(home, item) : [];
+  const left = fields.holds || fields.gathers === false ? membersOf(home, item) : []; // the same for a group
   Object.assign(item, { areaId: fields.areaId, name, place: spaced(fields.place), notes: fields.notes.trim() });
   if (fields.icon === '') delete item.icon;
   else if (fields.icon && ITEM_ICONS.includes(fields.icon)) item.icon = fields.icon; // otherwise not chosen: it stays as it is
@@ -100,6 +101,7 @@ export function saveItem(home, id, fields) {
   }
   if (!item.holds) delete item.shapeId;
   for (const one of released) { delete one.insideId; hold(home, one); stamp(one); }
+  for (const one of left) { delete one.groupId; hold(home, one); stamp(one); }
   const following = item.holds || item.gathers ? [...inside] : [];
   for (const one of following) { one.areaId = item.areaId; stamp(one); }
   // A room or a group that stayed in the other area no longer has it.

@@ -4,7 +4,7 @@ import { formatRepeat, me, store, weather } from './context.js';
 import { addTo, localDay } from './days.js';
 import { el } from './dom.js';
 import { group, icon } from './components.js';
-import { entryFor, roomFor, SECTIONS } from './guide.js';
+import { entryFor, groupFor, roomFor, SECTIONS } from './guide.js';
 import { cardsOf, OTHER } from './guides.js';
 import { inEveryLanguage, t } from './i18n.js';
 import { addTasks, saveItem } from './model.js';
@@ -21,6 +21,9 @@ export const suggested = (name) => {
 
 /** @type {(name: string) => string | null} the usual room that has this name */
 export const suggestedRoom = (name) => roomFor(name, (room) => t(`room.${room}.words`));
+
+/** @type {(name: string) => string | null} the usual group that has this name */
+export const suggestedGroup = (name) => groupFor(name, (entry) => t(`guide.${entry}.words`));
 
 /** @param {string} entry */
 export const cardOf = (entry) => cardsOf(store.state).find(({ id }) => id === entry);

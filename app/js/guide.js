@@ -405,6 +405,9 @@ export const FITTINGS = {
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */
 export const roomFor = (name, wordsOf) => Object.keys(ROOMS).find((room) => wordsOf(room).split(',').map(plain).includes(plain(name))) ?? null;
 
+/** @type {(name: string, wordsOf: (entry: string) => string) => string | null} the usual group that has this name, also only the whole one */
+export const groupFor = (name, wordsOf) => Object.keys(GROUPS).find((group) => wordsOf(group).split(',').map(plain).includes(plain(name))) ?? null;
+
 // Where each entry is in the list, in the order of the sections. Their names are in i18n.js, as "care.section.<section>".
 /** @type {Record<string, string[]>} */
 export const SECTIONS = {

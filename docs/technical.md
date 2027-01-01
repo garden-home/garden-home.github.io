@@ -307,6 +307,7 @@ plan. A version that does not know the rooms shows them as ordinary items, and l
 
 A group, such as the roses, is an item that gathers others, for the same reasons as a [room](#rooms). An item can be in a room and in a group, both of its area. A room is in no group.
 
+- An item becomes a group, and is no longer one, like a room: what it contained is then let go. The whole name of a usual group tells one.
 - `GROUPS` in `guide.js` has the usual ones, such as the automatic watering, with the entries of their [parts](templates.md#usual-groups). They are only names and entries: once added, nothing makes them different. A group is known by its entry, or else by its name.
 - The task of a group is one task. Doing it for some items adds an entry that tells which ones, in `doneIds`, and that the task is not over, in `partOf` instead of `taskId`. The date of the task
   therefore does not change, and `leftOf` finds the items that are left. The entry for the last ones has a `taskId`, as usual: a repeated task is counted from that day.
