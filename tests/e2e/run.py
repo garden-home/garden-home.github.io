@@ -925,7 +925,7 @@ def people(browser):
     """Who a task is for, and who did it: the people, the one of this device, and a craftsman."""
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
-    tools = "const data = () => JSON.parse(localStorage['garden-home']); const lines = () => [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? '']); const who = (name) => data().people.find((p) => p.name === name)?.id; const create = (name) => { $('#add').click(); fill('name', name); }; "
+    tools = "const data = () => JSON.parse(localStorage['garden-home']); const lines = () => [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, (r.querySelector('small, .who') ?? { textContent: '' }).textContent]); const who = (name) => data().people.find((p) => p.name === name)?.id; const create = (name) => { $('#add').click(); fill('name', name); }; "
     act = lambda script: page.js(tools + script)  # noqa: E731
     try:
         page.open(url)

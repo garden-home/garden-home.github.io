@@ -1,10 +1,10 @@
 /* Colors, for both themes */
 :root {
   color-scheme: light dark;
-  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --warn: #8a5300; --on-accent: #fff; --on-bad: #fff; --on-warn: #fff;
+  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --warn: #8a5300; --on-accent: #fff; --on-bad: #fff; --on-warn: #fff; --who: #e4e5f8; --on-who: #3d4391;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --warn: #ffc46b; --on-accent: #0c2912; --on-bad: #5c0b07; --on-warn: #3d2500; }
+  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --warn: #ffc46b; --on-accent: #0c2912; --on-bad: #5c0b07; --on-warn: #3d2500; --who: #30345f; --on-who: #cdd1ff; }
 }
 
 /* Base */
@@ -95,8 +95,9 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 [data-count]::after { content: attr(data-count); margin-left: .4rem; font-weight: 500; color: var(--soft); }
 .mark { flex: none; padding: .2rem .6rem; border-radius: 1rem; background: var(--bg); font-size: .8rem; font-weight: 600; color: var(--soft); white-space: nowrap; }
 .mark.pressing { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
-.who { white-space: nowrap; color: var(--ink); }
-.who svg { width: .95rem; height: .95rem; margin-right: .15rem; vertical-align: -.15rem; color: var(--accent); }
+.ends { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; max-width: 45%; }
+.mark.who { display: flex; align-items: center; gap: .2rem; max-width: 100%; padding-left: .4rem; background: var(--who); color: var(--on-who); white-space: normal; }
+.who svg { flex: none; width: .95rem; height: .95rem; }
 .summary { display: flex; gap: .5rem; margin-top: .9rem; }
 .summary > div { flex: 1; min-width: 0; padding: .55rem .5rem; border-radius: 1rem; background: var(--card); font-size: .8rem; text-align: center; color: var(--soft); }
 .summary strong { display: block; font-size: 1.2rem; white-space: nowrap; color: var(--ink); }

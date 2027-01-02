@@ -104,17 +104,17 @@ export const rowText = (title, detail = '') => el('span', { className: 'text' },
  */
 export const row = (glyph, title, onclick, detail = '') => el('button', { type: 'button', onclick, className: 'row' }, glyph && icon(glyph), rowText(title, detail), icon('next'));
 
-// A line of what is to do, which opens it: its name, where it is, who it is for, and a short mark at its end, such as a date. "label" says the mark in full.
+// A line of what is to do, which opens it: its name and where it is, then at its end a short mark, such as a date, and who it is for under it. "label" says the mark in full.
 /** @type {(title: string, onclick: () => void, detail: string, person: string, mark: { text: string, label?: string, pressing?: boolean } | null) => HTMLButtonElement} */
 export function dueRow(title, onclick, detail, person, mark) {
   const text = el('span', { className: 'text' }, el('span', { className: 'name', textContent: title }),
-    (detail || person) && el('small', {}, detail, detail && person && ' · ', person && el('span', { className: 'who' }, icon('person'), person)));
+    detail && el('small', { textContent: detail }));
   const pill = mark?.text && el('span', { className: `mark${mark.pressing ? ' pressing' : ''}`, textContent: mark.text });
   if (pill && mark?.label && mark.label !== mark.text) {
     pill.setAttribute('role', 'img');
     pill.ariaLabel = mark.label;
   }
-  return el('button', { type: 'button', onclick, className: 'row' }, text, pill);
+  return el('button', { type: 'button', onclick, className: 'row' }, text, (pill || person) && el('span', { className: 'ends' }, pill, person && el('span', { className: 'mark who' }, icon('person'), person)));
 }
 
 // A button with an icon above its text.
