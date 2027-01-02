@@ -1,18 +1,19 @@
 // Draws the model of the plan. What can be touched carries the same attributes as in plancanvas.js.
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, garageDoorOf, isPipe, KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from './drawing.js';
-import { angle, along, bounds, clearest, clustered, inside, overlap, surface } from './geometry.js';
+import { bulkOf, garageDoorOf, isPipe, KINDS, openingsOn, OUTSIDE, roofsOn, shapesOn, styleOf, STYLES } from './drawing.js';
+import { along, angle, bounds, clearest, clustered, heart, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { APART, DOTS_APART, groupNode, hitOf, houseOf, NEAR, pinNode, touchable } from './plancanvas.js';
+import { endsUnder, heightAt, slopesOf } from './roofs.js';
 import { barsOf, boxOf, fencesOf, gatesOf, hides, layered, lens, ordered, reliefOf, shared, sidesSeen, standingAt, wallsOf, WALL_HEIGHT } from './solid.js';
 
 const GUTTER = 0.15; // meters, from its top to its bottom
 const WATER = 0.15; // meters, under the edge of a pool
 
 // What does not depend on where the model is seen from: it is found once, and not each time a finger moves.
-/** @type {(home: Home, floors: Floor[]) => Storey[]} */
-export const storeysOf = (home, floors) => [...new Set(floors.map(({ z }) => z))].map((z) => {
+/** @type {(home: Home, floors: Floor[], roofed?: boolean) => Storey[]} "roofed" to put the roofs over the house */
+export const storeysOf = (home, floors, roofed = false) => [...new Set(floors.map(({ z }) => z))].map((z) => {
   const here = floors.filter((floor) => floor.z === z).map(({ level, pins }) => ({ level, pins, shapes: shapesOn(home, level).sort((a, b) => surface(b.points) - surface(a.points)) }));
   const isRoom = (/** @type {Shape} */ { kind }) => kind === 'room';
   const reliefs = new Map(here.map(({ level, shapes }) => [level, reliefOf(shapes)]));
@@ -32,7 +33,12 @@ export const storeysOf = (home, floors) => [...new Set(floors.map(({ z }) => z))
     const relief = reliefs.get(wall.shape.levelId);
     wall.base = houseWalls.has(wall) || !relief ? 0 : wall.gate ? standingAt(relief, along(wall.edge, 0.5), 0.05) : relief.get(wall.shape)?.base ?? 0;
   }
-  return { z, reliefs, house, houseWalls, walls: [...walls, ...gates], shared: shared(walls), names };
+  // The walls come up to the roof, which goes beyond them: its edge is then a little lower than their top.
+  const roofs = !roofed ? [] : here.flatMap(({ level, shapes }) => roofsOn(home, level).map((shape) => {
+    const under = shapes.filter(isRoom).flatMap(({ points }) => points).filter((point) => inside(point, shape.points));
+    return { shape, base: WALL_HEIGHT - (under.length ? Math.min(...under.map((point) => heightAt(shape, point))) : 0) };
+  }));
+  return { z, roofs, reliefs, house, houseWalls, walls: [...walls, ...gates], shared: shared(walls), names };
 });
 
 /**
@@ -130,6 +136,24 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
     ].filter(Boolean));
   };
 
+  // A roof: its slopes, then its upright ends, when they are turned towards the person. What is seen of it is never one over the other.
+  const roofNode = (/** @type {Shape} */ shape, /** @type {number} */ z) => {
+    const over = (/** @type {Point} */ point) => view.at(point, z + heightAt(shape, point));
+    const area = (/** @type {Point[]} */ points) => points.reduce((sum, [x, y], i) => { const [u, v] = points[(i + 1) % points.length]; return sum + x * v - u * y; }, 0);
+    const seen = (/** @type {Point[]} */ slope) => area(slope) * area(slope.map(over)) > 0;
+    const way = Math.sign(area(shape.points)) || 1;
+    return draw('g', { class: `roof${selected?.hit === 'opening' && selected.id === shape.id ? ' selected' : ''}`, ...touchable('opening', shape.id, t('drawing.roof')) },
+      ...slopesOf(shape).filter(seen).map((slope, i) => draw('polygon', { points: line(slope.map(over)), class: i % 2 ? 'slope shade' : 'slope' })),
+      ...endsUnder(shape).filter(([from, to]) => (view.at(to, 0)[0] - view.at(from, 0)[0]) * way < 0).map(([from, to]) => draw('polygon', { points: line([view.at(from, z), view.at(to, z), over(to), over(from)]), class: 'end' })));
+  };
+  // The levels from the lowest one. A roof that is in front of the levels over it, such as the one of a lower part of the house, comes after them.
+  const nearOf = (/** @type {Storey} */ { walls }) => { const points = walls.filter(({ gate }) => !gate).flatMap(({ edge }) => edge); const box = bounds(points.length ? points : [[0, 0]]); return view.near([(box.left + box.right) / 2, (box.top + box.bottom) / 2]); };
+  const roofsAfter = new Map(storeys.map((storey) => [storey, /** @type {Node[]} */ ([])]));
+  storeys.forEach((storey, i) => storey.roofs.forEach(({ shape, base }) => {
+    const after = storeys.filter((other, j) => j === i || (j > i && other.walls.some(({ gate }) => !gate) && nearOf(other) < view.near(heart(shape.points)))).at(-1) ?? storey;
+    roofsAfter.get(after)?.push(roofNode(shape, storey.z + base));
+  }));
+
   const pins = floors.flatMap(({ level, pins: all, z }) => {
     const relief = storeys.find((storey) => storey.z === z)?.reliefs.get(level) ?? new Map();
     return all.map((record) => ({ record, at: view.at([record.spot.x, record.spot.y], z + standingAt(relief, [record.spot.x, record.spot.y])) }));
@@ -155,7 +179,7 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
     return [draw('text', { x, y: y + 5, class: 'name' }, text)];
   }));
 
-  canvas.replaceChildren(...storeys.flatMap(storeyNodes), ...names, ...found.map(({ some, x, y }) => {
+  canvas.replaceChildren(...storeys.flatMap((storey) => [...storeyNodes(storey), ...(roofsAfter.get(storey) ?? [])]), ...names, ...found.map(({ some, x, y }) => {
     if (some.length > 1) return groupNode(some, states, only, x, y);
     const [record] = some;
     const big = isBig(record);

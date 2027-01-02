@@ -1692,6 +1692,54 @@ def gutters(browser):
         site.close()
 
 
+def roofs(browser):
+    """A roof over the whole house: its form, its slopes that turn, a task about it, and the model with it or without it."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const all = () => plan().shapes.filter((o) => o.kind === 'roof' && !o.deletedAt); const spot = (x, y) => { const box = $('[data-key=shape-s1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); return [box.left - at.left + (x / 8) * box.width, box.top - at.top + (y / 6) * box.height]; }; " + script)  # noqa: E731
+    ready = lambda selector: browser.wait(f"document.querySelector('{selector}')", f'{selector} to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Banc'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.areas.push({ id: 'h', name: 'Maison', icon: 'house', updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [8, 0], [8, 6], [0, 6]], updatedAt }], openings: [] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click(); document.querySelector('.edit').click()""")
+        ready('[data-key=shape-s1]')
+        act("add('roof')")
+        ready('[data-key=shape-s1]')
+        act("tap(spot(4, 3))")
+        # A flat one has no slope to type.
+        equal(act("const { form, slope } = $('dialog form').elements; const shown = () => slope.closest('.field').checkVisibility(); const before = [form.value, slope.value, shown()]; form.value = 'flat'; form.dispatchEvent(new Event('change')); const flat = shown(); form.value = 'gable'; form.dispatchEvent(new Event('change')); return [...before, flat, shown()]"), ['gable', '35', True, False, True])
+        act("press('Enregistrer')")
+        equal(act("const [{ roof, points }] = all(); return [roof, points, $('.status strong').textContent, document.querySelectorAll('.roof .slope').length]"), [{'form': 'gable', 'slope': 35, 'side': 0}, [[-0.3, -0.3], [8.3, -0.3], [8.3, 6.3], [-0.3, 6.3]], 'Toit', 2])
+        act("press('Tourner les pentes', 'main')")
+        act("press('Modifier', 'main'); fill('form', 'hip'); fill('slope', '80'); press('Enregistrer')")
+        equal(act("return [$('dialog [role=alert]').textContent, all()[0].roof]"), ['La pente doit être entre 0 et 75 degrés.', {'form': 'gable', 'slope': 35, 'side': 1}])
+        act("fill('slope', '40'); press('Enregistrer')")
+        equal(act("return [all()[0].roof, document.querySelectorAll('.roof .slope').length]"), [{'form': 'hip', 'slope': 40, 'side': 1}, 4])
+        # The room under it can still be touched.
+        act("tap(spot(2, 2))")
+        equal(act("return $('.status strong').textContent"), 'Salon')
+        act("history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        act("$('.canvas .roof').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter une tâche'); fill('name', 'Démousser'); press('Enregistrer')")
+        equal(act("const { tasks: [{ part, kind, areaId }] } = JSON.parse(localStorage['garden-home']); return [part.id === all()[0].id, kind, areaId]"), [True, 'roof', 'h'])
+        # The model of a single level shows its rooms. The one of the whole house has its roof, which can be taken off.
+        act("if ($('dialog').open) press('Fermer'); turn()")
+        browser.wait("document.querySelector('.model .wall')", 'the model to be drawn')
+        equal(act("return [document.querySelectorAll('.model .roof').length, $('[data-key=roofs]')]"), [0, None])
+        act("press('Toute la maison', 'main')")
+        ready('.model .roof')
+        act("$('[data-key=roofs]').click()")
+        browser.wait("document.querySelector('[data-key=roofs]').ariaPressed === 'false' && document.querySelector('.model .wall')", 'the roof to be taken off')
+        equal(act("return document.querySelectorAll('.model .roof').length"), 0)
+        act("$('[data-key=roofs]').click()")
+        ready('.model .roof')
+    finally:
+        site.close()
+
+
 def readable_plan(browser):
     """The items on the plan: their own icon, dots from afar, and names that cover nothing."""
     site = static(ROOT / 'app')
@@ -2910,7 +2958,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, by_place, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, task_updates, people, filters, weather, calendar, backup, drawing, doors, gates, fences, bends, gutters, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, by_place, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, task_updates, people, filters, weather, calendar, backup, drawing, doors, gates, fences, bends, gutters, roofs, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

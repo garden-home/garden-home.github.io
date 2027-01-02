@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, familyOf, fenceAt, freeShapes, freeSpan, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pipeAt, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, runsOf, savedStyle, saveLevel, saveShape, saveSide, saveSpan, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addRoof, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, familyOf, fenceAt, freeShapes, freeSpan, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pipeAt, pivotOf, place, placedOf, problemsOn, reshape, restore, roofAt, roofsOn, roomAt, runsOf, savedStyle, saveLevel, saveRoof, saveShape, saveSide, saveSpan, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -957,4 +957,69 @@ await test('a downpipe is put anywhere on a gutter, and goes with it', () => {
   changeOpening(home, pipe, pipeAt(home, GROUND, [10.1, 8.2], 0.5));
   equal([at(pipe), continuing(home, fenceOf(home, pipe)).others], [[10, 8], []]);
   equal(parseHome(JSON.stringify(home)).plan, home.plan);
+});
+
+await test('a roof covers all the rooms of a level, then only the one that is touched, and is neither a room nor a zone', () => {
+  const home = started();
+  equal(roofAt(home, GROUND, [1, 1]), null);
+  const living = room(home, 0, 0, 8, 5);
+  room(home, 8, 0, 3, 4);
+  const { points: whole } = roofAt(home, GROUND, [1, 1]);
+  equal(shown(whole), shown(rectangle(-0.3, -0.3, 11.6, 5.6)));
+  const id = addRoof(home, { levelId: GROUND, points: whole, form: 'gable', slope: 35 });
+  equal(roofsOn(home, GROUND)[0].roof, { form: 'gable', slope: 35, side: 0 });
+  equal([shapesOn(home, GROUND).map(({ id: shape }) => shape)[0], freeShapes(home, null).length], [living, 2]);
+  equal([shown(roofAt(home, GROUND, [9, 1]).points), roofAt(home, GROUND, [20, 20])], [shown(rectangle(7.7, -0.3, 3.6, 4.6)), null]);
+  // What is left out does not change, even what only a newer version knows.
+  roofsOn(home, GROUND)[0].roof.color = 'red';
+  saveRoof(home, id, { side: 1 });
+  equal(roofsOn(home, GROUND)[0].roof, { form: 'gable', slope: 35, side: 1, color: 'red' });
+  for (const slope of [-1, 76, NaN]) throws(() => saveRoof(home, id, { slope }), 'slopeInvalid');
+  equal(parseHome(JSON.stringify(home)).plan, home.plan);
+});
+await test('a roof has problems and tasks, and goes with its level', () => {
+  const home = started();
+  room(home, 0, 0, 8, 5);
+  const id = addRoof(home, { levelId: GROUND, ...roofAt(home, GROUND, [1, 1]), form: 'hip', slope: 30 });
+  const found = partOf(home, { id });
+  equal([found.kind, found.spot, found.rooms, partOf(home, { id, side: 0 })], ['roof', { levelId: GROUND, x: 4, y: 2.5 }, [], null]);
+  moveLevel(home, GROUND, [2, 0]);
+  equal(roofsOn(home, GROUND)[0].points[0], [1.7, -0.3]);
+  deleteLevel(home, GROUND);
+  equal([roofsOn(home, GROUND), partOf(home, { id })], [[], null]);
+});
+await test('a gutter can be along the edge of a roof, and stays there when the roof is moved', () => {
+  const home = started();
+  room(home, 0, 0, 8, 5);
+  const roof = addRoof(home, { levelId: GROUND, ...roofAt(home, GROUND, [1, 1]), form: 'gable', slope: 35 });
+  const onEdge = fenceAt(home, GROUND, [3, -0.4], 0.25, 3, true);
+  equal(onEdge, { x: 4, y: -0.3, angle: 0, width: 8.6 });
+  const id = addOpening(home, { levelId: GROUND, ...savedStyle('gutter'), ...onEdge });
+  moveShape(home, roof, 0, -1);
+  equal(opening(home, id), [4, -1.3, 0, 8.6]);
+});
+await test('a plan with an unknown roof is read, and one that is not a roof is refused', () => {
+  const home = started();
+  addRoof(home, { levelId: GROUND, points: rectangle(0, 0, 4, 4), form: 'gable', slope: 35 });
+  const read = (roof) => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, shapes: [{ ...home.plan.shapes[0], roof }] } }));
+  equal(read({ form: 'dome', slope: 10, side: 0 }).plan.shapes[0].roof.form, 'dome');
+  for (const roof of [{}, { form: 'hip', slope: '35', side: 0 }, { form: 'hip', slope: 35, side: 0.5 }, 'hip']) throws(() => read(roof), 'invalidData');
+});
+
+await test('a roof beside a smaller level only covers what this level leaves, against its wall', () => {
+  const home = started();
+  room(home, 0, 0, 9, 6);
+  room(home, 9, 0, 2, 4);
+  const up = saveLevel(home, null, { name: 'Up' });
+  const over = addShape(home, { levelId: up, kind: 'room', points: rectangle(0, 0, 6, 4) });
+  const { points, ...roof } = roofAt(home, GROUND, [8, 1]);
+  equal([shown(points), roof], [shown(rectangle(6, -0.3, 5.3, 6.6)), { form: 'shed', side: 1 }]);
+  const below = roofAt(home, GROUND, [1, 5]);
+  equal([shown(below.points), below.side], [shown(rectangle(-0.3, 4, 6.6, 2.3)), 2]);
+  // Under the level, there is none. Over it, it covers it as usual.
+  equal([roofAt(home, GROUND, [1, 1]), shown(roofAt(home, up, [1, 1]).points)], [null, shown(rectangle(-0.3, -0.3, 6.6, 4.6))]);
+  const id = addRoof(home, { levelId: GROUND, points, slope: 20, ...roof });
+  equal(roofsOn(home, GROUND).find((one) => one.id === id).roof, { form: 'shed', slope: 20, side: 1 });
+  reshape(home, over, rectangle(0, 0, 9, 6));
+  equal(roofAt(home, GROUND, [8, 1]), null);
 });

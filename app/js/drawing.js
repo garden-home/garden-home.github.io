@@ -1,7 +1,8 @@
 // The plan of the home: its levels, what is drawn on them, and where the items are. Changes work as in model.js.
 import { AppError } from './errors.js';
-import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withBend, withCorner, withLength, withSpan } from './geometry.js';
+import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, surface, turned, withBend, withCorner, withLength, withSpan } from './geometry.js';
 import { erase, find } from './model.js';
+import { around, besideLevel, SLOPE, STEEPEST, usualSide } from './roofs.js';
 import { hold, itemOf, membersOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
 
@@ -91,8 +92,15 @@ export const levels = (home) => present(home.plan?.levels ?? []).sort((x, y) => 
 /** @type {(home: Home) => Level[]} */
 export const deletedLevels = (home) => (home.plan?.levels ?? []).filter(({ deletedAt }) => deletedAt);
 
+// A roof is over the rooms: what looks for a room or a zone does not find it.
+/** @type {(shape: Pick<Shape, 'kind'>) => boolean} */
+export const isRoof = ({ kind }) => kind === 'roof';
 /** @type {(home: Home, levelId: string) => Shape[]} */
-export const shapesOn = (home, levelId) => present(home.plan?.shapes ?? []).filter((shape) => shape.levelId === levelId);
+export const drawnOn = (home, levelId) => present(home.plan?.shapes ?? []).filter((shape) => shape.levelId === levelId);
+/** @type {(home: Home, levelId: string) => Shape[]} the rooms and the zones */
+export const shapesOn = (home, levelId) => drawnOn(home, levelId).filter((shape) => !isRoof(shape));
+/** @type {(home: Home, levelId: string) => Shape[]} */
+export const roofsOn = (home, levelId) => drawnOn(home, levelId).filter(isRoof);
 /** @type {(home: Home, levelId: string) => Opening[]} */
 export const openingsOn = (home, levelId) => present(home.plan?.openings ?? []).filter((opening) => opening.levelId === levelId);
 
@@ -174,13 +182,15 @@ export const PART = 'part:';
 export const partKey = ({ id, side }) => `${PART}${id}${side === undefined ? '' : `/${side}`}`;
 
 // The door, the window, the gate, the fence or the wall of a room that a part is, or null if it was deleted, with where it is and the rooms it is about.
-/** @type {(home: Home, part: Part | undefined) => { kind: string, style: string, spot: Spot, rooms: Shape[], length: number, opening?: Opening } | null} */
+/** @type {(home: Home, part: Part | undefined) => { kind: string, style: string, spot: Spot, rooms: Shape[], length: number, opening?: Opening, roof?: Shape } | null} */
 export function partOf(home, part) {
   if (!part) return null;
   for (const { id: levelId } of levels(home)) {
     const rooms = shapesOn(home, levelId).filter(({ kind }) => kind === 'room');
     const opening = openingsOn(home, levelId).find(({ id }) => id === part.id);
     if (opening) return { kind: familyOf(opening), style: styleOf(opening), spot: { levelId, ...halfway(opening) }, rooms: opening.kind === 'fence' ? [] : rooms.filter((room) => openingUnder(room, opening)), length: lengthOf(opening), opening };
+    const roof = part.side === undefined && roofsOn(home, levelId).find(({ id }) => id === part.id);
+    if (roof) { const [x, y] = heart(roof.points); return { kind: 'roof', style: 'roof', spot: { levelId, x: rounded(x), y: rounded(y) }, rooms: [], length: 0, roof }; }
     const room = rooms.find(({ id }) => id === part.id);
     const edge = room && edges(room.points)[part.side ?? -1];
     if (room && edge) { const [x, y] = along(edge, part.at ?? 0.5); return { kind: 'wall', style: 'wall', spot: { levelId, x, y }, rooms: [room], length: distance(...edge) }; }
@@ -275,7 +285,7 @@ export function saveLevel(home, id, { name, below = false }) {
 export function deleteLevel(home, id) {
   const level = find(planOf(home).levels, id);
   if (levels(home).length === 1) throw new AppError('lastLevel');
-  [...shapesOn(home, id), ...openingsOn(home, id)].forEach(erase);
+  [...drawnOn(home, id), ...openingsOn(home, id)].forEach(erase);
   placeable(home).filter(({ spot }) => spot?.levelId === id).forEach((record) => place(home, record.id, null));
   erase(level);
 }
@@ -304,6 +314,33 @@ export function addShape(home, { levelId, kind, points, name = '', height }) {
   const shape = { id: newId(), levelId, kind, name, points: outline(points), ...(height && { height }), updatedAt: now() };
   plan.shapes.push(shape);
   return shape.id;
+}
+
+// Where a new roof goes: over all the rooms of a level, or over the one that is touched once there is a roof. Under a smaller level, it is only over the part that
+// is touched beside this level, with its water going away from it. Null without any room there.
+/** @type {(home: Home, levelId: string, point: Point) => { points: Point[], form?: string, side?: number } | null} */
+export function roofAt(home, levelId, point) {
+  const roomsOn = (/** @type {string} */ id) => shapesOn(home, id).filter(({ kind }) => kind === 'room').sort((a, b) => surface(b.points) - surface(a.points)).map(({ points }) => points);
+  const rooms = roomsOn(levelId);
+  const floor = levels(home).find(({ id }) => id === levelId)?.floor ?? null;
+  const [above] = floor === null ? [] : levels(home).filter((level) => level.floor !== null && level.floor > floor).sort((a, b) => Number(a.floor) - Number(b.floor));
+  const over = above ? roomsOn(above.id) : [];
+  if (rooms.length && over.length) return rooms.some((points) => inside(point, points)) ? besideLevel(rooms, over, point, 0.3) : null;
+  const covered = roofsOn(home, levelId).length ? rooms.filter((points) => inside(point, points)).slice(-1) : rooms;
+  return covered.length ? { points: around(covered, covered[0], 0.3) } : null;
+}
+/** @type {(home: Home, fields: { levelId: string, points: Point[], form: string, slope: number, side?: number }) => string} */
+export function addRoof(home, { levelId, points, form, slope, side = usualSide(points) }) {
+  const id = addShape(home, { levelId, kind: 'roof', points });
+  saveRoof(home, id, { form, slope, side });
+  return id;
+}
+/** @type {(home: Home, id: string, fields: { form?: string, slope?: number, side?: number }) => void} what is left out does not change */
+export function saveRoof(home, id, fields) {
+  const shape = find(planOf(home).shapes, id);
+  if (fields.slope !== undefined && !(fields.slope >= 0 && fields.slope <= STEEPEST)) throw new AppError('slopeInvalid', STEEPEST);
+  shape.roof = { ...(shape.roof ?? { form: 'flat', slope: SLOPE, side: 0 }), ...fields };
+  stamp(shape);
 }
 
 // The name can be empty: the kind is shown instead. The size is the one of the whole outline along its sides, which is stretched to it.
@@ -533,7 +570,7 @@ export function saveSide(home, id, side, { length, corner }) {
 
 // The shapes that move with one, itself included.
 /** @type {(home: Home, shape: Shape) => Shape[]} */
-export const together = (home, shape) => shapesOn(home, shape.levelId).filter(({ id, group }) => id === shape.id || (group !== undefined && group === shape.group));
+export const together = (home, shape) => drawnOn(home, shape.levelId).filter(({ id, group }) => id === shape.id || (group !== undefined && group === shape.group));
 
 // Two shapes then move and turn together, with those each one was already linked to. Nothing else about them changes.
 /** @type {(home: Home, id: string, otherId: string) => void} */
@@ -596,7 +633,7 @@ export function besideOf(home, levelId) {
 // Moves all that is on a level, and turns it around its middle.
 /** @type {(home: Home, levelId: string, move: Point, degrees?: number) => void} */
 export function moveLevel(home, levelId, [right, down], degrees = 0) {
-  const [shapes, openings] = [shapesOn(home, levelId), openingsOn(home, levelId)];
+  const [shapes, openings] = [drawnOn(home, levelId), openingsOn(home, levelId)];
   const records = placeable(home).filter(({ spot }) => spot?.levelId === levelId);
   if (!shapes.length || (!right && !down && !degrees)) return;
   const box = bounds(shapes.flatMap(({ points }) => points));
@@ -659,7 +696,7 @@ export function gateAt(home, levelId, point, reach, { kind, width, angle: turn }
 /** @type {(home: Home, levelId: string, point: Point, reach: number, width: number, gutter?: boolean) => { x: number, y: number, angle: number, width: number }} */
 export function fenceAt(home, levelId, point, reach, width, gutter = false) {
   const shapes = gutter && levelId === OUTSIDE ? shapesOn(home, GROUND) : shapesOn(home, levelId);
-  const sides = shapes.filter(({ kind }) => (kind === 'room') === gutter).flatMap(({ points }) => edges(points)).filter((edge) => distance(...edge) >= SMALLEST);
+  const sides = [...shapes.filter(({ kind }) => (kind === 'room') === gutter), ...(gutter ? roofsOn(home, levelId) : [])].flatMap(({ points }) => edges(points)).filter((edge) => distance(...edge) >= SMALLEST);
   const [nearest] = sides.map((edge) => ({ edge, ...project(point, edge) })).sort((a, b) => a.away - b.away);
   return nearest && nearest.away <= reach ? spanned(...nearest.edge) : { x: rounded(point[0]), y: rounded(point[1]), angle: 0, width };
 }

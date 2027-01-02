@@ -144,6 +144,8 @@ app that does not know them keeps them.
 - A shape is a room or a zone: its corners, in order. `kind` is one of `KINDS` in `app/js/drawing.js`. An unknown one is accepted and shown as
   "other", so that a newer version can add some. An empty `name` shows the kind.
 - `height`, optional, is how high a zone is, in meters, or how deep when it is negative. It starts from the top of the smallest zone that its middle is in. It is missing when the zone is flat, and ignored for a room. Versions before 0.15 keep it without showing it.
+- A roof is a shape of the kind `roof`, with a `roof`: its `form` (`gable`, `hip`, `shed` or `flat`), its `slope` in degrees, and its `side`, from 0 to 3, which is the one the water goes to: the top, the right, the bottom or the left one of the rectangle around it, before it is turned. An unknown `form` is kept and shown as a flat one.
+  Versions before 0.19 keep a roof, but show it as a zone of the kind "other", which covers the rooms.
 - The shapes of a level with the same `group` move and turn together. It is missing for a shape on its own, and one alone in its group is like it. Version 0.3
   keeps it, but moves each shape on its own.
 - An opening is a door, a window, a gate or a fence: its middle, its direction and its width, which is the length of a fence. Its `kind` is `door`, `window`, `gate` or `fence`. An unknown one is accepted and shown as a door: this is what the versions before 0.13 do with a gate, and those before 0.15 with a fence.
