@@ -6,7 +6,7 @@ Prune the roses at the right time. Have the boiler serviced before the winter. K
 
 ### [Open the app](https://garden-home.github.io/) · [User guide](docs/user-guide.md)
 
-![Three screens of the app: what to do today with a frost warning, the plan of a home, and the tasks proposed for a dahlia](docs/images/app.png)
+![Three screens of the app: what to do today with a frost warning, a home in 3D with its roof and its garden, and the tasks proposed for a dahlia](docs/images/app.png)
 
 - **Free, without an account or advertising.** It is a web app: open it, add it to the home screen, and it works offline.
 - **Yours.** What you write stays on your phone, and in a private repository of your own if you want to share it with the family.
