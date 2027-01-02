@@ -504,7 +504,7 @@ A search at the top of the plan leaves only the items found on it, in 2D and in 
 The plan can also be seen in 3D, as a model that is turned with a finger, moved and zoomed with two. It is only looked at: the plan is drawn from above.
 
 - `solid.js` finds where each point is on the screen, without any page. There is no perspective: a wall is always a flat shape, drawn in SVG like the plan. Neither a library nor WebGL is needed.
-- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window, 1.6 m for a gate. Nothing about them is saved. Only what encloses a garden can have its own: `bulkOf` gives its height and its depth, which are saved when they are not the usual ones of `STYLES`.
+- The heights are the usual ones, in `solid.js`: 2.5 m for a wall, 2.1 m for a door, from 0.9 to 2.1 m for a window, 1.6 m for a gate. Nothing about them is saved. Only what encloses a garden, a gutter and a downpipe can have their own: `bulkOf` gives the height and the depth, which are saved when they are not the usual ones of `STYLES`.
 - A hedge, a low wall and a wall are drawn as volumes by `boxOf`, with the sides turned towards the person and the top. A fence and a railing are thin, with the lines of `barsOf`. All of them are ordered with the walls by their middle line.
 - A zone can be raised, or dug. `reliefOf` finds where each shape starts and ends: a zone starts from the top of the smallest one that its middle is in, and a room, a fence, a gate or a pin stands on what is there. What is over a pool is at its edge, and not at its bottom.
   What is raised is drawn after the floors of the rooms, with what it holds (`layered`), but before all the walls. A hole only shows what is seen through its edge. A raised zone that goes under the house covers its floor.
@@ -567,7 +567,7 @@ A problem tells that something is wrong, a task what to do about it. They are no
 
 ### Walls, doors, windows and gates
 
-A problem or a task can be about a part of the plan: a door, a window, a gate, a fence or a wall of a room. It also has an area or an item, as any other, so that it is never out of reach.
+A problem or a task can be about a part of the plan: a door, a window, a gate, a fence, a gutter, a downpipe, a roof or a wall of a room. It also has an area or an item, as any other, so that it is never out of reach.
 
 - `partOf` in `drawing.js` finds the part, where it is and its rooms. Nothing else is saved: the part follows its drawing. A wall is a side of a room and a place along it, from 0 to 1, so that it is right
   when the room is moved on another device.
@@ -578,12 +578,12 @@ A problem or a task can be about a part of the plan: a door, a window, a gate, a
   a list, for the keyboard and the small screens.
 - The type, `kind`, is one of `TRADES` in `records.js`. A part only proposes those of `PART_TRADES`. What is done keeps the type and the part of its task.
 
-An item can also be on a part, such as a socket, a radiator or a shutter, with `mount`. It stays an item like the others: the part itself is not one.
+An item can also be on a part, such as a socket, a radiator, a shutter or solar panels, with `mount`. It stays an item like the others: the part itself is not one.
 
-- It is shown 30 cm from its part, or 1 m from a gate or a fence, on the side of its room, so that the part can still be touched. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
+- It is shown 30 cm from its part, or 1 m from a gate or a fence, on the side of its room, so that the part can still be touched. What is on a roof is shown in its middle. It has no place of its own: `spotOf` finds it from the part, and it follows the drawing.
 - Moved by hand, it goes along the walls of its room. From more than 70 cm, or with an arrow key that takes it away from them, it leaves them and has a place of its own. It is only put on a part on purpose, from the part.
 - An item that exists is put in the room that is drawn there, if this one is declared, in the same area, and if the item is neither in a room nor in a group. Undoing takes it out of it. A new one is in the room that its form tells.
-- *Look after it* proposes to add the door, the window or the gate itself as an item on it, when the guide has an entry for its name and none of its items has it. Not for a window: its entry is about all those of the home.
+- *Look after it* proposes to add the part itself, such as a door, a gate or a roof, as an item on it, when the guide has an entry for its name and none of its items has it. Not for a window: its entry is about all those of the home.
 - `FITTINGS` in `guide.js` has the usual ones of each kind of part, which are only names and icons.
 - What its items need is told on the page of the part too. The part has no pin for it: its items have theirs.
 
