@@ -3,7 +3,7 @@ import { icon } from './components.js';
 import { iconOf, openProblems, present } from './records.js';
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, freeSpot, garageDoorOf, GROUND, isFree, itemsOn, KINDS, openingsOn, OUTSIDE, lineOf, partKey, partOf, problemsOn, runsOf, shapesOn, spansOf, STYLES, styleOf, together } from './drawing.js';
+import { bulkOf, freeSpan, freeSpot, garageDoorOf, GROUND, isFree, itemsOn, KINDS, openingsOn, OUTSIDE, lineOf, partKey, partOf, problemsOn, runsOf, shapesOn, spansOf, STYLES, styleOf, together } from './drawing.js';
 import { along, angle as angleOf, banded, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
@@ -246,21 +246,39 @@ export function paint(canvas, scene) {
     return draw('g', { transform: `translate(${place.join(' ')})`, class: 'turner', ...touchable('turn', '', t('drawing.turn')) }, draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: 15 }), glyph);
   };
 
-  // What the selected shape is changed with: its corners, the middle of its edges to add one, and the length of its edges.
+  // The length of each side, which is touched to type it, and its middle, which is dragged to push the side.
+  /** @type {(sides: { edge: [Point, Point], out: Point, free: Point }[], hit: string) => Element[]} */
+  const sidesOf = (sides, hit) => {
+    const all = sides.map((side, i) => ({ ...side, i, long: distance(...side.edge) }));
+    return [
+      ...all.filter(({ long }) => long * scale > 30).map(({ i, long, edge, out: [right, down] }) => {
+        const [x, y] = along(edge, 0.5);
+        const text = t('drawing.length', formatNumber(long, 2));
+        return draw('g', { transform: `translate(${X(x) + right * 26} ${Y(y) + down * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
+          // Touched further out than it is written: a door or a window on the wall is not under it.
+          draw('rect', { x: right * 20 - 30, y: down * 12 - 16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
+      }),
+      ...all.filter(({ long }) => long * scale > 70).map(({ i, edge, free: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angleOf(edge)})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable(hit, String(i), t('drawing.side', i + 1)) },
+        draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
+    ];
+  };
+  // What the selected shape or fence is changed with: its corners, the middle of its sides and their length.
   const handles = () => {
     const shape = chosen;
     const fence = editing && selected?.hit === 'opening' ? openingsOn(home, level).find(({ id, kind }) => id === selected.id && kind === 'fence') : undefined;
     if (fence) {
-      // Its ends and its corners, and the middle of each side, which makes a new corner.
       const points = lineOf(fence);
       const spans = spansOf(points);
+      const box = bounds(points);
+      const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
       const nameOf = (/** @type {number} */ i) => (i && i < spans.length ? t('drawing.corner', i) : t('drawing.end', i ? 2 : 1));
       return [
-        ...spans.flatMap((span, i) => {
-          const [x, y] = along(span, 0.5);
-          return distance(...span) * scale > 70 ? [draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angleOf(span)})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('span', String(i), t('drawing.side', i + 1)) },
-            draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))] : [];
-        }),
+        ...sidesOf(spans.map((edge, i) => {
+          const [x, y] = along(edge, 0.5);
+          const [right, down] = [(edge[1][1] - edge[0][1]) / (distance(...edge) || 1), (edge[0][0] - edge[1][0]) / (distance(...edge) || 1)]; // across it, out of what it goes around
+          const outwards = (x - center[0]) * right + (y - center[1]) * down || -(down || right);
+          return { edge, out: /** @type {Point} */ ([right * Math.sign(outwards), down * Math.sign(outwards)]), free: freeSpan(home, fence, i) };
+        }), 'span'),
         ...points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('end', String(i), nameOf(i)) },
           draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),
       ];
@@ -268,18 +286,12 @@ export function paint(canvas, scene) {
     if (!shape || linking) return [];
     const box = bounds(shape.points);
     const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
-    const sides = edges(shape.points).map((edge, i) => ({ i, turn: angleOf(edge), long: distance(...edge), middle: along(edge, 0.5), free: freeSpot(home, shape, i) }));
     return [
-      ...sides.filter(({ long }) => long * scale > 30).map(({ i, long, middle: [x, y] }) => {
-        const [away, down] = [x - center[0], y - center[1]];
-        const far = Math.hypot(away, down) || 1;
-        const text = t('drawing.length', formatNumber(long, 2));
-        return draw('g', { transform: `translate(${X(x) + (away / far) * 26} ${Y(y) + (down / far) * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
-          // Touched further out than it is written: a door or a window on the wall is not under it.
-          draw('rect', { x: (away / far) * 20 - 30, y: (down / far) * 12 - 16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
-      }),
-      ...sides.filter(({ long }) => long * scale > 70).map(({ i, turn, free: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${turn})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('middle', String(i), t('drawing.side', i + 1)) },
-        draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
+      ...sidesOf(edges(shape.points).map((edge, i) => {
+        const [x, y] = along(edge, 0.5);
+        const far = Math.hypot(x - center[0], y - center[1]) || 1;
+        return { edge, out: /** @type {Point} */ ([(x - center[0]) / far, (y - center[1]) / far]), free: freeSpot(home, shape, i) };
+      }), 'middle'),
       ...shape.points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('corner', String(i), t('drawing.corner', i + 1)) },
         draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),
       turner(),

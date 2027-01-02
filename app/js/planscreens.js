@@ -7,7 +7,7 @@ import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, con
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
-import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, rounded, sideOf, surface, turned } from './geometry.js';
+import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, ringOf, rounded, sideOf, spanOf, surface, turned } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { viewChoice } from './itemlist.js';
@@ -19,7 +19,7 @@ import { openProblem } from './problemdialogs.js';
 import { iconOf, itemOf, openProblems, present, problemOf, searchItems } from './records.js';
 import { ask } from './sheets.js';
 import { stacked } from './solid.js';
-import { across, aligned, between, pushed, pushedTo, squared } from './snapping.js';
+import { across, aligned, between, pushed, pushedSpan, pushedTo, squared } from './snapping.js';
 
 /** @type {Map<string, Camera>} What is seen of each level, as long as the app is open. */
 const cameras = new Map();
@@ -732,7 +732,7 @@ function stage(editing, states, ...over) {
       tried(() => change((home) => turnShape(home, turning, 90)));
     } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
     else if (hit === 'middle' && selected) select({ hit: 'shape', id: selected.id, side: Number(id) });
-    else if (hit === 'side') { const shape = chosenOne()?.shape; if (shape) openSideForm(shape, Number(id)); }
+    else if (hit === 'side') { const { shape, opening } = chosenOne() ?? {}; if (shape) openSideForm(shape, Number(id)); else if (opening) openSpanForm(opening, Number(id)); }
     else if (hit === 'end' && selected) { // an end is only dragged, and a corner can be removed
       const fence = chosenOne()?.opening;
       if (fence && Number(id) && Number(id) < lineOf(fence).length - 1) select({ hit: 'opening', id: selected.id, corner: Number(id) });
@@ -782,18 +782,34 @@ function stage(editing, states, ...over) {
       if (!fence) return null;
       const points = lineOf(fence);
       const i = Number(id);
-      const next = points.map((point, j) => (j === i ? snappedEnd(to, [points[i - 1], points[i + 1], ...(points.length > 3 ? [points[0], points[points.length - 1]].filter((end) => end !== point) : [])].filter(Boolean), fence.id) : point));
-      measure = { at: to, text: [i && distance(next[i - 1], next[i]), i < points.length - 1 && distance(next[i], next[i + 1])].filter((long) => long !== 0 && long !== false).map((long) => meters(Number(long))).join(' · ') };
+      const last = points.length - 1;
+      const inner = i > 0 && i < last;
+      const more = [points[i - 1], points[i + 1], ...(last > 2 ? [points[0], points[last]].filter((end) => end !== points[i]) : [])].filter(Boolean);
+      const snapTo = (/** @type {Point} */ point) => snappedEnd(point, more, fence.id);
+      const other = !inner && last > 2 ? points[i ? 0 : last] : null; // it can go all around
+      const found = other && distance(other, to) < reach() ? { point: other, rays: [] } : squared((inner && ringOf(points)) || points, i, to, reach(), snapTo, !(inner && ringOf(points)));
+      const moved = points.map((point, j) => (j === i ? found.point : point));
+      const next = moved.filter((point, j) => !j || distance(point, moved[j - 1]) > 0.01); // put on the next corner, they become one
+      if (next.length < 2) return null;
+      rays = found.rays;
+      const corner = inner ? spanOf(moved, i).corner : undefined;
+      measure = { at: to, text: [i ? meters(distance(moved[i - 1], moved[i])) : '', corner === undefined ? '' : degreesOf(corner), i < last ? meters(distance(moved[i], moved[i + 1])) : ''].filter(Boolean).join(' · ') };
       return (home) => changeOpening(home, fence.id, traced(next));
     }
-    if (hit === 'span') { // a new corner, where the finger takes the middle of the side
+    if (hit === 'span') { // like the wall of a room
       const fence = chosenOne()?.opening;
       if (!fence) return null;
       const points = lineOf(fence);
       const i = Number(id);
-      const point = snappedEnd(to, [points[i], points[i + 1]], fence.id);
-      measure = { at: to, text: [meters(distance(points[i], point)), meters(distance(point, points[i + 1]))].join(' · ') };
-      return (home) => changeOpening(home, fence.id, traced([...points.slice(0, i + 1), point, ...points.slice(i + 1)]));
+      const edge = /** @type {[Point, Point]} */ ([points[i], points[i + 1]]);
+      const [x, y] = across(edge);
+      const found = pushedTo(edge, (to[0] - from[0]) * x + (to[1] - from[1]) * y, [...othersThan([]).map((other) => other.points), ...openingsOn(store.state, level).filter((one) => one.kind === 'fence' && one.id !== fence.id).map(lineOf)], reach());
+      const next = pushedSpan(points, i, found.by);
+      guides = found.guides;
+      const ring = ringOf(next);
+      const nextTo = ring ? [(i || ring.length) - 1, (i + 1) % ring.length] : [i - 1, i + 1].filter((j) => j >= 0 && j < next.length - 1);
+      measure = { at: to, text: nextTo.length ? [...new Set(nextTo.map((j) => meters(distance(next[j], next[j + 1]))))].join(' · ') : meters(Math.abs(found.by)) };
+      return (home) => changeOpening(home, fence.id, traced(next));
     }
     const shape = chosenOne()?.shape;
     if (!shape) return null;
@@ -1028,7 +1044,7 @@ function stage(editing, states, ...over) {
       // What is reported or put in a shape that has the focus is inside it.
       const shape = hit === 'shape' && (!editing || ui.placing) && shapesOn(store.state, level).find((other) => other.id === id);
       touch(hit, id, (shape && clearest(shape.points, [], pinned(store.state, level).map(({ spot }) => [spot.x, spot.y]))) || middle);
-    } else if (arrow && editing && tool === 'select' && hit && hit !== 'side' && hit !== 'span' && hit !== 'house' && hit !== 'group') nudge(hit, id, arrow);
+    } else if (arrow && editing && tool === 'select' && hit && hit !== 'side' && hit !== 'house' && hit !== 'group') nudge(hit, id, arrow);
     else if (arrow) { pan(-arrow[0] * 40, -arrow[1] * 40); show(); }
     else if (event.key === 'Escape' && editing) { tool = 'select'; ui.placing = null; select(null); }
     else if (editing && (event.key === 'Delete' || event.key === 'Backspace')) {
@@ -1051,7 +1067,7 @@ function stage(editing, states, ...over) {
     const next = ([x, y]) => [x + arrow[0] / 10, y + arrow[1] / 10];
     const shape = hit === 'corner' || hit === 'turn' || hit === 'middle' ? chosenOne()?.shape : shapesOn(state, level).find((other) => other.id === id);
     const item = pinned(state, level).find((other) => other.id === id);
-    const opening = hit === 'end' ? chosenOne()?.opening : openingsOn(state, level).find((other) => other.id === id);
+    const opening = hit === 'end' || hit === 'span' ? chosenOne()?.opening : openingsOn(state, level).find((other) => other.id === id);
     tried(() => change((home) => {
       if (hit === 'corner' && shape) reshape(home, shape.id, shape.points.map((point, i) => (i === Number(id) ? next(point) : point)));
       else if (hit === 'middle' && shape) {
@@ -1062,9 +1078,13 @@ function stage(editing, states, ...over) {
       else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); place(home, id, { levelId: level, x, y }, 0.35); } // 5 cm more than where it is beside a wall: going away from it leaves it
       else if (hit === 'end' && opening) {
         changeOpening(home, opening.id, traced(lineOf(opening).map((point, i) => (i === Number(id) ? next(point) : point))));
+      } else if (hit === 'span' && opening) {
+        const points = lineOf(opening);
+        const [x, y] = across([points[Number(id)], points[Number(id) + 1]]);
+        changeOpening(home, opening.id, traced(pushedSpan(points, Number(id), (arrow[0] * x + arrow[1] * y) / 10)));
       } else if (opening?.bends) { const [x, y] = next([opening.x, opening.y]); changeOpening(home, id, { x: rounded(x), y: rounded(y) }); }
       else if (opening) { const [x, y] = next([opening.x, opening.y]); const wall = whereTo(opening, [x, y], isFree(opening) ? 0.05 : 1); if (wall) changeOpening(home, id, wall); }
-      if (hit !== 'corner' && hit !== 'turn' && hit !== 'middle' && hit !== 'end') selected = { hit, id };
+      if (hit !== 'corner' && hit !== 'turn' && hit !== 'middle' && hit !== 'end' && hit !== 'span') selected = { hit, id };
     }));
   }
 
