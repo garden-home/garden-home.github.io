@@ -282,6 +282,8 @@ The tasks are by urgency, then by place in each group, so that what is in the sa
 - At the top, the day at a glance: how many problems, late tasks and tasks to do now, and about how long these tasks take. What has no known duration is not counted.
 - What is coming and what is later are folded.
 
+The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. In the journal, the mark is the day, without its month which is the title, and the label is who did it. In a slot of work, the duration comes first, as it is what matters there.
+
 ## Agenda
 
 The agenda is another view of the journal, for a month. `agenda.js` finds what is on each day, and nothing about it is saved.
@@ -456,7 +458,7 @@ The tab of the plan shows either the plan or the items as a list, in `itemlist.j
 - The tab opens the last one that was shown. Without any level, `plan` gives way to `items`, which has the button that starts the plan.
 - The items are always by area, then by room, then by group: in an area, the rooms come first, then the groups, then the rest.
 - A room is open and a group is closed at first. A search looks in both, and shows what it finds even when it is closed.
-- An item always tells its room and its group, so that a line makes sense on its own. What was opened or closed stays so until the app is closed.
+- An item tells its room and its group, so that a line makes sense on its own, except those that are just above it. At its end, marks tell how many late tasks and problems it has, and for a room or a group that is closed, those of all it contains. The task of a group is on the line of the group. What was opened or closed stays so until the app is closed.
 
 ### Search
 

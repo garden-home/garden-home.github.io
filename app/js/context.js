@@ -180,12 +180,19 @@ const elapsed = (days) => (days < 14 ? [days, 'day'] : days < 60 ? [Math.floor(d
 /** @type {(since: string, today: string) => string} */
 export const formatSince = (since, today) => (since >= today ? t('problem.today') : t('problem.reported', ...elapsed(daysBetween(since, today))));
 
+// The day of what is over, in a list. Under the title of its month, the day is enough.
+/** @type {(day: string, inMonth?: boolean) => Mark} */
+export const formatPast = (day, inMonth = false) => ({
+  text: new Date(day).toLocaleDateString(locale(), { ...(inMonth ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric' }), timeZone: 'UTC' }),
+  label: formatDay(day),
+});
+
 // The same in a list, where only how soon it is matters: a few letters, and the whole of it in "label". What is to do today says nothing: its title does.
-/** @type {(planned: Planned, today: string) => { text: string, label: string, pressing?: boolean } | null} */
+/** @type {(planned: Planned, today: string) => Mark | null} */
 export function formatSoon({ group, day, bound }, today) {
   if (!day || (day === today && !bound)) return null;
   const days = daysBetween(today, day);
-  if (group === 'late') return { text: t('plan.lateShort', ...elapsed(-days)), label: t('plan.lateBy', ...elapsed(-days)), pressing: true };
+  if (group === 'late' && days < 0) return { text: t('plan.lateShort', ...elapsed(-days)), label: t('plan.lateBy', ...elapsed(-days)), look: 'pressing' };
   const label = formatPlanned({ day, bound });
   if (!bound && days > 0 && days < 7) {
     const name = days === 1 ? t('plan.tomorrow') : new Date(day).toLocaleDateString(locale(), { weekday: 'long', timeZone: 'UTC' });

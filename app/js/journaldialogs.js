@@ -1,6 +1,6 @@
 // The dialogs about what was done.
-import { iconButton, row } from './components.js';
-import { attempt, formatDay, me, store, whereabouts } from './context.js';
+import { iconButton, pastRow } from './components.js';
+import { attempt, formatDay, formatPast, me, store, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
@@ -15,13 +15,10 @@ import { personFields, proposed, subject, subjectOf } from './subject.js';
 /** @param {Entry} entry */
 const doneFor = ({ doneIds = [] }) => doneIds.flatMap((id) => itemOf(store.state, { itemId: id })?.name ?? []).join(', ');
 
-// Who did something: "by Alice".
-/** @param {Assigned} record */
-export const doneBy = ({ byId }) => { const person = personOf(store.state, byId); return person ? t('person.by', person.name) : ''; };
-
-// The line of a list. Its date is left out where it is already told.
-/** @type {(entry: Entry, about?: string, dated?: boolean) => HTMLElement} */
-export const entryRow = (entry, about = '', dated = true) => row(entry.skipped ? 'skipped' : 'check', entry.name, () => openEntry(entry), [entry.skipped && t('journal.skipped'), about, dated && formatDay(entry.date), doneBy(entry), entry.comment].filter(Boolean).join(' · '));
+// The line of a list. "dated" tells how much of its date: under the title of a month, the day is enough, and under the one of a day, nothing.
+/** @type {(entry: Entry, about?: string, dated?: Dating) => HTMLElement} */
+export const entryRow = (entry, about = '', dated = 'whole') => pastRow(entry.skipped ? 'skipped' : 'check', entry.name, () => openEntry(entry), [entry.skipped && t('journal.skipped'), about].filter(Boolean).join(' · '),
+  personOf(store.state, entry.byId)?.name ?? '', dated === 'none' ? null : formatPast(entry.date, dated === 'month'), entry.comment);
 
 /** @param {Entry} entry */
 export function openEntry(entry) {

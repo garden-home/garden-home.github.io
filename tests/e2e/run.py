@@ -187,13 +187,24 @@ def item_list(browser):
           put('shed', 'Cabanon', { holds: true }); put('mower', 'Tondeuse', { insideId: 'shed', heldIn: 'garden' }); put('roses', 'Rosiers', { gathers: true });
           put('r1', 'Rose blanche', { groupId: 'roses', heldIn: 'garden' }); put('bed', 'Lit', { areaId: 'a2' });
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
-        everything = ['# Jardin', ['Cabanon', '', False], ['Tondeuse', 'Cabanon', True], ['Rosiers', '1 élément', False], ['Haie', '', False], '# Maison', ['Lit', '', False]]
+        everything = ['# Jardin', ['Cabanon', '', False], ['Tondeuse', '', True], ['Rosiers', '1 élément', False], ['Haie', '', False], '# Maison', ['Lit', '', False]]
         equal(act("return lines()"), everything)
         # A group opens, a room closes, and both stay so.
         act("fold('Rosiers').focus(); fold('Rosiers').click()")
-        equal(act("return [fold('Rosiers').ariaExpanded, document.activeElement === fold('Rosiers'), lines()[4]]"), ['true', True, ['Rose blanche', 'Rosiers', True]])
+        equal(act("return [fold('Rosiers').ariaExpanded, document.activeElement === fold('Rosiers'), lines()[4]]"), ['true', True, ['Rose blanche', '', True]])
         act("fold('Rosiers').click(); fold('Cabanon').click(); tab('tasks'); tab('plan')")
         equal(act("return lines().slice(1, 3)"), [['Cabanon', '1 élément', False], ['Rosiers', '1 élément', False]])
+        # What is late and the problems are told on each item, and on what is closed for all it contains.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); window.before = JSON.stringify(home); const updatedAt = '2026-12-01T10:00:00.000Z';
+          const about = (id, itemId, name) => ({ id, areaId: 'garden', itemId, name, notes: '', createdAt: updatedAt, updatedAt });
+          for (const [id, itemId] of [['t1', 'mower'], ['t2', 'mower'], ['t3', 'shed'], ['t4', 'bed']]) home.tasks.push({ ...about(id, itemId, id), repeat: null, season: null, due: id === 't4' ? '2099-01-01' : '2026-01-01', dueFrom: null });
+          home.problems = [{ ...about('p1', 'mower', 'Lame'), action: 'repair', priority: 'normal', since: '2026-01-01', solved: null }];
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        told = "return [...document.querySelectorAll('main .group .row')].map((x) => [x.querySelector('.name').textContent, ...[...x.querySelectorAll('.mark')].map((m) => m.textContent)])"
+        equal(act(told), [['Cabanon', '3 en retard', '1 problème'], ['Rosiers'], ['Haie'], ['Lit']])
+        act("fold('Cabanon').click()")
+        equal(act(told), [['Cabanon', '1 en retard'], ['Tondeuse', '2 en retard', '1 problème'], ['Rosiers'], ['Haie'], ['Lit']])
+        act("fold('Cabanon').click(); localStorage['garden-home'] = window.before; dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         # A search finds what is closed too.
         act("const s = $('main .search'); s.value = 'tond'; s.dispatchEvent(new Event('input'))")
         equal(act("return lines()"), ['# Jardin', ['Tondeuse', 'Cabanon', False]])
@@ -264,7 +275,7 @@ def rooms(browser):
         act("press('Enregistrer'); press('Local jardin', 'main'); press('Ajouter un élément ici')")
         equal(act("return $('dialog [name=insideId]').selectedOptions[0].textContent"), 'Local jardin')
         act("type('Tondeuse'); press('Enregistrer')")
-        equal(act("return lines()"), [['Local jardin', '', False], ['Tondeuse', 'Local jardin', True]])
+        equal(act("return lines()"), [['Local jardin', '', False], ['Tondeuse', '', True]])
         # A name is enough, and the pool room is not the pool. What the person chose stays.
         act("$('#add').click(); type('Piscine')")
         equal(act("const one = kind(); type('Local piscine'); return [one, kind()]"), [[False, 'pool', 'pool'], [True, 'pool', '']])
@@ -558,7 +569,9 @@ def journal(browser):
         # What comes from a task keeps its name. The date and the comment are corrected.
         equal(page.js("return $('dialog [name=name]')"), None)
         page.js("fill('date', '2024-02-29'); fill('comment', 'Très <i>haute</i>'); press('Enregistrer')")
-        equal([page.js(rows), page.js("return $('main .section').textContent")], [[['Tailler', 'Haie · Jardin · jeu. 29 février 2024 · Très <i>haute</i>']], 'février 2024'])
+        equal([page.js(rows), page.js("return $('main .section').textContent")], [[['Tailler', 'Haie · Jardin']], 'février 2024'])
+        equal(page.js("return [$('main .mark').textContent, $('main .mark').ariaLabel, $('main .comment').textContent]"), ['jeu. 29', 'jeu. 29 février 2024', 'Très <i>haute</i>'])
+        equal(page.js("tab('items'); press('Haie', 'main'); const { textContent } = $('dialog .row:has(.comment) .mark'); press('Fermer'); return textContent"), '29 févr. 2024')
         page.js("tab('tasks')")
         equal(page.js("const mark = $('main .mark'); return [$('main small').textContent, /^−\\d+\\s(mois|ans)$/.test(mark.textContent), /^Retard de \\d+\\s(mois|ans)$/.test(mark.ariaLabel), mark.className]"), ['Haie', True, True, 'mark pressing'])
 
@@ -566,11 +579,11 @@ def journal(browser):
         page.js("tab('journal'); $('#add').click()")
         equal(page.js("return [...$('dialog [name=subject]').querySelectorAll('option, optgroup')].map((o) => o.label)"), ['Jardin', 'Jardin › Haie'])
         page.js("fill('name', 'Désherber'); fill('date', '2024-03-01'); press('Enregistrer')")
-        equal(page.js(rows)[0], ['Désherber', 'Jardin · ven. 1 mars 2024'])
+        equal([page.js(rows)[0], page.js("return $('main .mark').ariaLabel")], [['Désherber', 'Jardin'], 'ven. 1 mars 2024'])
 
         # The past of an item is on its page, and stays in the journal without it.
         page.js("tab('items'); press('Haie', 'main')")
-        equal(page.js("return $('dialog').textContent.includes('29 février 2024')"), True)
+        equal(page.js("return $('dialog').textContent.includes('29 févr. 2024')"), True)
         page.js("press('Supprimer'); press('Supprimer'); tab('journal')")
         equal(page.js(rows)[1][1].split(' · ')[0], 'Haie')
         page.js("press('Tailler', 'main'); press('Supprimer'); press('Supprimer')")
@@ -726,6 +739,7 @@ def slots(browser):
         for name, duration in (('Balayer', '20'), ('Appeler', '')):
             act(f"tab('tasks'); $('#add').click(); fill('name', '{name}'); fill('duration', '{duration}'); press('Enregistrer')")
         act("tab('tasks'); press('Prévoir un créneau', 'main'); fill('minutes', '90'); press('Proposer')")
+        equal(act("return [...document.querySelectorAll('dialog label.row .mark')].map((m) => m.textContent.replaceAll('\u00a0', ' '))"), ['20 min', 'environ 1 h', 'environ 1 h'])
         equal(act("return [lines(), total()]"), [[['Balayer', True], ['Désherber', True], ['Tondre la pelouse', False], ['Appeler', False]], '1 h 20 sur 1 h 30'])
         act("document.querySelectorAll('dialog label.row input')[2].click()")
         equal(act("return total()"), '2 h 20 sur 1 h 30 · 50 min de trop')
@@ -963,7 +977,7 @@ def people(browser):
         act("for (const name of ['Balayer', 'Purger']) { $(`main [aria-label*='${name}']`).click(); press(\"C'est fait\"); }")
         equal(act("return data().entries.filter((e) => !e.deletedAt).map((e) => [e.name, e.byId === who('Alice'), e.byId === who('Mme Martin')])"), [['Balayer', True, False], ['Purger', False, True]])
         act("tab('journal')")
-        equal(act("return lines().map(([name, detail]) => [name, detail.split(' · ').at(-1)]).sort()"), [['Balayer', 'par Alice'], ['Purger', 'par Mme Martin']])
+        equal(act("return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('.who').textContent]).sort()"), [['Balayer', 'Alice'], ['Purger', 'Mme Martin']])
         # It can be corrected.
         act("press('Balayer', 'main'); press('Modifier'); fill('byId', who('Bruno')); press('Enregistrer')")
         equal(act("return data().entries.find((e) => !e.deletedAt).byId === who('Bruno')"), True)
@@ -2314,7 +2328,7 @@ def fittings(browser):
         equal(act("const inside = lines().includes('Fenêtre (Salon)'); press('Modifier'); const { value } = $('dialog [name=part]'); press('Annuler'); return [inside, value]"), [True, 'kept'])
         # In the list, it is in its room and tells its wall.
         act("tab('items')")
-        equal(act("return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? ''])"), [['Salon', ''], ['Radiateur', 'Salon · Mur 3 (Salon)'], ['Volet', 'Salon · Fenêtre (Salon)']])
+        equal(act("return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? ''])"), [['Salon', ''], ['Radiateur', 'Mur 3 (Salon)'], ['Volet', 'Fenêtre (Salon)']])
         # One that exists can be put there.
         act("press('Ajouter un local', 'main'); fill('name', 'Garage'); press('Enregistrer'); $('#add').click(); fill('name', 'Tableau'); press('Enregistrer'); tab('plan')")
         ready()
@@ -2336,7 +2350,7 @@ def fittings(browser):
         ready()
         # Taken off in its form, or once the window is deleted: the item stays.
         act("tab('items'); press('Radiateur', 'main'); press('Modifier'); fill('part', ''); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
-        equal(act("return [one('Radiateur').part ?? null, [...document.querySelectorAll('main .row small')].map((n) => n.textContent)]"), [None, ['Salon', 'Salon · Mur 1 (Salon)', 'Salon']])
+        equal(act("return [one('Radiateur').part ?? null, [...document.querySelectorAll('main .row small')].map((n) => n.textContent)]"), [None, ['Mur 1 (Salon)']])
         # No room was wanted. What is to do for its group is told by the wall too.
         act("tab('plan')")
         ready()

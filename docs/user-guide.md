@@ -54,7 +54,7 @@ it: tasks, problems, photos, notes, and what was done over the years. Next time 
 At the top of its page: add a task, report a problem, add a photo, see it on the plan. Touch the name of its room or its group, under the title, to open it. **Edit** and **Close** are always at the bottom of the screen. What was done shows the three latest: **Show all** gives the rest.
 
 They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
-Touch the arrow of a room or a group to open or close it, and its name to see its page.
+A mark tells how many late tasks and problems each one has. Touch the arrow of a room or a group to open or close it, and its name to see its page.
 
 A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.
 

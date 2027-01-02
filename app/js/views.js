@@ -119,8 +119,8 @@ function renderPast() {
   return [...filterBar(false), ...months.flatMap((month) => [
     section(formatMonth(`${month}-01`)),
     group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
-      if (problem) return [solvedRow(problem, whereabouts(problem))];
-      return entry ? [entryRow(entry, whereabouts(entry))] : [];
+      if (problem) return [solvedRow(problem, whereabouts(problem), 'month')];
+      return entry ? [entryRow(entry, whereabouts(entry), 'month')] : [];
     })),
   ])];
 }

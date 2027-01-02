@@ -120,7 +120,7 @@ export function renderAgenda() {
     ...(noticed.length ? [section(t('agenda.noticedThen'), 'problems'), group(...noticed.map((problem) => (problem.solved ? solvedRow(problem, whereabouts(problem)) : problemRow(problem, whereabouts(problem)))))] : []),
     ...(todo.length ? [section(t('agenda.toDo')), group(...todo.map((line) => taskRow(line, whereabouts(line.task))))] : []),
     ...(expected.length ? [section(t('agenda.expected')), group(...expected.map(expectedRow)), el('p', { className: 'help', textContent: t('agenda.expectedHelp') })] : []),
-    ...(over.length ? [section(t('item.past')), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem, whereabouts(problem))] : entry ? [entryRow(entry, whereabouts(entry), false)] : [])))] : []),
+    ...(over.length ? [section(t('item.past')), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem, whereabouts(problem), 'none')] : entry ? [entryRow(entry, whereabouts(entry), 'none')] : [])))] : []),
     ...(seasons.length ? [el('h2', { className: 'section', textContent: t('agenda.seasons', formatMonth(month)) }), group(...seasons.map(({ line, expected: later }) => (later ? expectedRow(line) : taskRow(line, whereabouts(line.task)))))] : []),
   ];
 }

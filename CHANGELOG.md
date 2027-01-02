@@ -8,6 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 
 - **To do** is easier to read: a few numbers sum up the day, the problems and the tasks are by place with a card for each, a mark tells how late or how soon each one is, and what is coming is folded. Planning some time to work is at the top, beside the filter. ([#212](https://github.com/garden-home/garden-home.github.io/issues/212))
+- The journal, the slot of work and the list of the items have the same clear lines: a mark for the date, a label for the person, and the comment apart. The list tells how many late tasks and problems each item has. ([#217](https://github.com/garden-home/garden-home.github.io/issues/217))
 
 ## 0.16.0 - 2027-01-01
 
