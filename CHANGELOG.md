@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- The guide also proposes to pick up the fallen cones of a fir, in autumn. ([#244](https://github.com/garden-home/garden-home.github.io/issues/244))
+
 ## 0.18.0 - 2027-01-02
 
 ### Added

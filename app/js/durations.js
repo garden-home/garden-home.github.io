@@ -19,7 +19,7 @@ const CARE = {
     cartridgeClean poolRobotBrushes phCalibrate poolHeatPumpClean
     linerCheck bubbleCoverClean
     wallCheck railingCheck garageDoorCheck`,
-  30: `roofCheck fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
+  30: `firCones roofCheck fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
     boxTrim oleanderPrune oleanderProtect papyrusCut bananaUnwrap feijoaPrune silkPrune maplePrune catalpa trumpetPrune wisteriaSummer dahliaPlant dahliaLift
     pelargoniumOut pelargoniumIn mower trimmerStore lawnFeed lemonRepot ficusRepot monsteraRepot orchidRepot peaceLilyRepot
     gateCheck electricGateCheck electricGateGrease frontDoorCare patioDoorClean patioDoorGrease sprinklerFlush wellTest wellPumpDrain
