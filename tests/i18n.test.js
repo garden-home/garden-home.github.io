@@ -2,6 +2,7 @@
 import { LANGUAGES, MESSAGES, preferredLanguage, setLanguage, t } from '../app/js/i18n.js';
 import { KINDS, STYLES } from '../app/js/drawing.js';
 import { ACTIONS, ICONS, ITEM_ICONS, PRIORITIES, TRADES, UNITS } from '../app/js/records.js';
+import { FORMS } from '../app/js/roofs.js';
 import { FITTINGS, GUIDE, RENAMED, ROOMS, SECTIONS } from '../app/js/guide.js';
 import { TEMPLATES } from '../app/js/templates.js';
 import { equal, read, test } from './harness.js';
@@ -29,6 +30,7 @@ await test('every message used exists, and every message is used', async () => {
   for (const section of Object.keys(SECTIONS)) used.add(`care.section.${section}`);
   for (const room of Object.keys(ROOMS)) used.add(`room.${room}`).add(`room.${room}.words`);
   for (const kind of KINDS) used.add(`drawing.kind.${kind}`);
+  for (const form of FORMS) used.add(`drawing.roof.${form}`);
   for (const style of Object.keys(STYLES)) used.add(`drawing.${style}`);
   for (const action of ACTIONS) used.add(`problem.action.${action}`);
   for (const priority of PRIORITIES) used.add(`problem.priority.${priority}`);

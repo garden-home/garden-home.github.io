@@ -2,11 +2,12 @@
 import { group, icon } from './components.js';
 import { store } from './context.js';
 import { draw, el } from './dom.js';
-import { OUTSIDE, shapesOn } from './drawing.js';
+import { OUTSIDE, roofsOn, shapesOn } from './drawing.js';
 import { bounds, clearest, edges } from './geometry.js';
 import { t } from './i18n.js';
 import { paintModel, storeysOf } from './modelcanvas.js';
 import { contentOf, houseOf } from './plancanvas.js';
+import { heightAt, slopesOf } from './roofs.js';
 import { alongAt, fitted, lens, shifted, swung, WALL_HEIGHT, zoomed } from './solid.js';
 
 /** @type {Map<string, ModelCamera>} From where each level is seen, and the whole home, as long as the app is open. */
@@ -19,14 +20,14 @@ const FIRST = { turn: 330, tilt: 45 }; // degrees
 let size = { width: 0, height: 0 };
 
 /**
- * @param {{ floors: Floor[], states: Map<string, State[]>, only: State | null, selected: Selected | null, found: string | null, named: boolean }} shown "found" is the id of a pin to come close to
+ * @param {{ floors: Floor[], states: Map<string, State[]>, only: State | null, selected: Selected | null, found: string | null, named: boolean, roofed: boolean, toggleRoof: (() => void) | null }} shown "found" is the id of a pin to come close to
  * @param {(hit: string | undefined, id: string, pointOn: (level: string) => Point, part?: Part) => void} touch "part" is the wall that was touched
  * @param {...Node} over
  */
-export function modelStage({ floors, states, only, selected, found, named }, touch, ...over) {
+export function modelStage({ floors, states, only, selected, found, named, roofed, toggleRoof }, touch, ...over) {
   const key = floors.length > 1 ? 'whole' : floors[0].level;
   const canvas = /** @type {SVGSVGElement} */ (draw('svg', { class: 'canvas model', tabindex: 0, role: 'group', 'aria-label': t('drawing.modelCanvas'), 'data-key': 'canvas' }));
-  const storeys = storeysOf(store.state, floors); // the stage is built again when the plan changes
+  const storeys = storeysOf(store.state, floors, roofed); // the stage is built again when the plan changes
   let sought = found;
   let checked = false;
 
@@ -36,6 +37,7 @@ export function modelStage({ floors, states, only, selected, found, named }, tou
     const { state } = store;
     return floors.flatMap(({ level, z }) => [
       ...contentOf(state, level).map((point) => /** @type {[Point, number]} */ ([point, z])),
+      ...(floors.length > 1 ? roofsOn(state, level) : []).flatMap((shape) => slopesOf(shape).flat().map((point) => /** @type {[Point, number]} */ ([point, z + WALL_HEIGHT + heightAt(shape, point)]))), // even hidden: showing it moves nothing
       ...[...reliefOn(level)].flatMap(([{ points }, { ground }]) => (ground ? points.map((point) => /** @type {[Point, number]} */ ([point, z + ground])) : [])),
       ...[...shapesOn(state, level).filter(({ kind }) => kind === 'room'), ...(level === OUTSIDE ? houseOf(state) : [])].flatMap(({ points }) => points.map((point) => /** @type {[Point, number]} */ ([point, z + WALL_HEIGHT]))),
     ]);
@@ -158,7 +160,9 @@ export function modelStage({ floors, states, only, selected, found, named }, tou
   show();
 
   const control = (/** @type {string} */ glyph, /** @type {string} */ text, /** @type {() => void} */ onclick) => el('button', { type: 'button', ariaLabel: text, onclick }, icon(glyph));
-  return el('div', { className: 'stage' }, canvas, group(
+  const roofs = toggleRoof ? [control('roof', t('drawing.roofs'), toggleRoof)] : [];
+  for (const node of roofs) { node.setAttribute('aria-pressed', String(roofed)); node.dataset.key = 'roofs'; }
+  return el('div', { className: 'stage' }, canvas, group(...roofs,
     control('add', t('drawing.zoomIn'), () => see(zoomed(camera(), size, 1.35, middle()))),
     control('minus', t('drawing.zoomOut'), () => see(zoomed(camera(), size, 1 / 1.35, middle()))),
     control('fit', t('drawing.fit'), () => { fit(); show(); })), ...over);

@@ -3,7 +3,7 @@ import { chip, chipsNamed, group, icon, iconButton, row } from './components.js'
 import { errorText, formatNumber, levelName, openingName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, continuing, cornersOf, deletedLevels, deleteOpening, deleteShape, familyOf, fenceAt, gapOf, gateAt, GROUND, isFree, isPipe, joinFences, KINDS, laid, lengthOf, levels, lineOf, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pipeAt, pivotOf, place, placedOf, reshape, savedStyle, saveShape, scaledTo, shapesOn, spanned, spotOf, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addRoof, addShape, besideOf, changeOpening, checkTurn, continuing, cornersOf, deletedLevels, deleteOpening, deleteShape, drawnOn, familyOf, fenceAt, gapOf, gateAt, GROUND, isFree, isPipe, isRoof, joinFences, KINDS, laid, lengthOf, levels, lineOf, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pipeAt, pivotOf, place, placedOf, reshape, roofAt, roofsOn, savedStyle, saveRoof, saveShape, scaledTo, shapesOn, spanned, spotOf, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
@@ -13,10 +13,11 @@ import { openItem } from './itemdialogs.js';
 import { viewChoice } from './itemlist.js';
 import { modelStage } from './modelstage.js';
 import { contentOf, hitOf, houseOf, paint, paintPicture, partsOn, pinned, STATES } from './plancanvas.js';
-import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPart, openPictureForm, openPin, openShape, openShapeForm, openSideForm, openSpanForm, openUnplaced } from './plandialogs.js';
+import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPart, openPictureForm, openPin, openRoofForm, openShape, openShapeForm, openSideForm, openSpanForm, openUnplaced } from './plandialogs.js';
 import { leftOf, plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
 import { iconOf, itemOf, openProblems, present, problemOf, searchItems } from './records.js';
+import { roofOf } from './roofs.js';
 import { ask } from './sheets.js';
 import { stacked } from './solid.js';
 import { across, aligned, between, pushed, pushedTo, squared } from './snapping.js';
@@ -29,7 +30,8 @@ let size = { width: 0, height: 0 };
 /** @type {Selected | null} */
 let selected = null;
 let tool = 'select';
-const ADDED = ['room', 'zone', 'door', 'window', 'gate', 'fence', 'gutter']; // the tools that add something, then give way to "select"
+let roofed = true; // whether the model of the whole house has its roof
+const ADDED = ['room', 'zone', 'roof', 'door', 'window', 'gate', 'fence', 'gutter']; // the tools that add something, then give way to "select"
 const OPENED = ['door', 'window', 'gate', 'fence', 'gutter'];
 /** @type {string | null} The kind of the next zone, once one was chosen. */
 let zoneKind = null;
@@ -188,7 +190,7 @@ function showModel(states, over) {
   ui.found = null;
   const pin = floors.flatMap(({ pins }) => pins).find(({ id }) => id === found);
   if (pin) selected = { hit: hitOf(pin), id: pin.id };
-  return modelStage({ floors, states, only: ui.query.trim() ? null : only, selected, found, named: Boolean(wanted()) }, (hit, id, pointOn, part) => {
+  return modelStage({ floors, states, only: ui.query.trim() ? null : only, selected, found, named: Boolean(wanted()), roofed: floors.length > 1 && roofed, toggleRoof: floors.some(({ level }) => floors.length > 1 && roofsOn(store.state, level).length) ? () => { roofed = !roofed; ui.refresh(); } : null }, (hit, id, pointOn, part) => {
     const level = shapesOn(store.state, shownLevel()).some((shape) => shape.id === id) ? shownLevel() : floors.find((floor) => shapesOn(store.state, floor.level).some((shape) => shape.id === id))?.level ?? shownLevel();
     look(hit, id, floors.map((floor) => floor.level), states, { levelId: level, point: pointOn(level) }, part);
   }, over);
@@ -447,6 +449,7 @@ function shapeActions() {
     node.dataset.key = `shape-${glyph}`;
     return node;
   };
+  if (isRoof(shape)) return ['gable', 'shed'].includes(roofOf(shape).form) ? [el('div', { className: 'over' }, action('turn', t('drawing.turnRoof'), () => tried(() => change((home) => saveRoof(home, shape.id, { side: (roofOf(shape).side + 1) % 4 })))))] : [];
   const linked = together(store.state, shape).length > 1;
   return [el('div', { className: 'over' },
     action('turn', t('import.quarter'), () => tried(() => change((home) => turnShape(home, shape.id, 90)))),
@@ -476,6 +479,8 @@ function statusBar(placing) {
   const remove = button(t('common.delete'), removeSelected, 'danger-text');
   if (chosen?.shape) {
     const { shape } = chosen;
+    const isPlain = selected?.corner === undefined && selected?.side === undefined;
+    if (isRoof(shape) && isPlain) return bar(t('drawing.roof'), t('drawing.surface', formatNumber(surface(shape.points), 1)), button(t('common.edit'), () => openRoofForm(shape, (fields) => change((home) => saveRoof(home, shape.id, fields))), 'quiet'), remove);
     if (tool === 'link') return bar('', t('drawing.hint.link', shapeName(shape)), button(t('common.cancel'), () => { tool = 'select'; ui.refresh(); }, 'quiet'));
     if (selected?.corner !== undefined && shape.points.length > 3) return bar(t('drawing.corner', selected.corner + 1), '', button(t('drawing.removeCorner'), removeSelected, 'danger-text'));
     if (selected?.side !== undefined && shape.points[selected.side]) {
@@ -500,6 +505,7 @@ function statusBar(placing) {
   }
   if (chosen?.item) return bar(chosen.item.name, '', button(t('drawing.takeOff'), removeSelected, 'danger-text'));
   if (tool === 'room') return bar(t('drawing.kind.room'), t('drawing.hint.room'));
+  if (tool === 'roof') return bar(t('drawing.roof'), t('drawing.hint.roof'));
   return hint(t('drawing.hint.select'));
 }
 
@@ -525,7 +531,7 @@ function chosenOne() {
   if (!selected) return null;
   const { hit, id } = selected;
   const level = shownLevel();
-  if (hit === 'shape') { const shape = shapesOn(store.state, level).find((other) => other.id === id); return shape ? { shape } : null; }
+  if (hit === 'shape') { const shape = drawnOn(store.state, level).find((other) => other.id === id); return shape ? { shape } : null; }
   if (hit === 'opening') { const opening = openingsOn(store.state, level).find((other) => other.id === id); return opening ? { opening } : null; }
   const item = pinned(store.state, level).find((other) => other.id === id);
   return item ? { item } : null;
@@ -641,7 +647,7 @@ function stage(editing, states, ...over) {
   // An end or a corner of a fence: in line with the corners, the other fences, and those beside it.
   /** @type {(point: Point, more?: Point[], except?: string) => Point} */
   const snappedEnd = ([x, y], more = [], except = undefined) => {
-    const all = [...more, ...openingsOn(store.state, level).filter(({ id, kind }) => kind === 'fence' && id !== except).flatMap(lineOf)];
+    const all = [...more, ...openingsOn(store.state, level).filter(({ id, kind }) => kind === 'fence' && id !== except).flatMap(lineOf), ...roofsOn(store.state, level).flatMap(({ points }) => points)];
     return [snap(x, 0, [], all), snap(y, 1, [], all)];
   };
   /** @param {ReturnType<typeof spanned>} where */
@@ -654,7 +660,12 @@ function stage(editing, states, ...over) {
   const addDrawn = (points) => {
     const kind = tool === 'room' ? 'room' : kindOfZone();
     // It is only added once its name, its kind and its exact size are saved.
-    openShapeForm({ kind, name: '', points }, (fields) => change((home) => {
+    if (tool === 'roof') {
+      openRoofForm(null, (fields) => change((home) => {
+        selected = { hit: 'shape', id: addRoof(home, { levelId: level, points, ...fields }) };
+        tool = 'select';
+      }));
+    } else openShapeForm({ kind, name: '', points }, (fields) => change((home) => {
       const id = addShape(home, { levelId: level, kind, points });
       saveShape(home, id, fields);
       selected = { hit: 'shape', id };
@@ -712,6 +723,10 @@ function stage(editing, states, ...over) {
         tool = 'select';
         selected = { hit: kind, id: placing };
       }));
+    } else if (tool === 'roof') {
+      const points = roofAt(state, level, point);
+      if (points) addDrawn(points);
+      else toast(t('drawing.noRoom'));
     } else if (tool === 'room' || tool === 'zone') {
       const [x, y] = snapped([point[0] - 2, point[1] - 1.5]);
       guides = [];
@@ -929,7 +944,7 @@ function stage(editing, states, ...over) {
     guides = [];
     rays = [];
     measure = null;
-    if (editing && !ui.placing && (tool === 'room' || tool === 'zone')) {
+    if (editing && !ui.placing && (tool === 'room' || tool === 'zone' || tool === 'roof')) {
       const [[x, y], [u, v]] = [snapped(gesture.from), snapped(pointOf(event))];
       sketch = rectangle(Math.min(x, u), Math.min(y, v), Math.abs(u - x), Math.abs(v - y));
     } else if (editing && !ui.placing && (tool === 'fence' || (tool === 'gutter' && styles[tool] !== 'downpipe'))) {
@@ -1053,7 +1068,7 @@ function stage(editing, states, ...over) {
     const { state } = store;
     /** @type {(point: Point) => Point} */
     const next = ([x, y]) => [x + arrow[0] / 10, y + arrow[1] / 10];
-    const shape = hit === 'corner' || hit === 'turn' || hit === 'middle' ? chosenOne()?.shape : shapesOn(state, level).find((other) => other.id === id);
+    const shape = hit === 'corner' || hit === 'turn' || hit === 'middle' ? chosenOne()?.shape : drawnOn(state, level).find((other) => other.id === id);
     const item = pinned(state, level).find((other) => other.id === id);
     const opening = hit === 'end' ? chosenOne()?.opening : openingsOn(state, level).find((other) => other.id === id);
     tried(() => change((home) => {

@@ -133,6 +133,9 @@ It can turn and stay a single one: touch it, then pull the **middle of a side** 
 
 A **gutter** is added in the same way: touch a wall to go all along it, or drag, then pull the middle of a side to go around a corner of the house. Then choose **Downpipe**, and touch the gutter where it is. Draw them on the level they are at the top of.
 
+For the **roof**, choose the level that is just under it, then **Add**, **Roof**, and touch a room: it covers the whole house. Choose its form (two slopes, four, one or flat) and its slope. **Turn the slopes** puts the ridge the other way. If a part of the house is lower, draw its own roof on its level: drag from one corner to the other, or pull the sides of the first one.
+On the plan, touch its dashed edge to select it, report a problem or add a task.
+
 A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Edit**, and type its **height**: `0.4` for a raised terrace, `-1.5` for a pool. A zone drawn inside another one starts from its top, so a pool is dug in the terrace around it.
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
@@ -145,7 +148,7 @@ A socket, a radiator, a picture on a wall, a shutter on a window: touch the wall
 
 **Search** at the top of the plan: only the items found stay on it, with their name. The list of the results tells the level of each one: touch one to see it on the plan. What is not on the plan yet opens its page.
 
-**3D** shows the plan as a model. Turn it with one finger, move and zoom it with two. Rooms, items and outer walls open when you touch them, as on the plan. For a wall between two rooms, touch the room, then **Choose a wall**. **The whole house** shows all the levels at once. **2D** goes back to the plan.
+**3D** shows the plan as a model. Turn it with one finger, move and zoom it with two. Rooms, items and outer walls open when you touch them, as on the plan. For a wall between two rooms, touch the room, then **Choose a wall**. **The whole house** shows all the levels at once, with the roof: the button with a roof hides it, or shows it again. **2D** goes back to the plan.
 Every wall has the same height: the app does not know the real ones.
 
 To save time, **Import** brings a plan in DXF, a format many measuring apps and architects can export, or puts a picture under your drawing, such as a map or an old plan, to draw over it. That picture stays on this device.
@@ -157,7 +160,7 @@ photos, a place on the plan and, with **Create a task**, something to do about i
 
 In the building, a **type** tells what it is about: door, window, lock, shutter or gate, wall, plumbing, electricity, heating or roof. It is optional.
 
-On the plan, touch a **wall**, a **door**, a **window**, a **gate**, a **fence** or a **gutter** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
+On the plan, touch a **wall**, a **door**, a **window**, a **gate**, a **fence**, a **gutter** or the edge of the **roof** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
 was done. If a wall is too thin to touch, touch the room, then **Choose a wall**.
 
 ## Journal and photos

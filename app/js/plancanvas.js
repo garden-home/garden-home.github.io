@@ -3,9 +3,10 @@ import { icon } from './components.js';
 import { iconOf, openProblems, present } from './records.js';
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, familyOf, freeSpot, garageDoorOf, GROUND, isFree, isPipe, itemsOn, KINDS, openingsOn, OUTSIDE, lineOf, partKey, partOf, problemsOn, runsOf, shapesOn, spansOf, STYLES, styleOf, together } from './drawing.js';
+import { bulkOf, drawnOn, familyOf, freeSpot, garageDoorOf, GROUND, isFree, isPipe, itemsOn, KINDS, lineOf, openingsOn, OUTSIDE, partKey, partOf, problemsOn, roofsOn, runsOf, shapesOn, spansOf, styleOf, STYLES, together } from './drawing.js';
 import { along, angle as angleOf, banded, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
+import { slopesOf } from './roofs.js';
 
 // A gate is over its fence, and a downpipe over its gutter, which is over the walls and under their doors.
 const layerOf = (/** @type {Opening} */ one) => (isPipe(one) ? 2 : one.kind === 'fence' ? 0 : 1);
@@ -47,7 +48,7 @@ export const houseOf = (home) => shapesOn(home, GROUND).filter(({ kind }) => kin
 
 /** @type {(home: Home, level: string) => Point[]} */
 export const contentOf = (home, level) => [
-  ...[...shapesOn(home, level), ...(level === OUTSIDE ? houseOf(home) : [])].flatMap(({ points }) => points),
+  ...[...drawnOn(home, level), ...(level === OUTSIDE ? houseOf(home) : [])].flatMap(({ points }) => points),
   ...openingsOn(home, level).filter(isFree).flatMap(lineOf), // it can be away from everything
   ...pinned(home, level).map(({ spot }) => /** @type {Point} */ ([spot.x, spot.y])),
 ];
@@ -110,7 +111,8 @@ export function paint(canvas, scene) {
   const items = [.../** @type {Pin[]} */ (pinned(home, level)), ...parts].filter(({ id }) => !wanted || wanted.has(id));
   const close = scale >= NEAR || Boolean(wanted); // what is searched is always shown with its icon and its name
 
-  const chosen = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
+  const roofs = roofsOn(home, level);
+  const chosen = editing && selected?.hit === 'shape' ? [...shapes, ...roofs].find(({ id }) => id === selected.id) : undefined;
   const linked = chosen ? together(home, chosen) : [];
 
   const outline = (/** @type {Shape} */ shape) => draw('polygon', {
@@ -119,6 +121,11 @@ export function paint(canvas, scene) {
     'stroke-width': Math.max(isSelected('shape', shape.id) || linked.includes(shape) || shape.kind === 'room' ? 3 : 1, shape.kind === 'room' ? WALL * scale : 0),
     ...touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`),
   });
+
+  // A roof is over the rooms, which are still to be touched: only its edge is there, with its slopes. It is a part of the plan, like a door.
+  const roofNode = (/** @type {Shape} */ shape) => draw('g', { class: `roof${isSelected(editing ? 'shape' : 'opening', shape.id) ? ' selected' : ''}`, ...touchable(editing ? 'shape' : 'opening', shape.id, t('drawing.roof')) },
+    ...slopesOf(shape).map((slope) => draw('polygon', { points: path(slope), class: 'slope' })),
+    draw('polygon', { points: path(shape.points), class: 'rim' }), draw('polygon', { points: path(shape.points), class: 'touch' }));
 
   const foundOf = (/** @type {Pin} */ record) => states.get(record.id) ?? [];
   const isBig = (/** @type {Pin} */ record) => isSelected(hitOf(record), record.id);
@@ -323,7 +330,7 @@ export function paint(canvas, scene) {
   const names = nameSpots(); // once the names of the rooms have their place
   canvas.classList.toggle('over-picture', over);
   canvas.replaceChildren(.../** @type {Node[]} */ ([
-    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).sort((a, b) => layerOf(a) - layerOf(b)).map(opening),
+    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).sort((a, b) => layerOf(a) - layerOf(b)).map(opening), ...roofs.map(roofNode),
     ...beside.map(({ points }) => draw('polygon', { points: path(points), class: 'beside' })), ...labels,
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),

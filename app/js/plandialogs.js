@@ -14,6 +14,7 @@ import { glyphOf } from './plancanvas.js';
 import { leftOf, plan as planOf } from './planning.js';
 import { openProblem, problemRow, reportRow, solvedRow } from './problemdialogs.js';
 import { areas, groupOf, iconOf, itemOf, itemsInside, openProblems, past, searchItems } from './records.js';
+import { FORMS, roofOf, SLOPE } from './roofs.js';
 import { ask, field, heading, openForm } from './sheets.js';
 import { aboutPart } from './subject.js';
 import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
@@ -52,6 +53,20 @@ export function openShapeForm(shape, save) {
     el('p', { className: 'help', textContent: t('drawing.sizeHelp') }),
     rise,
   ], ({ name, kind, width, height, angle, rise: high }) => save({ name, kind, width: typed(width, size.width), height: typed(height, size.height), turn: numberOf(angle), rise: kind === 'room' ? 0 : typed(high, shape.height ?? 0) }));
+}
+
+// The form and the slope of a roof. Its size is the one of its sides.
+/** @type {(shape: Shape | null, save: (fields: { form: string, slope: number }) => void) => void} null for a new one */
+export function openRoofForm(shape, save) {
+  const { form: shown, slope } = shape ? roofOf(shape) : { form: FORMS[0], slope: SLOPE };
+  const known = shape?.roof?.form ?? shown;
+  const steep = field(t('drawing.slope'), el('input', { name: 'slope', value: formatNumber(shown === 'flat' ? SLOPE : slope, 1), inputMode: 'decimal', autocomplete: 'off', required: true }));
+  steep.hidden = shown === 'flat';
+  openForm(t('drawing.roof'), [
+    field(t('drawing.roofForm'), el('select', { name: 'form', onchange: (/** @type {any} */ { target }) => { steep.hidden = target.value === 'flat'; } }, ...FORMS.map((form) => el('option', { value: form, textContent: t(`drawing.roof.${form}`), selected: form === shown })))),
+    steep,
+    !shape && el('p', { className: 'help', textContent: t('drawing.roofHelp') }),
+  ], ({ form, slope: typedSlope }) => save({ form: form === shown ? known : form, slope: numberOf(typedSlope) })); // the one of a newer version stays
 }
 
 // A side of a shape. Only what was typed changes: the values shown are rounded.
@@ -243,7 +258,7 @@ export function openPart(part) {
   const guided = found.kind === 'wall' || found.style === 'window' ? '' : suggested(t(`drawing.${found.style}`));
   const looked = guided && !items.some((item) => (item.guide ?? suggested(item.name)) === guided);
   showDialog(
-    heading(partName(part), t('drawing.length', formatNumber(found.length, 2))),
+    heading(partName(part), found.roof ? t('drawing.surface', formatNumber(surface(found.roof.points), 1)) : t('drawing.length', formatNumber(found.length, 2))),
     el('h3', { className: 'section', textContent: t('part.items') }),
     group(
       ...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item))),
@@ -279,6 +294,7 @@ export function openAdd(choose, item) {
     group(line('room', 'room', t('drawing.kind.room'), t('drawing.roomDetail')), line('zone', 'zone', t('drawing.zone'), t('drawing.zoneDetail')),
       line('door', 'door', t('drawing.door'), t('drawing.doorDetail')), line('window', 'window', t('drawing.window'), t('drawing.windowDetail')),
       line('gate', 'gate', t('drawing.gate'), t('drawing.gateDetail')),
+      line('roof', 'roof', t('drawing.roof'), t('drawing.roofDetail')),
       line('fence', 'fence', t('drawing.fences'), t('drawing.fenceDetail')),
       line('gutter', 'gutter', t('drawing.gutters'), t('drawing.gutterDetail')),
       line('item', 'pin', t('drawing.item'), t('drawing.itemDetail'), item)),
