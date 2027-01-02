@@ -85,7 +85,7 @@ contains. What is about the whole group, such as draining the automatic watering
 The guide knows the usual appliances, trees and plants, the pool, the car, the dog and the cat, and tells what they need and when. It finds the right entry from the name you type. To choose another one, touch **Maintenance guide** in the form: the list has sections and a search. For an item that already exists,
 open its page and touch **Propose tasks**.
 
-Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What only makes sense in some months, such as the skimmers of the pool or mowing, is proposed for them: change them on the task, or in the entry for the next items. The tasks you already have do not change. The [list and its sources](templates.md#maintenance-guide) are public.
+Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What only makes sense in some months, such as the skimmers of the pool or mowing, is proposed for them: change them on the task, or in the entry for the next items. The tasks you already have do not change by themselves: see [below](#after-a-new-version). The [list and its sources](templates.md#maintenance-guide) are public.
 
 The **Guide** tab has all the entries, with a search that also looks in their tasks: *dead leaves* finds the lawn. The **Usual tasks** of the whole garden, for which no item is needed, are at the end of the list and in the settings. Each one tells how many of your items have it. Open one to read its advice, its tasks and which of your items it is for, or to add an item that has it. There, you can also:
 
@@ -93,6 +93,15 @@ The **Guide** tab has all the entries, with a search that also looks in their ta
 - **add your own** with **+**, such as your vacuum cleaner or a rare plant. It is marked **Added**. Give it other names, so that it is proposed when you add such an item. Choose **Fears frost** or **Thirsty in dry weather** to have the alerts of the [weather](#climate-and-weather) for it too.
 
 If some of your items already use the entry, the app then lists them, with what would change for each one. Those you leave ticked follow the change; the others keep the tasks they had. The journal keeps what was done. The page of the entry tells which items follow it and which have other tasks.
+
+### After a new version
+
+When the guide changes, **Update my tasks** appears at the top of the **Guide** tab, with every task of your home that is not as its entry proposes it now, and what it would become. The page of an entry has the same list, for its items only.
+
+- **The guide has changed**: you never touched the dates of these tasks. They are already ticked: **Update** changes them all at once.
+- **Perhaps your choice**: these have dates of their own. Tick only those that should follow the guide.
+
+What was done, your notes, the duration and the person stay, and **Undo** puts everything back.
 
 ## Climate and weather
 

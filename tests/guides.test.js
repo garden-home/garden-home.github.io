@@ -3,6 +3,7 @@ import { parseHome } from '../app/js/format.js';
 import { entryFor, GUIDE } from '../app/js/guide.js';
 import { cardsOf, removeCard, saveCard, usesOf } from '../app/js/guides.js';
 import { merge } from '../app/js/merge.js';
+import { MESSAGES } from '../app/js/i18n.js';
 import { completeTask, deleteItem, followEntry, followsEntry, saveItem, saveTask, stepsToFollow } from '../app/js/model.js';
 import { planned } from '../app/js/planning.js';
 import { createHome, tasksAbout } from '../app/js/records.js';
@@ -243,6 +244,17 @@ await test('the months of a repetition are those of the app until the person cha
   equal([pests(), 'periods' in home.guides[0]], [[usual, false, 'changed'], false]);
   throws(() => change({ from: 0, to: 9 }), 'repeatInvalid');
   for (const periods of [null, [], 'x', { palmPests: {} }, { palmPests: { from: 1, to: 13 } }]) throws(() => parseHome(JSON.stringify({ ...home, guides: [{ ...home.guides[0], periods }] })), 'invalidData');
+});
+await test('an item that has the tasks of an entry follows it, whatever is in their names', () => {
+  for (const messages of Object.values(MESSAGES)) {
+    for (const [entry, { tasks }] of Object.entries(GUIDE)) {
+      const home = createHome();
+      const id = saveItem(home, null, { areaId: 'garden', name: 'Any', place: '', notes: '' });
+      const plain = tasks.map(({ id: task, repeat = null, season = null, months }) => ({ id: task, name: messages[`care.${task}`], repeat, season, months }));
+      for (const task of plain) saveTask(home, null, { areaId: 'garden', itemId: id, notes: '', due: null, ...task }, '2026-06-10');
+      equal([entry, followsEntry(home, id, plain)], [entry, true]);
+    }
+  }
 });
 await test('the items that follow an entry get its months, and lose them with it', () => {
   const home = createHome();

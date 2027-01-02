@@ -81,6 +81,9 @@ interface PlainTask { id: string; name: string; names?: string[]; repeat: Repeat
 type Dating = 'whole' | 'month' | 'none';
 /** A few letters at the end of a line, and the whole of it in "label". */
 interface Mark { text: string; label?: string; look?: 'pressing' | 'warning' | 'strong' }
+/** What an item, or a whole area without "itemId", should have. What the older versions proposed tells which tasks the person did not change. */
+interface Proposal { areaId: string; itemId: string | null; tasks: (PlainTask & { formerNames?: string[]; formerDates?: { repeat: Repeat | null; season: Season | null; months?: Season }[] })[] }
+interface Outdated { task: Task; next: PlainTask; asBefore: boolean }
 
 /** The entry of an item and its tasks, in a form. "kept" is when an entry that is not known has to stay. */
 interface CareFields { nodes: HTMLElement[]; entry(): string; choose(entry: string): void; fill(): void; place: Place | null; kept(): boolean }
