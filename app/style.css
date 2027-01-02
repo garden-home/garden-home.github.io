@@ -326,6 +326,7 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .house:focus-visible .walls { stroke: var(--accent); }
 .roof { pointer-events: none; }
 .roof .slope { fill: none; stroke: var(--roof); stroke-width: 1; stroke-dasharray: 2 4; }
+.roof .down { fill: none; stroke: var(--roof); stroke-width: 2; stroke-linecap: round; }
 .roof .rim { fill: none; stroke: var(--roof); stroke-width: 1.5; stroke-dasharray: 7 4; }
 .roof .touch { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; }
 .roof:is(.selected, :focus-visible) .rim { stroke: var(--accent); stroke-width: 3; }

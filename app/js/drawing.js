@@ -2,7 +2,7 @@
 import { AppError } from './errors.js';
 import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, surface, turned, withBend, withCorner, withLength, withSpan } from './geometry.js';
 import { erase, find } from './model.js';
-import { around, besideLevel, SLOPE, STEEPEST, usualSide } from './roofs.js';
+import { around, awayFrom, besideLevel, gentle, goesOnFrom, ridgeFrom, roofOf, SLOPE, STEEPEST, usualSide } from './roofs.js';
 import { hold, itemOf, membersOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
 
@@ -317,8 +317,8 @@ export function addShape(home, { levelId, kind, points, name = '', height }) {
 }
 
 // Where a new roof goes: over all the rooms of a level, or over the one that is touched once there is a roof. Under a smaller level, it is only over the part that
-// is touched beside this level, with its water going away from it. Null without any room there.
-/** @type {(home: Home, levelId: string, point: Point) => { points: Point[], form?: string, side?: number } | null} */
+// is touched beside this level, with its water going away from it. Beside a roof, it goes on from it. Null without any room there.
+/** @type {(home: Home, levelId: string, point: Point) => { points: Point[], form?: string, side?: number, slope?: number } | null} */
 export function roofAt(home, levelId, point) {
   const roomsOn = (/** @type {string} */ id) => shapesOn(home, id).filter(({ kind }) => kind === 'room').sort((a, b) => surface(b.points) - surface(a.points)).map(({ points }) => points);
   const rooms = roomsOn(levelId);
@@ -327,10 +327,38 @@ export function roofAt(home, levelId, point) {
   const over = above ? roomsOn(above.id) : [];
   if (rooms.length && over.length) return rooms.some((points) => inside(point, points)) ? besideLevel(rooms, over, point, 0.3) : null;
   const covered = roofsOn(home, levelId).length ? rooms.filter((points) => inside(point, points)).slice(-1) : rooms;
-  return covered.length ? { points: around(covered, covered[0], 0.3) } : null;
+  if (!covered.length) return null;
+  const points = around(covered, covered[0], 0.3);
+  for (const side of [0, 1, 2, 3]) {
+    const shape = roofOver(levelId, points, side);
+    const from = goesOnFrom(shape, roofsBeside(home, levelId));
+    if (from) return { points, form: 'shed', side, slope: gentle(shape, from, 2.3, 1.3) }; // about where the roof of the house ends, and not too close to the ground
+  }
+  const ridge = ridgeFrom(points, roofsBeside(home, levelId));
+  return ridge ? { points, form: 'gable', side: ridge.side, slope: roofOf(ridge.roof).slope } : { points };
+}
+// The levels that are on the same floor: the outside is on the one of the ground.
+/** @type {(home: Home, levelId: string) => string[]} */
+function sameFloor(home, levelId) {
+  const all = levels(home);
+  const floor = all.find(({ id }) => id === levelId)?.floor ?? 0;
+  return all.filter((level) => (level.floor ?? 0) === floor).map(({ id }) => id);
+}
+/** @type {(home: Home, levelId: string) => Shape[]} */
+const roofsBeside = (home, levelId) => sameFloor(home, levelId).flatMap((id) => roofsOn(home, id));
+/** @type {(levelId: string, points: Point[], side: number) => Shape} one that is not saved */
+const roofOver = (levelId, points, side) => ({ id: '', name: '', levelId, kind: 'roof', points, updatedAt: '', roof: { form: 'shed', slope: SLOPE, side } });
+// The side to start with. The water of a single slope goes away from the house: from the roof it goes on from, or else from the rooms it is against.
+// With two slopes, the ridge goes on from the one that is at its end, or else goes along the length.
+/** @type {(home: Home, levelId: string, points: Point[], form: string) => number} */
+export function firstSide(home, levelId, points, form) {
+  const roofs = roofsBeside(home, levelId).filter((roof) => roof.points !== points);
+  if (form !== 'shed') return ridgeFrom(points, roofs)?.side ?? usualSide(points);
+  const on = [0, 1, 2, 3].find((side) => goesOnFrom(roofOver(levelId, points, side), roofs));
+  return on ?? awayFrom(points, sameFloor(home, levelId).flatMap((id) => shapesOn(home, id)).filter(({ kind }) => kind === 'room').map((room) => room.points)) ?? usualSide(points);
 }
 /** @type {(home: Home, fields: { levelId: string, points: Point[], form: string, slope: number, side?: number }) => string} */
-export function addRoof(home, { levelId, points, form, slope, side = usualSide(points) }) {
+export function addRoof(home, { levelId, points, form, slope, side = firstSide(home, levelId, points, form) }) {
   const id = addShape(home, { levelId, kind: 'roof', points });
   saveRoof(home, id, { form, slope, side });
   return id;
@@ -339,7 +367,8 @@ export function addRoof(home, { levelId, points, form, slope, side = usualSide(p
 export function saveRoof(home, id, fields) {
   const shape = find(planOf(home).shapes, id);
   if (fields.slope !== undefined && !(fields.slope >= 0 && fields.slope <= STEEPEST)) throw new AppError('slopeInvalid', STEEPEST);
-  shape.roof = { ...(shape.roof ?? { form: 'flat', slope: SLOPE, side: 0 }), ...fields };
+  const first = fields.form === 'shed' && shape.roof?.form !== 'shed' && fields.side === undefined ? { side: firstSide(home, shape.levelId, shape.points, 'shed') } : {};
+  shape.roof = { ...(shape.roof ?? { form: 'flat', slope: SLOPE, side: 0 }), ...first, ...fields };
   stamp(shape);
 }
 

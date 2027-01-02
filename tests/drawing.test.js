@@ -1023,3 +1023,30 @@ await test('a roof beside a smaller level only covers what this level leaves, ag
   reshape(home, over, rectangle(0, 0, 9, 6));
   equal(roofAt(home, GROUND, [8, 1]), null);
 });
+
+await test('the roof of a terrace outside goes on from the one of the house, and a single slope goes away from the house', () => {
+  const home = started();
+  room(home, 0, 0, 8, 5);
+  const terrace = addShape(home, { levelId: OUTSIDE, kind: 'room', points: rectangle(1, 5, 5, 3) });
+  // Without a roof on the house, only its rooms tell.
+  const alone = roofAt(home, OUTSIDE, [2, 6]);
+  equal(Object.keys(alone), ['points']);
+  const id = addRoof(home, { levelId: OUTSIDE, ...alone, form: 'gable', slope: 20 });
+  saveRoof(home, id, { form: 'shed' });
+  const sideNow = () => roofsOn(home, OUTSIDE).find((one) => one.id === id).roof.side;
+  equal(sideNow(), 2);
+  // What the person chose stays.
+  saveRoof(home, id, { side: 3 });
+  saveRoof(home, id, { form: 'shed', slope: 15 });
+  equal(sideNow(), 3);
+  deleteShape(home, id);
+  addRoof(home, { levelId: GROUND, ...roofAt(home, GROUND, [1, 1]), form: 'gable', slope: 35 });
+  const { points, ...found } = roofAt(home, OUTSIDE, [2, 6]);
+  equal([shown(points), found], [shown(rectangle(0.7, 4.7, 5.6, 3.6)), { form: 'shed', side: 2, slope: 18 }]);
+  equal(shapesOn(home, OUTSIDE).map((one) => one.id), [terrace]);
+  // At the pointed end of the house, two slopes go on with the same ridge, although it is then along the width.
+  addShape(home, { levelId: OUTSIDE, kind: 'room', points: rectangle(8, 0, 2, 5) });
+  addRoof(home, { levelId: OUTSIDE, points, form: 'flat', slope: 0 });
+  const { points: beside, ...end } = roofAt(home, OUTSIDE, [9, 1]);
+  equal([shown(beside), end], [shown(rectangle(7.7, -0.3, 2.6, 5.6)), { form: 'gable', side: 0, slope: 35 }]);
+});

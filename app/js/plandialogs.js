@@ -55,18 +55,28 @@ export function openShapeForm(shape, save) {
   ], ({ name, kind, width, height, angle, rise: high }) => save({ name, kind, width: typed(width, size.width), height: typed(height, size.height), turn: numberOf(angle), rise: kind === 'room' ? 0 : typed(high, shape.height ?? 0) }));
 }
 
-// The form and the slope of a roof. Its size is the one of its sides.
-/** @type {(shape: Shape | null, save: (fields: { form: string, slope: number }) => void, first?: string) => void} null for a new one, which starts with the form "first" */
-export function openRoofForm(shape, save, first = FORMS[0]) {
-  const { form: shown, slope } = shape ? roofOf(shape) : { form: first, slope: SLOPE };
+// The form, the slope and the direction of a roof. Its size is the one of its sides. "sideFor" is the side to start with for each form, when none was chosen.
+/** @type {(shape: Shape | null, sideFor: (form: string) => number, save: (fields: { form: string, slope: number, side?: number }) => void, first?: { form?: string, slope?: number }) => void} null for a new one, which starts like "first" */
+export function openRoofForm(shape, sideFor, save, { form: first = FORMS[0], slope: usual = SLOPE } = {}) {
+  const { form: shown, slope, side: now } = shape ? roofOf(shape) : { form: first, slope: usual, side: -1 };
   const known = shape?.roof?.form ?? shown;
   const steep = field(t('drawing.slope'), el('input', { name: 'slope', value: formatNumber(shown === 'flat' ? SLOPE : slope, 1), inputMode: 'decimal', autocomplete: 'off', required: true }));
-  steep.hidden = shown === 'flat';
+  const ways = el('select', { name: 'side' });
+  const way = field(t('drawing.roofSide'), ways);
+  const follow = (/** @type {string} */ form) => {
+    steep.hidden = form === 'flat';
+    const all = form === 'shed' ? [t('drawing.roofSide.top'), t('drawing.roofSide.right'), t('drawing.roofSide.bottom'), t('drawing.roofSide.left')] : form === 'gable' ? [t('drawing.roofSide.upright'), t('drawing.roofSide.across')] : [];
+    way.hidden = !all.length;
+    const side = form === shown && now >= 0 ? now : sideFor(form);
+    ways.replaceChildren(...all.map((textContent, i) => el('option', { value: String(i), textContent, selected: i === side % all.length })));
+  };
+  follow(shown);
   openForm(t('drawing.roof'), [
-    field(t('drawing.roofForm'), el('select', { name: 'form', onchange: (/** @type {any} */ { target }) => { steep.hidden = target.value === 'flat'; } }, ...FORMS.map((form) => el('option', { value: form, textContent: t(`drawing.roof.${form}`), selected: form === shown })))),
+    field(t('drawing.roofForm'), el('select', { name: 'form', onchange: (/** @type {any} */ { target }) => follow(target.value) }, ...FORMS.map((form) => el('option', { value: form, textContent: t(`drawing.roof.${form}`), selected: form === shown })))),
+    way,
     steep,
     !shape && el('p', { className: 'help', textContent: t('drawing.roofHelp') }),
-  ], ({ form, slope: typedSlope }) => save({ form: form === shown ? known : form, slope: numberOf(typedSlope) })); // the one of a newer version stays
+  ], ({ form, slope: typedSlope, side }) => save({ form: form === shown ? known : form, slope: numberOf(typedSlope), ...(side && { side: Number(side) }) })); // the one of a newer version stays
 }
 
 // A side of a shape or of a fence. Only what was typed changes: the values shown are rounded. The first side of a fence has no angle.

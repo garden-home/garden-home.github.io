@@ -1,6 +1,6 @@
 // The roofs: their slopes, seen from above, and how high each point of them is over their edge. Nothing else is saved than their outline, their form, their slope
 // and the side their water goes to.
-import { angle, bounds, edges, measured, project, rounded, turned } from './geometry.js';
+import { along, angle, bounds, distance, edges, heart, measured, project, rounded, turned } from './geometry.js';
 
 export const FORMS = ['gable', 'hip', 'shed', 'flat']; // stored values: two slopes, four, one, or none
 export const SLOPE = 35; // degrees: the usual one
@@ -21,11 +21,21 @@ function depthsOf(points) {
   return [(point) => upright(point)[1] - top, (point) => left + width - upright(point)[0], (point) => top + height - upright(point)[1], (point) => upright(point)[0] - left];
 }
 // The sides from which a roof goes up: the water goes down to them.
+/** @type {(shape: Pick<Shape, 'roof'>) => number[]} */
+function lowOf(shape) {
+  const { form, side } = roofOf(shape);
+  return form === 'hip' ? [0, 1, 2, 3] : form === 'gable' ? [side, (side + 2) % 4] : form === 'shed' ? [side] : [];
+}
 /** @type {(shape: Shape) => ((point: Point) => number)[]} */
 function lowSides(shape) {
-  const { form, side } = roofOf(shape);
   const all = depthsOf(shape.points);
-  return form === 'hip' ? all : form === 'gable' ? [all[side], all[(side + 2) % 4]] : form === 'shed' ? [all[side]] : [];
+  return lowOf(shape).map((i) => all[i]);
+}
+// The sides of the rectangle around an outline, in the same order.
+/** @type {(points: Point[]) => [Point, Point][]} */
+function sidesAround(points) {
+  const { turn, left, top, width, height } = measured(points);
+  return edges(turned([[left, top], [left + width, top], [left + width, top + height], [left, top + height]], turn));
 }
 
 // In meters, over the edge of the roof.
@@ -58,6 +68,91 @@ export const endsUnder = (shape) => edges(shape.points).flatMap((edge) => {
   const on = (/** @type {Point} */ point) => project(point, edge).away < 0.01;
   return slopesOf(shape).flatMap((slope) => edges(slope).filter((side) => side.every(on) && Math.abs(Math.sin(((angle(side) - angle(edge)) * Math.PI) / 180)) < 0.01 && Math.max(...side.map((point) => heightAt(shape, point))) > 0.01));
 });
+
+const REACH = 0.75; // meters: two roofs that each go 30 cm beyond the same wall are one over the other
+const SAME_WAY = Math.cos(Math.PI / 180);
+// How far an edge is inside an outline, from one of its sides that it is along, and on how many meters. It goes the same way, or the other way round.
+/** @type {(points: Point[], i: number, edge: [Point, Point], way: 1 | -1) => { inwards: number, shared: number } | null} */
+function besideOf(points, i, edge, way) {
+  const side = sidesAround(points)[i];
+  if (Math.cos(((angle(side) - angle(edge)) * Math.PI) / 180) * way < SAME_WAY) return null;
+  const all = depthsOf(points);
+  const [far, long] = [edge.map(all[(i + 3) % 4]), distance(...side)];
+  return { inwards: all[i](edge[0]), shared: Math.min(long, Math.max(...far)) - Math.max(0, Math.min(...far)) };
+}
+
+// The roof that one with a single slope goes on from, such as the one of a terrace against the house: its water comes from there, at the edge that is given.
+/** @type {(shape: Shape, others: Shape[]) => { roof: Shape, edge: [Point, Point], inwards: number } | null} "inwards" is how far this edge is under it */
+export function goesOnFrom(shape, others) {
+  const { form, side } = roofOf(shape);
+  if (form !== 'shed') return null;
+  const found = others.filter(({ id }) => id !== shape.id).flatMap((roof) => lowOf(roof).flatMap((i) => {
+    const edge = sidesAround(roof.points)[i];
+    const beside = besideOf(shape.points, (side + 2) % 4, edge, -1);
+    return beside && beside.inwards > -0.35 && beside.inwards < REACH && beside.shared > 0.5 ? [{ roof, edge, ...beside }] : [];
+  }));
+  return found.sort((a, b) => b.shared - a.shared)[0] ?? null;
+}
+// The roof with two slopes that it is at the pointed end of, and the side to have the ridge go on along the same line. Null when there is none.
+/** @type {(points: Point[], others: Shape[]) => { roof: Shape, side: number } | null} */
+export function ridgeFrom(points, others) {
+  const found = others.filter((roof) => roofOf(roof).form === 'gable').flatMap((roof) => [1, 3].flatMap((turn) => {
+    const edge = sidesAround(roof.points)[(roofOf(roof).side + turn) % 4];
+    return [0, 1, 2, 3].flatMap((i) => {
+      const beside = besideOf(points, i, edge, -1);
+      return beside && Math.abs(beside.inwards) < REACH && beside.shared > 0.5 ? [{ roof, side: (i + 1) % 2, shared: beside.shared }] : [];
+    });
+  }));
+  return found.sort((a, b) => b.shared - a.shared)[0] ?? null;
+}
+// The side its water goes to, when it is against some rooms: away from them. Null when there is none.
+/** @type {(points: Point[], rooms: Point[][]) => number | null} */
+export function awayFrom(points, rooms) {
+  const middle = depthsOf(points);
+  const outside = rooms.filter((room) => middle.some((depth) => depth(heart(room)) < 0));
+  const against = [0, 1, 2, 3].map((i) => Math.max(0, ...outside.flatMap((room) => sidesAround(room)).map((edge) => { const beside = besideOf(points, i, edge, -1); return beside && Math.abs(beside.inwards) < REACH ? beside.shared : 0; })));
+  const most = Math.max(...against);
+  return most > 0.5 ? (against.indexOf(most) + 2) % 4 : null;
+}
+
+// How high the edge of each roof is, from the height it has over its own walls. One that goes on from another one starts at its edge, and "over" is all that it covers, a part of which is under the other one.
+/** @type {(roofs: { shape: Shape, base: number }[]) => { shape: Shape, base: number, over: Point[] | null }[]} */
+export function placedRoofs(roofs) {
+  const shapes = roofs.map(({ shape }) => shape);
+  /** @type {(one: { shape: Shape, base: number }, seen: Shape[]) => { shape: Shape, base: number, over: Point[] | null }} */
+  const placed = ({ shape, base }, seen) => {
+    const from = seen.includes(shape) ? null : goesOnFrom(shape, shapes);
+    if (!from) return { shape, base, over: null };
+    const before = placed(/** @type {{ shape: Shape, base: number }} */ (roofs.find((one) => one.shape === from.roof)), [...seen, shape]);
+    const high = depthsOf(shape.points)[(roofOf(shape).side + 2) % 4];
+    const points = from.inwards > 0 ? cut(shape.points, (point) => rounded(high(point) - from.inwards)) : shape.points;
+    return { shape: { ...shape, points }, base: Math.max(0.1, before.base - heightAt(shape, from.edge[0])), over: shape.points };
+  };
+  return roofs.map((one) => placed(one, []));
+}
+// The steepest slope, up to the one of the roof it goes on from, that keeps its edge above a height, in whole degrees.
+/** @type {(shape: Shape, from: { roof: Shape, edge: [Point, Point] }, eave: number, lowest: number) => number} */
+export function gentle(shape, { roof, edge }, eave, lowest) {
+  const away = depthsOf(shape.points)[roofOf(shape).side](edge[0]);
+  return Math.min(roofOf(roof).slope, Math.max(1, Math.floor((Math.atan2(eave - lowest, away) * 180) / Math.PI)));
+}
+
+// The arrows that tell where the water of one or two slopes goes, seen from above.
+/** @type {(shape: Shape) => Point[][]} */
+export function downhill(shape) {
+  const low = lowOf(shape);
+  if (low.length > 2) return [];
+  const sides = sidesAround(shape.points).map((side) => along(side, 0.5));
+  return low.flatMap((i) => arrow(low.length === 2 ? along([sides[i], sides[(i + 2) % 4]], 0.5) : sides[(i + 2) % 4], sides[i]));
+}
+/** @type {(high: Point, low: Point) => Point[][]} */
+function arrow(high, low) {
+  const [from, to] = [along([high, low], 0.6), along([high, low], 0.85)];
+  const head = distance(from, to) * 0.4;
+  const back = along([to, from], 0.4);
+  const across = (/** @type {number} */ way) => /** @type {Point} */ ([back[0] + ((to[1] - from[1]) / (distance(from, to) || 1)) * head * way, back[1] - ((to[0] - from[0]) / (distance(from, to) || 1)) * head * way]);
+  return [[from, to], [across(1), to, across(-1)]];
+}
 
 // The outline around some rooms, straight along the largest one, which goes beyond the walls.
 /** @type {(all: Point[][], largest: Point[], beyond: number) => Point[]} */
