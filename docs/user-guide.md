@@ -158,9 +158,9 @@ was done. If a wall is too thin to touch, touch the room, then **Choose a wall**
 
 ## Journal and photos
 
-The **Journal** keeps what was done and the problems that were solved, month by month. At the end of each line are the day and who did it. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
+The **Journal** keeps what was done and the problems that were solved, day by day. Each line tells the area, the item and who did it. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
 
-At the top, **Agenda** shows a month instead. Swipe the month to the left for the next one, to the right for the previous one, or use the arrows. Touch a day to see what is on it:
+At the top, beside **Filter**, **Agenda** shows a month instead. Swipe the month to the left for the next one, to the right for the previous one, or use the arrows. Touch a day to see what is on it:
 
 | Mark | What it is |
 |---|---|

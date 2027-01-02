@@ -287,7 +287,11 @@ The tasks are by urgency, then by place in each group, so that what is in the sa
 - Planning a [slot of work](#slot-of-work) is a button of its own, under these figures: among the filters, it would look like one.
 - What is coming and what is later are folded.
 
-The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. In the journal, the mark is the day, without its month which is the title, and the label is who did it. In a slot of work, the duration comes first, as it is what matters there.
+The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. On the page of an item, what was done has its day as a mark, and who did it as a label. In a slot of work, the duration comes first, as it is what matters there.
+
+Out of **To do**, a line has no title that tells its area: a label in front of its details does, in the journal, the agenda and the slot of work. `whereOf` in `context.js` leaves it out when a single area is shown.
+
+The journal is by month, then by day: the lines do not repeat the date. The choice between the journal and the agenda has the look of the one between the list and the plan, and not that of a filter.
 
 ## Agenda
 

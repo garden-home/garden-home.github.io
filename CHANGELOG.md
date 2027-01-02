@@ -8,6 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 
 - **Plan some time** is no longer among the filters of **To do**: it is a button of its own, under the figures of the day. Its name changes in French. ([#221](https://github.com/garden-home/garden-home.github.io/issues/221))
+- The journal is easier to read: it is by day, and the area of each line stands out, as in the agenda and the slot of work. The choice between the journal and the agenda is beside the filter, and no longer looks like one. ([#222](https://github.com/garden-home/garden-home.github.io/issues/222))
 
 ## 0.17.0 - 2027-01-02
 

@@ -89,11 +89,10 @@ const PATHS = {
 /** @param {string} name */
 export const icon = (name) => svg(PATHS[name]);
 
-/**
- * @param {string} title
- * @param {string} detail
- */
-export const rowText = (title, detail = '') => el('span', { className: 'text' }, el('span', { className: 'name', textContent: title }), detail && el('small', { textContent: detail }));
+// The name of a line, and under it where it is and the rest. The area stands out.
+/** @type {(title: string, detail?: string, where?: Where) => HTMLElement} */
+export const rowText = (title, detail = '', { area } = {}) => el('span', { className: 'text' }, el('span', { className: 'name', textContent: title }),
+  (area || detail) && el('small', {}, area && el('span', { className: 'area' }, icon(area.icon), area.name), area && detail && ' ', detail));
 
 // A line of a list that opens something.
 /**
@@ -101,8 +100,9 @@ export const rowText = (title, detail = '') => el('span', { className: 'text' },
  * @param {string} title
  * @param {() => void} onclick
  * @param {string} detail
+ * @param {Where} where
  */
-export const row = (glyph, title, onclick, detail = '') => el('button', { type: 'button', onclick, className: 'row' }, glyph && icon(glyph), rowText(title, detail), icon('next'));
+export const row = (glyph, title, onclick, detail = '', where = {}) => el('button', { type: 'button', onclick, className: 'row' }, glyph && icon(glyph), rowText(title, detail, where), icon('next'));
 
 // What is at the end of a line: short marks one under the other, such as a date, then a person. "label" says a mark in full.
 /** @type {(marks: (Mark | null | undefined)[], person?: string) => HTMLElement | ''} */
@@ -120,13 +120,13 @@ export function lineEnd(marks, person = '') {
 }
 
 // A line of what is to do, which opens it: its name and where it is, then how soon it is and who it is for.
-/** @type {(title: string, onclick: () => void, detail: string, person: string, mark: Mark | null) => HTMLButtonElement} */
-export const dueRow = (title, onclick, detail, person, mark) => el('button', { type: 'button', onclick, className: 'row' }, rowText(title, detail), lineEnd([mark], person));
+/** @type {(title: string, onclick: () => void, detail: string, where: Where, person: string, mark: Mark | null) => HTMLButtonElement} */
+export const dueRow = (title, onclick, detail, where, person, mark) => el('button', { type: 'button', onclick, className: 'row' }, rowText(title, detail, where), lineEnd([mark], person));
 
 // A line of what is over, which opens it: when, and who did it. What was noted comes under the rest.
-/** @type {(glyph: string, title: string, onclick: () => void, detail: string, person: string, mark: Mark | null, comment?: string) => HTMLButtonElement} */
-export function pastRow(glyph, title, onclick, detail, person, mark, comment = '') {
-  const text = rowText(title, detail);
+/** @type {(glyph: string, title: string, onclick: () => void, detail: string, where: Where, person: string, mark: Mark | null, comment?: string) => HTMLButtonElement} */
+export function pastRow(glyph, title, onclick, detail, where, person, mark, comment = '') {
+  const text = rowText(title, detail, where);
   if (comment) text.append(el('small', { className: 'comment', textContent: comment }));
   return el('button', { type: 'button', onclick, className: 'row' }, icon(glyph), text, lineEnd([mark], person));
 }

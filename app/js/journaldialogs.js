@@ -15,10 +15,10 @@ import { personFields, proposed, subject, subjectOf } from './subject.js';
 /** @param {Entry} entry */
 const doneFor = ({ doneIds = [] }) => doneIds.flatMap((id) => itemOf(store.state, { itemId: id })?.name ?? []).join(', ');
 
-// The line of a list. "dated" tells how much of its date: under the title of a month, the day is enough, and under the one of a day, nothing.
-/** @type {(entry: Entry, about?: string, dated?: Dating) => HTMLElement} */
-export const entryRow = (entry, about = '', dated = 'whole') => pastRow(entry.skipped ? 'skipped' : 'check', entry.name, () => openEntry(entry), [entry.skipped && t('journal.skipped'), about].filter(Boolean).join(' · '),
-  personOf(store.state, entry.byId)?.name ?? '', dated === 'none' ? null : formatPast(entry.date, dated === 'month'), entry.comment);
+// The line of a list. Under the title of its day, it is not "dated".
+/** @type {(entry: Entry, where?: Where, dated?: boolean) => HTMLElement} */
+export const entryRow = (entry, where = {}, dated = true) => pastRow(entry.skipped ? 'skipped' : 'check', entry.name, () => openEntry(entry), [entry.skipped && t('journal.skipped'), where.text].filter(Boolean).join(' · '), where,
+  personOf(store.state, entry.byId)?.name ?? '', dated ? formatPast(entry.date) : null, entry.comment);
 
 /** @param {Entry} entry */
 export function openEntry(entry) {

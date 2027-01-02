@@ -220,7 +220,7 @@ export function openPart(part) {
     return items.filter((one) => left.some(({ id }) => id === one.id));
   };
   const isHere = (/** @type {Located} */ record) => Boolean(record.part) && partKey(/** @type {Part} */ (record.part)) === partKey(part);
-  const told = (/** @type {Located} */ record, /** @type {(Item | undefined)[]} */ about) => [about.map((item) => item?.name).filter(Boolean).join(', '), tradeName(record.kind)].filter(Boolean).join(' · ');
+  const told = (/** @type {Located} */ record, /** @type {(Item | undefined)[]} */ about) => ({ text: [about.map((item) => item?.name).filter(Boolean).join(', '), tradeName(record.kind)].filter(Boolean).join(' · ') });
   const { late, now, coming, later } = planOf(store.state, localDay());
   const tasks = [...late, ...now, ...coming, ...later].filter(({ task }) => isHere(task) || concerned(task).length);
   const problems = openProblems(store.state).filter((problem) => isHere(problem) || itemHere(problem));

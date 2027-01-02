@@ -574,7 +574,8 @@ def by_place(browser):
 def journal(browser):
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
-    rows = "return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent])"
+    rows = "return [...document.querySelectorAll('main .row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small')?.textContent ?? ''])"
+    titles = "return [...document.querySelectorAll('main :is(h2, h3)')].map((h) => h.textContent)"
     try:
         page.open(url)
         page.js("tab('items'); $('#add').click(); fill('name', 'Haie'); press('Enregistrer'); press('Haie', 'main'); press('Ajouter une tâche'); fill('name', 'Tailler'); fill('unit', 'year'); press('Enregistrer')")
@@ -582,8 +583,9 @@ def journal(browser):
         # What comes from a task keeps its name. The date and the comment are corrected.
         equal(page.js("return $('dialog [name=name]')"), None)
         page.js("fill('date', '2024-02-29'); fill('comment', 'Très <i>haute</i>'); press('Enregistrer')")
-        equal([page.js(rows), page.js("return $('main .section').textContent")], [[['Tailler', 'Haie · Jardin']], 'février 2024'])
-        equal(page.js("return [$('main .mark').textContent, $('main .mark').ariaLabel, $('main .comment').textContent]"), ['jeu. 29', 'jeu. 29 février 2024', 'Très <i>haute</i>'])
+        # The date is told once, above the lines. With a single area, they do not tell it.
+        equal([page.js(rows), page.js(titles)], [[['Tailler', 'Haie']], ['février 2024', 'jeudi 29']])
+        equal(page.js("return [$('main .mark'), $('main .comment').textContent]"), [None, 'Très <i>haute</i>'])
         equal(page.js("tab('items'); press('Haie', 'main'); const { textContent } = $('dialog .row:has(.comment) .mark'); press('Fermer'); return textContent"), '29 févr. 2024')
         page.js("tab('tasks')")
         equal(page.js("const mark = $('main .mark'); return [$('main small').textContent, /^−\\d+\\s(mois|ans)$/.test(mark.textContent), /^Retard de \\d+\\s(mois|ans)$/.test(mark.ariaLabel), mark.className]"), ['Haie', True, True, 'mark pressing'])
@@ -592,7 +594,7 @@ def journal(browser):
         page.js("tab('journal'); $('#add').click()")
         equal(page.js("return [...$('dialog [name=subject]').querySelectorAll('option, optgroup')].map((o) => o.label)"), ['Jardin', 'Jardin › Haie'])
         page.js("fill('name', 'Désherber'); fill('date', '2024-03-01'); press('Enregistrer')")
-        equal([page.js(rows)[0], page.js("return $('main .mark').ariaLabel")], [['Désherber', 'Jardin'], 'ven. 1 mars 2024'])
+        equal([page.js(rows)[0], page.js(titles)], [['Désherber', ''], ['mars 2024', 'vendredi 1', 'février 2024', 'jeudi 29']])
 
         # The past of an item is on its page, and stays in the journal without it.
         page.js("tab('items'); press('Haie', 'main')")
@@ -601,6 +603,17 @@ def journal(browser):
         equal(page.js(rows)[1][1].split(' · ')[0], 'Haie')
         page.js("press('Tailler', 'main'); press('Supprimer'); press('Supprimer')")
         equal(page.js('return names()'), ['Désherber'])
+
+        # What was done the same day is together, today and yesterday are named, and the area stands out as soon as there are two. The choice of the view is not a filter.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+          home.areas.push({ id: 'h', name: 'Maison', icon: 'house', updatedAt: home.entries[0].updatedAt });
+          for (const [id, areaId, name, n] of [['a', 'h', 'Aérer', 0], ['b', 'garden', 'Arroser', 0], ['c', 'h', 'Balayer', 1]]) home.entries.push({ ...home.entries.find((e) => e.name === 'Désherber'), id, areaId, name, date: day(n) });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        days = page.js("return [...document.querySelectorAll('main h3')].map((h) => [h.textContent.split(',')[0], [...h.nextElementSibling.querySelectorAll('.row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('.area').textContent])])")
+        equal(days, [["Aujourd'hui", [['Aérer', 'Maison'], ['Arroser', 'Jardin']]], ['Hier', [['Balayer', 'Maison']]], ['vendredi 1', [['Désherber', 'Jardin']]]])
+        equal(page.js("return [$('.views [aria-pressed=true]').textContent, $('.filter [data-key^=journal]')]"), ['Journal', None])
+        page.js("filterBy({ area: 'Maison' })")
+        equal(page.js("return [names(), $('main .area')]"), [['Aérer', 'Balayer'], None])
     finally:
         site.close()
 
@@ -650,7 +663,7 @@ def agenda(browser):
         act("goTo(0)")
         # Given up this time: no longer late, in the journal, and back the next time. It can be undone.
         act("press('Tailler', 'main'); press('Abandonner cette fois')")
-        equal(act("return [titles(), names(), document.querySelector('main .group:last-of-type small').textContent]"), [['En retard', 'Déjà fait'], ['Peindre', 'Tailler'], 'Abandonnée · Jardin'])
+        equal(act("return [titles(), names(), document.querySelector('main .group:last-of-type small').textContent]"), [['En retard', 'Déjà fait'], ['Peindre', 'Tailler'], 'Abandonnée'])
         act("press('Annuler', '#toast')")
         equal(act("return names()"), ['Tailler', 'Peindre'])
         act("press('Tailler', 'main'); press('Abandonner cette fois'); press('Peindre', 'main'); press('Abandonner cette fois')")

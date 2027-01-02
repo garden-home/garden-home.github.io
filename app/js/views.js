@@ -1,8 +1,8 @@
 // What each screen displays.
 import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
-import { group, icon, row, rowText } from './components.js';
-import { areaName, durationOf, formatMinutes, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
+import { chip, group, icon, row, rowText } from './components.js';
+import { areaName, durationOf, formatDayOfMonth, formatMinutes, formatMonth, shownArea, store, syncer, ui, whereOf } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
@@ -39,7 +39,7 @@ const section = (title) => el('h2', { className: 'section', textContent: title }
  * @template T
  * @param {T[]} lines
  * @param {(line: T) => Task | Problem} recordOf
- * @param {(line: T, about: string) => HTMLElement} show
+ * @param {(line: T, where: Where) => HTMLElement} show
  * @param {boolean} pressing
  */
 function placed(lines, recordOf, show, pressing) {
@@ -47,11 +47,11 @@ function placed(lines, recordOf, show, pressing) {
   return byPlace(store.state, lines, recordOf, pressing).flatMap(({ area, around, lines: here }, i) => {
     // Under another title, what is only in the area would look like a part of it.
     const title = [(!alone || (i > 0 && !around)) && areaName(area), around?.name].filter(Boolean).join(' · ');
-    return [...(title ? [el('h3', { className: 'place' }, icon(around ? iconOf(store.state, around) : area.icon), title)] : []), group(...here.map((line) => show(line, whereabouts(recordOf(line), [area.id, around?.id ?? '']))))];
+    return [...(title ? [el('h3', { className: 'place' }, icon(around ? iconOf(store.state, around) : area.icon), title)] : []), group(...here.map((line) => show(line, whereOf(recordOf(line), [area.id, around?.id ?? '']))))];
   });
 }
 /** @type {(lines: PlannedTask[], pressing?: boolean) => HTMLElement[]} */
-const placedTasks = (lines, pressing = false) => placed(lines, ({ task }) => task, (line, about) => taskRow(line, about), pressing);
+const placedTasks = (lines, pressing = false) => placed(lines, ({ task }) => task, (line, where) => taskRow(line, where), pressing);
 
 /** @type {(text: string, count: number, className?: string) => HTMLElement} a title, with how many lines it has */
 function counted(text, count, className = '') {
@@ -89,7 +89,7 @@ function renderTasks() {
   // Not among the filters, which it would look like.
   const slot = el('button', { type: 'button', className: 'tonal wide with-icon', onclick: openSlot }, icon('later'), t('slot.open'));
   slot.dataset.key = 'slot';
-  const watched = problems.length ? [counted(t('problem.title'), problems.length, 'problems'), ...placed(problems, (problem) => problem, (problem, about) => problemRow(problem, about), true)] : [];
+  const watched = problems.length ? [counted(t('problem.title'), problems.length, 'problems'), ...placed(problems, (problem) => problem, (problem, where) => problemRow(problem, where), true)] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
   if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   return [
@@ -101,32 +101,29 @@ function renderTasks() {
   ];
 }
 
-// The same tab shows what was done, or a month with what is to do too.
+// The same tab shows what was done, or a month with what is to do too. The choice is beside the filter, and looks like the one of the plan.
 function renderJournal() {
-  const choice = (/** @type {boolean} */ agenda, /** @type {string} */ text) => {
-    const node = button(text, () => { ui.agenda = agenda; ui.day = null; ui.refresh(); }, 'chip');
-    node.setAttribute('aria-pressed', String(ui.agenda === agenda));
-    node.dataset.key = `journal-${agenda ? 'agenda' : 'list'}`;
-    return node;
-  };
-  const choices = el('div', { className: 'choices filter' }, choice(false, t('agenda.list')), choice(true, t('agenda.title')));
+  const choice = (/** @type {boolean} */ agenda, /** @type {string} */ text) => chip(`journal-${agenda ? 'agenda' : 'list'}`, ui.agenda === agenda, () => { ui.agenda = agenda; ui.day = null; ui.refresh(); }, text);
+  const choices = el('div', { className: 'views', ariaLabel: t('agenda.view') }, choice(false, t('agenda.list')), choice(true, t('agenda.title')));
   choices.setAttribute('role', 'group');
-  choices.setAttribute('aria-label', t('agenda.view'));
-  return [choices, ...(ui.agenda ? [...filterBar(false), ...renderAgenda()] : renderPast())];
+  return [el('div', { className: 'finder' }, ...filterBar(false), choices), ...(ui.agenda ? renderAgenda() : renderPast())];
 }
 
+// By month, then by day: a date is told once, above what was done that day.
 function renderPast() {
+  const today = localDay();
   const { active, keeps } = filtered(false);
   const lines = past(store.state).filter(({ entry, problem }) => (entry ? keeps.entry(entry) : problem && keeps.problem(problem)));
-  if (!lines.length) return [...filterBar(false), el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('journal.empty') })];
-  const months = [...new Set(lines.map(({ date }) => date.slice(0, 7)))];
-  return [...filterBar(false), ...months.flatMap((month) => [
-    section(formatMonth(`${month}-01`)),
-    group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
-      if (problem) return [solvedRow(problem, whereabouts(problem), 'month')];
-      return entry ? [entryRow(entry, whereabouts(entry), 'month')] : [];
+  if (!lines.length) return [el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('journal.empty') })];
+  const days = [...new Set(lines.map(({ date }) => date))];
+  return days.flatMap((day, i) => [
+    ...(days[i - 1]?.slice(0, 7) === day.slice(0, 7) ? [] : [el('h2', { className: 'section month-title', textContent: formatMonth(day) })]),
+    el('h3', { className: 'day-title', textContent: formatDayOfMonth(day, today) }),
+    group(...lines.filter(({ date }) => date === day).flatMap(({ entry, problem }) => {
+      if (problem) return [solvedRow(problem, whereOf(problem), false)];
+      return entry ? [entryRow(entry, whereOf(entry), false)] : [];
     })),
-  ])];
+  ]);
 }
 
 /**

@@ -61,13 +61,13 @@ function partOf(task) {
 }
 
 // A task is marked as done from a list. The rest of the line opens it.
-/** @type {(line: PlannedTask, about?: string, after?: () => void, only?: string) => HTMLElement} */
-export function taskRow(line, about = '', after = undefined, only = undefined) {
+/** @type {(line: PlannedTask, where?: Where, after?: () => void, only?: string) => HTMLElement} */
+export function taskRow(line, where = {}, after = undefined, only = undefined) {
   const { task } = line;
   const part = partOf(task);
   const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task, after, only) }, icon('check'));
-  const detail = [about, part && t('group.left', part.left.length, part.items.length), formatDuration(task)].filter(Boolean).join(' · ');
-  return el('div', { className: 'task' }, done, dueRow(task.name, () => openTask(task), detail, forWhom(task), formatSoon(line, localDay())));
+  const detail = [where.text, part && t('group.left', part.left.length, part.items.length), formatDuration(task)].filter(Boolean).join(' · ');
+  return el('div', { className: 'task' }, done, dueRow(task.name, () => openTask(task), detail, where, forWhom(task), formatSoon(line, localDay())));
 }
 
 // The tasks on the page of something: what is late, then what is to do now, under their own title. The others come after, with what can be added.
