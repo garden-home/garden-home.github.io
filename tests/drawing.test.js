@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, bulkOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, lengthened, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addRoof, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, familyOf, fenceAt, freeShapes, freeSpan, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pipeAt, pivotOf, place, placedOf, problemsOn, reshape, restore, roofAt, roofsOn, roomAt, runsOf, savedStyle, saveLevel, saveRoof, saveShape, saveSide, saveSpan, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -829,4 +829,197 @@ await test('a zone can be raised or dug, a room cannot, and a flat one tells not
   saveShape(home, id, { ...fields, kind: 'room', rise: 1 });
   equal('height' in pool(), false);
   throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, shapes: [{ ...pool(), height: 'deep' }] } })), 'invalidData');
+});
+
+const shown = (points) => points.map((point) => point.map((value) => Math.round(value * 100) / 100 || 0));
+const fenced = (home, points, fields = { kind: 'fence' }) => addOpening(home, { levelId: OUTSIDE, ...fields, ...traced(points) });
+const fenceOf = (home, id) => home.plan.openings.find((one) => one.id === id);
+
+await test('a fence can turn, and stays a single one that is moved and turned as a whole', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [10, 0], [10, 6], [4, 6]]);
+  const fence = () => fenceOf(home, id);
+  equal([shown(lineOf(fence())), Math.round(lengthOf(fence()) * 100) / 100, fence().bends.length], [[[0, 0], [10, 0], [10, 6], [4, 6]], 22, 2]);
+  // It is in the middle of its length, and not between its ends.
+  const { spot, length } = partOf(home, { id });
+  equal(shown([[spot.x, spot.y, length]]), [[10, 1, 22]]);
+  changeOpening(home, id, { x: fence().x + 1, y: fence().y - 2 });
+  equal(shown(lineOf(fence())), [[1, -2], [11, -2], [11, 4], [5, 4]]);
+  // Turned by a version that does not know the corners: they follow.
+  Object.assign(fence(), { angle: fence().angle + 90 });
+  equal(shown(lineOf(fence())).map(([x], i, all) => Math.round(Math.hypot(x - (all[i + 1] ?? [x])[0], all[i][1] - (all[i + 1] ?? all[i])[1]) * 100) / 100), [10, 6, 6, 0]);
+  // Straight again, nothing is left of the corners.
+  changeOpening(home, id, traced([[0, 0], [5, 0]]));
+  equal(['bends' in fence(), opening(home, id)], [false, [2.5, 0, 0, 5]]);
+  for (const points of [[[0, 0], [5, 0], [5.01, 0]], [[0, 0], [900, 0], [900, 900]]]) throws(() => changeOpening(home, id, traced(points)), 'sizeInvalid');
+});
+await test('a fence can go all around, and is read again', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [8, 0], [8, 5], [0, 5], [0, 0]]);
+  equal([shown(lineOf(fenceOf(home, id))), Math.round(lengthOf(fenceOf(home, id)) * 100) / 100], [[[0, 0], [8, 0], [8, 5], [0, 5], [0, 0]], 26]);
+  equal(parseHome(JSON.stringify(home)).plan, home.plan);
+  for (const bends of [[], [[1]], [[1, 'a']], 'no', null]) throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, openings: [{ ...fenceOf(home, id), bends }] } })), 'invalidData');
+});
+await test('a gate goes in any side of a fence that turns, and follows it', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [10, 0], [10, 6]]);
+  const gate = addOpening(home, { levelId: OUTSIDE, kind: 'gate', ...gateAt(home, OUTSIDE, [10.2, 3], 0.5, { width: 1, angle: 0 }) });
+  equal(opening(home, gate), [10, 3, 90, 1]);
+  equal(runsOf(fenceOf(home, id), openingsOn(home, OUTSIDE)).map(shown), [[[0, 0], [10, 0], [10, 2.5]], [[10, 3.5], [10, 6]]]);
+  changeOpening(home, id, { x: fenceOf(home, id).x + 2 });
+  equal(opening(home, gate), [12, 3, 90, 1]);
+  // Another corner somewhere else leaves it where it is.
+  changeOpening(home, id, traced([[2, 0], [6, -3], [12, 0], [12, 6]]));
+  equal(opening(home, gate), [12, 3, 90, 1]);
+});
+await test('a fence around a zone follows its corners and its moves', () => {
+  const home = started();
+  const zone = addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(0, 0, 10, 6) });
+  const id = fenced(home, [[0, 0], [10, 0], [10, 6]]);
+  const alone = fenced(home, [[0, 20], [10, 20], [10, 26]]);
+  reshape(home, zone, [[0, 0], [12, 0], [12, 6], [0, 6]]);
+  equal(shown(lineOf(fenceOf(home, id))), [[0, 0], [12, 0], [12, 6]]);
+  moveShape(home, zone, 1, 1);
+  turnShape(home, zone, 90);
+  const on = drawnAs; // the zone is not an item
+  equal([on(home, { id: 'x' }), shown(lineOf(fenceOf(home, id)))], [undefined, shown(home.plan.shapes[0].points.slice(0, 3))]);
+  equal(shown(lineOf(fenceOf(home, alone))), [[0, 20], [10, 20], [10, 26]]);
+});
+await test('a side of a fence has an exact length, and what comes after it follows', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [4, 0], [4, 3], [9, 3]]);
+  saveSpan(home, id, 1, { length: 5 });
+  equal(shown(lineOf(fenceOf(home, id))), [[0, 0], [4, 0], [4, 5], [9, 5]]);
+  saveSpan(home, id, 1, { corner: 180 });
+  equal(shown(lineOf(fenceOf(home, id))), [[0, 0], [4, 0], [9, 0], [9, -5]]);
+  throws(() => saveSpan(home, id, 1, { length: 0 }), 'sizeInvalid');
+  throws(() => saveSpan(home, id, 1, { corner: 400 }), 'angleInvalid');
+  throws(() => saveSpan(home, id, 3, { length: 1 }), 'notFound');
+  // One that goes all around stays so, like a room.
+  const around = fenced(home, [...rectangle(0, 0, 4, 3), [0, 0]]);
+  saveSpan(home, around, 0, { length: 6 });
+  equal(shown(lineOf(fenceOf(home, around))), [[0, 0], [6, 0], [6, 3], [0, 3], [0, 0]]);
+});
+await test('the middle of a side of a fence is touched out of its gates', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [10, 0], [10, 4]]);
+  addOpening(home, { levelId: OUTSIDE, kind: 'gate', x: 6, y: 0, angle: 0, width: 2 });
+  equal(shown([0, 1].map((side) => freeSpan(home, fenceOf(home, id), side))), [[2.5, 0], [10, 2]]);
+});
+await test('fences that continue each other become a single one, with what was about them, and undoing gives it back', () => {
+  const home = started();
+  const a = fenced(home, [[0, 0], [5, 0]]);
+  const b = fenced(home, [[10, 0], [5, 0]]);
+  const c = fenced(home, [[10, 0.01], [10, 4]]);
+  const wall = fenced(home, [[0, 0], [0, 4]], savedStyle('gardenWall'));
+  const problem = saveProblem(home, null, { areaId: 'garden', itemId: null, name: 'Loose post', notes: '', action: 'repair', priority: 'normal', since: '2026-05-01', part: { id: c } }, '2026-05-15');
+  equal([continuing(home, fenceOf(home, a)).others.map(({ id }) => id), continuing(home, fenceOf(home, wall)).others], [[b, c], []]);
+  const [plan, parts, insides] = [snapshot(home), partsOn(home), insidesOn(home)];
+  joinFences(home, a);
+  // What was straight has no corner.
+  equal([openingsOn(home, OUTSIDE).map(({ id }) => id), shown(lineOf(fenceOf(home, a)))], [[a, wall], [[0, 0], [10, 0], [10, 4]]]);
+  equal(home.problems.find(({ id }) => id === problem).part, { id: a });
+  restore(home, plan, parts, insides);
+  equal([openingsOn(home, OUTSIDE).length, 'bends' in fenceOf(home, a), home.problems.find(({ id }) => id === problem).part], [4, false, { id: c }]);
+});
+
+await test('a gutter is along the walls, and is a fence for a version that does not know it', () => {
+  const home = started();
+  room(home, 0, 0, 8, 5);
+  addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(-2, -0.3, 20, 20) });
+  const onWall = fenceAt(home, GROUND, [3, 0.2], 0.5, 3, true);
+  equal([onWall, fenceAt(home, OUTSIDE, [3, 0.1], 0.5, 3, true)], [{ x: 4, y: 0, angle: 0, width: 8 }, { x: 4, y: 0, angle: 0, width: 8 }]);
+  const id = addOpening(home, { levelId: GROUND, ...savedStyle('gutter'), ...onWall });
+  const gutter = fenceOf(home, id);
+  equal([gutter.kind, gutter.style, familyOf(gutter), partOf(home, { id }).kind, familyOf({ kind: 'fence', style: 'hedge' })], ['fence', 'gutter', 'gutter', 'gutter', 'fence']);
+  equal([stylesOf(['fence']).includes('gutter'), stylesOf(['gutter'])], [false, ['gutter', 'downpipe']]);
+  // A gate does not go in it, and does not cut it.
+  const gate = addOpening(home, { levelId: GROUND, kind: 'gate', x: 4, y: 0, angle: 0, width: 1 });
+  equal([runsOf(gutter, openingsOn(home, GROUND)).length, opening(home, gate)], [1, [4, 0, 0, 1]]);
+});
+await test('a downpipe is put anywhere on a gutter, and goes with it', () => {
+  const home = started();
+  const house = room(home, 0, 0, 8, 5);
+  const id = addOpening(home, { levelId: GROUND, ...savedStyle('gutter'), ...traced([[0, 0], [8, 0], [8, 5]]) });
+  const pipe = addOpening(home, { levelId: GROUND, ...savedStyle('downpipe'), ...pipeAt(home, GROUND, [8.3, 2], 0.5) });
+  const alone = addOpening(home, { levelId: GROUND, ...savedStyle('downpipe'), ...pipeAt(home, GROUND, [3, 9], 0.5) });
+  const at = (one) => opening(home, one).slice(0, 2);
+  equal([at(pipe), at(alone)], [[8, 2], [3, 9]]);
+  changeOpening(home, id, { x: fenceOf(home, id).x + 1 });
+  equal(at(pipe), [9, 2]);
+  changeOpening(home, id, { x: fenceOf(home, id).x - 1 });
+  // With the house, and with its wall.
+  moveShape(home, house, 0, 3);
+  equal([at(pipe), at(alone)], [[8, 5], [3, 9]]);
+  reshape(home, house, rectangle(0, 3, 10, 5));
+  equal([shown(lineOf(fenceOf(home, id))), at(pipe)], [[[0, 3], [10, 3], [10, 8]], [10, 5]]);
+  // It can be moved along it, up to its end, and is not joined to another one.
+  changeOpening(home, pipe, pipeAt(home, GROUND, [10.1, 8.2], 0.5));
+  equal([at(pipe), continuing(home, fenceOf(home, pipe)).others], [[10, 8], []]);
+  equal(parseHome(JSON.stringify(home)).plan, home.plan);
+});
+
+await test('a roof covers all the rooms of a level, then only the one that is touched, and is neither a room nor a zone', () => {
+  const home = started();
+  equal(roofAt(home, GROUND, [1, 1]), null);
+  const living = room(home, 0, 0, 8, 5);
+  room(home, 8, 0, 3, 4);
+  const { points: whole } = roofAt(home, GROUND, [1, 1]);
+  equal(shown(whole), shown(rectangle(-0.3, -0.3, 11.6, 5.6)));
+  const id = addRoof(home, { levelId: GROUND, points: whole, form: 'gable', slope: 35 });
+  equal(roofsOn(home, GROUND)[0].roof, { form: 'gable', slope: 35, side: 0 });
+  equal([shapesOn(home, GROUND).map(({ id: shape }) => shape)[0], freeShapes(home, null).length], [living, 2]);
+  equal([shown(roofAt(home, GROUND, [9, 1]).points), roofAt(home, GROUND, [20, 20])], [shown(rectangle(7.7, -0.3, 3.6, 4.6)), null]);
+  // What is left out does not change, even what only a newer version knows.
+  roofsOn(home, GROUND)[0].roof.color = 'red';
+  saveRoof(home, id, { side: 1 });
+  equal(roofsOn(home, GROUND)[0].roof, { form: 'gable', slope: 35, side: 1, color: 'red' });
+  for (const slope of [-1, 76, NaN]) throws(() => saveRoof(home, id, { slope }), 'slopeInvalid');
+  equal(parseHome(JSON.stringify(home)).plan, home.plan);
+});
+await test('a roof has problems and tasks, and goes with its level', () => {
+  const home = started();
+  room(home, 0, 0, 8, 5);
+  const id = addRoof(home, { levelId: GROUND, ...roofAt(home, GROUND, [1, 1]), form: 'hip', slope: 30 });
+  const found = partOf(home, { id });
+  equal([found.kind, found.spot, found.rooms, partOf(home, { id, side: 0 })], ['roof', { levelId: GROUND, x: 4, y: 2.5 }, [], null]);
+  moveLevel(home, GROUND, [2, 0]);
+  equal(roofsOn(home, GROUND)[0].points[0], [1.7, -0.3]);
+  deleteLevel(home, GROUND);
+  equal([roofsOn(home, GROUND), partOf(home, { id })], [[], null]);
+});
+await test('a gutter can be along the edge of a roof, and stays there when the roof is moved', () => {
+  const home = started();
+  room(home, 0, 0, 8, 5);
+  const roof = addRoof(home, { levelId: GROUND, ...roofAt(home, GROUND, [1, 1]), form: 'gable', slope: 35 });
+  const onEdge = fenceAt(home, GROUND, [3, -0.4], 0.25, 3, true);
+  equal(onEdge, { x: 4, y: -0.3, angle: 0, width: 8.6 });
+  const id = addOpening(home, { levelId: GROUND, ...savedStyle('gutter'), ...onEdge });
+  moveShape(home, roof, 0, -1);
+  equal(opening(home, id), [4, -1.3, 0, 8.6]);
+});
+await test('a plan with an unknown roof is read, and one that is not a roof is refused', () => {
+  const home = started();
+  addRoof(home, { levelId: GROUND, points: rectangle(0, 0, 4, 4), form: 'gable', slope: 35 });
+  const read = (roof) => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, shapes: [{ ...home.plan.shapes[0], roof }] } }));
+  equal(read({ form: 'dome', slope: 10, side: 0 }).plan.shapes[0].roof.form, 'dome');
+  for (const roof of [{}, { form: 'hip', slope: '35', side: 0 }, { form: 'hip', slope: 35, side: 0.5 }, 'hip']) throws(() => read(roof), 'invalidData');
+});
+
+await test('a roof beside a smaller level only covers what this level leaves, against its wall', () => {
+  const home = started();
+  room(home, 0, 0, 9, 6);
+  room(home, 9, 0, 2, 4);
+  const up = saveLevel(home, null, { name: 'Up' });
+  const over = addShape(home, { levelId: up, kind: 'room', points: rectangle(0, 0, 6, 4) });
+  const { points, ...roof } = roofAt(home, GROUND, [8, 1]);
+  equal([shown(points), roof], [shown(rectangle(6, -0.3, 5.3, 6.6)), { form: 'shed', side: 1 }]);
+  const below = roofAt(home, GROUND, [1, 5]);
+  equal([shown(below.points), below.side], [shown(rectangle(-0.3, 4, 6.6, 2.3)), 2]);
+  // Under the level, there is none. Over it, it covers it as usual.
+  equal([roofAt(home, GROUND, [1, 1]), shown(roofAt(home, up, [1, 1]).points)], [null, shown(rectangle(-0.3, -0.3, 6.6, 4.6))]);
+  const id = addRoof(home, { levelId: GROUND, points, slope: 20, ...roof });
+  equal(roofsOn(home, GROUND).find((one) => one.id === id).roof, { form: 'shed', slope: 20, side: 1 });
+  reshape(home, over, rectangle(0, 0, 9, 6));
+  equal(roofAt(home, GROUND, [8, 1]), null);
 });

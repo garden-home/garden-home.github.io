@@ -544,6 +544,7 @@ export const FITTINGS = {
   window: { shutter: 'shutter', blind: 'shutter', screen: '' },
   door: { lock: 'lock', doorShutter: 'shutter' },
   gate: { lock: 'lock', intercom: '' },
+  roof: { solarPanel: 'socket', skylight: '', antenna: '' },
 };
 
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */

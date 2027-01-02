@@ -4,9 +4,9 @@ import { group, icon, row, rowText } from './components.js';
 import { formatNumber, itemPlace, levelName, openingName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { bulkOf, changeOpening, checkTurn, deleteLevel, isFree, isToPlace, KINDS, lengthened, levels, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, STYLES, stylesOf } from './drawing.js';
+import { bulkOf, changeOpening, checkTurn, deleteLevel, familyOf, isFree, isPipe, isToPlace, KINDS, lengthened, levels, lineOf, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, saveSpan, spotOf, styleOf, STYLES, stylesOf } from './drawing.js';
 import { change } from './edits.js';
-import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
+import { bounds, distance, edges, measured, rounded, sideOf, spanOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { entryRow } from './journaldialogs.js';
@@ -14,6 +14,7 @@ import { glyphOf } from './plancanvas.js';
 import { leftOf, plan as planOf } from './planning.js';
 import { openProblem, problemRow, reportRow, solvedRow } from './problemdialogs.js';
 import { areas, groupOf, iconOf, itemOf, itemsInside, openProblems, past, searchItems } from './records.js';
+import { FORMS, roofOf, SLOPE } from './roofs.js';
 import { ask, field, heading, openForm } from './sheets.js';
 import { aboutPart } from './subject.js';
 import { openTaskForm, taskRow, taskSections } from './taskdialogs.js';
@@ -54,33 +55,51 @@ export function openShapeForm(shape, save) {
   ], ({ name, kind, width, height, angle, rise: high }) => save({ name, kind, width: typed(width, size.width), height: typed(height, size.height), turn: numberOf(angle), rise: kind === 'room' ? 0 : typed(high, shape.height ?? 0) }));
 }
 
-// A side of a shape. Only what was typed changes: the values shown are rounded.
-/** @type {(shape: Shape, side: number) => void} */
-export function openSideForm(shape, side) {
-  const { length, corner } = sideOf(shape.points, side);
-  const shown = { length: meters('length', length), corner: el('input', { name: 'corner', value: formatNumber(corner, 1), inputMode: 'decimal', autocomplete: 'off', required: true }) };
-  const before = { length: /** @type {HTMLInputElement} */ (shown.length).value, corner: shown.corner.value };
+// The form and the slope of a roof. Its size is the one of its sides.
+/** @type {(shape: Shape | null, save: (fields: { form: string, slope: number }) => void, first?: string) => void} null for a new one, which starts with the form "first" */
+export function openRoofForm(shape, save, first = FORMS[0]) {
+  const { form: shown, slope } = shape ? roofOf(shape) : { form: first, slope: SLOPE };
+  const known = shape?.roof?.form ?? shown;
+  const steep = field(t('drawing.slope'), el('input', { name: 'slope', value: formatNumber(shown === 'flat' ? SLOPE : slope, 1), inputMode: 'decimal', autocomplete: 'off', required: true }));
+  steep.hidden = shown === 'flat';
+  openForm(t('drawing.roof'), [
+    field(t('drawing.roofForm'), el('select', { name: 'form', onchange: (/** @type {any} */ { target }) => { steep.hidden = target.value === 'flat'; } }, ...FORMS.map((form) => el('option', { value: form, textContent: t(`drawing.roof.${form}`), selected: form === shown })))),
+    steep,
+    !shape && el('p', { className: 'help', textContent: t('drawing.roofHelp') }),
+  ], ({ form, slope: typedSlope }) => save({ form: form === shown ? known : form, slope: numberOf(typedSlope) })); // the one of a newer version stays
+}
+
+// A side of a shape or of a fence. Only what was typed changes: the values shown are rounded. The first side of a fence has no angle.
+/** @type {(side: number, now: { length: number, corner?: number }, help: string, save: (home: Home, changed: { length?: number, corner?: number }) => void) => void} */
+function openSide(side, { length, corner }, help, save) {
+  const shown = { length: meters('length', length), corner: corner === undefined ? null : el('input', { name: 'corner', value: formatNumber(corner, 1), inputMode: 'decimal', autocomplete: 'off', required: true }) };
+  const before = { length: /** @type {HTMLInputElement} */ (shown.length).value, corner: shown.corner?.value };
   openForm(t('drawing.side', side + 1), [
-    el('div', { className: 'pair' }, field(t('drawing.sideLength'), shown.length), field(t('drawing.sideCorner'), shown.corner)),
-    el('p', { className: 'help', textContent: t('drawing.sideHelp') }),
+    shown.corner ? el('div', { className: 'pair' }, field(t('drawing.sideLength'), shown.length), field(t('drawing.sideCorner'), shown.corner)) : field(t('drawing.sideLength'), shown.length),
+    el('p', { className: 'help', textContent: help }),
   ], (fields) => {
     const changed = {
       ...(fields.length === before.length ? {} : { length: numberOf(fields.length) }),
       ...(fields.corner === before.corner ? {} : { corner: numberOf(fields.corner) }),
     };
-    if (Object.keys(changed).length) change((home) => saveSide(home, shape.id, side, changed));
+    if (Object.keys(changed).length) change((home) => save(home, changed));
   });
 }
+/** @type {(shape: Shape, side: number) => void} */
+export const openSideForm = (shape, side) => openSide(side, sideOf(shape.points, side), t('drawing.sideHelp'), (home, changed) => saveSide(home, shape.id, side, changed));
+/** @type {(fence: Opening, side: number) => void} */
+export const openSpanForm = (fence, side) => openSide(side, spanOf(lineOf(fence), side), t('drawing.spanHelp'), (home, changed) => saveSpan(home, fence.id, side, changed));
 
 /** @param {Opening} opening */
 export function openOpeningForm(opening) {
   const free = isFree(opening);
   const isFence = opening.kind === 'fence';
+  const [isGutter, upright] = [familyOf(opening) === 'gutter', isPipe(opening)];
   const shown = styleOf(opening);
   const bulk = bulkOf(opening);
   const [high, deep] = [meters('height', bulk.height), meters('depth', bulk.depth || 0.2)].map((node) => /** @type {HTMLInputElement} */ (node));
   const depthField = field(t('drawing.fenceDepth'), deep);
-  depthField.hidden = !bulk.depth;
+  depthField.hidden = !bulk.depth || isGutter;
   // The usual sizes of the kind that is chosen, unless others were typed or saved.
   let usual = STYLES[shown];
   const typedIn = { height: opening.height !== undefined, depth: opening.depth !== undefined };
@@ -94,15 +113,15 @@ export function openOpeningForm(opening) {
   };
   openForm(openingName(opening), [
     // A French door can have been drawn as a window, by hand or in a file. A gate or a fence is never one of them.
-    field(t('drawing.kind'), el('select', { name: 'style', onchange: isFence ? follow : undefined }, ...stylesOf(free ? [opening.kind] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
-    field(isFence ? t('drawing.sideLength') : t('drawing.width'), meters('width', opening.width)),
+    !isGutter && field(t('drawing.kind'), el('select', { name: 'style', onchange: isFence ? follow : undefined }, ...stylesOf(free ? [opening.kind] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
+    !opening.bends && !upright && field(isFence ? t('drawing.sideLength') : t('drawing.width'), meters('width', opening.width)), // each side of one that turns has its own
     isFence && el('div', { className: 'pair' }, field(t('drawing.fenceHeight'), high), depthField),
-    free && turnField(),
-  ], ({ style, width, angle, height, depth }) => change((home) => {
+    free && !upright && turnField(),
+  ], ({ style = shown, width, angle = '0', height, depth }) => change((home) => {
     const turn = free ? numberOf(angle) : 0;
     checkTurn(turn);
-    const long = typed(width, opening.width);
-    changeOpening(home, opening.id, { width: long, ...(isFence && long !== opening.width && lengthened(home, opening, long)), ...(isFence && { height: typed(height, bulk.height) }), ...(isFence && usual.depth && { depth: typed(depth, bulk.depth) }), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
+    const long = opening.bends || upright ? opening.width : typed(width, opening.width);
+    changeOpening(home, opening.id, { ...(!opening.bends && { width: long }), ...(isFence && long !== opening.width && lengthened(home, opening, long)), ...(isFence && { height: typed(height, bulk.height) }), ...(isFence && usual.depth && !isGutter && { depth: typed(depth, bulk.depth) }), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
   }));
 }
 
@@ -231,7 +250,7 @@ export function openPart(part) {
   const guided = found.kind === 'wall' || found.style === 'window' ? '' : suggested(t(`drawing.${found.style}`));
   const looked = guided && !items.some((item) => (item.guide ?? suggested(item.name)) === guided);
   showDialog(
-    heading(partName(part), t('drawing.length', formatNumber(found.length, 2))),
+    heading(partName(part), found.roof ? t('drawing.surface', formatNumber(surface(found.roof.points), 1)) : t('drawing.length', formatNumber(found.length, 2))),
     el('h3', { className: 'section', textContent: t('part.items') }),
     group(
       ...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item))),
@@ -267,7 +286,9 @@ export function openAdd(choose, item) {
     group(line('room', 'room', t('drawing.kind.room'), t('drawing.roomDetail')), line('zone', 'zone', t('drawing.zone'), t('drawing.zoneDetail')),
       line('door', 'door', t('drawing.door'), t('drawing.doorDetail')), line('window', 'window', t('drawing.window'), t('drawing.windowDetail')),
       line('gate', 'gate', t('drawing.gate'), t('drawing.gateDetail')),
+      line('roof', 'roof', t('drawing.roof'), t('drawing.roofDetail')),
       line('fence', 'fence', t('drawing.fences'), t('drawing.fenceDetail')),
+      line('gutter', 'gutter', t('drawing.gutters'), t('drawing.gutterDetail')),
       line('item', 'pin', t('drawing.item'), t('drawing.itemDetail'), item)),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }

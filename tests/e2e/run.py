@@ -1578,6 +1578,168 @@ def fences(browser):
         site.close()
 
 
+def bends(browser):
+    """A fence that turns, changed like the walls of a room: sides pushed, corners added, moved and removed, a side with an exact length, and several fences that become one."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const all = () => plan().openings.filter((o) => !o.deletedAt); const spot = (x, y) => { const box = $('[data-key=shape-l1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); return [box.left - at.left + (x / 12) * box.width, box.top - at.top + (y / 10) * box.height]; }; const bar = () => $('.status p').textContent.replaceAll('\u00a0', ' '); " + script)  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Banc'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [{ id: 'l1', name: '', levelId: 'outside', kind: 'lawn', points: [[0, 0], [12, 0], [12, 10], [0, 10]], updatedAt }],
+            openings: [{ id: 'f1', levelId: 'outside', kind: 'fence', x: 5, y: 3, angle: 0, width: 8, updatedAt }] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-outside]').click(); document.querySelector('.edit').click()""")
+        browser.wait("document.querySelector('[data-key=shape-l1]')", 'the plan to be drawn')
+        browser.wait("(document.querySelector('[aria-label=\"Tout voir\"]').click(), document.querySelector('[data-key=shape-l1]').getBoundingClientRect().bottom < document.querySelector('.canvas').getBoundingClientRect().bottom)", 'the whole plan to be in view')
+        # The middle of the side pushes it, like a wall. A corner is added with the button, then dragged: it is still a single fence.
+        ready = lambda selector: browser.wait(f"document.querySelector('{selector}')", f'{selector} to be drawn')  # noqa: E731
+        act("tap(spot(3, 3)); for (let i = 0; i < 2; i++) $('[aria-label=\"Agrandir\"]').click()")  # the middle of a side is only there when there is room to touch it
+        ready('[data-key=span-0]')
+        act("drag(middle('[data-key=span-0] .touch'), spot(5, 4))")
+        equal(act("const [{ x, y, width, bends }] = all(); return [x, y, width, bends ?? null]"), [5, 4, 8, None])
+        act("$('[data-key=tool-undo]').click(); tap(middle('[data-key=span-0] .touch'))")
+        act("press('Ajouter un coin', 'main')")
+        ready('[data-key=end-2]')
+        equal(act("return bar()"), 'Coin 1')
+        act("drag(middle('[data-key=end-1] .touch'), spot(5, 7))")
+        equal(act("return [all().length, all()[0].bends.length, document.querySelectorAll('[data-key^=end-]').length, $('[data-key=end-1]').getAttribute('aria-label'), bar()]"), [1, 1, 3, 'Coin 1', 'Clôture 11,31 m'])
+        # An end is put in line with the corner. The corner is touched, then removed.
+        act("drag(middle('[data-key=end-2] .touch'), spot(11, 7.1))")
+        equal(act("return bar()"), 'Clôture 11,66 m')
+        # A side has an exact length, and what comes after it follows.
+        act("tap(middle('[data-key=span-1] .touch'))")
+        equal(act("return bar()"), 'Côté 2 6 m')
+        act("press('Modifier', 'main'); $('dialog [name=length]').value = '4'; press('Enregistrer')")
+        equal(act("return bar()"), 'Côté 2 4 m')
+        # Its length is touched too, as on a room. Only a side that has one before it has an angle.
+        act("$('[data-key=end-1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); tap(middle('[data-key=side-0] .touch'))")
+        equal(act("const f = $('dialog form').elements; const found = [$('dialog h2').textContent, f.corner ?? null]; press('Annuler'); tap(middle('[data-key=side-1] .touch')); return [...found, $('dialog h2').textContent, Number($('dialog [name=corner]').value.replace(',', '.')) > 90]"), ['Côté 1', None, 'Côté 2', True])
+        act("press('Annuler')")
+        # A gate goes in this side, and cuts the fence there.
+        act("add('gate'); $('[data-key=style-wicketGate]').click()")
+        ready('[data-key=shape-l1]')
+        act("tap(spot(7, 7))")
+        ready('.opening.fence')
+        equal(act("return [all()[1].kind, document.querySelectorAll('.opening.fence .gap').length]"), ['gate', 2])
+        act("$('.opening.fence').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))")
+        ready('[data-key=end-1]')
+        act("tap(middle('[data-key=end-1] .touch'))")
+        equal(act("return bar()"), 'Coin 1')
+        act("press('Retirer ce coin', 'main')")
+        equal(act("return ['bends' in all()[0], document.querySelectorAll('[data-key^=end-]').length]"), [False, 2])
+        act("$('[data-key=tool-undo]').click()")
+        equal(act("return all()[0].bends.length"), 1)
+        # Another fence starts at its end: they become one, and undoing gives both back.
+        act("add('fence'); $('[data-key=style-fence]').click()")
+        ready('[data-key=shape-l1]')
+        act("drag(spot(9, 7), spot(9, 1))")
+        equal(act("return [all().length, [...document.querySelectorAll('.status button')].map((b) => b.textContent)]"), [3, ['Réunir', 'Modifier', 'Supprimer']])
+        act("press('Réunir', 'main')")
+        equal(act("return [all().map((o) => [o.kind, o.bends?.length ?? 0]).sort(), bar().startsWith('Clôture 15,')]"), [[['fence', 2], ['gate', 0]], True])
+        act("$('[data-key=tool-undo]').click()")
+        equal(act("return all().length"), 3)
+        act("$('[data-key=tool-redo]').click(); history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        # In the model, each of its sides is there, but it is reached once with the keyboard.
+        act("turn()")
+        browser.wait("document.querySelector('.model .fence')", 'the model to be drawn')
+        equal(act("return [document.querySelectorAll('.model .fence').length, document.querySelectorAll('.model .fence[tabindex]').length]"), [4, 1])
+    finally:
+        site.close()
+
+
+def gutters(browser):
+    """A gutter along the walls that turns with the house, and its downpipe, put where the person wants, with a task about it."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const all = () => plan().openings.filter((o) => !o.deletedAt); const spot = (x, y) => { const box = $('[data-key=shape-s1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); return [box.left - at.left + (x / 8) * box.width, box.top - at.top + (y / 6) * box.height]; }; const styles = () => all().map((o) => [o.kind, o.style]); " + script)  # noqa: E731
+    ready = lambda selector: browser.wait(f"document.querySelector('{selector}')", f'{selector} to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Banc'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.areas.push({ id: 'h', name: 'Maison', icon: 'house', updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [8, 0], [8, 6], [0, 6]], updatedAt }], openings: [] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click(); document.querySelector('.edit').click()""")
+        ready('[data-key=shape-s1]')
+        act("add('gutter')")
+        ready('[data-key=shape-s1]')
+        equal(act("return [...document.querySelectorAll('[data-key^=style-]')].map((c) => c.textContent)"), ['Gouttière', 'Descente de gouttière'])
+        # All along the wall that is touched.
+        act("tap(spot(4, 0.1))")
+        equal(act("const [{ kind, style, x, y, width }] = all(); return [kind, style, x, y, width, $('.status strong').textContent]"), ['fence', 'gutter', 4, 0, 8, 'Gouttière'])
+        act("press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; return [f.style ?? null, f.width.value, f.height.value, f.depth.closest('.field').checkVisibility()]"), [None, '8', '2,5', False])
+        act("press('Annuler'); add('gutter'); $('[data-key=style-downpipe]').click()")
+        ready('.opening.gutter')
+        act("tap(spot(6, 0.1))")
+        equal(act("const [, { style, x, y }] = all(); return [style, Math.round(x), y, $('.status p').textContent.trim()]"), ['downpipe', 6, 0, 'Descente de gouttière'])
+        act("press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; return [f.width ?? null, f.angle ?? null, f.height.value]"), [None, None, '2,5'])
+        # It is dragged along its gutter.
+        act("press('Annuler'); drag(middle('.opening.downpipe circle'), spot(1, 0.3))")
+        equal(act("const [, { x, y }] = all(); return [Math.round(x), y]"), [1, 0])
+        act("history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        # A task about it is for the house and its roof.
+        act("$('.opening.downpipe').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter une tâche'); fill('name', 'Déboucher'); press('Enregistrer')")
+        equal(act("const { tasks: [{ part, kind, areaId }] } = JSON.parse(localStorage['garden-home']); return [part.id === all()[1].id, kind, areaId]"), [True, 'roof', 'h'])
+        act("if ($('dialog').open) press('Fermer'); turn()")
+        browser.wait("document.querySelector('.model .fence.gutter')", 'the model to be drawn')
+        equal(act("return [document.querySelectorAll('.model .gutter').length, document.querySelectorAll('.model .downpipe').length]"), [1, 1])
+    finally:
+        site.close()
+
+
+def roofs(browser):
+    """A roof over the whole house: its form, its slopes that turn, a task about it, and the model with it or without it."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const all = () => plan().shapes.filter((o) => o.kind === 'roof' && !o.deletedAt); const spot = (x, y) => { const box = $('[data-key=shape-s1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); return [box.left - at.left + (x / 8) * box.width, box.top - at.top + (y / 6) * box.height]; }; " + script)  # noqa: E731
+    ready = lambda selector: browser.wait(f"document.querySelector('{selector}')", f'{selector} to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Banc'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.areas.push({ id: 'h', name: 'Maison', icon: 'house', updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [8, 0], [8, 6], [0, 6]], updatedAt }], openings: [] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click(); document.querySelector('.edit').click()""")
+        ready('[data-key=shape-s1]')
+        act("add('roof')")
+        ready('[data-key=shape-s1]')
+        act("tap(spot(4, 3))")
+        # A flat one has no slope to type.
+        equal(act("const { form, slope } = $('dialog form').elements; const shown = () => slope.closest('.field').checkVisibility(); const before = [form.value, slope.value, shown()]; form.value = 'flat'; form.dispatchEvent(new Event('change')); const flat = shown(); form.value = 'gable'; form.dispatchEvent(new Event('change')); return [...before, flat, shown()]"), ['gable', '35', True, False, True])
+        act("press('Enregistrer')")
+        equal(act("const [{ roof, points }] = all(); return [roof, points, $('.status strong').textContent, document.querySelectorAll('.roof .slope').length]"), [{'form': 'gable', 'slope': 35, 'side': 0}, [[-0.3, -0.3], [8.3, -0.3], [8.3, 6.3], [-0.3, 6.3]], 'Toit', 2])
+        act("press('Tourner les pentes', 'main')")
+        act("press('Modifier', 'main'); fill('form', 'hip'); fill('slope', '80'); press('Enregistrer')")
+        equal(act("return [$('dialog [role=alert]').textContent, all()[0].roof]"), ['La pente doit être entre 0 et 75 degrés.', {'form': 'gable', 'slope': 35, 'side': 1}])
+        act("fill('slope', '40'); press('Enregistrer')")
+        equal(act("return [all()[0].roof, document.querySelectorAll('.roof .slope').length]"), [{'form': 'hip', 'slope': 40, 'side': 1}, 4])
+        # The room under it can still be touched.
+        act("tap(spot(2, 2))")
+        equal(act("return $('.status strong').textContent"), 'Salon')
+        act("history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        act("$('.canvas .roof').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter une tâche'); fill('name', 'Démousser'); press('Enregistrer')")
+        equal(act("const { tasks: [{ part, kind, areaId }] } = JSON.parse(localStorage['garden-home']); return [part.id === all()[0].id, kind, areaId]"), [True, 'roof', 'h'])
+        # The model of a single level shows its rooms. The one of the whole house has its roof, which can be taken off.
+        act("if ($('dialog').open) press('Fermer'); turn()")
+        browser.wait("document.querySelector('.model .wall')", 'the model to be drawn')
+        equal(act("return [document.querySelectorAll('.model .roof').length, $('[data-key=roofs]')]"), [0, None])
+        act("press('Toute la maison', 'main')")
+        ready('.model .roof')
+        act("$('[data-key=roofs]').click()")
+        browser.wait("document.querySelector('[data-key=roofs]').ariaPressed === 'false' && document.querySelector('.model .wall')", 'the roof to be taken off')
+        equal(act("return document.querySelectorAll('.model .roof').length"), 0)
+        act("$('[data-key=roofs]').click()")
+        ready('.model .roof')
+    finally:
+        site.close()
+
+
 def readable_plan(browser):
     """The items on the plan: their own icon, dots from afar, and names that cover nothing."""
     site = static(ROOT / 'app')
@@ -2796,7 +2958,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, by_place, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, task_updates, people, filters, weather, calendar, backup, drawing, doors, gates, fences, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, by_place, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, task_updates, people, filters, weather, calendar, backup, drawing, doors, gates, fences, bends, gutters, roofs, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

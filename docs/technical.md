@@ -110,6 +110,7 @@ classDiagram
     problems.js
     drawing.js
     solid.js
+    roofs.js
     guides.js
     calendar.js
     planfile.js
@@ -198,6 +199,7 @@ classDiagram
 | | `photos.js` | What the [photos](#photos) are about, and their changes |
 | | `drawing.js` | What is on the [plan](#plan), and its changes |
 | | `solid.js` | The [model](#model) of the plan: its walls, what hides what, and where it is on the screen |
+| | `roofs.js` | The slopes of a [roof](#roofs), and how high they are |
 | | `planfile.js` | The rooms, doors and windows of an [imported plan](#importing-a-plan) |
 | | `guides.js` | The entries of the [maintenance guide](#entries-of-the-guide) as the person has them |
 | | `calendar.js` | The [calendar file](#calendar-file) |
@@ -440,8 +442,12 @@ Off until the person gives the place of the home, in the settings: the position 
 - A garage door that is lifted is drawn with a dashed line: the place its panel takes under the ceiling once it is open, which must stay free. The one with a wicket door shows this door too, on the plan and in the model, on the left or the right of who looks at it from outside: `garageDoorOf` finds on which side the room is.
 - `STYLES` has the precise kinds, such as a front door, with their usual width. A door can become a window and the other way round, as a plan from a file does not tell them well. A gate stays a gate, and a fence a fence.
 - A gate goes on the side of any shape, a zone too, on a fence, or anywhere else. It is on a side that is as long as it and along it: it then follows this side, unless another shape has it too. It stays when the zone is deleted. What is on a gate is shown 1 m from it. In the model, it stands alone.
-- A fence, a low wall, a wall, a railing or a hedge is an opening of the kind `fence`: like a gate, it is a straight line with a middle, a direction and a length. Touching the side of a zone puts one all along it, and it then stays as long as this side.
+- A fence, a low wall, a wall, a railing or a hedge is an opening of the kind `fence`: like a gate, it is a line with a middle, a direction and a length. Touching the side of a zone puts one all along it, and it then stays as long as this side.
   Dragging draws one between two points, and its ends can be dragged. Its gates are found from where they are, and not saved: they go with it when it is moved. In the model, it has a hole where they are.
+- A fence can turn. It is changed with the same gestures as the walls of a room: the middle of a side pushes it (`pushedSpan`), a corner is added with a button and put at a right angle (`squared`), and a length is touched to be typed. What comes after a side follows its new length, unless the fence goes all around: it is then like an outline (`asRing`). `lineOf` gives its corners, and `traced` is the other way round. `runsOf` cuts it at its gates, and `banded` gives its thickness, with sides that meet in the corners. One along the sides of a zone follows its corners and its moves (`surrounds`).
+- A gutter is drawn like a fence, and is saved as one for the versions that do not know it: `familyOf` tells them apart. It goes along the walls of the rooms, or of the house when it is seen from outside. A gate neither goes in it nor cuts it.
+  A downpipe is at a single place: on a gutter near it, or anywhere else. Like a gate, it is found from where it is, and goes with its gutter. In the model, it goes down to the ground from any level.
+- Fences of the same kind and size that touch by an end can be joined (`joinFences`): what was about each of them is then about the one that is left, and undoing gives it back.
 - `passage` is a door that nothing closes. A covered terrace is drawn as a room, with one in its wall: a zone has no walls of its own.
 - A room or a zone is turned around the mean of its corners, which stays in place: turning it back gives what it was, to the millimeter. With a finger, it goes
   by steps of 5 degrees. The angle is not saved: `direction` finds it from the edges, so that the size in the form is the one along the sides.
@@ -509,6 +515,15 @@ The plan can also be seen in 3D, as a model that is turned with a finger, moved 
 - It turns around the middle of what is shown, at half its height. What does not depend on the side it is seen from is found once, and not each time the finger moves.
 - The model is turned as it was left, and seen as a whole again once the plan has another size.
 - With the keyboard, the arrows turn the model, and move it with Shift. A wall is reached from its room, as on the plan.
+
+### Roofs
+
+- A roof is a shape of the kind `roof`, drawn on the level it covers. `shapesOn` gives the rooms and the zones without it, as nothing is in a roof: `roofsOn` gives the roofs, and `drawnOn` both.
+- It is put over all the rooms of the level, 30 cm beyond their walls (`roofAt`). Once there is one, touching a room only covers this room. Under a smaller level, it only covers the band beside this level, which can be a part of a room, with one slope that goes away from it (`besideLevel`). It is the rectangle around each level that counts. Its corners and its sides are then pulled like those of a room.
+- On the plan, only its edge can be touched: the rooms under it still can.
+- `roofs.js` finds its slopes from its outline, its form, its slope and its side. The height of a point only depends on how far it is from the sides the water goes to, those of the rectangle around the outline. An outline with a corner that goes in is therefore covered as if it were cut out of a rectangular roof, without valleys: several roofs do better.
+- The model of the whole house shows the roofs over the walls, and a button takes them off. The model of a single level has none, as its rooms could not be seen. A roof is drawn after the levels that it is in front of.
+- A gutter can be put along its edge, and follows it.
 
 ### Background picture
 

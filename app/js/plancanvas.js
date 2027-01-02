@@ -3,10 +3,13 @@ import { icon } from './components.js';
 import { iconOf, openProblems, present } from './records.js';
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, endsOf, freeSpot, garageDoorOf, GROUND, isFree, itemsOn, KINDS, openingsOn, OUTSIDE, partKey, partOf, piecesOf, problemsOn, shapesOn, STYLES, styleOf, together } from './drawing.js';
-import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
+import { bulkOf, drawnOn, familyOf, freeSpan, freeSpot, garageDoorOf, GROUND, isFree, isPipe, itemsOn, KINDS, lineOf, openingsOn, OUTSIDE, partKey, partOf, problemsOn, roofsOn, runsOf, shapesOn, spansOf, styleOf, STYLES, together } from './drawing.js';
+import { along, angle as angleOf, banded, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
+import { slopesOf } from './roofs.js';
 
+// A gate is over its fence, and a downpipe over its gutter, which is over the walls and under their doors.
+const layerOf = (/** @type {Opening} */ one) => (isPipe(one) ? 2 : one.kind === 'fence' ? 0 : 1);
 const WALL = 0.16; // meters
 const RAISED = 2; // meters: how far a garage door goes under the ceiling
 export const NEAR = 30; // pixels of a meter: from further away, the items are only dots
@@ -45,8 +48,8 @@ export const houseOf = (home) => shapesOn(home, GROUND).filter(({ kind }) => kin
 
 /** @type {(home: Home, level: string) => Point[]} */
 export const contentOf = (home, level) => [
-  ...[...shapesOn(home, level), ...(level === OUTSIDE ? houseOf(home) : [])].flatMap(({ points }) => points),
-  ...openingsOn(home, level).filter(isFree).flatMap(endsOf), // it can be away from everything
+  ...[...drawnOn(home, level), ...(level === OUTSIDE ? houseOf(home) : [])].flatMap(({ points }) => points),
+  ...openingsOn(home, level).filter(isFree).flatMap(lineOf), // it can be away from everything
   ...pinned(home, level).map(({ spot }) => /** @type {Point} */ ([spot.x, spot.y])),
 ];
 
@@ -108,7 +111,8 @@ export function paint(canvas, scene) {
   const items = [.../** @type {Pin[]} */ (pinned(home, level)), ...parts].filter(({ id }) => !wanted || wanted.has(id));
   const close = scale >= NEAR || Boolean(wanted); // what is searched is always shown with its icon and its name
 
-  const chosen = editing && selected?.hit === 'shape' ? shapes.find(({ id }) => id === selected.id) : undefined;
+  const roofs = roofsOn(home, level);
+  const chosen = editing && selected?.hit === 'shape' ? [...shapes, ...roofs].find(({ id }) => id === selected.id) : undefined;
   const linked = chosen ? together(home, chosen) : [];
 
   const outline = (/** @type {Shape} */ shape) => draw('polygon', {
@@ -117,6 +121,11 @@ export function paint(canvas, scene) {
     'stroke-width': Math.max(isSelected('shape', shape.id) || linked.includes(shape) || shape.kind === 'room' ? 3 : 1, shape.kind === 'room' ? WALL * scale : 0),
     ...touchable('shape', shape.id, `${shapeName(shape)}, ${t('drawing.surface', formatNumber(surface(shape.points), 1))}`),
   });
+
+  // A roof is over the rooms, which are still to be touched: only its edge is there, with its slopes. It is a part of the plan, like a door.
+  const roofNode = (/** @type {Shape} */ shape) => draw('g', { class: `roof${isSelected(editing ? 'shape' : 'opening', shape.id) ? ' selected' : ''}`, ...touchable(editing ? 'shape' : 'opening', shape.id, t('drawing.roof')) },
+    ...slopesOf(shape).map((slope) => draw('polygon', { points: path(slope), class: 'slope' })),
+    draw('polygon', { points: path(shape.points), class: 'rim' }), draw('polygon', { points: path(shape.points), class: 'touch' }));
 
   const foundOf = (/** @type {Pin} */ record) => states.get(record.id) ?? [];
   const isBig = (/** @type {Pin} */ record) => isSelected(hitOf(record), record.id);
@@ -173,13 +182,29 @@ export function paint(canvas, scene) {
       : [draw('text', { x, y: y - 3, class: 'name' }, text), draw('text', { x, y: y + 14 }, t('drawing.surface', formatNumber(surface(shape.points), 1)))];
   };
 
+  // A fence follows its corners, and stops at its gates. Each of its sides is easy to touch.
+  const fenceNode = (/** @type {Opening} */ one) => {
+    const thick = Math.max(isPipe(one) ? 11 : 5, bulkOf(one).depth * scale);
+    // A gutter is over the walls, which are still to be touched beside it. A downpipe is over its gutter.
+    const deep = familyOf(one) === 'gutter' && !editing && !isPipe(one) ? Math.max(8, thick / 2) : Math.max(16, thick / 2);
+    return draw('g', { class: `opening fence ${styleOf(one)}${isSelected('opening', one.id) ? ' selected' : ''}`, ...touchable('opening', one.id, openingName(one)) },
+      ...(isPipe(one) ? [draw('circle', { cx: X(one.x), cy: Y(one.y), r: thick / 2, class: 'gap framed' })] : []), ...(isPipe(one) ? [] : runsOf(one, openingsOn(home, level))).map((run) => {
+        const bands = banded(run, thick / scale);
+        return draw('polygon', { points: path([...bands.flatMap(([from, to], i) => (i ? [to] : [from, to])), ...[...bands].reverse().flatMap(([, , to, from], i) => (i ? [from] : [to, from]))]), class: 'gap framed' });
+      }),
+      ...spansOf(lineOf(one)).map((span) => {
+        const [[x, y], long] = [along(span, 0.5), Math.max(32, distance(...span) * scale)];
+        return draw('rect', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angleOf(span)})`, x: -long / 2, y: -deep, width: long, height: deep * 2, class: 'touch' });
+      }));
+  };
   const opening = (/** @type {Opening} */ one) => {
     const { id, x, y, angle, width: meters } = one;
     const long = meters * scale;
-    const thick = Math.max(5, one.kind === 'fence' ? bulkOf(one).depth * scale : WALL * scale * 1.2);
+    if (one.kind === 'fence') return fenceNode(one);
+    const thick = Math.max(5, WALL * scale * 1.2);
     const { kind, glazed, slides, double, open, lifts } = STYLES[styleOf(one)];
     // Easy to touch, but never up to the middle of a small room, which opens the room.
-    const deep = kind === 'fence' ? Math.max(16, thick / 2) : editing ? 16 : Math.min(16, ...(partOf(home, { id })?.rooms ?? []).map(({ points }) => Math.max(thick / 2, (narrow(points) * scale) / 5)));
+    const deep = editing ? 16 : Math.min(16, ...(partOf(home, { id })?.rooms ?? []).map(({ points }) => Math.max(thick / 2, (narrow(points) * scale) / 5)));
     // Two panels beside each other, a leaf on each side, a single one, or a pane. What is lifted is seen from above, once open, with the door that is in it.
     const half = long / 2;
     const { inwards, wicket } = lifts ? garageDoorOf(home, one) : { inwards: 1, wicket: null };
@@ -188,10 +213,10 @@ export function paint(canvas, scene) {
     const drawnAs = open ? `M${-half} ${-thick / 2}V${thick / 2}M${half} ${-thick / 2}V${thick / 2}` : slides ? `M${-half} ${-thick / 4}H${long / 10}M${-long / 10} ${thick / 4}H${half}`
       : double ? `M${-half} 0V${half}A${half} ${half} 0 0 0 0 0A${half} ${half} 0 0 0 ${half} ${half}V0`
         : kind === 'window' ? `M${-half} 0H${half}` : lifts ? `M${-half} 0H${half}${wicket ? `M${hinge} 0V${inwards * (latch - hinge)}A${latch - hinge} ${latch - hinge} 0 0 ${inwards > 0 ? 0 : 1} ${latch} 0` : ''}` : `M${-half} 0V${long}A${long} ${long} 0 0 0 ${half} 0`;
-    return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${kind === 'fence' ? ` fence ${styleOf(one)}` : ''}${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, openingName(one)) },
-      ...(kind === 'fence' ? piecesOf(one, openingsOn(home, level)) : [[0, meters]]).map(([from, to]) => draw('rect', { x: from * scale - half, y: -thick / 2, width: (to - from) * scale, height: thick, class: glazed || isFree({ kind }) ? 'gap framed' : 'gap' })),
+    return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, openingName(one)) },
+      draw('rect', { x: -half, y: -thick / 2, width: long, height: thick, class: glazed || isFree({ kind }) ? 'gap framed' : 'gap' }),
       lifted && draw('path', { d: lifted, class: 'lifted' }),
-      kind !== 'fence' && draw('path', { d: drawnAs }),
+      draw('path', { d: drawnAs }),
       draw('rect', { x: -Math.max(long, 32) / 2, y: -deep, width: Math.max(long, 32), height: deep * 2, class: 'touch' }));
   };
 
@@ -231,29 +256,53 @@ export function paint(canvas, scene) {
     return draw('g', { transform: `translate(${place.join(' ')})`, class: 'turner', ...touchable('turn', '', t('drawing.turn')) }, draw('circle', { r: 22, class: 'touch' }), draw('circle', { r: 15 }), glyph);
   };
 
-  // What the selected shape is changed with: its corners, the middle of its edges to add one, and the length of its edges.
+  // The length of each side, which is touched to type it, and its middle, which is dragged to push the side.
+  /** @type {(sides: { edge: [Point, Point], out: Point, free: Point }[], hit: string) => Element[]} */
+  const sidesOf = (sides, hit) => {
+    const all = sides.map((side, i) => ({ ...side, i, long: distance(...side.edge) }));
+    return [
+      ...all.filter(({ long }) => long * scale > 30).map(({ i, long, edge, out: [right, down] }) => {
+        const [x, y] = along(edge, 0.5);
+        const text = t('drawing.length', formatNumber(long, 2));
+        return draw('g', { transform: `translate(${X(x) + right * 26} ${Y(y) + down * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
+          // Touched further out than it is written: a door or a window on the wall is not under it.
+          draw('rect', { x: right * 20 - 30, y: down * 12 - 16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
+      }),
+      ...all.filter(({ long }) => long * scale > 70).map(({ i, edge, free: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angleOf(edge)})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable(hit, String(i), t('drawing.side', i + 1)) },
+        draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
+    ];
+  };
+  // What the selected shape or fence is changed with: its corners, the middle of its sides and their length.
   const handles = () => {
     const shape = chosen;
     const fence = editing && selected?.hit === 'opening' ? openingsOn(home, level).find(({ id, kind }) => id === selected.id && kind === 'fence') : undefined;
+    if (fence && isPipe(fence)) return [];
     if (fence) {
-      return endsOf(fence).map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: 'corner', ...touchable('end', String(i), t('drawing.end', i + 1)) },
-        draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: 8.5 })));
+      const points = lineOf(fence);
+      const spans = spansOf(points);
+      const box = bounds(points);
+      const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+      const nameOf = (/** @type {number} */ i) => (i && i < spans.length ? t('drawing.corner', i) : t('drawing.end', i ? 2 : 1));
+      return [
+        ...sidesOf(spans.map((edge, i) => {
+          const [x, y] = along(edge, 0.5);
+          const [right, down] = [(edge[1][1] - edge[0][1]) / (distance(...edge) || 1), (edge[0][0] - edge[1][0]) / (distance(...edge) || 1)]; // across it, out of what it goes around
+          const outwards = (x - center[0]) * right + (y - center[1]) * down || -(down || right);
+          return { edge, out: /** @type {Point} */ ([right * Math.sign(outwards), down * Math.sign(outwards)]), free: freeSpan(home, fence, i) };
+        }), 'span'),
+        ...points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('end', String(i), nameOf(i)) },
+          draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),
+      ];
     }
     if (!shape || linking) return [];
     const box = bounds(shape.points);
     const center = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
-    const sides = edges(shape.points).map((edge, i) => ({ i, turn: angleOf(edge), long: distance(...edge), middle: along(edge, 0.5), free: freeSpot(home, shape, i) }));
     return [
-      ...sides.filter(({ long }) => long * scale > 30).map(({ i, long, middle: [x, y] }) => {
-        const [away, down] = [x - center[0], y - center[1]];
-        const far = Math.hypot(away, down) || 1;
-        const text = t('drawing.length', formatNumber(long, 2));
-        return draw('g', { transform: `translate(${X(x) + (away / far) * 26} ${Y(y) + (down / far) * 20})`, class: 'side', ...touchable('side', String(i), `${t('drawing.side', i + 1)}, ${text}`) },
-          // Touched further out than it is written: a door or a window on the wall is not under it.
-          draw('rect', { x: (away / far) * 20 - 30, y: (down / far) * 12 - 16, width: 60, height: 32, class: 'touch' }), draw('text', { y: 5, class: 'length' }, text));
-      }),
-      ...sides.filter(({ long }) => long * scale > 70).map(({ i, turn, free: [x, y] }) => draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${turn})`, class: `middle${selected?.side === i ? ' selected' : ''}`, ...touchable('middle', String(i), t('drawing.side', i + 1)) },
-        draw('circle', { r: 18, class: 'touch' }), draw('rect', { x: -12, y: -5, width: 24, height: 10, rx: 5 }))),
+      ...sidesOf(edges(shape.points).map((edge, i) => {
+        const [x, y] = along(edge, 0.5);
+        const far = Math.hypot(x - center[0], y - center[1]) || 1;
+        return { edge, out: /** @type {Point} */ ([(x - center[0]) / far, (y - center[1]) / far]), free: freeSpot(home, shape, i) };
+      }), 'middle'),
       ...shape.points.map(([x, y], i) => draw('g', { transform: `translate(${X(x)} ${Y(y)})`, class: `corner${selected?.corner === i ? ' selected' : ''}`, ...touchable('corner', String(i), t('drawing.corner', i + 1)) },
         draw('circle', { r: 20, class: 'touch' }), draw('circle', { r: selected?.corner === i ? 11 : 8.5 }))),
       turner(),
@@ -293,7 +342,7 @@ export function paint(canvas, scene) {
   const names = nameSpots(); // once the names of the rooms have their place
   canvas.classList.toggle('over-picture', over);
   canvas.replaceChildren(.../** @type {Node[]} */ ([
-    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).sort((a, b) => Number(b.kind === 'fence') - Number(a.kind === 'fence')).map(opening), // a gate is over its fence
+    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).sort((a, b) => layerOf(a) - layerOf(b)).map(opening), ...roofs.map(roofNode),
     ...beside.map(({ points }) => draw('polygon', { points: path(points), class: 'beside' })), ...labels,
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),
