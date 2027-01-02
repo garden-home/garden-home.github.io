@@ -751,7 +751,7 @@ def slots(browser):
         act("const home = data(); for (const task of home.tasks) delete task.months; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")  # to do whatever the month of the test
         for name, duration in (('Balayer', '20'), ('Appeler', '')):
             act(f"tab('tasks'); $('#add').click(); fill('name', '{name}'); fill('duration', '{duration}'); press('Enregistrer')")
-        act("tab('tasks'); press('Prévoir un créneau', 'main'); fill('minutes', '90'); press('Proposer')")
+        act("tab('tasks'); press('Planifier un créneau', 'main'); fill('minutes', '90'); press('Proposer')")
         equal(act("return [...document.querySelectorAll('dialog label.row .mark')].map((m) => m.textContent.replaceAll('\u00a0', ' '))"), ['20 min', 'environ 1 h', 'environ 1 h'])
         equal(act("return [lines(), total()]"), [[['Balayer', True], ['Désherber', True], ['Tondre la pelouse', False], ['Appeler', False]], '1 h 20 sur 1 h 30'])
         act("document.querySelectorAll('dialog label.row input')[2].click()")
@@ -760,10 +760,10 @@ def slots(browser):
         equal(act("return [$('dialog').open, $('dialog #toast').textContent]"), [True, 'Choisissez au moins une tâche.'])
         act("for (const box of [...document.querySelectorAll('dialog label.row input')].slice(0, 2)) box.click(); press('Planifier')")
         # For another day, what is to do today says it.
-        marks = lambda day: act(f"$('dialog').close(); tab('tasks'); press('Prévoir un créneau', 'main'); {day} press('Proposer'); return [...document.querySelectorAll('dialog label.row .mark')].filter((m) => m.textContent === \"Aujourd'hui\").length")  # noqa: E731
+        marks = lambda day: act(f"$('dialog').close(); tab('tasks'); press('Planifier un créneau', 'main'); {day} press('Proposer'); return [...document.querySelectorAll('dialog label.row .mark')].filter((m) => m.textContent === \"Aujourd'hui\").length")  # noqa: E731
         equal([marks(''), marks("const next = new Date(); next.setDate(next.getDate() + 2); fill('day', [next.getFullYear(), String(next.getMonth() + 1).padStart(2, '0'), String(next.getDate()).padStart(2, '0')].join('-'));")], [0, 2])
         act("$('dialog').close()")
-        act("press('Prévoir un créneau', 'main'); fill('minutes', '90'); press('Proposer'); press('Planifier')")
+        act("press('Planifier un créneau', 'main'); fill('minutes', '90'); press('Proposer'); press('Planifier')")
         # Today: ticked one after another.
         equal(act("return [$('dialog h2').textContent, document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), ['Créneau du jour', 2, 'Reste 1 h 20'])
         # Cancelling comes back to the list.
@@ -775,7 +775,7 @@ def slots(browser):
         equal(act("return [document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), [0, 'Tout est fait, bravo !'])
         # Another day: it opens in the agenda. Undone, the dates are back.
         act("press('Fermer'); const home = data(); home.areas.push({ ...home.areas[0], id: 'house', name: 'Maison' }); localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('tasks'); press('Filtrer', 'main'); fill('area', 'house'); press('Appliquer')")
-        act("window.before = JSON.stringify(dues()); press('Prévoir un créneau', 'main'); fill('areaId', ''); fill('day', '2098-03-01'); press('Proposer'); press('Planifier')")
+        act("window.before = JSON.stringify(dues()); press('Planifier un créneau', 'main'); fill('areaId', ''); fill('day', '2098-03-01'); press('Proposer'); press('Planifier')")
         equal(act("return [document.body.dataset.view, dues().includes('2098-03-01'), $('main .day[aria-pressed=true]').getAttribute('aria-label').includes('2098')]"), ['journal', True, True])
         # The area that was shown does not hide them.
         equal(act("return document.querySelectorAll('main .task').length > 0"), True)

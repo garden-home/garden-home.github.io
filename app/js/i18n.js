@@ -165,7 +165,7 @@ export const MESSAGES = {
     'task.example': 'Tondre, tailler, nettoyer…',
     'task.about': 'Concerne',
     'task.repeat': 'Répétition',
-    'slot.open': 'Prévoir un créneau',
+    'slot.open': 'Planifier un créneau',
     'plan.today': "Aujourd'hui",
     'plan.tomorrow': 'demain',
     'plan.lateShort': (n, unit) => `−${n}\u00a0${unit === 'day' ? 'j' : unit === 'week' ? 'sem.' : unit === 'month' ? 'mois' : n > 1 ? 'ans' : 'an'}`,
