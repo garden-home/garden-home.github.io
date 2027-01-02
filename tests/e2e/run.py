@@ -1035,12 +1035,12 @@ def people(browser):
         act("press('Ajouter une personne', 'main'); fill('name', 'Bruno'); window.mine = $('dialog [name=me]').checked; press('Enregistrer'); press('Ajouter un artisan ou un réparateur', 'main'); fill('name', 'Mme Martin'); fill('trade', 'Plombier'); press('Enregistrer')")
         equal(act("return [window.mine, lines()]"), [False, [['Alice', "C'est moi, sur cet appareil"], ['Bruno', ''], ['Mme Martin', 'Plombier']]])
 
-        # A new task is for the person who adds it, unless another one is chosen.
+        # A new task is for the person who adds it, unless another one is chosen. The line tells it in both cases.
         act("tab('tasks'); create('Ranger'); window.options = [...$('dialog [name=forId]').options].map((o) => [o.textContent, o.selected]); press('Enregistrer'); create('Balayer'); fill('forId', who('Bruno')); press('Enregistrer'); create('Purger'); fill('forId', who('Mme Martin')); press('Enregistrer')")
         equal(act("return window.options"), [['Personne en particulier', False], ['Alice · vous', True], ['Bruno', False], ['Mme Martin · Plombier', False]])
-        equal(act("return lines()"), [['Avant', ''], ['Balayer', 'Bruno'], ['Purger', 'Mme Martin'], ['Ranger', '']])
+        equal(act("return lines()"), [['Avant', ''], ['Balayer', 'Bruno'], ['Purger', 'Mme Martin'], ['Ranger', 'Alice']])
         act("$('[data-key=mine]').click()")
-        equal(act("return [$('[data-key=mine]').ariaPressed, lines()]"), ['true', [['Ranger', '']]])
+        equal(act("return [$('[data-key=mine]').ariaPressed, lines()]"), ['true', [['Ranger', 'Alice']]])
         act("$('[data-key=mine]').click(); press('Balayer', 'main')")
         equal(act("return $('dialog dl').textContent.includes('Attribuée àBruno')"), True)
         act("press('Modifier')")

@@ -153,12 +153,9 @@ export function whereOf(record, told = []) {
   return { glyph: record.itemId && told.includes(record.itemId) ? '' : itemIcon(record), area: alone || told.includes(area.id) ? undefined : { icon: area.icon, name: areaName(area) }, text: whereabouts(record, [...told, area.id]) };
 }
 
-// Who a task or a problem is for, unless it is the person of this device.
+// Who a task or a problem is for, if anyone.
 /** @param {Assigned} record */
-export function forWhom(record) {
-  const person = assignedTo(store.state, record);
-  return person && person.id !== me()?.id ? person.name : '';
-}
+export const forWhom = (record) => assignedTo(store.state, record)?.name ?? '';
 
 // The year is only useful when it is another one.
 /** @param {string} day */
