@@ -35,7 +35,7 @@ The first screen answers one question: what needs me today?
 
 - In each group, the problems and the tasks are by place: the area, then a room or a group when it has several of them. You can do at once all there is to do in the garage.
 - At the top, a few numbers sum up the day: the problems, what is late, what is to do now, and about how long it takes.
-- The mark at the end of a line tells when: how late it is, or the day to come. The name of a person tells who it is for, unless it is you.
+- The mark at the end of a line tells when: how late it is, or the day to come. The label under it tells who it is for, unless it is you.
 - A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).
 - Something repeated can be limited to **only a part of the year**: the skimmers of the pool every week, from May to September. Outside it, the task is never late: it waits for the first day of the next period. This is not a season, in which the task is done only once.
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
@@ -123,7 +123,9 @@ Draw your home, and see at a glance where something needs you.
 2. **Add** a room, a zone such as a lawn or a pool, a door, a window, a gate or a fence. Drag the corners and the walls. Touch the length of a side to type the exact one.
 3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem: touch it, and its page starts with the tasks that are late or to do now.
 
-For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, garage door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. The left and the right of a garage door are those you see from outside. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
+For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, garage door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
+
+A **garage door** that is lifted can have a **wicket door** in it, on the left or the right as you see it from outside. The dashed line shows the place that the panel takes under the ceiling once it is open: put nothing high there.
 
 For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
 
@@ -156,7 +158,7 @@ was done. If a wall is too thin to touch, touch the room, then **Choose a wall**
 
 ## Journal and photos
 
-The **Journal** keeps what was done and the problems that were solved. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
+The **Journal** keeps what was done and the problems that were solved, month by month. At the end of each line are the day and who did it. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
 
 At the top, **Agenda** shows a month instead. Swipe the month to the left for the next one, to the right for the previous one, or use the arrows. Touch a day to see what is on it:
 
