@@ -22,7 +22,7 @@ const LAYERS = {
   services: ['storage', 'store', 'sync', 'syncer', 'pictures', 'openmeteo', 'weather'],
   tools: ['dom', 'i18n', 'components', 'download'],
   shared: ['context'],
-  parts: ['sheets', 'subject', 'edits', 'plancanvas', 'modelcanvas'],
+  parts: ['sheets', 'subject', 'placelist', 'edits', 'plancanvas', 'modelcanvas'],
   screens: ['agendaview', 'areadialogs', 'caredialogs', 'filedialogs', 'filterbar', 'guideview', 'itemdialogs', 'itemlist', 'journaldialogs', 'modelstage', 'peopledialogs', 'photodialogs', 'plandialogs', 'planscreens', 'problemdialogs', 'slotdialogs', 'syncdialogs', 'taskdialogs', 'templatedialog', 'updatedialogs', 'views', 'weatherdialogs'],
   startup: ['main'],
 };

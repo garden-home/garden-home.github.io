@@ -8,8 +8,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 
 - **Plan some time** is no longer among the filters of **To do**: it is a button of its own, under the figures of the day. Its name changes in French. ([#221](https://github.com/garden-home/garden-home.github.io/issues/221))
-- The journal is easier to read: it is by day, and the area of each line stands out, as in the agenda and the slot of work. The choice between the journal and the agenda is beside the filter, and no longer looks like one. ([#222](https://github.com/garden-home/garden-home.github.io/issues/222))
+- The journal is easier to read: it is by day, and the area of each line stands out in the slot of work too. The choice between the journal and the agenda is beside the filter, and no longer looks like one. ([#222](https://github.com/garden-home/garden-home.github.io/issues/222))
 - The icon of the item is shown in **To do**, the journal, the agenda and the slot of work, and at the top of the page of a task, a problem or something done. ([#223](https://github.com/garden-home/garden-home.github.io/issues/223))
+- The journal and the agenda are by area, or by room or group, as **To do** is, and the titles of the list of the items have the icon of their area. ([#224](https://github.com/garden-home/garden-home.github.io/issues/224))
 
 ## 0.17.0 - 2027-01-02
 

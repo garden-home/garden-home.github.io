@@ -2,7 +2,7 @@
 import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
 import { chip, group, icon, row, rowText } from './components.js';
-import { areaName, durationOf, formatDayOfMonth, formatMinutes, formatMonth, shownArea, store, syncer, ui, whereOf } from './context.js';
+import { areaName, durationOf, formatDayOfMonth, formatMinutes, formatMonth, shownArea, store, syncer, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
@@ -10,14 +10,14 @@ import { renderGuide } from './guideview.js';
 import { filterBar, filtered } from './filterbar.js';
 import { renderItems } from './itemlist.js';
 import { LANGUAGES, language, t } from './i18n.js';
-import { entryRow } from './journaldialogs.js';
 import { peopleOf } from './people.js';
 import { renderPeople } from './peopledialogs.js';
-import { byPlace } from './places.js';
+import { overRow, recordOf } from './journaldialogs.js';
+import { placed } from './placelist.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
-import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
-import { areas, iconOf, openProblems, past, present } from './records.js';
+import { openProblemForm, problemRow } from './problemdialogs.js';
+import { areas, openProblems, past, present } from './records.js';
 import { ask } from './sheets.js';
 import { openSlot } from './slotdialogs.js';
 import { openSyncForm } from './syncdialogs.js';
@@ -34,24 +34,8 @@ export const views = { tasks: renderTasks, items: renderItems, guide: renderGuid
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
 
-// The lines of a part of the screen, by place: a title, then its own card. An area is only told when there are several: the lines do not say again what their title does.
-/**
- * @template T
- * @param {T[]} lines
- * @param {(line: T) => Task | Problem} recordOf
- * @param {(line: T, where: Where) => HTMLElement} show
- * @param {boolean} pressing
- */
-function placed(lines, recordOf, show, pressing) {
-  const alone = areas(store.state).length === 1 || Boolean(shownArea());
-  return byPlace(store.state, lines, recordOf, pressing).flatMap(({ area, around, lines: here }, i) => {
-    // Under another title, what is only in the area would look like a part of it.
-    const title = [(!alone || (i > 0 && !around)) && areaName(area), around?.name].filter(Boolean).join(' · ');
-    return [...(title ? [el('h3', { className: 'place' }, icon(around ? iconOf(store.state, around) : area.icon), title)] : []), group(...here.map((line) => show(line, whereOf(recordOf(line), [area.id, around?.id ?? '']))))];
-  });
-}
 /** @type {(lines: PlannedTask[], pressing?: boolean) => HTMLElement[]} */
-const placedTasks = (lines, pressing = false) => placed(lines, ({ task }) => task, (line, where) => taskRow(line, where), pressing);
+const placedTasks = (lines, pressing = false) => placed(lines, ({ task }) => task, (line, where) => taskRow(line, where), { pressing });
 
 /** @type {(text: string, count: number, className?: string) => HTMLElement} a title, with how many lines it has */
 function counted(text, count, className = '') {
@@ -89,7 +73,7 @@ function renderTasks() {
   // Not among the filters, which it would look like.
   const slot = el('button', { type: 'button', className: 'tonal wide with-icon', onclick: openSlot }, icon('later'), t('slot.open'));
   slot.dataset.key = 'slot';
-  const watched = problems.length ? [counted(t('problem.title'), problems.length, 'problems'), ...placed(problems, (problem) => problem, (problem, where) => problemRow(problem, where), true)] : [];
+  const watched = problems.length ? [counted(t('problem.title'), problems.length, 'problems'), ...placed(problems, (problem) => problem, (problem, where) => problemRow(problem, where), { pressing: true })] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
   if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   return [
@@ -109,7 +93,7 @@ function renderJournal() {
   return [el('div', { className: 'finder' }, ...filterBar(false), choices), ...(ui.agenda ? renderAgenda() : renderPast())];
 }
 
-// By month, then by day: a date is told once, above what was done that day.
+// By month, then by day: a date is told once, above what was done that day. Each day is by place, like what is to do.
 function renderPast() {
   const today = localDay();
   const { active, keeps } = filtered(false);
@@ -119,10 +103,7 @@ function renderPast() {
   return days.flatMap((day, i) => [
     ...(days[i - 1]?.slice(0, 7) === day.slice(0, 7) ? [] : [el('h2', { className: 'section month-title', textContent: formatMonth(day) })]),
     el('h3', { className: 'day-title', textContent: formatDayOfMonth(day, today) }),
-    group(...lines.filter(({ date }) => date === day).flatMap(({ entry, problem }) => {
-      if (problem) return [solvedRow(problem, whereOf(problem), false)];
-      return entry ? [entryRow(entry, whereOf(entry), false)] : [];
-    })),
+    ...placed(lines.filter(({ date }) => date === day), recordOf, (line, where) => overRow(line, where, false), { level: 'h4' }),
   ]);
 }
 

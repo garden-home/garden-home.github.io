@@ -7,6 +7,7 @@ import { t } from './i18n.js';
 import { deleteEntry, saveEntry } from './model.js';
 import { personOf } from './people.js';
 import { photoSection } from './photodialogs.js';
+import { solvedRow } from './problemdialogs.js';
 import { itemOf } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { personFields, proposed, subject, subjectOf } from './subject.js';
@@ -19,6 +20,13 @@ const doneFor = ({ doneIds = [] }) => doneIds.flatMap((id) => itemOf(store.state
 /** @type {(entry: Entry, where?: Where, dated?: boolean) => HTMLElement} */
 export const entryRow = (entry, where = {}, dated = true) => pastRow(entry.skipped ? 'skipped' : 'check', entry.name, () => openEntry(entry), [entry.skipped && t('journal.skipped'), where.text].filter(Boolean).join(' · '), where,
   personOf(store.state, entry.byId)?.name ?? '', dated ? formatPast(entry.date) : null, entry.comment);
+
+/** @typedef {{ entry?: Entry, problem?: Problem }} Over */
+// What is over is an entry or a solved problem. Each of them has a line.
+/** @param {Over} line */
+export const recordOf = ({ entry, problem }) => /** @type {Entry | Problem} */ (entry ?? problem);
+/** @type {(line: Over, where?: Where, dated?: boolean) => HTMLElement} */
+export const overRow = ({ entry, problem }, where = {}, dated = true) => (entry ? entryRow(entry, where, dated) : solvedRow(/** @type {Problem} */ (problem), where, dated));
 
 /** @param {Entry} entry */
 export function openEntry(entry) {

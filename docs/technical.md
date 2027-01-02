@@ -73,6 +73,7 @@ classDiagram
     <<layer>>
     sheets.js
     subject.js
+    placelist.js
     edits.js
     plancanvas.js
     modelcanvas.js
@@ -177,6 +178,7 @@ classDiagram
 | | `modelstage.js` | Turning and touching the [model](#model) of the plan |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
+| | `placelist.js` | The lines of a screen [by place](#to-do): a title, then a card |
 | | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
 | | `modelcanvas.js` | Drawing the [model](#model) of the plan |
 | Shared by the screens | `context.js` | The store and synchronization, changing the data or saying why it is not possible, the state of the interface, common texts |
@@ -289,7 +291,7 @@ The tasks are by urgency, then by place in each group, so that what is in the sa
 
 The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. On the page of an item, what was done has its day as a mark, and who did it as a label. In a slot of work, the duration comes first, as it is what matters there.
 
-Out of **To do**, a line has no title that tells its area: a label in front of its details does, in the journal, the agenda and the slot of work. `whereOf` in `context.js` leaves it out when the home has a single area. A filter does not: a slot of work can be for all of them meanwhile.
+The journal, in each day, and the agenda, under each title, are by place too: `placed` in `placelist.js` makes the titles and the cards of the three screens. In a slot of work and in the list of the tasks to update, no title tells the area of a line: a label in front of its details does. `whereOf` in `context.js` leaves it out when the home has a single area. A filter does not: a slot of work can be for all of them meanwhile.
 
 The icon of the item is just before its name where a line starts with something to tick. In the journal, it takes the place of the check at the start of the line. It is left out where a title already has it, and on the page of the item.
 

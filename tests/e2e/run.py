@@ -604,13 +604,13 @@ def journal(browser):
         page.js("press('Tailler', 'main'); press('Supprimer'); press('Supprimer')")
         equal(page.js('return names()'), ['Désherber'])
 
-        # What was done the same day is together, today and yesterday are named, and the area stands out as soon as there are two. The choice of the view is not a filter.
+        # What was done the same day is together, today and yesterday are named, and by area as soon as there are two. The choice of the view is not a filter.
         page.js("""const home = JSON.parse(localStorage['garden-home']); const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
           home.areas.push({ id: 'h', name: 'Maison', icon: 'house', updatedAt: home.entries[0].updatedAt });
           for (const [id, areaId, name, n] of [['a', 'h', 'Aérer', 0], ['b', 'garden', 'Arroser', 0], ['c', 'h', 'Balayer', 1]]) home.entries.push({ ...home.entries.find((e) => e.name === 'Désherber'), id, areaId, name, date: day(n) });
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
-        days = page.js("return [...document.querySelectorAll('main h3')].map((h) => [h.textContent.split(',')[0], [...h.nextElementSibling.querySelectorAll('.row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('.area').textContent])])")
-        equal(days, [["Aujourd'hui", [['Aérer', 'Maison'], ['Arroser', 'Jardin']]], ['Hier', [['Balayer', 'Maison']]], ['vendredi 1', [['Désherber', 'Jardin']]]])
+        lines = "return [...document.querySelectorAll('main :is(h3, h4, .row)')].map((n) => n.matches('.row') ? [n.querySelector('.name').textContent] : n.textContent.split(',')[0])"
+        equal(page.js(lines), ["Aujourd'hui", 'Jardin', ['Arroser'], 'Maison', ['Aérer'], 'Hier', 'Maison', ['Balayer'], 'vendredi 1', 'Jardin', ['Désherber']])
         equal(page.js("return [$('.views [aria-pressed=true]').textContent, $('.filter [data-key^=journal]')]"), ['Journal', None])
         # The icon of the item starts the line and the page. Without any item, a check does. On what is to do, it is before the name of the item.
         page.js("""const home = JSON.parse(localStorage['garden-home']); const at = { updatedAt: home.entries[0].updatedAt };
@@ -619,12 +619,12 @@ def journal(browser):
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }));
           window.glyph = (selector) => $(`${selector} path`)?.getAttribute('d').slice(0, 12)""")
         boiler, check = 'M6 3h12v15H6', 'm6 12.500 4 '
-        equal(page.js("return [glyph('main .row > svg'), glyph('main .row:nth-child(2) > svg'), document.querySelectorAll('main small > svg').length]"), [boiler, check, 0])
+        equal(page.js("return [glyph('main .group:nth-of-type(3) .row > svg'), glyph('main .row > svg'), document.querySelectorAll('main small > svg').length]"), [boiler, check, 0])
         equal(page.js("press('Aérer', 'main'); const found = [glyph('dialog hgroup'), $('dialog hgroup p').textContent]; press('Fermer'); return found"), [boiler, 'Chaudière · Maison'])
         equal(page.js("press('Balayer', 'main'); const found = glyph('dialog hgroup') ?? null; press('Fermer'); return found"), None)
         equal(page.js("tab('tasks'); const found = glyph('main .task small'); press('Purger', 'main'); const inside = glyph('dialog hgroup'); press('Fermer'); tab('journal'); return [found, inside]"), [boiler, boiler])
         page.js("filterBy({ area: 'Maison' })")
-        equal(page.js("return [names(), [...document.querySelectorAll('main .area')].map((n) => n.textContent)]"), [['Aérer', 'Balayer'], ['Maison', 'Maison']])
+        equal(page.js("return [names(), $('main h4')]"), [['Aérer', 'Balayer'], None])
     finally:
         site.close()
 

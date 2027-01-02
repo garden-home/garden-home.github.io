@@ -96,7 +96,8 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }
 .place { display: flex; align-items: center; gap: .45rem; margin: .8rem .4rem .35rem; font-size: .85rem; font-weight: 600; color: var(--soft); }
 .place svg { width: 1.15rem; height: 1.15rem; }
-.section + .place { margin-top: 0; }
+:is(.section, .day-title) + .place { margin-top: 0; }
+.section.place { margin-top: 1.2rem; font-size: .95rem; }
 [data-count]::after { content: attr(data-count); margin-left: .4rem; font-weight: 500; color: var(--soft); }
 .mark { flex: none; max-width: 100%; padding: .2rem .6rem; border-radius: 1rem; background: var(--bg); font-size: .8rem; font-weight: 600; color: var(--soft); text-align: center; }
 .sheet .mark:not(.pressing, .warning, .strong, .who) { background: var(--card); }
@@ -109,7 +110,7 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .area svg { width: 1rem; height: 1rem; }
 .row small > svg { width: 1.1rem; height: 1.1rem; margin-right: .3rem; vertical-align: text-bottom; color: var(--accent); }
 .month-title { font-size: 1.1rem; color: var(--ink); }
-.day-title { margin: .9rem .4rem .35rem; font-size: .9rem; font-weight: 600; color: var(--soft); }
+.day-title { margin: 1.4rem .25rem .35rem; font-size: .95rem; font-weight: 650; color: var(--ink); }
 .day-title::first-letter { text-transform: uppercase; }
 .month-title + .day-title { margin-top: 0; }
 .comment { margin-top: .15rem; font-style: italic; }
