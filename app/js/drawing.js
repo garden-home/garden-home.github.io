@@ -8,7 +8,7 @@ import { compare, spaced } from './text.js';
 export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
 
 // What is in a wall, a gate, or what encloses a garden, with the usual width in meters, and height and depth for a fence: the kind alone, then those that are more precise, which are saved in "style". Stored values.
-/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true, height?: number, depth?: number }>} */
+/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true, lifts?: true, wicket?: number, height?: number, depth?: number }>} */
 export const STYLES = {
   door: { kind: 'door', width: 0.9 },
   frontDoor: { kind: 'door', width: 0.9 },
@@ -16,6 +16,8 @@ export const STYLES = {
   frenchDoor: { kind: 'door', width: 1.2, glazed: true, double: true },
   slidingDoor: { kind: 'door', width: 0.9, slides: true },
   patioDoor: { kind: 'door', width: 2.4, slides: true, glazed: true },
+  garageDoor: { kind: 'door', width: 2.4, lifts: true }, // a single panel, that goes up under the ceiling
+  wicketGarageDoor: { kind: 'door', width: 2.4, lifts: true, wicket: 0.8 }, // the same, with a normal door of this width in it
   passage: { kind: 'door', width: 1.2, open: true }, // nothing closes it
   window: { kind: 'window', width: 1.4, glazed: true },
   slidingWindow: { kind: 'window', width: 1.4, slides: true, glazed: true },

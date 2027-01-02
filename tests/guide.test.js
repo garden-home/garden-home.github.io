@@ -92,13 +92,14 @@ await test('an automatic watering is one, whatever it waters', () => {
 await test('what encloses a garden has its entry, and gives way to what is on it', () => {
   const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
   // The names that the plan gives them.
+  for (const style of ['garageDoor', 'wicketGarageDoor']) for (const code of ['fr', 'en']) equal([style, code, ...found(code, MESSAGES[code][`drawing.${style}`])], [style, code, 'garageDoor']);
   for (const [style, entry] of Object.entries({ fence: 'fence', lowWall: 'gardenWall', gardenWall: 'gardenWall', railing: 'railing', hedge: 'hedge' })) for (const code of ['fr', 'en']) equal([style, code, ...found(code, MESSAGES[code][`drawing.${style}`])], [style, code, entry]);
   equal(found('fr', 'Rosier de la clôture', 'Portail de la clôture', 'Clôture du fond', 'Cadre au mur', 'Terrasse en bois', 'Terrasse carrelée', 'Terrasse'), ['rose', 'gate', 'fence', null, 'deck', 'tiledTerrace', null]);
   equal(found('en', 'Rose on the garden wall', 'Gate in the fence', 'Patio', 'Patio door', 'Dog fence'), ['rose', 'gate', 'tiledTerrace', 'patioDoor', 'fence']);
 });
 await test('what is made for an animal or a car is not one', () => {
   const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
-  equal(found('fr', 'Arbre à chat', 'Niche du chien', 'Porte de garage voiture', 'Borne de recharge voiture', 'Gamelles du chat', 'Le chat', 'Rex le chien', 'Voiture de Léa'), [null, null, null, null, null, 'cat', 'dog', 'car']);
+  equal(found('fr', 'Arbre à chat', 'Niche du chien', 'Porte de garage voiture', 'Borne de recharge voiture', 'Gamelles du chat', 'Le chat', 'Rex le chien', 'Voiture de Léa'), [null, null, 'garageDoor', null, null, 'cat', 'dog', 'car']);
   equal(found('en', 'Cat flap', 'Dog bed', 'Car battery', 'Cat tree', 'Our dog Rex', 'Family car'), [null, null, null, null, 'dog', 'car']);
   // What a car has, or where it is, does not change what it is.
   equal(found('fr', 'Voiture 5 places', 'Voiture familiale 7 places', 'Voiture avec remorque', 'Place de parking voiture', 'Liner de la mare'), ['car', 'car', 'car', null, null]);

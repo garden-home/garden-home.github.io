@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- Up-and-over garage doors on the plan, with or without a wicket door in them. The dashed line is the place that the panel takes under the ceiling. ([#213](https://github.com/garden-home/garden-home.github.io/issues/213))
+- An entry of the guide for a garage door, which **Look after it** proposes on the plan. ([#213](https://github.com/garden-home/garden-home.github.io/issues/213))
+
 ## 0.16.0 - 2027-01-01
 
 ### Added

@@ -8,6 +8,7 @@ import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance
 import { t } from './i18n.js';
 
 const WALL = 0.16; // meters
+const RAISED = 2; // meters: how far a garage door goes under the ceiling
 export const NEAR = 30; // pixels of a meter: from further away, the items are only dots
 export const [APART, DOTS_APART] = [46, 24]; // pixels, with what is over the icons: items that are closer are shown as a single number
 
@@ -176,16 +177,19 @@ export function paint(canvas, scene) {
     const { id, x, y, angle, width: meters } = one;
     const long = meters * scale;
     const thick = Math.max(5, one.kind === 'fence' ? bulkOf(one).depth * scale : WALL * scale * 1.2);
-    const { kind, glazed, slides, double, open } = STYLES[styleOf(one)];
+    const { kind, glazed, slides, double, open, lifts, wicket = 0 } = STYLES[styleOf(one)];
     // Easy to touch, but never up to the middle of a small room, which opens the room.
     const deep = kind === 'fence' ? Math.max(16, thick / 2) : editing ? 16 : Math.min(16, ...(partOf(home, { id })?.rooms ?? []).map(({ points }) => Math.max(thick / 2, (narrow(points) * scale) / 5)));
-    // Two panels beside each other, a leaf on each side, a single one, or a pane.
+    // Two panels beside each other, a leaf on each side, a single one, or a pane. What is lifted is seen from above, once open, with the door that is in it.
     const half = long / 2;
+    const small = Math.min(wicket * scale, long * 0.6);
+    const lifted = lifts && `M${-half} 0V${RAISED * scale}H${half}V0`;
     const drawnAs = open ? `M${-half} ${-thick / 2}V${thick / 2}M${half} ${-thick / 2}V${thick / 2}` : slides ? `M${-half} ${-thick / 4}H${long / 10}M${-long / 10} ${thick / 4}H${half}`
       : double ? `M${-half} 0V${half}A${half} ${half} 0 0 0 0 0A${half} ${half} 0 0 0 ${half} ${half}V0`
-        : kind === 'window' ? `M${-half} 0H${half}` : `M${-half} 0V${long}A${long} ${long} 0 0 0 ${half} 0`;
+        : kind === 'window' ? `M${-half} 0H${half}` : lifts ? `M${-half} 0H${half}${small ? `M${-small / 2} 0V${small}A${small} ${small} 0 0 0 ${small / 2} 0` : ''}` : `M${-half} 0V${long}A${long} ${long} 0 0 0 ${half} 0`;
     return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${kind === 'fence' ? ` fence ${styleOf(one)}` : ''}${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, openingName(one)) },
       ...(kind === 'fence' ? piecesOf(one, openingsOn(home, level)) : [[0, meters]]).map(([from, to]) => draw('rect', { x: from * scale - half, y: -thick / 2, width: (to - from) * scale, height: thick, class: glazed || isFree({ kind }) ? 'gap framed' : 'gap' })),
+      lifted && draw('path', { d: lifted, class: 'lifted' }),
       kind !== 'fence' && draw('path', { d: drawnAs }),
       draw('rect', { x: -Math.max(long, 32) / 2, y: -deep, width: Math.max(long, 32), height: deep * 2, class: 'touch' }));
   };

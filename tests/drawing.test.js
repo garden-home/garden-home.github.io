@@ -688,6 +688,8 @@ await test('a precise door is still a door for a version that does not know it, 
   changeOpening(home, plain, savedStyle('window'));
   equal(saved(plain), ['window', undefined]);
   equal([{ kind: 'door', style: 'revolving' }, { kind: 'window', style: 'frontDoor' }, { kind: 'hatch', style: 'electricGate' }, { kind: 'frontDoor' }, { kind: 'toString' }].map(styleOf), ['door', 'window', 'door', 'door', 'door']);
+  changeOpening(home, plain, { ...savedStyle('wicketGarageDoor'), width: STYLES.wicketGarageDoor.width });
+  equal([saved(plain), partOf(home, { id: plain }).length], [['door', 'wicketGarageDoor'], 2.4]);
   equal(stylesOf(['window']), ['window', 'slidingWindow']);
   equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
 });
