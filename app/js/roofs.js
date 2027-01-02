@@ -93,6 +93,18 @@ export function goesOnFrom(shape, others) {
   }));
   return found.sort((a, b) => b.shared - a.shared)[0] ?? null;
 }
+// The roof with two slopes that it is at the pointed end of, and the side to have the ridge go on along the same line. Null when there is none.
+/** @type {(points: Point[], others: Shape[]) => { roof: Shape, side: number } | null} */
+export function ridgeFrom(points, others) {
+  const found = others.filter((roof) => roofOf(roof).form === 'gable').flatMap((roof) => [1, 3].flatMap((turn) => {
+    const edge = sidesAround(roof.points)[(roofOf(roof).side + turn) % 4];
+    return [0, 1, 2, 3].flatMap((i) => {
+      const beside = besideOf(points, i, edge, -1);
+      return beside && Math.abs(beside.inwards) < REACH && beside.shared > 0.5 ? [{ roof, side: (i + 1) % 2, shared: beside.shared }] : [];
+    });
+  }));
+  return found.sort((a, b) => b.shared - a.shared)[0] ?? null;
+}
 // The side its water goes to, when it is against some rooms: away from them. Null when there is none.
 /** @type {(points: Point[], rooms: Point[][]) => number | null} */
 export function awayFrom(points, rooms) {
@@ -125,13 +137,16 @@ export function gentle(shape, { roof, edge }, eave, lowest) {
   return Math.min(roofOf(roof).slope, Math.max(1, Math.floor((Math.atan2(eave - lowest, away) * 180) / Math.PI)));
 }
 
-// An arrow that tells where the water of a single slope goes, seen from above: both forms of two slopes look the same either way.
+// The arrows that tell where the water of one or two slopes goes, seen from above.
 /** @type {(shape: Shape) => Point[][]} */
 export function downhill(shape) {
-  const { form, side } = roofOf(shape);
-  if (form !== 'shed') return [];
-  const sides = sidesAround(shape.points);
-  const [low, high] = [along(sides[side], 0.5), along(sides[(side + 2) % 4], 0.5)];
+  const low = lowOf(shape);
+  if (low.length > 2) return [];
+  const sides = sidesAround(shape.points).map((side) => along(side, 0.5));
+  return low.flatMap((i) => arrow(low.length === 2 ? along([sides[i], sides[(i + 2) % 4]], 0.5) : sides[(i + 2) % 4], sides[i]));
+}
+/** @type {(high: Point, low: Point) => Point[][]} */
+function arrow(high, low) {
   const [from, to] = [along([high, low], 0.6), along([high, low], 0.85)];
   const head = distance(from, to) * 0.4;
   const back = along([to, from], 0.4);

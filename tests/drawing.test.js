@@ -1044,4 +1044,9 @@ await test('the roof of a terrace outside goes on from the one of the house, and
   const { points, ...found } = roofAt(home, OUTSIDE, [2, 6]);
   equal([shown(points), found], [shown(rectangle(0.7, 4.7, 5.6, 3.6)), { form: 'shed', side: 2, slope: 18 }]);
   equal(shapesOn(home, OUTSIDE).map((one) => one.id), [terrace]);
+  // At the pointed end of the house, two slopes go on with the same ridge, although it is then along the width.
+  addShape(home, { levelId: OUTSIDE, kind: 'room', points: rectangle(8, 0, 2, 5) });
+  addRoof(home, { levelId: OUTSIDE, points, form: 'flat', slope: 0 });
+  const { points: beside, ...end } = roofAt(home, OUTSIDE, [9, 1]);
+  equal([shown(beside), end], [shown(rectangle(7.7, -0.3, 2.6, 5.6)), { form: 'gable', side: 0, slope: 35 }]);
 });

@@ -3,7 +3,7 @@ import { chip, chipsNamed, group, icon, iconButton, row } from './components.js'
 import { errorText, formatNumber, levelName, openingName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addRoof, addShape, besideOf, changeOpening, checkTurn, continuing, cornersOf, deletedLevels, deleteOpening, deleteShape, drawnOn, familyOf, fenceAt, gapOf, gateAt, GROUND, isFree, isPipe, isRoof, joinFences, KINDS, laid, lengthOf, levels, lineOf, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pipeAt, pivotOf, place, placedOf, reshape, roofAt, roofsOn, savedStyle, saveRoof, saveShape, scaledTo, shapesOn, spanned, spotOf, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addRoof, addShape, besideOf, changeOpening, checkTurn, continuing, cornersOf, deletedLevels, deleteOpening, deleteShape, drawnOn, familyOf, fenceAt, firstSide, gapOf, gateAt, GROUND, isFree, isPipe, isRoof, joinFences, KINDS, laid, lengthOf, levels, lineOf, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pipeAt, pivotOf, place, placedOf, reshape, roofAt, roofsOn, savedStyle, saveRoof, saveShape, scaledTo, shapesOn, spanned, spotOf, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
@@ -480,7 +480,7 @@ function statusBar(placing) {
   if (chosen?.shape) {
     const { shape } = chosen;
     const isPlain = selected?.corner === undefined && selected?.side === undefined;
-    if (isRoof(shape) && isPlain) return bar(t('drawing.roof'), t('drawing.surface', formatNumber(surface(shape.points), 1)), button(t('common.edit'), () => openRoofForm(shape, (fields) => change((home) => saveRoof(home, shape.id, fields))), 'quiet'), remove);
+    if (isRoof(shape) && isPlain) return bar(t('drawing.roof'), t('drawing.surface', formatNumber(surface(shape.points), 1)), button(t('common.edit'), () => openRoofForm(shape, (form) => firstSide(store.state, shape.levelId, shape.points, form), (fields) => change((home) => saveRoof(home, shape.id, fields))), 'quiet'), remove);
     if (tool === 'link') return bar('', t('drawing.hint.link', shapeName(shape)), button(t('common.cancel'), () => { tool = 'select'; ui.refresh(); }, 'quiet'));
     if (selected?.corner !== undefined && shape.points.length > 3) return bar(t('drawing.corner', selected.corner + 1), '', button(t('drawing.removeCorner'), removeSelected, 'danger-text'));
     if (selected?.side !== undefined && shape.points[selected.side]) {
@@ -661,8 +661,8 @@ function stage(editing, states, ...over) {
     const kind = tool === 'room' ? 'room' : kindOfZone();
     // It is only added once its name, its kind and its exact size are saved.
     if (tool === 'roof') {
-      openRoofForm(null, (fields) => change((home) => {
-        selected = { hit: 'shape', id: addRoof(home, { levelId: level, points, side: fields.form === roof.form ? roof.side : undefined, ...fields }) };
+      openRoofForm(null, (form) => (form === roof.form ? roof.side : undefined) ?? firstSide(store.state, level, points, form), (fields) => change((home) => {
+        selected = { hit: 'shape', id: addRoof(home, { levelId: level, points, ...fields }) };
         tool = 'select';
       }), roof);
     } else openShapeForm({ kind, name: '', points }, (fields) => change((home) => {

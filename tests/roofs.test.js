@@ -1,6 +1,6 @@
 // The roofs: their slopes and their heights.
 import { rectangle, surface, turned } from '../app/js/geometry.js';
-import { around, awayFrom, downhill, endsUnder, FORMS, gentle, goesOnFrom, heightAt, placedRoofs, roofOf, slopesOf, usualSide } from '../app/js/roofs.js';
+import { around, awayFrom, downhill, endsUnder, FORMS, gentle, goesOnFrom, heightAt, placedRoofs, ridgeFrom, roofOf, slopesOf, usualSide } from '../app/js/roofs.js';
 import { equal, test } from './harness.js';
 
 const outline = rectangle(0, 0, 10, 6);
@@ -66,7 +66,14 @@ await test('the water of a single slope goes away from the rooms it is against',
   equal(awayFrom(terrace(0).points, [room, rectangle(1.3, 5.7, 5.4, 3)]), 2);
   equal([awayFrom(rectangle(9.7, 1, 3, 3), [room]), awayFrom(rectangle(20, 20, 3, 3), [room]), awayFrom(room, [])], [1, null, null]);
 });
-await test('an arrow tells where the water of a single slope goes', () => {
+await test('arrows tell where the water of one or two slopes goes', () => {
   const [[from, to]] = downhill(terrace(2));
-  equal([near(from[0]), to[1] > from[1], downhill(house)], [4, true, []]);
+  equal([near(from[0]), to[1] > from[1]], [4, true]);
+  // From the ridge to each side, and none where the form tells it.
+  equal(downhill(house).filter((line) => line.length === 2).map(([start, end]) => [near(start[0]), near(end[1])]), [[5, 0.45], [5, 5.55]]);
+  equal([downhill(roof('hip')), downhill(roof('flat'))], [[], []]);
+});
+await test('the ridge of a roof goes on from the one at its end, whatever its length', () => {
+  equal([ridgeFrom(rectangle(9.7, 0, 3, 6), [house])?.side, ridgeFrom(rectangle(0, 5.7, 10, 3), [house]), ridgeFrom(rectangle(9.7, 0, 3, 6), [roof('hip')])], [0, null, null]);
+  equal(ridgeFrom(rectangle(0, 9.7, 6, 3), [{ id: 'other', ...roof('gable', 1, rectangle(0, 0, 6, 10)) }])?.side, 1);
 });
