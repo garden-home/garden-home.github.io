@@ -1640,6 +1640,49 @@ def bends(browser):
         site.close()
 
 
+def gutters(browser):
+    """A gutter along the walls that turns with the house, and its downpipe, put where the person wants, with a task about it."""
+    site = static(ROOT / 'app')
+    page, url = Page(browser), f'http://localhost:{site.port}/'
+    act = lambda script: page.js(FINGERS + "const all = () => plan().openings.filter((o) => !o.deletedAt); const spot = (x, y) => { const box = $('[data-key=shape-s1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); return [box.left - at.left + (x / 8) * box.width, box.top - at.top + (y / 6) * box.height]; }; const styles = () => all().map((o) => [o.kind, o.style]); " + script)  # noqa: E731
+    ready = lambda selector: browser.wait(f"document.querySelector('{selector}')", f'{selector} to be drawn')  # noqa: E731
+    try:
+        page.open(url)
+        page.js("tab('items'); $('#add').click(); fill('name', 'Banc'); press('Enregistrer')")
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z';
+          home.areas.push({ id: 'h', name: 'Maison', icon: 'house', updatedAt });
+          home.plan = { levels: [['outside', null], ['ground', 0]].map(([id, floor]) => ({ id, name: '', floor, updatedAt })), shapes: [{ id: 's1', name: 'Salon', levelId: 'ground', kind: 'room', points: [[0, 0], [8, 0], [8, 6], [0, 6]], updatedAt }], openings: [] };
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-ground]').click(); document.querySelector('.edit').click()""")
+        ready('[data-key=shape-s1]')
+        act("add('gutter')")
+        ready('[data-key=shape-s1]')
+        equal(act("return [...document.querySelectorAll('[data-key^=style-]')].map((c) => c.textContent)"), ['Gouttière', 'Descente de gouttière'])
+        # All along the wall that is touched.
+        act("tap(spot(4, 0.1))")
+        equal(act("const [{ kind, style, x, y, width }] = all(); return [kind, style, x, y, width, $('.status strong').textContent]"), ['fence', 'gutter', 4, 0, 8, 'Gouttière'])
+        act("press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; return [f.style ?? null, f.width.value, f.height.value, f.depth.closest('.field').checkVisibility()]"), [None, '8', '2,5', False])
+        act("press('Annuler'); add('gutter'); $('[data-key=style-downpipe]').click()")
+        ready('.opening.gutter')
+        act("tap(spot(6, 0.1))")
+        equal(act("const [, { style, x, y }] = all(); return [style, Math.round(x), y, $('.status p').textContent.trim()]"), ['downpipe', 6, 0, 'Descente de gouttière'])
+        act("press('Modifier', 'main')")
+        equal(act("const f = $('dialog form').elements; return [f.width ?? null, f.angle ?? null, f.height.value]"), [None, None, '2,5'])
+        # It is dragged along its gutter.
+        act("press('Annuler'); drag(middle('.opening.downpipe circle'), spot(1, 0.3))")
+        equal(act("const [, { x, y }] = all(); return [Math.round(x), y]"), [1, 0])
+        act("history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        # A task about it is for the house and its roof.
+        act("$('.opening.downpipe').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Ajouter une tâche'); fill('name', 'Déboucher'); press('Enregistrer')")
+        equal(act("const { tasks: [{ part, kind, areaId }] } = JSON.parse(localStorage['garden-home']); return [part.id === all()[1].id, kind, areaId]"), [True, 'roof', 'h'])
+        act("if ($('dialog').open) press('Fermer'); turn()")
+        browser.wait("document.querySelector('.model .fence.gutter')", 'the model to be drawn')
+        equal(act("return [document.querySelectorAll('.model .gutter').length, document.querySelectorAll('.model .downpipe').length]"), [1, 1])
+    finally:
+        site.close()
+
+
 def readable_plan(browser):
     """The items on the plan: their own icon, dots from afar, and names that cover nothing."""
     site = static(ROOT / 'app')
@@ -2858,7 +2901,7 @@ def run(browser_class, scenario, again=''):
     return text if ok else f'{text}\n{reason}', ok
 
 
-SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, by_place, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, task_updates, people, filters, weather, calendar, backup, drawing, doors, gates, fences, bends, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
+SCENARIOS = (unit_tests, everyday_use, areas, items, item_list, item_page, rooms, groups, usual_groups, tasks, by_place, journal, agenda, seasons, durations, slots, templates, guide, guide_tab, task_updates, people, filters, weather, calendar, backup, drawing, doors, gates, fences, bends, gutters, readable_plan, imported_plan, linked_shapes, background_picture, problems, parts, fittings, model, search, add_here, stacked_levels, photos, two_phones, updates)
 
 
 def main(names):

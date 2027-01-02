@@ -4,7 +4,7 @@ import { group, icon, row, rowText } from './components.js';
 import { formatNumber, itemPlace, levelName, openingName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { bulkOf, changeOpening, checkTurn, deleteLevel, isFree, isToPlace, KINDS, lengthened, levels, lineOf, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, STYLES, stylesOf, traced, withSpan } from './drawing.js';
+import { bulkOf, changeOpening, checkTurn, deleteLevel, familyOf, isFree, isPipe, isToPlace, KINDS, lengthened, levels, lineOf, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, STYLES, stylesOf, traced, withSpan } from './drawing.js';
 import { change } from './edits.js';
 import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
 import { t } from './i18n.js';
@@ -87,11 +87,12 @@ export function openSpanForm(fence, side) {
 export function openOpeningForm(opening) {
   const free = isFree(opening);
   const isFence = opening.kind === 'fence';
+  const [isGutter, upright] = [familyOf(opening) === 'gutter', isPipe(opening)];
   const shown = styleOf(opening);
   const bulk = bulkOf(opening);
   const [high, deep] = [meters('height', bulk.height), meters('depth', bulk.depth || 0.2)].map((node) => /** @type {HTMLInputElement} */ (node));
   const depthField = field(t('drawing.fenceDepth'), deep);
-  depthField.hidden = !bulk.depth;
+  depthField.hidden = !bulk.depth || isGutter;
   // The usual sizes of the kind that is chosen, unless others were typed or saved.
   let usual = STYLES[shown];
   const typedIn = { height: opening.height !== undefined, depth: opening.depth !== undefined };
@@ -105,15 +106,15 @@ export function openOpeningForm(opening) {
   };
   openForm(openingName(opening), [
     // A French door can have been drawn as a window, by hand or in a file. A gate or a fence is never one of them.
-    field(t('drawing.kind'), el('select', { name: 'style', onchange: isFence ? follow : undefined }, ...stylesOf(free ? [opening.kind] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
-    !opening.bends && field(isFence ? t('drawing.sideLength') : t('drawing.width'), meters('width', opening.width)), // each side of one that turns has its own
+    !isGutter && field(t('drawing.kind'), el('select', { name: 'style', onchange: isFence ? follow : undefined }, ...stylesOf(free ? [opening.kind] : ['door', 'window']).map((style) => el('option', { value: style, textContent: t(`drawing.${style}`), selected: style === shown })))),
+    !opening.bends && !upright && field(isFence ? t('drawing.sideLength') : t('drawing.width'), meters('width', opening.width)), // each side of one that turns has its own
     isFence && el('div', { className: 'pair' }, field(t('drawing.fenceHeight'), high), depthField),
-    free && turnField(),
-  ], ({ style, width, angle, height, depth }) => change((home) => {
+    free && !upright && turnField(),
+  ], ({ style = shown, width, angle = '0', height, depth }) => change((home) => {
     const turn = free ? numberOf(angle) : 0;
     checkTurn(turn);
-    const long = opening.bends ? opening.width : typed(width, opening.width);
-    changeOpening(home, opening.id, { ...(!opening.bends && { width: long }), ...(isFence && long !== opening.width && lengthened(home, opening, long)), ...(isFence && { height: typed(height, bulk.height) }), ...(isFence && usual.depth && { depth: typed(depth, bulk.depth) }), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
+    const long = opening.bends || upright ? opening.width : typed(width, opening.width);
+    changeOpening(home, opening.id, { ...(!opening.bends && { width: long }), ...(isFence && long !== opening.width && lengthened(home, opening, long)), ...(isFence && { height: typed(height, bulk.height) }), ...(isFence && usual.depth && !isGutter && { depth: typed(depth, bulk.depth) }), ...(style !== shown && savedStyle(style)), ...(turn && { angle: rounded((opening.angle + turn) % 360) }) }); // the one of a newer version stays
   }));
 }
 
@@ -279,6 +280,7 @@ export function openAdd(choose, item) {
       line('door', 'door', t('drawing.door'), t('drawing.doorDetail')), line('window', 'window', t('drawing.window'), t('drawing.windowDetail')),
       line('gate', 'gate', t('drawing.gate'), t('drawing.gateDetail')),
       line('fence', 'fence', t('drawing.fences'), t('drawing.fenceDetail')),
+      line('gutter', 'gutter', t('drawing.gutters'), t('drawing.gutterDetail')),
       line('item', 'pin', t('drawing.item'), t('drawing.itemDetail'), item)),
     el('div', { className: 'actions' }, button(t('common.cancel'), closeDialog, 'quiet')));
 }

@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- Gutters on the plan, along the walls and around their corners, with their downpipes where you want them. A problem or a task can be about them, and the model shows them. ([#234](https://github.com/garden-home/garden-home.github.io/issues/234))
+
 ### Changed
 
 - A fence, a low wall, a garden wall, a railing or a hedge can turn and stay a single one: pull the middle of a side to make a corner. Several ones that touch can be joined, with their tasks and their problems. ([#240](https://github.com/garden-home/garden-home.github.io/issues/240))

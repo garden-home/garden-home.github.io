@@ -350,6 +350,8 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .model .fence:is(.selected, :focus-visible) :is(polygon, path) { stroke: var(--accent); stroke-width: 2.5; }
 .opening.fence .gap { fill: var(--path); }
 .opening.fence:is(.lowWall, .gardenWall) .gap { fill: var(--wall); }
+.opening.fence:is(.gutter, .downpipe) .gap { fill: var(--pool); }
+.fence:is(.gutter, .downpipe) :is(.face, .top) { fill: var(--pool); fill-opacity: 1; }
 .opening.fence.railing .gap { fill: var(--glass); }
 .opening.fence.hedge .gap { fill: var(--bed); }
 .model [data-hit="house"]:focus-visible polygon { stroke: var(--accent); stroke-width: 3; }

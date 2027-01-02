@@ -3,10 +3,12 @@ import { icon } from './components.js';
 import { iconOf, openProblems, present } from './records.js';
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, freeSpot, garageDoorOf, GROUND, isFree, itemsOn, KINDS, openingsOn, OUTSIDE, lineOf, partKey, partOf, problemsOn, runsOf, shapesOn, spansOf, STYLES, styleOf, together } from './drawing.js';
+import { bulkOf, familyOf, freeSpot, garageDoorOf, GROUND, isFree, isPipe, itemsOn, KINDS, openingsOn, OUTSIDE, lineOf, partKey, partOf, problemsOn, runsOf, shapesOn, spansOf, STYLES, styleOf, together } from './drawing.js';
 import { along, angle as angleOf, banded, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
+// A gate is over its fence, and a downpipe over its gutter, which is over the walls and under their doors.
+const layerOf = (/** @type {Opening} */ one) => (isPipe(one) ? 2 : one.kind === 'fence' ? 0 : 1);
 const WALL = 0.16; // meters
 const RAISED = 2; // meters: how far a garage door goes under the ceiling
 export const NEAR = 30; // pixels of a meter: from further away, the items are only dots
@@ -175,10 +177,11 @@ export function paint(canvas, scene) {
 
   // A fence follows its corners, and stops at its gates. Each of its sides is easy to touch.
   const fenceNode = (/** @type {Opening} */ one) => {
-    const thick = Math.max(5, bulkOf(one).depth * scale);
-    const deep = Math.max(16, thick / 2);
+    const thick = Math.max(isPipe(one) ? 11 : 5, bulkOf(one).depth * scale);
+    // A gutter is over the walls, which are still to be touched beside it. A downpipe is over its gutter.
+    const deep = familyOf(one) === 'gutter' && !editing && !isPipe(one) ? Math.max(8, thick / 2) : Math.max(16, thick / 2);
     return draw('g', { class: `opening fence ${styleOf(one)}${isSelected('opening', one.id) ? ' selected' : ''}`, ...touchable('opening', one.id, openingName(one)) },
-      ...runsOf(one, openingsOn(home, level)).map((run) => {
+      ...(isPipe(one) ? [draw('circle', { cx: X(one.x), cy: Y(one.y), r: thick / 2, class: 'gap framed' })] : []), ...(isPipe(one) ? [] : runsOf(one, openingsOn(home, level))).map((run) => {
         const bands = banded(run, thick / scale);
         return draw('polygon', { points: path([...bands.flatMap(([from, to], i) => (i ? [to] : [from, to])), ...[...bands].reverse().flatMap(([, , to, from], i) => (i ? [from] : [to, from]))]), class: 'gap framed' });
       }),
@@ -250,6 +253,7 @@ export function paint(canvas, scene) {
   const handles = () => {
     const shape = chosen;
     const fence = editing && selected?.hit === 'opening' ? openingsOn(home, level).find(({ id, kind }) => id === selected.id && kind === 'fence') : undefined;
+    if (fence && isPipe(fence)) return [];
     if (fence) {
       // Its ends and its corners, and the middle of each side, which makes a new corner.
       const points = lineOf(fence);
@@ -319,7 +323,7 @@ export function paint(canvas, scene) {
   const names = nameSpots(); // once the names of the rooms have their place
   canvas.classList.toggle('over-picture', over);
   canvas.replaceChildren(.../** @type {Node[]} */ ([
-    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).sort((a, b) => Number(b.kind === 'fence') - Number(a.kind === 'fence')).map(opening), // a gate is over its fence
+    ...zones.map(outline), editing && grid(), ...home2d, ...rooms.map(outline), ...openingsOn(home, level).sort((a, b) => layerOf(a) - layerOf(b)).map(opening),
     ...beside.map(({ points }) => draw('polygon', { points: path(points), class: 'beside' })), ...labels,
     sketch && draw('polygon', { points: path(sketch), class: 'sketch' }),
     sketch && draw('text', { x: (X(sketch[0][0]) + X(sketch[2][0])) / 2, y: (Y(sketch[0][1]) + Y(sketch[2][1])) / 2 + 5, class: 'name' }, t('drawing.size', formatNumber(Math.abs(sketch[2][0] - sketch[0][0]), 2), formatNumber(Math.abs(sketch[2][1] - sketch[0][1]), 2))),

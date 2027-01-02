@@ -131,6 +131,8 @@ For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to 
 
 It can turn and stay a single one: touch it, then pull the **middle of a side** to make a corner. Touch a corner to remove it, or the middle of a side to type its exact length. If you drew several ones that touch, touch one, then **Join**: their tasks and problems are kept.
 
+A **gutter** is added in the same way: touch a wall to go all along it, or drag, then pull the middle of a side to go around a corner of the house. Then choose **Downpipe**, and touch the gutter where it is. Draw them on the level they are at the top of.
+
 A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Edit**, and type its **height**: `0.4` for a raised terrace, `-1.5` for a pool. A zone drawn inside another one starts from its top, so a pool is dug in the terrace around it.
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
@@ -155,7 +157,7 @@ photos, a place on the plan and, with **Create a task**, something to do about i
 
 In the building, a **type** tells what it is about: door, window, lock, shutter or gate, wall, plumbing, electricity, heating or roof. It is optional.
 
-On the plan, touch a **wall**, a **door**, a **window**, a **gate** or a **fence** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
+On the plan, touch a **wall**, a **door**, a **window**, a **gate**, a **fence** or a **gutter** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
 was done. If a wall is too thin to touch, touch the room, then **Choose a wall**.
 
 ## Journal and photos
