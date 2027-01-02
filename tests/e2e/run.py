@@ -774,7 +774,7 @@ def guide(browser):
         # The list: sections, a search that also knows the other names, and what was typed in the form stays.
         opener = "$('dialog .opener')"
         act("$('#add').click(); type('Coin du fond'); fill('notes', 'Au rez-de-chaussée')")
-        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 114, 'Aucune'])
+        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 115, 'Aucune'])
         browser.type('dialog .panel .search', 'wc')
         equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Toilettes'])
         act("const s = $('dialog .panel .search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))")
