@@ -55,6 +55,7 @@ export const setMe = (id) => (id ? storage.setItem(ME, id) : storage.removeItem(
 export const ui = {
   view: 'tasks',
   area: null, // id of the only area shown, or null for all of them
+  coming: false, // whether the tasks of the month to come are shown
   later: false, // whether the tasks of a distant date are shown
   query: '', // what is searched among the items, in their list and on the plan
   model: false, // whether the plan is shown as a model
@@ -145,7 +146,7 @@ export function whereabouts(record, told = []) {
 /** @param {Assigned} record */
 export function forWhom(record) {
   const person = assignedTo(store.state, record);
-  return person && person.id !== me()?.id ? t('person.for', person.name) : '';
+  return person && person.id !== me()?.id ? person.name : '';
 }
 
 // The year is only useful when it is another one.
@@ -179,15 +180,19 @@ const elapsed = (days) => (days < 14 ? [days, 'day'] : days < 60 ? [Math.floor(d
 /** @type {(since: string, today: string) => string} */
 export const formatSince = (since, today) => (since >= today ? t('problem.today') : t('problem.reported', ...elapsed(daysBetween(since, today))));
 
-// The same in a list, where only how soon it is matters. What is to do today says nothing: its title does.
-/** @type {(planned: Planned, today: string) => string} */
+// The same in a list, where only how soon it is matters: a few letters, and the whole of it in "label". What is to do today says nothing: its title does.
+/** @type {(planned: Planned, today: string) => { text: string, label: string, pressing?: boolean } | null} */
 export function formatSoon({ group, day, bound }, today) {
-  if (!day || day === today) return '';
+  if (!day || (day === today && !bound)) return null;
   const days = daysBetween(today, day);
-  if (group === 'late') return t('plan.lateBy', ...elapsed(-days));
-  if (bound || days < 0 || days > 6) return formatPlanned({ day, bound });
-  const name = days === 1 ? t('plan.tomorrow') : new Date(day).toLocaleDateString(locale(), { weekday: 'long', timeZone: 'UTC' });
-  return name[0].toLocaleUpperCase(locale()) + name.slice(1);
+  if (group === 'late') return { text: t('plan.lateShort', ...elapsed(-days)), label: t('plan.lateBy', ...elapsed(-days)), pressing: true };
+  const label = formatPlanned({ day, bound });
+  if (!bound && days > 0 && days < 7) {
+    const name = days === 1 ? t('plan.tomorrow') : new Date(day).toLocaleDateString(locale(), { weekday: 'long', timeZone: 'UTC' });
+    return { text: name[0].toLocaleUpperCase(locale()) + name.slice(1), label };
+  }
+  const short = new Date(day).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric', timeZone: 'UTC' });
+  return { text: bound === 'until' ? t('plan.until', short) : short, label };
 }
 
 // Whether the task of a group is about all of it at once, such as draining the automatic watering: it is not done for one item, then for another. Like the

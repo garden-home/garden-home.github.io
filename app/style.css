@@ -89,13 +89,21 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .task { display: flex; align-items: center; }
 .task:not(:first-child) { border-top: 1px solid var(--line); }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }
-.place { margin: 0; padding: .7rem 1rem .1rem; font-size: .85rem; font-weight: 600; color: var(--accent); }
-.place:not(:first-child) { border-top: 1px solid var(--line); }
-.place + .task { border-top: 0; }
-.soon { font-weight: 600; color: var(--ink); }
-.soon.late { color: var(--bad); }
+.place { display: flex; align-items: center; gap: .45rem; margin: .8rem .4rem .35rem; font-size: .85rem; font-weight: 600; color: var(--soft); }
+.place svg { width: 1.15rem; height: 1.15rem; }
+.section + .place { margin-top: 0; }
+[data-count]::after { content: attr(data-count); margin-left: .4rem; font-weight: 500; color: var(--soft); }
+.mark { flex: none; padding: .2rem .6rem; border-radius: 1rem; background: var(--bg); font-size: .8rem; font-weight: 600; color: var(--soft); white-space: nowrap; }
+.mark.pressing { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+.who { white-space: nowrap; color: var(--ink); }
+.who svg { width: .95rem; height: .95rem; margin-right: .15rem; vertical-align: -.15rem; color: var(--accent); }
+.summary { display: flex; gap: .5rem; margin-top: .9rem; }
+.summary > div { flex: 1; min-width: 0; padding: .55rem .5rem; border-radius: 1rem; background: var(--card); font-size: .8rem; text-align: center; color: var(--soft); }
+.summary strong { display: block; font-size: 1.2rem; white-space: nowrap; color: var(--ink); }
+.summary .problems strong { color: var(--warn); }
+.summary .late strong { color: var(--bad); }
 .done { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.75rem; }
-.done svg { width: 1.75rem; height: 1.75rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
+.done svg { width: 1.6rem; height: 1.6rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
 .done:is(:hover, :focus-visible) svg { border-color: var(--accent); }
 .done:active svg { border-color: var(--accent); color: var(--accent); } /* only then: with a check, a task looks done */
 .sheet:focus { outline: none; }
@@ -104,9 +112,8 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .advice small { white-space: normal; }
 .section.late { color: var(--bad); }
 .section.problems { color: var(--warn); }
-.problem > svg { flex: none; margin-right: 1rem; color: var(--warn); }
-.problem .row > svg { display: none; }
-.high > svg { color: var(--bad); }
+.problem .done svg { border-color: var(--warn); border-radius: .5rem; }
+.high .done svg { border-color: var(--bad); }
 summary { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary svg { width: 1.2rem; height: 1.2rem; }

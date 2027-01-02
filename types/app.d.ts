@@ -243,6 +243,7 @@ interface Interface {
   showPart(part: Part): void;
   view: string;
   area: string | null;
+  coming: boolean;
   later: boolean;
   query: string;
   model: boolean;
