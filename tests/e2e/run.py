@@ -526,9 +526,11 @@ def by_place(browser):
           const task = (name, itemId, due) => home.tasks.push({ ...home.tasks[0], id: name, areaId: 'house', itemId, name, due });
           home.areas.push({ id: 'house', name: 'Maison', icon: 'house', updatedAt });
           item('garage', 'Garage', { holds: true }); item('mower', 'Tondeuse', { insideId: 'garage', heldIn: 'house' }); item('boiler', 'Chaudière');
+          const problem = (name, areaId, itemId, priority) => ({ id: name, areaId, itemId, name, notes: '', action: 'repair', priority, since: day(-3), solved: null, createdAt: updatedAt, updatedAt });
+          home.problems = [problem('Fuite', 'house', 'boiler', 'high'), problem('Planche', 'garden', null, 'normal')];
           task('Purger', 'boiler', day(-3)); task('Aérer', 'garage', day(0)); task('Affûter', 'mower', day(0)); task('Régler', 'boiler', day(1));
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
-        equal(page.js(shown), ['En retard', 'Maison', ['Purger', 'Retard de 3 j · Chaudière'], 'À faire maintenant', 'Jardin', ['Ranger', ''], 'Maison · Garage', ['Aérer', ''], ['Affûter', 'Tondeuse'], 'À venir', 'Maison', ['Régler', 'Demain · Chaudière']])
+        equal(page.js(shown), ['Problèmes', 'Maison', ['Fuite', 'Priorité haute · À réparer · Chaudière · depuis 3\u00a0j'], 'Jardin', ['Planche', 'À réparer · depuis 3\u00a0j'], 'En retard', 'Maison', ['Purger', 'Retard de 3\u00a0j · Chaudière'], 'À faire maintenant', 'Jardin', ['Ranger', ''], 'Maison · Garage', ['Aérer', ''], ['Affûter', 'Tondeuse'], 'À venir', 'Maison', ['Régler', 'Demain · Chaudière']])
         # Limited to an area, only its rooms are told. The slot is beside the filter.
         page.js("filterBy({ area: 'Maison' })")
         equal(page.js("return [...document.querySelectorAll('main h3')].map((h) => h.textContent)"), ['Garage'])
@@ -551,7 +553,7 @@ def journal(browser):
         page.js("fill('date', '2024-02-29'); fill('comment', 'Très <i>haute</i>'); press('Enregistrer')")
         equal([page.js(rows), page.js("return $('main .section').textContent")], [[['Tailler', 'Haie · Jardin · jeu. 29 février 2024 · Très <i>haute</i>']], 'février 2024'])
         page.js("tab('tasks')")
-        equal(page.js("const text = $('main small').textContent; return [/^Retard de \\d+ (mois|ans) · Haie$/.test(text), $('main .soon').className]"), [True, 'soon late'])
+        equal(page.js("const text = $('main small').textContent; return [/^Retard de \\d+\\s(mois|ans) · Haie$/.test(text), $('main .soon').className]"), [True, 'soon late'])
 
         # Something done without a task. Each choice of what it is about appears once.
         page.js("tab('journal'); $('#add').click()")
@@ -588,7 +590,7 @@ def agenda(browser):
         equal(act("return [marks(0 - 60), $('main .help').textContent]"), [[], 'Rien ce jour-là.'])
         # A problem is on the day it was noticed, and on today while it is open.
         act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Fissure'); fill('since', day(-3)); press('Enregistrer'); tab('journal'); goTo(-3)")
-        equal(act("return [marks(-3), titles(), $('main .problem small').textContent.includes('depuis le')]"), [['mark-noticed'], ['Constaté ce jour-là'], True])
+        equal(act("return [marks(-3), titles(), $('main .problem small').textContent.includes('depuis 3')]"), [['mark-noticed'], ['Constaté ce jour-là'], True])
         act("press(\"Revenir à aujourd'hui\", 'main')")
         equal(act("return [marks(0), titles()]"), [['mark-late', 'mark-problems'], ['En retard', 'Problèmes']])
         act("$('main .problem .done').click(); press('C\\'est résolu')")
@@ -1803,7 +1805,7 @@ def problems(browser):
         page.js("fill('name', 'Fuite'); fill('action', 'watch'); fill('priority', 'high'); fill('since', '2026-01-05'); fill('notes', 'Au raccord'); press('Enregistrer')")
         page.js("tab('tasks')")
         equal(page.js("return [...document.querySelectorAll('main .problem .name')].map((n) => n.textContent)"), ['Fuite', 'Clôture <b>'])
-        equal(page.js("return $('main .problem small').textContent.startsWith('Priorité haute · À surveiller · Pompe · Jardin · depuis le ')"), True)
+        equal(page.js("return $('main .problem small').textContent.startsWith('Priorité haute · À surveiller · Pompe · ')"), True)
 
         # A task is made from it, with its name and its subject.
         page.js("press('Fuite', 'main'); press('Créer une tâche')")
@@ -2223,7 +2225,7 @@ def parts(browser):
         equal(act("return document.querySelectorAll('dialog .task').length"), 1)
         # It is told in the lists, and found again on the plan.
         act("press('Fermer'); tab('tasks')")
-        equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent.split(' · depuis')[0])"), ['À réparer · Volet ou portail · Fenêtre (Salon) · Maison', 'Plomberie · Mur 3 (Salon)'])
+        equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent)"), ["À réparer · Volet ou portail · Fenêtre (Salon) · aujourd'hui", 'Plomberie · Mur 3 (Salon)'])
         act("press('Volet coincé', 'main'); press('Voir sur le plan')")
         ready()
         equal(act("return $('.pin.selected').getAttribute('aria-label')"), 'Volet coincé, Problème')
@@ -2264,7 +2266,7 @@ def parts(browser):
         act("tab('tasks'); press('Signaler un problème', 'main'); fill('name', 'Tuile cassée')")
         equal(act("return [kinds().length, $('dialog [name=part]')]"), [10, None])
         act("fill('kind', 'roof'); press('Enregistrer'); const home = data(); home.plan.openings[0].deletedAt = home.plan.openings[0].updatedAt = '2099-01-01T00:00:00.000Z'; localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
-        equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent.split(' · depuis')[0])"), ['À réparer · Volet ou portail · Maison', 'À réparer · Toiture · Jardin'])
+        equal(act("return [...document.querySelectorAll('main .task small')].map((n) => n.textContent)"), ["À réparer · Volet ou portail · aujourd'hui", "À réparer · Toiture · aujourd'hui"])
     finally:
         site.close()
 

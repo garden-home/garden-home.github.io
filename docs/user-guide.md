@@ -33,7 +33,7 @@ The first screen answers one question: what needs me today?
 | Coming | Within a month |
 | Later | The rest, folded |
 
-- In each group, the tasks are by place: the area, then a room or a group when it has several of them. You can do at once all there is to do in the garage.
+- In each group, the problems and the tasks are by place: the area, then a room or a group when it has several of them. You can do at once all there is to do in the garage.
 - A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).
 - Something repeated can be limited to **only a part of the year**: the skimmers of the pool every week, from May to September. Outside it, the task is never late: it waits for the first day of the next period. This is not a season, in which the task is done only once.
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.

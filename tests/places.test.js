@@ -21,10 +21,13 @@ await test('the tasks are put together by area, then by room or group once there
   add('4 mow', 'garden');
   add('5 rose', 'garden', item('Red', 'garden', { groupId: roses }));
   add('6 late', house, garage, '2026-05-01');
-  const shown = (lines) => byPlace(home, lines).map(({ area, around, lines: here }) => [area.id === house ? 'House' : 'Garden', around?.name ?? null, here.map(({ task }) => task.name)]);
+  const shown = (lines) => byPlace(home, lines, ({ task }) => task).map(({ area, around, lines: here }) => [area.id === house ? 'House' : 'Garden', around?.name ?? null, here.map(({ task }) => task.name)]);
   const { now, late } = plan(home, TODAY);
   // The group is in the garage. A single task does not give a title to its group.
   equal(shown(now), [['Garden', null, ['4 mow', '5 rose']], ['House', null, ['1 boiler']], ['House', 'Garage', ['2 door', '3 pump']]]);
+  add('0 older', 'garden', null, '2026-05-05');
+  const overdue = plan(home, TODAY).late;
+  equal([false, true].map((pressing) => byPlace(home, overdue, ({ task }) => task, pressing).map(({ lines: [{ task }] }) => task.name)), [['0 older', '6 late'], ['6 late', '0 older']]);
   equal([shown(late), shown([])], [[['House', null, ['6 late']]], []]);
   add('7 feed', 'garden', roses);
   equal(shown(plan(home, TODAY).now).slice(0, 2), [['Garden', null, ['4 mow']], ['Garden', 'Roses', ['5 rose', '7 feed']]]);

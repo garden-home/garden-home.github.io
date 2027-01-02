@@ -170,15 +170,21 @@ export function formatPlanned({ day, bound }) {
   return bound === 'until' ? t('plan.until', text) : text;
 }
 
+const daysBetween = (/** @type {string} */ from, /** @type {string} */ to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+// A number of days that is easy to read, in the unit that suits it.
+/** @type {(days: number) => [number, string]} */
+const elapsed = (days) => (days < 14 ? [days, 'day'] : days < 60 ? [Math.floor(days / 7), 'week'] : days < 730 ? [Math.floor(days / 30.5), 'month'] : [Math.floor(days / 365.25), 'year']);
+
+// For how long a problem is there.
+/** @type {(since: string, today: string) => string} */
+export const formatSince = (since, today) => (since >= today ? t('problem.today') : t('problem.reported', ...elapsed(daysBetween(since, today))));
+
 // The same in a list, where only how soon it is matters. What is to do today says nothing: its title does.
 /** @type {(planned: Planned, today: string) => string} */
 export function formatSoon({ group, day, bound }, today) {
   if (!day || day === today) return '';
-  const days = Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
-  if (group === 'late') {
-    const [count, unit] = -days < 14 ? [-days, 'day'] : -days < 60 ? [Math.floor(-days / 7), 'week'] : -days < 730 ? [Math.floor(-days / 30.5), 'month'] : [Math.floor(-days / 365.25), 'year'];
-    return t('plan.lateBy', count, unit);
-  }
+  const days = daysBetween(today, day);
+  if (group === 'late') return t('plan.lateBy', ...elapsed(-days));
   if (bound || days < 0 || days > 6) return formatPlanned({ day, bound });
   const name = days === 1 ? t('plan.tomorrow') : new Date(day).toLocaleDateString(locale(), { weekday: 'long', timeZone: 'UTC' });
   return name[0].toLocaleUpperCase(locale()) + name.slice(1);

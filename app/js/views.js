@@ -34,32 +34,40 @@ export const views = { tasks: renderTasks, items: renderItems, guide: renderGuid
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
 
-// The tasks of a part of the screen, by place. An area is only told when there are several: the lines do not say again what their title does.
-/** @param {PlannedTask[]} lines */
-function placed(lines) {
+// The lines of a part of the screen, by place. An area is only told when there are several: the lines do not say again what their title does.
+/**
+ * @template T
+ * @param {T[]} lines
+ * @param {(line: T) => Task | Problem} recordOf
+ * @param {(line: T, about: string) => HTMLElement} show
+ * @param {boolean} pressing
+ */
+function placed(lines, recordOf, show, pressing) {
   const alone = areas(store.state).length === 1 || Boolean(shownArea());
-  return group(...byPlace(store.state, lines).flatMap(({ area, around, lines: here }) => {
+  return group(...byPlace(store.state, lines, recordOf, pressing).flatMap(({ area, around, lines: here }) => {
     const title = [!alone && areaName(area), around?.name].filter(Boolean).join(' · ');
-    return [...(title ? [el('h3', { className: 'place', textContent: title })] : []), ...here.map((line) => taskRow(line, whereabouts(line.task, [area.id, around?.id ?? ''])))];
+    return [...(title ? [el('h3', { className: 'place', textContent: title })] : []), ...here.map((line) => show(line, whereabouts(recordOf(line), [area.id, around?.id ?? ''])))];
   }));
 }
+/** @type {(lines: PlannedTask[], pressing?: boolean) => HTMLElement} */
+const placedTasks = (lines, pressing = false) => placed(lines, ({ task }) => task, (line, about) => taskRow(line, about), pressing);
 
 function renderTasks() {
   const { active, keeps } = filtered();
   const { late, now, coming, later } = plan({ ...store.state, tasks: store.state.tasks.filter(keeps.task) }, localDay());
   const problems = openProblems(store.state).filter(keeps.problem);
   const chips = filterBar(true, true, chip('slot', false, openSlot, icon('later'), t('slot.open')));
-  const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : [];
+  const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), placed(problems, (problem) => problem, (problem, about) => problemRow(problem, about), true)] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
   if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   const parts = [];
-  if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), placed(late));
-  if (now.length) parts.push(section(t('plan.now')), placed(now));
+  if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), placedTasks(late, true));
+  if (now.length) parts.push(section(t('plan.now')), placedTasks(now));
   if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('plan.free') }));
-  if (coming.length) parts.push(section(t('plan.coming')), placed(coming));
+  if (coming.length) parts.push(section(t('plan.coming')), placedTasks(coming));
   if (later.length) {
     const more = el('details', { open: ui.later, ontoggle: () => { ui.later = more.open; } },
-      el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), placed(later));
+      el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), placedTasks(later));
     parts.push(more);
   }
   return [...chips, ...weatherAdvice(shownArea()), ...watched, ...parts, report];

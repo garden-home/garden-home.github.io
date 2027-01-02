@@ -1,6 +1,6 @@
 // The dialogs about the problems and points to watch.
 import { icon, iconButton, row, rowText } from './components.js';
-import { actionName, attempt, formatDay, forWhom, me, priorityName, store, ui, whereabouts } from './context.js';
+import { actionName, attempt, formatDay, formatSince, forWhom, me, priorityName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { place, pinOf } from './drawing.js';
@@ -33,7 +33,11 @@ function markSolved(problem, after = () => {}) {
 /** @type {(problem: Problem, about?: string, after?: () => void) => HTMLElement} */
 export function problemRow(problem, about = '', after = undefined) {
   const solved = el('button', { type: 'button', className: 'done', ariaLabel: t('problem.markSolved', problem.name), onclick: () => markSolved(problem, after) }, icon('check'));
-  const line = row('', problem.name, () => openProblem(problem), [PRIORITIES.includes(problem.priority) && problem.priority !== 'normal' && t('problem.priorityLine', priorityName(problem.priority)), actionName(problem.action), about, t('problem.reported', formatDay(problem.since)), forWhom(problem)].filter(Boolean).join(' · '));
+  // A priority that is not the usual one comes first, and the high one stands out.
+  const first = PRIORITIES.includes(problem.priority) && problem.priority !== 'normal' && t('problem.priorityLine', priorityName(problem.priority));
+  const rest = [actionName(problem.action), about, formatSince(problem.since, localDay()), forWhom(problem)].filter(Boolean).join(' · ');
+  const line = row('', problem.name, () => openProblem(problem), rest);
+  if (first) line.querySelector('small')?.replaceChildren(el('span', { className: `soon${problem.priority === 'high' ? ' late' : ''}`, textContent: first }), ` · ${rest}`);
   return el('div', { className: `task problem${problem.priority === 'high' ? ' high' : ''}` }, solved, line, icon('problem'));
 }
 
