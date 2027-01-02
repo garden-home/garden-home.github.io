@@ -11,6 +11,7 @@ import { iconChoice, openItem, openItemForm } from './itemdialogs.js';
 import { followEntry, followsEntry, stepsToFollow } from './model.js';
 import { iconOf, ITEM_ICONS, present, UNITS } from './records.js';
 import { ask, field, heading, openForm } from './sheets.js';
+import { updateRow } from './updatedialogs.js';
 import { areasWithTemplates, openTemplates, templateNames } from './templatedialog.js';
 
 let query = '';
@@ -38,7 +39,7 @@ export function renderGuide() {
       : [el('p', { className: 'empty', textContent: t('care.nothing') })]));
   };
   fill();
-  return [search, list];
+  return [search, ...updateRow(), list];
 }
 
 const itemsWith = (/** @type {string} */ id) => present(store.state.items).filter(({ guide }) => guide === id);
@@ -81,6 +82,7 @@ export function openCard(id) {
     el('p', { className: 'help', textContent: t('care.help') }),
     el('h3', { className: 'section', textContent: t('card.items') }), group(...items.map((item) => row(iconOf(store.state, item), item.name, () => openItem(item), [followsEntry(store.state, item.id, plain) ? t('card.follows') : t('card.differs'), itemPlace(item)].filter(Boolean).join(' · '))),
       el('button', { type: 'button', className: 'row', onclick: () => openItemForm(null, { name: cardName(card), guide: card.id }) }, icon('add'), rowText(t('item.add')))),
+    ...updateRow(id, () => openCard(id)),
     ...(card.changed ? [button(t('card.reset'), reset, 'tonal wide')] : []),
     el('div', { className: 'tools' },
       iconButton('edit', t('common.edit'), () => openCardForm(card)),

@@ -68,6 +68,8 @@
   "js/templatedialog.js",
   "js/templates.js",
   "js/text.js",
+  "js/updatedialogs.js",
+  "js/updates.js",
   "js/version.js",
   "js/views.js",
   "js/weather.js",

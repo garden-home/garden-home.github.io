@@ -338,11 +338,12 @@ export function addTasks(home, areaId, tasks, today) {
   for (const task of tasks) saveTask(home, null, { areaId, itemId: null, notes: '', due: null, ...task }, today);
 }
 
-const datesKey = (/** @type {{ repeat: Repeat | null, season: Season | null, months?: Season }} */ { repeat, season, months }) => JSON.stringify([repeat && [repeat.every, repeat.unit], season && [season.from, season.to], monthsKey(periodOf({ repeat, season, months }))]);
+// What tells two dates apart.
+export const datesKey = (/** @type {{ repeat: Repeat | null, season: Season | null, months?: Season }} */ { repeat, season, months }) => JSON.stringify([repeat && [repeat.every, repeat.unit], season && [season.from, season.to], monthsKey(periodOf({ repeat, season, months }))]);
 
 // A task was saved with its name in the language of the device that added it, which can be another one.
 /** @type {(task: Task, plain: PlainTask) => boolean} */
-const isCalled = (task, { name, names = [] }) => [name, ...names].some((text) => fold(text) === fold(task.name));
+export const isCalled = (task, { name, names = [] }) => [name, ...names].some((text) => fold(text) === fold(task.name));
 
 // What it takes for the tasks of an item to follow an entry of the guide that was changed. Only what changed counts: a task that the item does not
 // have was the choice of the person, like a period that the entry did not touch. A task without "next" is to delete, and "next" alone is to add.
@@ -376,13 +377,18 @@ export function followsEntry(home, itemId, tasks) {
   return tasks.every((wanted) => own.some((task) => isCalled(task, wanted) && datesKey(task) === datesKey(wanted)));
 }
 
+// Gives to a task the name and the dates that an entry proposes. The rest of it stays. The date of a repeated task means nothing for a season.
+/** @type {(home: Home, task: Task, next: PlainTask, today: string) => void} */
+export function giveDates(home, task, { name, repeat, season, months = undefined }, today) {
+  saveTask(home, task.id, { ...task, name, repeat, season, months: months ?? null, due: season && !task.season ? null : nextDue(task, lastEntries(home).get(task.id)) }, today);
+}
+
 // Gives to these items the changes of an entry. What was done stays in the journal.
 /** @type {(home: Home, itemIds: string[], before: PlainTask[], after: PlainTask[], today: string) => void} */
 export function followEntry(home, itemIds, before, after, today) {
   for (const item of present(home.items).filter(({ id }) => itemIds.includes(id))) {
     for (const { task, next } of stepsToFollow(home, item.id, before, after)) {
-      // The date of a repeated task means nothing for a season.
-      if (task && next) saveTask(home, task.id, { ...task, name: next.name, repeat: next.repeat, season: next.season, months: next.months ?? null, due: next.season && !task.season ? null : nextDue(task, lastEntries(home).get(task.id)) }, today);
+      if (task && next) giveDates(home, task, next, today);
       else if (task) erase(task);
       else if (next) saveTask(home, null, { areaId: item.areaId, itemId: item.id, name: next.name, notes: next.notes ?? '', repeat: next.repeat, season: next.season, months: next.months, due: next.due ?? null, forId: next.forId }, today);
     }

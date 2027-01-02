@@ -38,6 +38,8 @@ export const cardNote = (card) => card.note ?? (card.noted ? t(`guide.${card.id}
 export const cardTaskName = (task) => task.name || t(`care.${task.id}`);
 /** @param {string} section */
 export const sectionName = (section) => (section === OTHER ? t('care.section.other') : t(`care.section.${section}`));
+/** @type {(task: CardTask) => string[]} the names it can have on an item, those of older versions included */
+const taskNames = (task) => (task.name ? [task.name] : [...inEveryLanguage(`care.${task.id}`), ...inEveryLanguage(`care.${task.id}.former`)]);
 // The dates of a task where the person lives. Those that the person chose stay.
 /** @type {(task: CardTask, place: Place | null) => { season: Season | null, months?: Season, useless: boolean }} */
 export const datesOf = (task, place) => ({ months: task.ownMonths ? task.months : monthsAt(task.months, place), ...(task.fixed ? { season: task.season, useless: false } : seasonAt({ id: task.id, ...(task.season && { season: task.season }), ...(task.frost && { frost: task.frost }) }, place)) });
@@ -134,8 +136,9 @@ export function careFields(chosen, item, areaId, changed = () => {}, groupId = (
       const { id, repeat } = task;
       const { season, months, useless } = datesOf(task, place);
       const name = cardTaskName(task);
-      const done = has.has(fold(name));
-      const shared = around.has(fold(name));
+      const names = [name, ...taskNames(task)].map(fold);
+      const done = names.some((one) => has.has(one));
+      const shared = names.some((one) => around.has(one));
       const box = el('input', { type: 'checkbox', name: `care-${id}`, checked: done || (ticked.get(id) ?? !(useless || shared)), disabled: done, onchange: () => ticked.set(id, box.checked) });
       const detail = done || shared ? t('template.known') : useless ? t('care.useless') : formatRepeat({ repeat, season, months }) || t('task.once');
       return el('label', { className: 'row' }, box, el('span', { className: 'text' }, el('span', { className: 'name', textContent: name }), el('small', { textContent: detail })));
@@ -149,7 +152,7 @@ export function careFields(chosen, item, areaId, changed = () => {}, groupId = (
 // A task of an entry as an item gets it.
 /** @type {(card: Card, task: CardTask, place: Place | null) => PlainTask} */
 export const plainTask = (card, task, place) => ({
-  id: task.id, name: cardTaskName(task), ...(!task.name && { names: inEveryLanguage(`care.${task.id}`) }), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season, months: datesOf(task, place).months,
+  id: task.id, name: cardTaskName(task), ...(!task.name && { names: taskNames(task) }), notes: task.noted ? cardNote(card) : '', repeat: task.repeat, season: datesOf(task, place).season, months: datesOf(task, place).months,
   due: task.later && task.repeat ? addTo(localDay(), task.repeat.every, task.repeat.unit) : null, forId: me()?.id,
 });
 

@@ -440,6 +440,42 @@ export const GUIDE = {
   ] },
 };
 
+// What the older versions proposed for the tasks whose dates changed since, by the id of the task, or of the usual one in templates.js. A task that still has
+// these dates was not changed by the person: it can be brought up to date. Add the former dates here whenever those of a task change.
+/** @type {Record<string, { repeat?: Repeat, season?: Season, months?: Season }[]>} */
+export const FORMER = {
+  firWater: [{ season: { from: 6, to: 8 } }],
+  papyrusWater: [{ season: { from: 6, to: 8 } }],
+  rosesDeadhead: [{ season: { from: 6, to: 9 } }],
+  palmPests: [{ repeat: { every: 1, unit: 'month' } }],
+  trumpetSuckers: [{ season: { from: 5, to: 9 } }],
+  lawnMow: [{ repeat: { every: 2, unit: 'week' } }],
+  flowerBedWeed: [{ repeat: { every: 2, unit: 'week' } }],
+  poolWater: [{ repeat: { every: 1, unit: 'week' } }],
+  poolSkimmers: [{ repeat: { every: 1, unit: 'week' } }],
+  poolClean: [{ repeat: { every: 1, unit: 'week' } }],
+  camelliaWater: [{ season: { from: 6, to: 8 } }],
+  ficusFeed: [{ season: { from: 4, to: 4 } }],
+  monsteraFeed: [{ season: { from: 4, to: 4 } }],
+  aloeFeed: [{ season: { from: 5, to: 5 } }],
+  pottedPapyrusFeed: [{ season: { from: 4, to: 4 } }],
+  peaceLilyFeed: [{ season: { from: 4, to: 4 } }],
+  sprinklerCheck: [{ repeat: { every: 1, unit: 'month' } }],
+  dripCheck: [{ repeat: { every: 1, unit: 'month' } }],
+  poolPumpBasket: [{ repeat: { every: 1, unit: 'week' } }],
+  sandBackwash: [{ repeat: { every: 2, unit: 'week' } }],
+  cartridgeClean: [{ repeat: { every: 1, unit: 'week' } }],
+  poolRobotFilter: [{ repeat: { every: 1, unit: 'week' } }],
+  phCalibrate: [{ repeat: { every: 3, unit: 'month' } }],
+  linerStains: [{ repeat: { every: 1, unit: 'month' } }],
+  bubbleCoverClean: [{ repeat: { every: 1, unit: 'week' } }],
+  mow: [{ repeat: { every: 2, unit: 'week' } }],
+  weed: [{ repeat: { every: 2, unit: 'week' } }],
+  mulch: [{ season: { from: 5, to: 6 } }],
+};
+// The tasks that had another name, which is in i18n.js as "care.<task>.former".
+export const RENAMED = ['ficusFeed', 'monsteraFeed', 'aloeFeed', 'pottedPapyrusFeed', 'peaceLilyFeed'];
+
 const plain = (/** @type {string} */ text) => fold(text).replace(/[^a-z0-9]+/g, ' ').trim();
 
 const SMALL = ['de', 'la', 'le', 'les', 'l', 'd', 'du', 'des', 'pour', 'of', 'the', 'for']; // they only bind two words together
