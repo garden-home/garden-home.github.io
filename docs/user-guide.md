@@ -129,9 +129,9 @@ A **garage door** that is lifted can have a **wicket door** in it, on the left o
 
 For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
 
-It can turn and stay a single one: touch it, then pull the **middle of a side** to make a corner. Touch a corner to remove it, or the middle of a side to type its exact length. If you drew several ones that touch, touch one, then **Join**: their tasks and problems are kept.
+It can turn and stay a single one: it is changed like the walls of a room. Touch it, then the **middle of a side** and **Add a corner**, and drag this corner. Drag the middle of a side to push this side. Touch a corner to remove it, or the length of a side to type the exact one. If you drew several ones that touch, touch one, then **Join**: their tasks and problems are kept.
 
-A **gutter** is added in the same way: touch a wall to go all along it, or drag, then pull the middle of a side to go around a corner of the house. Then choose **Downpipe**, and touch the gutter where it is. Draw them on the level they are at the top of.
+A **gutter** is added in the same way: touch a wall to go all along it, or drag, then add corners to go around the house. Then choose **Downpipe**, and touch the gutter where it is. Draw them on the level they are at the top of.
 
 For the **roof**, choose the level that is just under it, then **Add**, **Roof**, and touch a room: it covers the whole house. Choose its form (two slopes, four, one or flat) and its slope. **Turn the slopes** puts the ridge the other way. If a part of the house is lower, draw its own roof on its level: drag from one corner to the other, or pull the sides of the first one.
 On the plan, touch its dashed edge to select it, report a problem or add a task.

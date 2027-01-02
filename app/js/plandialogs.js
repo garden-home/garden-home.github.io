@@ -4,9 +4,9 @@ import { group, icon, row, rowText } from './components.js';
 import { formatNumber, itemPlace, levelName, openingName, partName, shapeName, store, tradeName, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
-import { bulkOf, changeOpening, checkTurn, deleteLevel, familyOf, isFree, isPipe, isToPlace, KINDS, lengthened, levels, lineOf, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, spotOf, styleOf, STYLES, stylesOf, traced, withSpan } from './drawing.js';
+import { bulkOf, changeOpening, checkTurn, deleteLevel, familyOf, isFree, isPipe, isToPlace, KINDS, lengthened, levels, lineOf, mount, mountOf, partKey, partOf, place, resized, roomAt, savedStyle, saveLevel, saveSide, saveSpan, spotOf, styleOf, STYLES, stylesOf } from './drawing.js';
 import { change } from './edits.js';
-import { bounds, distance, edges, measured, rounded, sideOf, surface } from './geometry.js';
+import { bounds, distance, edges, measured, rounded, sideOf, spanOf, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
 import { entryRow } from './journaldialogs.js';
@@ -69,34 +69,26 @@ export function openRoofForm(shape, save) {
   ], ({ form, slope: typedSlope }) => save({ form: form === shown ? known : form, slope: numberOf(typedSlope) })); // the one of a newer version stays
 }
 
-// A side of a shape. Only what was typed changes: the values shown are rounded.
-/** @type {(shape: Shape, side: number) => void} */
-export function openSideForm(shape, side) {
-  const { length, corner } = sideOf(shape.points, side);
-  const shown = { length: meters('length', length), corner: el('input', { name: 'corner', value: formatNumber(corner, 1), inputMode: 'decimal', autocomplete: 'off', required: true }) };
-  const before = { length: /** @type {HTMLInputElement} */ (shown.length).value, corner: shown.corner.value };
+// A side of a shape or of a fence. Only what was typed changes: the values shown are rounded. The first side of a fence has no angle.
+/** @type {(side: number, now: { length: number, corner?: number }, help: string, save: (home: Home, changed: { length?: number, corner?: number }) => void) => void} */
+function openSide(side, { length, corner }, help, save) {
+  const shown = { length: meters('length', length), corner: corner === undefined ? null : el('input', { name: 'corner', value: formatNumber(corner, 1), inputMode: 'decimal', autocomplete: 'off', required: true }) };
+  const before = { length: /** @type {HTMLInputElement} */ (shown.length).value, corner: shown.corner?.value };
   openForm(t('drawing.side', side + 1), [
-    el('div', { className: 'pair' }, field(t('drawing.sideLength'), shown.length), field(t('drawing.sideCorner'), shown.corner)),
-    el('p', { className: 'help', textContent: t('drawing.sideHelp') }),
+    shown.corner ? el('div', { className: 'pair' }, field(t('drawing.sideLength'), shown.length), field(t('drawing.sideCorner'), shown.corner)) : field(t('drawing.sideLength'), shown.length),
+    el('p', { className: 'help', textContent: help }),
   ], (fields) => {
     const changed = {
       ...(fields.length === before.length ? {} : { length: numberOf(fields.length) }),
       ...(fields.corner === before.corner ? {} : { corner: numberOf(fields.corner) }),
     };
-    if (Object.keys(changed).length) change((home) => saveSide(home, shape.id, side, changed));
+    if (Object.keys(changed).length) change((home) => save(home, changed));
   });
 }
-
-// The exact length of a side of a fence.
+/** @type {(shape: Shape, side: number) => void} */
+export const openSideForm = (shape, side) => openSide(side, sideOf(shape.points, side), t('drawing.sideHelp'), (home, changed) => saveSide(home, shape.id, side, changed));
 /** @type {(fence: Opening, side: number) => void} */
-export function openSpanForm(fence, side) {
-  const line = lineOf(fence);
-  const long = distance(line[side], line[side + 1]);
-  openForm(t('drawing.side', side + 1), [
-    field(t('drawing.sideLength'), meters('length', long)),
-    el('p', { className: 'help', textContent: t('drawing.spanHelp') }),
-  ], ({ length }) => change((home) => changeOpening(home, fence.id, traced(withSpan(line, side, typed(length, long))))));
-}
+export const openSpanForm = (fence, side) => openSide(side, spanOf(lineOf(fence), side), t('drawing.spanHelp'), (home, changed) => saveSpan(home, fence.id, side, changed));
 
 /** @param {Opening} opening */
 export function openOpeningForm(opening) {
