@@ -2,7 +2,7 @@
 import { plainTask } from './caredialogs.js';
 import { monthsAt, seasonAt } from './climate.js';
 import { group, row, rowText } from './components.js';
-import { attempt, formatRepeat, store, weather, whereabouts } from './context.js';
+import { attempt, formatRepeat, store, weather, whereabouts, whereOf } from './context.js';
 import { localDay } from './days.js';
 import { button, el, toast } from './dom.js';
 import { AppError } from './errors.js';
@@ -48,12 +48,12 @@ export function updateRow(entry = undefined, after = undefined) {
 }
 
 // What a task is and what it would be, one under the other: only what differs is told.
-/** @type {(where: string, task: Task, next: PlainTask) => HTMLElement} */
+/** @type {(where: Where, task: Task, next: PlainTask) => HTMLElement} */
 function compared(where, task, next) {
   const isRenamed = next.name !== task.name;
   const dates = (/** @type {{ repeat: Repeat | null, season: Season | null, months?: Season }} */ one) => formatRepeat(one) || t('task.once');
   const line = (/** @type {string} */ term, /** @type {string} */ text, className = '') => el('span', { className }, el('span', { className: 'term', textContent: term }), ' ', el('span', { textContent: text }));
-  const text = rowText(next.name, where);
+  const text = rowText(next.name, where.text, where);
   text.append(el('span', { className: 'compared' },
     line(t('update.now'), [isRenamed && `«\u00a0${task.name}\u00a0»`, dates(task)].filter(Boolean).join(' · ')),
     line(t('update.next'), dates(next), 'next')));
@@ -67,7 +67,7 @@ function openUpdates(entry, after = () => {}) {
   const rows = (/** @type {string} */ title, /** @type {string} */ help, /** @type {Outdated[]} */ some) => (some.length ? [
     el('h3', { className: 'section', textContent: title }),
     el('p', { className: 'help', textContent: help }),
-    group(...some.map(({ task, next }) => el('label', { className: 'row' }, boxes.get(task.id), compared(whereabouts(task), task, next)))),
+    group(...some.map(({ task, next }) => el('label', { className: 'row' }, boxes.get(task.id), compared(whereOf(task), task, next)))),
     some.length > 1 && button(t('group.tickAll'), () => {
       const mine = some.flatMap(({ task }) => boxes.get(task.id) ?? []);
       const checked = !mine.every((box) => box.checked);

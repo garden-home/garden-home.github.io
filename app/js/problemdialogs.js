@@ -1,6 +1,6 @@
 // The dialogs about the problems and points to watch.
 import { dueRow, icon, iconButton, pastRow, rowText } from './components.js';
-import { actionName, attempt, formatDay, formatPast, formatSince, forWhom, me, priorityName, store, ui, whereabouts } from './context.js';
+import { actionName, attempt, formatDay, formatPast, formatSince, forWhom, itemIcon, me, priorityName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { place, pinOf } from './drawing.js';
@@ -29,18 +29,18 @@ function markSolved(problem, after = () => {}) {
 }
 
 // A problem is marked as solved from a list. The rest of the line opens it. Its priority is only told when it is not the usual one.
-/** @type {(problem: Problem, about?: string, after?: () => void) => HTMLElement} */
-export function problemRow(problem, about = '', after = undefined) {
+/** @type {(problem: Problem, where?: Where, after?: () => void) => HTMLElement} */
+export function problemRow(problem, where = {}, after = undefined) {
   const solved = el('button', { type: 'button', className: 'done', ariaLabel: t('problem.markSolved', problem.name), onclick: () => markSolved(problem, after) }, icon('check'));
   // A priority that is not the usual one stands out.
   const priority = PRIORITIES.includes(problem.priority) && problem.priority !== 'normal' ? { text: t('problem.priorityLine', priorityName(problem.priority)), look: problem.priority === 'high' ? /** @type {const} */ ('pressing') : undefined } : null;
-  const line = dueRow(problem.name, () => openProblem(problem), [about, actionName(problem.action), formatSince(problem.since, localDay())].filter(Boolean).join(' · '), forWhom(problem), priority);
+  const line = dueRow(problem.name, () => openProblem(problem), [where.text, actionName(problem.action), formatSince(problem.since, localDay())].filter(Boolean).join(' · '), where, forWhom(problem), priority);
   return el('div', { className: `task problem${problem.priority === 'high' ? ' high' : ''}` }, solved, line);
 }
 
-/** @type {(problem: Problem, about?: string, dated?: Dating) => HTMLElement} */
-export const solvedRow = (problem, about = '', dated = 'whole') => pastRow('problem', problem.name, () => openProblem(problem), [t('problem.solvedLine'), about].filter(Boolean).join(' · '),
-  personOf(store.state, problem.byId)?.name ?? '', dated === 'none' ? null : formatPast(problem.solved ?? problem.since, dated === 'month'));
+/** @type {(problem: Problem, where?: Where, dated?: boolean) => HTMLElement} */
+export const solvedRow = (problem, where = {}, dated = true) => pastRow('problem', problem.name, () => openProblem(problem), [t('problem.solvedLine'), where.text].filter(Boolean).join(' · '), where,
+  personOf(store.state, problem.byId)?.name ?? '', dated ? formatPast(problem.solved ?? problem.since) : null);
 
 // The line of a list that reports a problem.
 /** @type {(about?: Subject, spot?: Spot, located?: Located) => HTMLElement} */
@@ -50,7 +50,7 @@ export const reportRow = (about, spot, located) => el('button', { type: 'button'
 export function openProblem(problem) {
   const pin = pinOf(store.state, problem);
   showDialog(
-    heading(problem.name, whereabouts(problem)),
+    heading(problem.name, whereabouts(problem), itemIcon(problem)),
     terms([
       [t('problem.action'), actionName(problem.action)],
       [t('problem.priority'), priorityName(problem.priority)],

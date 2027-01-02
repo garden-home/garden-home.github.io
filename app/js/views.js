@@ -2,7 +2,7 @@
 import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
 import { chip, group, icon, row, rowText } from './components.js';
-import { areaName, durationOf, formatMinutes, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
+import { areaName, durationOf, formatDayOfMonth, formatMinutes, formatMonth, shownArea, store, syncer, ui } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
 import { exportBackup, importBackup, openCalendar } from './filedialogs.js';
@@ -10,14 +10,14 @@ import { renderGuide } from './guideview.js';
 import { filterBar, filtered } from './filterbar.js';
 import { renderItems } from './itemlist.js';
 import { LANGUAGES, language, t } from './i18n.js';
-import { entryRow } from './journaldialogs.js';
 import { peopleOf } from './people.js';
 import { renderPeople } from './peopledialogs.js';
-import { byPlace } from './places.js';
+import { overRow, recordOf } from './journaldialogs.js';
+import { placed } from './placelist.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
-import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
-import { areas, iconOf, openProblems, past, present } from './records.js';
+import { openProblemForm, problemRow } from './problemdialogs.js';
+import { areas, openProblems, past, present } from './records.js';
 import { ask } from './sheets.js';
 import { openSlot } from './slotdialogs.js';
 import { openSyncForm } from './syncdialogs.js';
@@ -34,24 +34,8 @@ export const views = { tasks: renderTasks, items: renderItems, guide: renderGuid
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
 
-// The lines of a part of the screen, by place: a title, then its own card. An area is only told when there are several: the lines do not say again what their title does.
-/**
- * @template T
- * @param {T[]} lines
- * @param {(line: T) => Task | Problem} recordOf
- * @param {(line: T, about: string) => HTMLElement} show
- * @param {boolean} pressing
- */
-function placed(lines, recordOf, show, pressing) {
-  const alone = areas(store.state).length === 1 || Boolean(shownArea());
-  return byPlace(store.state, lines, recordOf, pressing).flatMap(({ area, around, lines: here }, i) => {
-    // Under another title, what is only in the area would look like a part of it.
-    const title = [(!alone || (i > 0 && !around)) && areaName(area), around?.name].filter(Boolean).join(' · ');
-    return [...(title ? [el('h3', { className: 'place' }, icon(around ? iconOf(store.state, around) : area.icon), title)] : []), group(...here.map((line) => show(line, whereabouts(recordOf(line), [area.id, around?.id ?? '']))))];
-  });
-}
 /** @type {(lines: PlannedTask[], pressing?: boolean) => HTMLElement[]} */
-const placedTasks = (lines, pressing = false) => placed(lines, ({ task }) => task, (line, about) => taskRow(line, about), pressing);
+const placedTasks = (lines, pressing = false) => placed(lines, ({ task }) => task, (line, where) => taskRow(line, where), { pressing });
 
 /** @type {(text: string, count: number, className?: string) => HTMLElement} a title, with how many lines it has */
 function counted(text, count, className = '') {
@@ -85,12 +69,15 @@ function renderTasks() {
   const { active, keeps } = filtered();
   const { late, now, coming, later } = plan({ ...store.state, tasks: store.state.tasks.filter(keeps.task) }, localDay());
   const problems = openProblems(store.state).filter(keeps.problem);
-  const chips = filterBar(true, true, chip('slot', false, openSlot, icon('later'), t('slot.open')));
-  const watched = problems.length ? [counted(t('problem.title'), problems.length, 'problems'), ...placed(problems, (problem) => problem, (problem, about) => problemRow(problem, about), true)] : [];
+  const chips = filterBar(true, true);
+  // Not among the filters, which it would look like.
+  const slot = el('button', { type: 'button', className: 'tonal wide with-icon', onclick: openSlot }, icon('later'), t('slot.open'));
+  slot.dataset.key = 'slot';
+  const watched = problems.length ? [counted(t('problem.title'), problems.length, 'problems'), ...placed(problems, (problem) => problem, (problem, where) => problemRow(problem, where), { pressing: true })] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
   if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   return [
-    ...chips, ...summary(problems, late, now), ...weatherAdvice(shownArea()), ...watched,
+    ...chips, ...summary(problems, late, now), slot, ...weatherAdvice(shownArea()), ...watched,
     ...(late.length ? [counted(t('plan.late'), late.length, 'late'), ...placedTasks(late, true)] : []),
     ...(now.length ? [counted(t('plan.now'), now.length), ...placedTasks(now)] : []),
     ...(late.length || now.length || problems.length ? [] : [el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('plan.free') })]),
@@ -98,32 +85,26 @@ function renderTasks() {
   ];
 }
 
-// The same tab shows what was done, or a month with what is to do too.
+// The same tab shows what was done, or a month with what is to do too. The choice is beside the filter, and looks like the one of the plan.
 function renderJournal() {
-  const choice = (/** @type {boolean} */ agenda, /** @type {string} */ text) => {
-    const node = button(text, () => { ui.agenda = agenda; ui.day = null; ui.refresh(); }, 'chip');
-    node.setAttribute('aria-pressed', String(ui.agenda === agenda));
-    node.dataset.key = `journal-${agenda ? 'agenda' : 'list'}`;
-    return node;
-  };
-  const choices = el('div', { className: 'choices filter' }, choice(false, t('agenda.list')), choice(true, t('agenda.title')));
+  const choice = (/** @type {boolean} */ agenda, /** @type {string} */ text) => chip(`journal-${agenda ? 'agenda' : 'list'}`, ui.agenda === agenda, () => { ui.agenda = agenda; ui.day = null; ui.refresh(); }, text);
+  const choices = el('div', { className: 'views', ariaLabel: t('agenda.view') }, choice(false, t('agenda.list')), choice(true, t('agenda.title')));
   choices.setAttribute('role', 'group');
-  choices.setAttribute('aria-label', t('agenda.view'));
-  return [choices, ...(ui.agenda ? [...filterBar(false), ...renderAgenda()] : renderPast())];
+  return [el('div', { className: 'finder' }, ...filterBar(false), choices), ...(ui.agenda ? renderAgenda() : renderPast())];
 }
 
+// By month, then by day: a date is told once, above what was done that day. Each day is by place, like what is to do.
 function renderPast() {
+  const today = localDay();
   const { active, keeps } = filtered(false);
   const lines = past(store.state).filter(({ entry, problem }) => (entry ? keeps.entry(entry) : problem && keeps.problem(problem)));
-  if (!lines.length) return [...filterBar(false), el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('journal.empty') })];
-  const months = [...new Set(lines.map(({ date }) => date.slice(0, 7)))];
-  return [...filterBar(false), ...months.flatMap((month) => [
-    section(formatMonth(`${month}-01`)),
-    group(...lines.filter(({ date }) => date.startsWith(month)).flatMap(({ entry, problem }) => {
-      if (problem) return [solvedRow(problem, whereabouts(problem), 'month')];
-      return entry ? [entryRow(entry, whereabouts(entry), 'month')] : [];
-    })),
-  ])];
+  if (!lines.length) return [el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('journal.empty') })];
+  const days = [...new Set(lines.map(({ date }) => date))];
+  return days.flatMap((day, i) => [
+    ...(days[i - 1]?.slice(0, 7) === day.slice(0, 7) ? [] : [el('h2', { className: 'section month-title', textContent: formatMonth(day) })]),
+    el('h3', { className: 'day-title', textContent: formatDayOfMonth(day, today) }),
+    ...placed(lines.filter(({ date }) => date === day), recordOf, (line, where) => overRow(line, where, false), { level: 'h4' }),
+  ]);
 }
 
 /**

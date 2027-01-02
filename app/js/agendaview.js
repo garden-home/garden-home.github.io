@@ -1,12 +1,13 @@
 // The agenda: a month, and what there is on the day that is chosen.
 import { agenda, daysOf, monthOf } from './agenda.js';
-import { group, icon, row } from './components.js';
-import { formatDay, formatMonth, formatRepeat, store, ui, whereabouts } from './context.js';
+import { icon, row } from './components.js';
+import { formatDay, formatMonth, formatRepeat, store, ui } from './context.js';
 import { addTo, localDay } from './days.js';
 import { $, button, el } from './dom.js';
 import { filtered } from './filterbar.js';
 import { locale, t } from './i18n.js';
-import { entryRow } from './journaldialogs.js';
+import { overRow, recordOf } from './journaldialogs.js';
+import { placed } from './placelist.js';
 import { problemRow, solvedRow } from './problemdialogs.js';
 import { openTask, taskRow } from './taskdialogs.js';
 
@@ -30,8 +31,8 @@ function choose(day) {
 }
 
 // What is only expected opens its task, and cannot be marked as done.
-/** @param {PlannedTask} line */
-const expectedRow = ({ task }) => row('later', task.name, () => openTask(task), [t('agenda.expected'), whereabouts(task), formatRepeat(task)].filter(Boolean).join(' · '));
+/** @type {(line: PlannedTask, where: Where) => HTMLElement} */
+const expectedRow = ({ task }, where) => row(where.glyph || 'later', task.name, () => openTask(task), [t('agenda.expected'), where.text, formatRepeat(task)].filter(Boolean).join(' · '), where);
 
 // What a finger does when it goes to one side: -1 to the right, for what comes before, and 1 to the left, as if a page was pushed. The browser keeps
 // what goes up or down, to scroll. A mouse has the arrows.
@@ -50,6 +51,10 @@ function swiped(node, turn) {
   });
 }
 
+// The tasks under a title of the day, by place as on the screen of what is to do.
+/** @type {(lines: PlannedTask[], show: (line: PlannedTask, where: Where) => HTMLElement, pressing?: boolean) => HTMLElement[]} */
+const tasks = (lines, show, pressing = false) => placed(lines, ({ task }) => task, (line, where) => show(line, where), { pressing, level: 'h4' });
+
 /** @returns {Node[]} */
 export function renderAgenda() {
   const today = localDay();
@@ -59,10 +64,10 @@ export function renderAgenda() {
   // What the filter keeps of a month. What was done still tells the dates of the tasks.
   const shown = (/** @type {string} */ one) => {
     const { days: all, seasons: during } = agenda(store.state, today, one);
-    const tasks = (/** @type {PlannedTask[]} */ lines) => lines.filter(({ task }) => keeps.task(task));
+    const kept = (/** @type {PlannedTask[]} */ lines) => lines.filter(({ task }) => keeps.task(task));
     return {
       days: new Map([...all].map(([day, { late, problems, noticed, todo, expected, over }]) => [day, {
-        late: tasks(late), problems: problems.filter(keeps.problem), noticed: noticed.filter(keeps.problem), todo: tasks(todo), expected: tasks(expected),
+        late: kept(late), problems: problems.filter(keeps.problem), noticed: noticed.filter(keeps.problem), todo: kept(todo), expected: kept(expected),
         over: over.filter(({ entry, problem }) => (entry ? keeps.entry(entry) : problem && keeps.problem(problem))),
       }])),
       seasons: during.filter(({ line }) => keeps.task(line.task)),
@@ -115,12 +120,12 @@ export function renderAgenda() {
     ...(chosen === today ? [] : [button(t('agenda.back'), () => choose(today), 'quiet wide')]),
     title,
     ...(nothing ? [el('p', { className: 'help', textContent: t('agenda.nothing') })] : []),
-    ...(late.length ? [section(t('plan.late'), 'late'), group(...late.map((line) => taskRow(line, whereabouts(line.task))))] : []),
-    ...(problems.length ? [section(t('problem.title'), 'problems'), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : []),
-    ...(noticed.length ? [section(t('agenda.noticedThen'), 'problems'), group(...noticed.map((problem) => (problem.solved ? solvedRow(problem, whereabouts(problem)) : problemRow(problem, whereabouts(problem)))))] : []),
-    ...(todo.length ? [section(t('agenda.toDo')), group(...todo.map((line) => taskRow(line, whereabouts(line.task))))] : []),
-    ...(expected.length ? [section(t('agenda.expected')), group(...expected.map(expectedRow)), el('p', { className: 'help', textContent: t('agenda.expectedHelp') })] : []),
-    ...(over.length ? [section(t('item.past')), group(...over.flatMap(({ entry, problem }) => (problem ? [solvedRow(problem, whereabouts(problem), 'none')] : entry ? [entryRow(entry, whereabouts(entry), 'none')] : [])))] : []),
-    ...(seasons.length ? [el('h2', { className: 'section', textContent: t('agenda.seasons', formatMonth(month)) }), group(...seasons.map(({ line, expected: later }) => (later ? expectedRow(line) : taskRow(line, whereabouts(line.task)))))] : []),
+    ...(late.length ? [section(t('plan.late'), 'late'), ...tasks(late, taskRow, true)] : []),
+    ...(problems.length ? [section(t('problem.title'), 'problems'), ...placed(problems, (problem) => problem, (problem, where) => problemRow(problem, where), { pressing: true, level: 'h4' })] : []),
+    ...(noticed.length ? [section(t('agenda.noticedThen'), 'problems'), ...placed(noticed, (problem) => problem, (problem, where) => (problem.solved ? solvedRow(problem, where) : problemRow(problem, where)), { level: 'h4' })] : []),
+    ...(todo.length ? [section(t('agenda.toDo')), ...tasks(todo, taskRow)] : []),
+    ...(expected.length ? [section(t('agenda.expected')), ...tasks(expected, expectedRow), el('p', { className: 'help', textContent: t('agenda.expectedHelp') })] : []),
+    ...(over.length ? [section(t('item.past')), ...placed(over, recordOf, (line, where) => overRow(line, where, false), { level: 'h4' })] : []),
+    ...(seasons.length ? [el('h2', { className: 'section', textContent: t('agenda.seasons', formatMonth(month)) }), ...placed(seasons, ({ line }) => line.task, ({ line, expected: later }, where) => (later ? expectedRow(line, where) : taskRow(line, where)))] : []),
   ];
 }

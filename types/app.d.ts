@@ -77,8 +77,8 @@ interface Card { id: string; section: string; icon: string; own: boolean; change
 /** A task of an entry as it is given to an item: with the name and the dates that are shown. "names" are those it has in every language. */
 interface PlainTask { id: string; name: string; names?: string[]; repeat: Repeat | null; season: Season | null; months?: Season; notes?: string; due?: string | null; forId?: string }
 
-/** How much a line tells of its date. */
-type Dating = 'whole' | 'month' | 'none';
+/** What a line tells of where it is: the icon of its item, its area, which stands out, then the rest. */
+interface Where { glyph?: string; area?: { icon: string; name: string }; text?: string }
 /** A few letters at the end of a line, and the whole of it in "label". */
 interface Mark { text: string; label?: string; look?: 'pressing' | 'warning' | 'strong' }
 /** What an item, or a whole area without "itemId", should have. What the older versions proposed tells which tasks the person did not change. */

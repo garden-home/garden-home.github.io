@@ -415,6 +415,14 @@ export function postponeTask(home, id, due) {
   stamp(task);
 }
 
+// Tells who a task is for. Empty is for nobody.
+/** @type {(home: Home, id: string, forId: string) => void} */
+export function assignTask(home, id, forId) {
+  const task = find(home.tasks, id);
+  assign(task, { forId });
+  stamp(task);
+}
+
 // The day something was done.
 /** @type {(date: string, today: string) => void} */
 function checkPast(date, today) {

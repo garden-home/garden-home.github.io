@@ -90,13 +90,14 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .found { max-height: 45dvh; margin-top: .5rem; overflow-y: auto; overscroll-behavior: contain; }
 .found .section { margin-top: 1rem; }
 .found .row { min-height: 3rem; }
-.found .row[aria-pressed="true"] { background: var(--tint); font-weight: 650; }
+:is(.found, .sheet) .row[aria-pressed="true"] { background: var(--tint); font-weight: 650; }
 .task { display: flex; align-items: center; }
 .task:not(:first-child) { border-top: 1px solid var(--line); }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }
 .place { display: flex; align-items: center; gap: .45rem; margin: .8rem .4rem .35rem; font-size: .85rem; font-weight: 600; color: var(--soft); }
 .place svg { width: 1.15rem; height: 1.15rem; }
-.section + .place { margin-top: 0; }
+:is(.section, .day-title) + .place { margin-top: 0; }
+.section.place { margin-top: 1.2rem; font-size: .95rem; }
 [data-count]::after { content: attr(data-count); margin-left: .4rem; font-weight: 500; color: var(--soft); }
 .mark { flex: none; max-width: 100%; padding: .2rem .6rem; border-radius: 1rem; background: var(--bg); font-size: .8rem; font-weight: 600; color: var(--soft); text-align: center; }
 .sheet .mark:not(.pressing, .warning, .strong, .who) { background: var(--card); }
@@ -105,6 +106,17 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .mark.warning { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
 .mark.strong { padding-inline: 0; background: none; color: var(--ink); }
 .mark.who { display: flex; align-items: center; gap: .2rem; max-width: 100%; padding-left: .4rem; background: var(--who); color: var(--on-who); white-space: normal; }
+.area { display: inline-flex; align-items: center; gap: .25rem; margin-right: .2rem; padding: .05rem .5rem .05rem .35rem; border-radius: .5rem; background: var(--tint); font-size: .8rem; font-weight: 600; color: var(--accent); vertical-align: middle; }
+.area svg { width: 1rem; height: 1rem; }
+.row small > svg { width: 1.1rem; height: 1.1rem; margin-right: .3rem; vertical-align: text-bottom; color: var(--accent); }
+.item-title { display: flex; align-items: center; gap: .45rem; margin: 0; padding: .65rem 1rem 0; font-size: .9rem; font-weight: 600; color: var(--soft); overflow-wrap: anywhere; }
+.item-title svg { width: 1.15rem; height: 1.15rem; color: var(--accent); }
+.item-title + :is(.row, .task) { border-top: 0; }
+.group + .of-item { margin-top: .5rem; }
+.month-title { font-size: 1.1rem; color: var(--ink); }
+.day-title { margin: 1.4rem .25rem .35rem; font-size: .95rem; font-weight: 650; color: var(--ink); }
+.day-title::first-letter { text-transform: uppercase; }
+.month-title + .day-title { margin-top: 0; }
 .comment { margin-top: .15rem; font-style: italic; }
 .who svg { flex: none; width: .95rem; height: .95rem; }
 .summary { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .9rem; }
@@ -154,6 +166,8 @@ nav [aria-current] svg { background: var(--tint); color: var(--accent); }
 .danger { background: var(--bad); color: var(--on-bad); }
 .danger-text { padding: 0 .25rem; color: var(--bad); }
 .wide { display: block; width: 100%; max-width: 36rem; margin: .9rem auto 0; }
+.with-icon { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+.with-icon + .group { margin-top: .9rem; }
 
 /* Dialogs: a sheet from the bottom on a phone, a window on a wide screen */
 dialog {
@@ -252,6 +266,7 @@ body:is([data-view="plan"], [data-view="draw"]):has(.stage) { display: flex; fle
 body:has(.stage) main { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 -1rem; }
 .finder { flex: none; display: flex; gap: .6rem; }
 body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
+.finder .filter { flex: 1; margin: 0; }
 .finder .search { flex: 1; min-width: 0; height: 2.75rem; }
 .views { flex: none; display: flex; overflow: hidden; margin-left: auto; border: 1px solid var(--line); border-radius: 1.4rem; background: var(--card); }
 .views .chip { min-width: 2.6rem; justify-content: center; padding: 0 .7rem; border: 0; border-radius: 0; background: none; }

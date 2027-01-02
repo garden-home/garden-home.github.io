@@ -33,16 +33,16 @@ The first screen answers one question: what needs me today?
 | Coming | Within a month, folded |
 | Later | The rest, folded |
 
-- In each group, the problems and the tasks are by place: the area, then a room or a group when it has several of them. You can do at once all there is to do in the garage.
+- In each group, the problems and the tasks are by place: the area, then the room or the group if any. Each item has its own card there, with its name at the top and its tasks under it. You can do at once all there is to do in the garage.
 - At the top, a few numbers sum up the day: the problems, what is late, what is to do now, and about how long it takes.
-- The mark at the end of a line tells when: how late it is, or the day to come. The label under it tells who it is for, unless it is you.
+- The mark at the end of a line tells when: how late it is, or the day to come. The label under it tells who it is for, you included.
 - A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).
 - Something repeated can be limited to **only a part of the year**: the skimmers of the pool every week, from May to September. Outside it, the task is never late: it waits for the first day of the next period. This is not a season, in which the task is done only once.
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
 - Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items. A task about the whole of it, such as draining the automatic watering, takes the same time whatever it contains.
 - A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.
-- Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
-- Two hours on Saturday? **Plan some time**, at the top of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list comes back each time, so that you tick one after another.
+- Not today, or for someone else? Open the task: its page shows its day and who it is for. Touch **Plan** or **Choose who it is for** to change them. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
+- Two hours on Saturday? **Plan some time**, under the figures of the day: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list comes back each time, so that you tick one after another.
 - Done yesterday, or by someone else? Change the day or the person before you touch **Done**. Until then, the task is still to do.
 - A mistake is undone at once with **Undo**, or later in the journal.
 
@@ -158,13 +158,13 @@ was done. If a wall is too thin to touch, touch the room, then **Choose a wall**
 
 ## Journal and photos
 
-The **Journal** keeps what was done and the problems that were solved, month by month. At the end of each line are the day and who did it. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
+The **Journal** keeps what was done and the problems that were solved, day by day. Each day is by place, with a card for each item, as in **To do**. Each line tells who did it. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
 
-At the top, **Agenda** shows a month instead. Swipe the month to the left for the next one, to the right for the previous one, or use the arrows. Touch a day to see what is on it:
+At the top, beside **Filter**, **Agenda** shows a month instead. Swipe the month to the left for the next one, to the right for the previous one, or use the arrows. Touch a day to see what is on it:
 
 | Mark | What it is |
 |---|---|
-| Red square | Late: it stays on today until it is done, put off or skipped |
+| Red square | Late: it stays on today until it is done, planned on another day or skipped |
 | Triangle | A problem: on the day it was noticed, and on today as long as it is open |
 | Full dot | To do that day |
 | Empty dot | Expected: when a repeated task should come back. The real date depends on the day it is done |

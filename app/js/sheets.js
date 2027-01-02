@@ -1,9 +1,12 @@
 // What every dialog is made of: its title, its buttons, a form, a question, a message.
+import { icon } from './components.js';
 import { tried } from './context.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
 
-export const heading = (/** @type {string} */ title, /** @type {string} */ detail = '') => el('hgroup', {}, el('h2', { textContent: title }), detail && el('p', { textContent: detail }));
+// "glyph" is the icon of what it is about.
+/** @type {(title: string, detail?: string, glyph?: string) => HTMLElement} */
+export const heading = (title, detail = '', glyph = '') => el('hgroup', { className: glyph && 'titled' }, glyph && icon(glyph), el('h2', { textContent: title }), detail && el('p', { textContent: detail }));
 
 /**
  * @param {string} label

@@ -157,8 +157,14 @@ export const GUIDE = {
   pelletStove: { icon: 'stove', noted: true, tasks: [
     { id: 'pelletService', repeat: { every: 1, unit: 'year' }, noted: true },
   ] },
-  gutters: { icon: 'tools', tasks: [
+  roof: { icon: 'roof', noted: true, tasks: [
+    { id: 'roofCheck', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'roofAttic', repeat: { every: 1, unit: 'year' } },
+    { id: 'roofMoss', repeat: { every: 5, unit: 'year' }, noted: true, later: true },
+  ] },
+  gutters: { icon: 'gutter', tasks: [
     { id: 'guttersClean', repeat: { every: 6, unit: 'month' } },
+    { id: 'guttersDrain', repeat: { every: 1, unit: 'year' } },
   ] },
   softener: { icon: 'tap', tasks: [
     { id: 'softenerSalt', repeat: { every: 1, unit: 'month' } },
@@ -551,7 +557,7 @@ export const SECTIONS = {
   bathroom: ['toilet', 'shower', 'bath', 'washbasin', 'towels', 'toothbrush'],
   kitchen: ['sink', 'tap', 'oven', 'cooker', 'hob', 'microwave', 'coffeeMachine', 'kettle', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
   heating: ['boiler', 'radiator', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
-  house: ['bed', 'frontDoor', 'garageDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  house: ['bed', 'frontDoor', 'garageDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'roof', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
   outdoors: ['lawn', 'flowerBed', 'deck', 'tiledTerrace', 'gate', 'electricGate', 'fence', 'gardenWall', 'railing', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
   water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump', 'poolRobot', 'poolLiner', 'poolCover', 'bubbleCover'],

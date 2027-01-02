@@ -1,6 +1,6 @@
 // The changes a person can make.
 import { parseHome } from '../app/js/format.js';
-import { addTasks, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, groupNamed, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks, skipTask } from '../app/js/model.js';
+import { addTasks, assignTask, completeTask, deleteArea, deleteEntry, deleteItem, deleteTask, groupNamed, joinTasks, postponeTask, saveArea, saveEntry, saveItem, saveMembers, saveTask, sharedTasks, skipTask } from '../app/js/model.js';
 import { lastEntries, leftOf, nextDue, plan } from '../app/js/planning.js';
 import { areaOf, areas, createHome, arranged, groupOf, iconOf, ICONS, ITEM_ICONS, itemsInside, journal, membersOf, past, roomOf, searchItems, tasksAbout } from '../app/js/records.js';
 import { TEMPLATES } from '../app/js/templates.js';
@@ -700,4 +700,16 @@ await test('the tasks of a group are only joined with the same months, and what 
   equal(task.months, { from: 5, to: 9 });
   completeTask(home, task.id, '2026-09-28', [items[0]]);
   equal([leftOf(home, task, '2026-09-30').length, leftOf(home, task, '2027-05-02').length], [2, 3]);
+});
+
+await test('a task is given to someone, then to nobody, and nothing else of it changes', () => {
+  const home = createHome();
+  const id = saveTask(home, null, { areaId: 'garden', itemId: null, name: 'Mow', notes: 'Short', repeat: null, season: null, due: '2026-05-20' }, '2026-05-01') ?? home.tasks[0].id;
+  const { updatedAt, ...before } = structuredClone(home.tasks[0]);
+  assignTask(home, id, 'p1');
+  const { updatedAt: changed, ...given } = home.tasks[0];
+  equal([given, changed >= updatedAt], [{ ...before, forId: 'p1' }, true]);
+  assignTask(home, id, '');
+  equal('forId' in home.tasks[0], false);
+  throws(() => assignTask(home, 'none', 'p1'), 'notFound');
 });

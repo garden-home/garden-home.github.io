@@ -44,6 +44,10 @@ export function locatedFields({ kind = '', part }) {
   ];
 }
 
+// The name of a person in a choice: with their trade, or whether it is who uses this device.
+/** @param {Person} person */
+export const personChoice = (person) => [person.name, person.trade, person.id === me()?.id && t('person.you')].filter(Boolean).join(' · ');
+
 // The choice of a person, once there are some. One that was deleted since stays for what they did, and can no longer be given something to do.
 /** @type {(name: 'forId' | 'byId', chosen: string | undefined) => HTMLElement[]} */
 export function personFields(name, chosen) {
@@ -52,7 +56,7 @@ export function personFields(name, chosen) {
   const people = former?.deletedAt ? [...all, former] : all;
   if (!people.length) return [];
   return [field(name === 'forId' ? t('person.assigned') : t('person.doneBy'), el('select', { name }, el('option', { value: '', textContent: t('person.nobody') }),
-    ...people.map((person) => el('option', { value: person.id, textContent: [person.name, person.trade, person.id === me()?.id && t('person.you')].filter(Boolean).join(' · '), selected: person.id === chosen }))))];
+    ...people.map((person) => el('option', { value: person.id, textContent: personChoice(person), selected: person.id === chosen }))))];
 }
 
 // What these fields tell. A trade or a part that is not shown stays as it was.
