@@ -566,6 +566,8 @@ def by_place(browser):
         equal([late[1], late[2][0], late[3], late[4][0], *late[5:8]], ['Garage', 'Aérer', '# Tondeuse', 'Affûter', 'Maison', '# Chaudière', ['Purger', '', '−2\u00a0sem.']])
         equal([late[2][2], late[4][2] in ('−8\u00a0sem.', '−2\u00a0mois')], ['−2\u00a0mois', True])
         equal(page.js("return [$('.filter [data-key=slot]'), $('[data-key=slot]').ariaPressed]"), [None, None])
+        # An advice of the weather, that comes just after, does not touch it.
+        equal(page.js("const advice = document.createElement('div'); advice.className = 'group advice'; $('[data-key=slot]').after(advice); const gap = advice.getBoundingClientRect().top - $('[data-key=slot]').getBoundingClientRect().bottom; advice.remove(); return gap > 8"), True)
         page.js("$('[data-key=slot]').click()")
         equal(page.js("return $('dialog h2').textContent"), 'Prévoir un créneau de travail')
     finally:

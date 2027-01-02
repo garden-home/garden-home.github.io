@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.18.0 - 2027-01-02
+
 ### Added
 
 - An entry of the guide for the roof: looking at it from the ground, looking for water in the attic, and having the moss removed. The one of the gutters also tells to check the foot of the downpipes. Both have their own icon. ([#233](https://github.com/garden-home/garden-home.github.io/issues/233))
