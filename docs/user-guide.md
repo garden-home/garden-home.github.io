@@ -129,6 +129,8 @@ A **garage door** that is lifted can have a **wicket door** in it, on the left o
 
 For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
 
+It can turn and stay a single one: it is changed like the walls of a room. Touch it, then the **middle of a side** and **Add a corner**, and drag this corner. Drag the middle of a side to push this side. Touch a corner to remove it, or the length of a side to type the exact one. If you drew several ones that touch, touch one, then **Join**: their tasks and problems are kept.
+
 A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Edit**, and type its **height**: `0.4` for a raised terrace, `-1.5` for a pool. A zone drawn inside another one starts from its top, so a pool is dug in the terrace around it.
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.

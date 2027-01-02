@@ -30,8 +30,10 @@ interface Level extends Dated { name: string; floor: number | null }
 /** A room or a zone. Without a name, its kind is shown. The shapes with the same "group" move together. "height" is how much a zone is raised, in meters, or dug when it is negative. */
 interface Shape extends Dated { levelId: string; kind: string; name: string; points: Point[]; group?: string; height?: number }
 
-/** A door, a window, a gate or a fence: its middle, its direction in degrees and its width, or its length for a fence. "style" is the precise one, such as a front door, once it was told. "height" and "depth" are only for a fence, when they are not the usual ones. */
-interface Opening extends Dated, Spot { kind: string; style?: string; angle: number; width: number; height?: number; depth?: number }
+/** A door, a window, a gate or a fence: its middle, its direction in degrees and its width, or its length for a fence. "style" is the precise one, such as a front door, once it was told. "height" and "depth" are only for a fence, when they are not the usual ones. "bends" are the corners of a fence that turns, from its first end: along it and across it, in meters from its middle. Its "width" is then from an end to the other. */
+interface Opening extends Dated, Spot { kind: string; style?: string; angle: number; width: number; height?: number; depth?: number; bends?: Point[] }
+/** Where a fence is: what "traced" gives. Without bends, it is straight. */
+interface Trace { x: number; y: number; angle: number; width: number; bends: Point[] | undefined }
 
 /** Rooms, doors and windows read from a file, that are not on the plan yet. */
 interface Block { shapes: Pick<Shape, 'kind' | 'name' | 'points'>[]; openings: Pick<Opening, 'kind' | 'x' | 'y' | 'angle' | 'width'>[] }
@@ -211,7 +213,7 @@ interface Lens { at(point: Point, high: number): Point; ground(place: Point, hig
 /** Where a shape is in the model, from the floor of its level: what it is on, where it starts, where it ends, and how high is what stands on it: a hole is not filled. */
 interface Relief { under: Shape | null; base: number; top: number; ground: number }
 /** A wall of the model. "base" is how high it starts, from the floor of its level. A "gate" or a fence, that stands alone, is only its hole. */
-interface Wall { shape: Shape; side: number; gate?: true; base?: number; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
+interface Wall { shape: Shape; side: number; gate?: true; band?: { points: Point[]; first: boolean; last: boolean }; base?: number; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
 /** A level of the model, with what is told on its walls. */
 interface Floor { level: string; z: number; pins: Pin[] }
 /** What is at the same height in the model. "house" is the one seen from the outside, "shared" the walls of other rooms at the same place as each one, "reliefs" the heights of the shapes of each level. */

@@ -58,6 +58,23 @@ export function project(point, [[a, b], [u, v]]) {
 /** @type {(edge: [Point, Point], at: number) => Point} */
 export const along = ([[a, b], [u, v]], at) => [a + (u - a) * at, b + (v - b) * at];
 
+// What a line takes once it is as wide as told: four corners for each of its sides, in the order of "edges", cut where it turns so that the sides meet. The first
+// two go along it, on its left, and the others come back.
+/** @type {(points: Point[], wide: number) => Point[][]} */
+export function banded(points, wide) {
+  const ways = points.slice(1).map(([u, v], i) => { const [x, y] = points[i]; const long = distance([x, y], [u, v]) || 1; return [(u - x) / long, (v - y) / long]; });
+  const closed = points.length > 3 && distance(points[0], points[points.length - 1]) < 0.01;
+  const offs = points.map((_, i) => {
+    const [before, after] = [ways[i - 1] ?? (closed ? ways[ways.length - 1] : ways[0]), ways[i] ?? (closed ? ways[0] : ways[ways.length - 1])];
+    const [x, y] = [-(before[1] + after[1]), before[0] + after[0]];
+    const long = Math.hypot(x, y); // 2 straight on, and 0 when it comes back on itself
+    const far = wide / Math.max(0.8, long) / (long || 1); // not too far in a sharp corner
+    return long < 0.01 ? [(-after[1] * wide) / 2, (after[0] * wide) / 2] : [x * far, y * far];
+  });
+  const at = (/** @type {number} */ i, /** @type {number} */ side) => /** @type {Point} */ ([points[i][0] + offs[i][0] * side, points[i][1] + offs[i][1] * side]);
+  return ways.map((_, i) => [at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, 1)]);
+}
+
 // In degrees.
 /** @type {(edge: [Point, Point]) => number} */
 export const angle = ([[a, b], [u, v]]) => (Math.atan2(v - b, u - a) * 180) / Math.PI;
@@ -121,6 +138,39 @@ export function withCorner(points, i, corner) {
   const [moved] = turned([end], way(points) * (sideOf(points, i).corner - corner), start);
   return points.map((point, j) => (j === (i + 1) % points.length ? moved : point));
 }
+
+// The outline that a line draws when it comes back to where it starts, or null.
+/** @type {(line: Point[]) => Point[] | null} */
+export const ringOf = (line) => (line.length > 3 && distance(line[0], line[line.length - 1]) < 0.002 ? line.slice(0, -1) : null);
+/** @type {(line: Point[], change: (outline: Point[]) => Point[], other: (line: Point[]) => Point[]) => Point[]} changed like an outline if it is one, which stays one */
+export function asRing(line, change, other) {
+  const ring = ringOf(line);
+  if (!ring) return other(line);
+  const next = change(ring);
+  return [...next, next[0]];
+}
+
+// A side of a line: its length, and the angle with the side before it, from 0 to 180 degrees, or inside what it goes around. The first one has none.
+/** @type {(line: Point[], i: number) => { length: number, corner?: number }} */
+export function spanOf(line, i) {
+  const ring = ringOf(line);
+  if (ring) return sideOf(ring, i);
+  const length = distance(line[i], line[i + 1]);
+  if (!i) return { length };
+  const corner = turnOf(angle([line[i], line[i + 1]]) - angle([line[i], line[i - 1]]));
+  return { length, corner: Math.min(corner, 360 - corner) };
+}
+// What comes after the side follows, without changing. It still turns to the same hand.
+/** @type {(line: Point[], i: number, length: number) => Point[]} */
+export const withSpan = (line, i, length) => asRing(line, (ring) => withLength(ring, i, length), () => {
+  const [x, y] = along([line[i], line[i + 1]], length / distance(line[i], line[i + 1]));
+  return line.map(([u, v], j) => (j > i ? [u + x - line[i + 1][0], v + y - line[i + 1][1]] : [u, v]));
+});
+/** @type {(line: Point[], i: number, corner: number) => Point[]} */
+export const withBend = (line, i, corner) => asRing(line, (ring) => withCorner(ring, i, corner), () => {
+  const now = turnOf(angle([line[i], line[i + 1]]) - angle([line[i], line[i - 1]]));
+  return [...line.slice(0, i + 1), ...turned(line.slice(i + 1), (now <= 180 ? corner : 360 - corner) - now, line[i])];
+});
 
 /** @type {(point: Point, points: Point[]) => number} */
 const gap = (point, points) => Math.min(...edges(points).map((edge) => project(point, edge).away));

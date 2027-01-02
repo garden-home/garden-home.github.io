@@ -148,6 +148,8 @@ app that does not know them keeps them.
   keeps it, but moves each shape on its own.
 - An opening is a door, a window, a gate or a fence: its middle, its direction and its width, which is the length of a fence. Its `kind` is `door`, `window`, `gate` or `fence`. An unknown one is accepted and shown as a door: this is what the versions before 0.13 do with a gate, and those before 0.15 with a fence.
 - `height` and `depth`, optional, are those of a fence, in meters. They are missing when they are the usual ones of its `style`, in `STYLES`. A fence or a railing is thin: it has no `depth`. Versions before 0.15 keep both without showing them.
+- `bends`, optional, is for a fence that turns: its corners between its two ends, in order. Each one is how far along the line between both ends, then how far on its right, in meters from the middle of this line. `x`, `y`, `angle` and `width` are those of this line.
+  Moving or turning the fence therefore moves its corners, even with the versions before 0.19, which keep them but show a straight fence. One whose ends are at the same place has a `width` of 1 mm. It is missing when the fence is straight.
 - `style`, optional, is a more precise door, window, gate or fence, one of `STYLES` in `app/js/drawing.js`, such as `frontDoor` or `lowWall`. Versions before 0.17 show a garage door as a door. It is missing when nothing more was told. An unknown one, or one of another kind, is kept and shown as its `kind`.
 - An opening has a place of its own rather than an edge of a shape: a wall
   can be shared by two rooms, or come from an imported plan where rooms are not known.

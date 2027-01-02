@@ -48,7 +48,7 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
   /** @type {Set<string>} A door between two rooms is on two walls: both are touched, and one is reached with the keyboard. */
   const told = new Set();
   /** @type {(wall: Wall, z: number) => Node} */
-  const fenceNode = ({ edge, long, holes: [{ opening }] }, z) => {
+  const fenceNode = ({ edge, long, band, holes: [{ opening }] }, z) => {
     const { id } = opening;
     const style = styleOf(opening);
     const bulk = bulkOf(opening);
@@ -56,7 +56,7 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
     told.add(id);
     const at = (/** @type {number} */ far, /** @type {number} */ high) => view.at(along(edge, far / (long || 1)), z + high);
     return draw('g', { class: `fence ${style}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, openingName(opening)) : { 'data-hit': 'opening', 'data-id': id }) },
-      ...(bulk.depth ? boxOf(edge, bulk, camera).map(({ top, points }) => draw('polygon', { points: line(points.map(([point, high]) => view.at(point, z + high))), class: top ? 'top' : 'face' }))
+      ...(bulk.depth && band ? boxOf(band, bulk.height, camera).map(({ top, points }) => draw('polygon', { points: line(points.map(([point, high]) => view.at(point, z + high))), class: top ? 'top' : 'face' }))
         : [draw('polygon', { points: line([at(0, 0), at(long, 0), at(long, bulk.height), at(0, bulk.height)]), class: 'panel' }),
           draw('path', { d: barsOf(long, bulk.height, style === 'railing').map((ends) => `M${line(ends.map(([far, high]) => at(far, high))).replace(' ', 'L')}`).join(''), class: 'bars' })]));
   };

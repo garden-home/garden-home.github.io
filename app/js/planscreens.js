@@ -3,23 +3,23 @@ import { chip, chipsNamed, group, icon, iconButton, row } from './components.js'
 import { errorText, formatNumber, levelName, openingName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, cornersOf, deletedLevels, deleteOpening, deleteShape, endsOf, fenceAt, gapOf, gateAt, GROUND, isFree, KINDS, laid, levels, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, placedOf, reshape, savedStyle, saveShape, scaledTo, shapesOn, spanned, spotOf, STYLES, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, continuing, cornersOf, deletedLevels, deleteOpening, deleteShape, fenceAt, gapOf, gateAt, GROUND, isFree, joinFences, KINDS, laid, lengthOf, levels, lineOf, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, placedOf, reshape, savedStyle, saveShape, scaledTo, shapesOn, spanned, spotOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
-import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, sideOf, surface, turned } from './geometry.js';
+import { along, angle, bounds, clearest, direction, distance, edges, inside, narrow, project, rectangle, ringOf, rounded, sideOf, spanOf, surface, turned } from './geometry.js';
 import { t } from './i18n.js';
 import { openItem } from './itemdialogs.js';
 import { viewChoice } from './itemlist.js';
 import { modelStage } from './modelstage.js';
 import { contentOf, hitOf, houseOf, paint, paintPicture, partsOn, pinned, STATES } from './plancanvas.js';
-import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPart, openPictureForm, openPin, openShape, openShapeForm, openSideForm, openUnplaced } from './plandialogs.js';
+import { openAdd, openBlockForm, openDistanceForm, openImport, openLevels, openNear, openOpeningForm, openPart, openPictureForm, openPin, openShape, openShapeForm, openSideForm, openSpanForm, openUnplaced } from './plandialogs.js';
 import { leftOf, plan } from './planning.js';
 import { openProblem } from './problemdialogs.js';
 import { iconOf, itemOf, openProblems, present, problemOf, searchItems } from './records.js';
 import { ask } from './sheets.js';
 import { stacked } from './solid.js';
-import { across, aligned, between, pushed, pushedTo, squared } from './snapping.js';
+import { across, aligned, between, pushed, pushedSpan, pushedTo, squared } from './snapping.js';
 
 /** @type {Map<string, Camera>} What is seen of each level, as long as the app is open. */
 const cameras = new Map();
@@ -488,7 +488,15 @@ function statusBar(placing) {
   }
   if (chosen?.opening) {
     const { opening } = chosen;
-    return bar(openingName(opening), t('drawing.length', formatNumber(opening.width, 2)), button(t('common.edit'), () => openOpeningForm(opening), 'quiet'), remove);
+    const line = opening.kind === 'fence' ? lineOf(opening) : [];
+    if (selected?.corner !== undefined && line[selected.corner]) return bar(t('drawing.corner', selected.corner), '', button(t('drawing.removeCorner'), removeSelected, 'danger-text'));
+    if (selected?.side !== undefined && line[selected.side + 1]) {
+      const { side } = selected;
+      return bar(t('drawing.side', side + 1), t('drawing.length', formatNumber(distance(line[side], line[side + 1]), 2)),
+        button(t('common.edit'), () => openSpanForm(opening, side), 'quiet'), button(t('drawing.addCorner'), () => addBend(opening, side), 'quiet'));
+    }
+    const joined = opening.kind === 'fence' && continuing(store.state, opening).others.length > 0 && button(t('drawing.join'), () => tried(() => change((home) => joinFences(home, opening.id))), 'quiet');
+    return bar(openingName(opening), t('drawing.length', formatNumber(lengthOf(opening), 2)), ...(joined ? [joined] : []), button(t('common.edit'), () => openOpeningForm(opening), 'quiet'), remove);
   }
   if (chosen?.item) return bar(chosen.item.name, '', button(t('drawing.takeOff'), removeSelected, 'danger-text'));
   if (tool === 'room') return bar(t('drawing.kind.room'), t('drawing.hint.room'));
@@ -502,6 +510,14 @@ const kindOfZone = () => zoneKind ?? (shownLevel() === OUTSIDE ? 'lawn' : 'other
 const addCorner = ({ id, points }, side) => tried(() => change((home) => {
   reshape(home, id, [...points.slice(0, side + 1), along(edges(points)[side], 0.5), ...points.slice(side + 1)]);
   selected = { hit: 'shape', id, corner: side + 1 };
+}));
+
+// The same for a side of a fence.
+/** @type {(fence: Opening, side: number) => void} */
+const addBend = (fence, side) => tried(() => change((home) => {
+  const line = lineOf(fence);
+  changeOpening(home, fence.id, traced([...line.slice(0, side + 1), along([line[side], line[side + 1]], 0.5), ...line.slice(side + 1)]));
+  selected = { hit: 'opening', id: fence.id, corner: side + 1 };
 }));
 
 // What is selected, if it is still there.
@@ -527,7 +543,11 @@ function removeSelected() {
   if (selected?.side !== undefined) return; // a side is not something that can be taken away
   tried(() => change((home) => {
     if (chosen.item) place(home, chosen.item.id, null);
-    else if (chosen.opening) deleteOpening(home, chosen.opening.id);
+    else if (chosen.opening && corner !== undefined) {
+      changeOpening(home, chosen.opening.id, traced(lineOf(chosen.opening).filter((_, i) => i !== corner)));
+      selected = { hit: 'opening', id: chosen.opening.id };
+      return;
+    } else if (chosen.opening) deleteOpening(home, chosen.opening.id);
     else if (corner === undefined) deleteShape(home, chosen.shape.id);
     else if (chosen.shape.points.length > 3) reshape(home, chosen.shape.id, chosen.shape.points.filter((_, i) => i !== corner));
     selected = chosen.shape && corner !== undefined ? { hit: 'shape', id: chosen.shape.id } : null;
@@ -614,10 +634,10 @@ function stage(editing, states, ...over) {
   };
   /** @type {(point: Point, except?: string[]) => Point} */
   const snapped = ([x, y], except) => [snap(x, 0, except), snap(y, 1, except)];
-  // An end of a fence: in line with the corners, the other fences, and its other end.
+  // An end or a corner of a fence: in line with the corners, the other fences, and those beside it.
   /** @type {(point: Point, more?: Point[], except?: string) => Point} */
   const snappedEnd = ([x, y], more = [], except = undefined) => {
-    const all = [...more, ...openingsOn(store.state, level).filter(({ id, kind }) => kind === 'fence' && id !== except).flatMap(endsOf)];
+    const all = [...more, ...openingsOn(store.state, level).filter(({ id, kind }) => kind === 'fence' && id !== except).flatMap(lineOf)];
     return [snap(x, 0, [], all), snap(y, 1, [], all)];
   };
   /** @param {ReturnType<typeof spanned>} where */
@@ -712,8 +732,11 @@ function stage(editing, states, ...over) {
       tried(() => change((home) => turnShape(home, turning, 90)));
     } else if (hit === 'corner' && selected) select({ hit: 'shape', id: selected.id, corner: Number(id) });
     else if (hit === 'middle' && selected) select({ hit: 'shape', id: selected.id, side: Number(id) });
-    else if (hit === 'side') { const shape = chosenOne()?.shape; if (shape) openSideForm(shape, Number(id)); }
-    else if (hit === 'end') return; // it is only dragged
+    else if (hit === 'side') { const { shape, opening } = chosenOne() ?? {}; if (shape) openSideForm(shape, Number(id)); else if (opening) openSpanForm(opening, Number(id)); }
+    else if (hit === 'end' && selected) { // an end is only dragged, and a corner can be removed
+      const fence = chosenOne()?.opening;
+      if (fence && Number(id) && Number(id) < lineOf(fence).length - 1) select({ hit: 'opening', id: selected.id, corner: Number(id) });
+    } else if (hit === 'span' && selected) select({ hit: 'opening', id: selected.id, side: Number(id) });
     else if (close.length) openNear(close, toldOf(states), (record) => select({ hit: hitOf(record), id: record.id }));
     else select(hit && (hit === 'shape' || hit === 'opening' || isPin(hit)) ? { hit, id } : null);
   }
@@ -740,6 +763,11 @@ function stage(editing, states, ...over) {
     if (isPin(hit)) return (home) => place(home, id, { levelId: level, x: to[0], y: to[1] });
     if (hit === 'opening') {
       const opening = openingsOn(store.state, level).find((other) => other.id === id);
+      if (opening?.bends) { // it follows the finger from where it was touched: its middle can be far from it
+        const points = lineOf(opening);
+        const [x, y] = snappedEnd([points[0][0] + to[0] - from[0], points[0][1] + to[1] - from[1]], [], id);
+        return (home) => changeOpening(home, id, { x: rounded(opening.x + x - points[0][0]), y: rounded(opening.y + y - points[0][1]) });
+      }
       const wall = opening && whereTo(opening, to, 1);
       if (wall && !isFree(opening)) { // how far it is from both corners
         const at = /** @type {Point} */ ([wall.x, wall.y]);
@@ -752,11 +780,36 @@ function stage(editing, states, ...over) {
     if (hit === 'end') {
       const fence = chosenOne()?.opening;
       if (!fence) return null;
-      const fixed = endsOf(fence)[1 - Number(id)];
-      const end = snappedEnd(to, [fixed], fence.id);
-      const next = spanned(...(Number(id) ? /** @type {[Point, Point]} */ ([fixed, end]) : /** @type {[Point, Point]} */ ([end, fixed])));
-      measure = { at: to, text: meters(next.width) };
-      return (home) => changeOpening(home, fence.id, next);
+      const points = lineOf(fence);
+      const i = Number(id);
+      const last = points.length - 1;
+      const inner = i > 0 && i < last;
+      const more = [points[i - 1], points[i + 1], ...(last > 2 ? [points[0], points[last]].filter((end) => end !== points[i]) : [])].filter(Boolean);
+      const snapTo = (/** @type {Point} */ point) => snappedEnd(point, more, fence.id);
+      const other = !inner && last > 2 ? points[i ? 0 : last] : null; // it can go all around
+      const found = other && distance(other, to) < reach() ? { point: other, rays: [] } : squared((inner && ringOf(points)) || points, i, to, reach(), snapTo, !(inner && ringOf(points)));
+      const moved = points.map((point, j) => (j === i ? found.point : point));
+      const next = moved.filter((point, j) => !j || distance(point, moved[j - 1]) > 0.01); // put on the next corner, they become one
+      if (next.length < 2) return null;
+      rays = found.rays;
+      const corner = inner ? spanOf(moved, i).corner : undefined;
+      measure = { at: to, text: [i ? meters(distance(moved[i - 1], moved[i])) : '', corner === undefined ? '' : degreesOf(corner), i < last ? meters(distance(moved[i], moved[i + 1])) : ''].filter(Boolean).join(' · ') };
+      return (home) => changeOpening(home, fence.id, traced(next));
+    }
+    if (hit === 'span') { // like the wall of a room
+      const fence = chosenOne()?.opening;
+      if (!fence) return null;
+      const points = lineOf(fence);
+      const i = Number(id);
+      const edge = /** @type {[Point, Point]} */ ([points[i], points[i + 1]]);
+      const [x, y] = across(edge);
+      const found = pushedTo(edge, (to[0] - from[0]) * x + (to[1] - from[1]) * y, [...othersThan([]).map((other) => other.points), ...openingsOn(store.state, level).filter((one) => one.kind === 'fence' && one.id !== fence.id).map(lineOf)], reach());
+      const next = pushedSpan(points, i, found.by);
+      guides = found.guides;
+      const ring = ringOf(next);
+      const nextTo = ring ? [(i || ring.length) - 1, (i + 1) % ring.length] : [i - 1, i + 1].filter((j) => j >= 0 && j < next.length - 1);
+      measure = { at: to, text: nextTo.length ? [...new Set(nextTo.map((j) => meters(distance(next[j], next[j + 1]))))].join(' · ') : meters(Math.abs(found.by)) };
+      return (home) => changeOpening(home, fence.id, traced(next));
     }
     const shape = chosenOne()?.shape;
     if (!shape) return null;
@@ -940,7 +993,7 @@ function stage(editing, states, ...over) {
     } else if (action) {
       tried(() => change((home) => {
         action(home);
-        if (hit === 'end') return; // the fence stays selected
+        if (hit === 'end' || hit === 'span') { selected = { hit: 'opening', id: selected?.id ?? '' }; return; } // the fence stays selected
         if (hit === 'corner' || hit === 'middle' || hit === 'turn') selected = { hit: 'shape', id: selected?.id ?? '' };
         else if (hit) selected = { hit, id };
       }));
@@ -997,6 +1050,7 @@ function stage(editing, states, ...over) {
     else if (editing && (event.key === 'Delete' || event.key === 'Backspace')) {
       // What has the focus, which is not always what is selected.
       if (hit === 'corner' && selected) selected = { hit: 'shape', id: selected.id, corner: Number(id) };
+      else if (hit === 'end' && selected && chosenOne()?.opening?.bends) selected = { hit: 'opening', id: selected.id, corner: Number(id) };
       else if (hit && (hit === 'shape' || hit === 'opening' || isPin(hit))) selected = { hit, id };
       else if (hit) return;
       removeSelected();
@@ -1013,7 +1067,7 @@ function stage(editing, states, ...over) {
     const next = ([x, y]) => [x + arrow[0] / 10, y + arrow[1] / 10];
     const shape = hit === 'corner' || hit === 'turn' || hit === 'middle' ? chosenOne()?.shape : shapesOn(state, level).find((other) => other.id === id);
     const item = pinned(state, level).find((other) => other.id === id);
-    const opening = hit === 'end' ? chosenOne()?.opening : openingsOn(state, level).find((other) => other.id === id);
+    const opening = hit === 'end' || hit === 'span' ? chosenOne()?.opening : openingsOn(state, level).find((other) => other.id === id);
     tried(() => change((home) => {
       if (hit === 'corner' && shape) reshape(home, shape.id, shape.points.map((point, i) => (i === Number(id) ? next(point) : point)));
       else if (hit === 'middle' && shape) {
@@ -1023,11 +1077,14 @@ function stage(editing, states, ...over) {
       else if (shape) moveShape(home, id, arrow[0] / 10, arrow[1] / 10);
       else if (item) { const [x, y] = next([item.spot.x, item.spot.y]); place(home, id, { levelId: level, x, y }, 0.35); } // 5 cm more than where it is beside a wall: going away from it leaves it
       else if (hit === 'end' && opening) {
-        const ends = endsOf(opening);
-        ends[Number(id)] = next(ends[Number(id)]);
-        changeOpening(home, opening.id, spanned(...ends));
-      } else if (opening) { const [x, y] = next([opening.x, opening.y]); const wall = whereTo(opening, [x, y], isFree(opening) ? 0.05 : 1); if (wall) changeOpening(home, id, wall); }
-      if (hit !== 'corner' && hit !== 'turn' && hit !== 'middle' && hit !== 'end') selected = { hit, id };
+        changeOpening(home, opening.id, traced(lineOf(opening).map((point, i) => (i === Number(id) ? next(point) : point))));
+      } else if (hit === 'span' && opening) {
+        const points = lineOf(opening);
+        const [x, y] = across([points[Number(id)], points[Number(id) + 1]]);
+        changeOpening(home, opening.id, traced(pushedSpan(points, Number(id), (arrow[0] * x + arrow[1] * y) / 10)));
+      } else if (opening?.bends) { const [x, y] = next([opening.x, opening.y]); changeOpening(home, id, { x: rounded(x), y: rounded(y) }); }
+      else if (opening) { const [x, y] = next([opening.x, opening.y]); const wall = whereTo(opening, [x, y], isFree(opening) ? 0.05 : 1); if (wall) changeOpening(home, id, wall); }
+      if (hit !== 'corner' && hit !== 'turn' && hit !== 'middle' && hit !== 'end' && hit !== 'span') selected = { hit, id };
     }));
   }
 
