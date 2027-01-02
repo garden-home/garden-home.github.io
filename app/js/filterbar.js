@@ -62,8 +62,8 @@ function openFilter(needs) {
 }
 
 // "needs" when the screen has what is still to do. "mine" adds a shortcut to what is for the person of this device.
-/** @type {(needs?: boolean, mine?: boolean) => Node[]} */
-export function filterBar(needs = true, mine = false) {
+/** @type {(needs?: boolean, mine?: boolean, ...others: Node[]) => Node[]} "others" come after the filter */
+export function filterBar(needs = true, mine = false, ...others) {
   const fields = fieldsOf(needs);
   if (!fields.length && !needs) return [];
   const { filter } = filtered(needs);
@@ -75,6 +75,7 @@ export function filterBar(needs = true, mine = false) {
   };
   const bar = el('div', { className: 'choices filter', ariaLabel: t('filter.title') },
     chip('filter', false, () => openFilter(needs), icon('filter'), t('filter.title')),
+    ...others,
     ...(person ? [chip('mine', filter.person === person.id, () => choose({ person: filter.person === person.id ? '' : person.id }), t('person.mine'))] : []),
     ...fields.flatMap(({ key, options }) => {
       const found = options.find(([id]) => id === filter[key]);

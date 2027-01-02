@@ -55,6 +55,7 @@ export const setMe = (id) => (id ? storage.setItem(ME, id) : storage.removeItem(
 export const ui = {
   view: 'tasks',
   area: null, // id of the only area shown, or null for all of them
+  coming: false, // whether the tasks of the month to come are shown
   later: false, // whether the tasks of a distant date are shown
   query: '', // what is searched among the items, in their list and on the plan
   model: false, // whether the plan is shown as a model
@@ -117,8 +118,8 @@ export const actionName = (action) => t(`problem.action.${ACTIONS.includes(actio
 export const priorityName = (priority) => t(`problem.priority.${PRIORITIES.includes(priority) ? priority : 'normal'}`);
 
 // Where an item is: "Roses · Greenhouse · Garden".
-/** @param {Item} item */
-export const itemPlace = (item) => [groupOf(store.state, item)?.name, roomOf(store.state, item)?.name, areaName(areaOf(store.state, item))].filter(Boolean).join(' · ');
+/** @type {(item: Item, told?: string[]) => string} "told" are the ids of what is already told around it */
+export const itemPlace = (item, told = []) => [groupOf(store.state, item), roomOf(store.state, item), areaOf(store.state, item)].flatMap((place) => (!place || told.includes(place.id) ? [] : ['heldIn' in place || 'areaId' in place ? place.name : areaName(place)])).filter(Boolean).join(' · ');
 // A trade that only a newer version knows is not shown.
 /** @param {string | undefined} kind */
 export const tradeName = (kind) => (kind && TRADES.includes(kind) ? t(`trade.${kind}`) : '');
@@ -134,18 +135,18 @@ export function partName(part) {
   return found.rooms.length ? `${name} (${found.rooms.map(shapeName).join(', ')})` : name;
 }
 // What a record is about: "Shutter · Window (Kitchen) · House", or "Hedge · Garden".
-/** @param {Subject & Located} record */
-export function whereabouts(record) {
+/** @type {(record: Subject & Located, told?: string[]) => string} */
+export function whereabouts(record, told = []) {
   const item = itemOf(store.state, record);
   const part = partName(record.part);
-  return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+  return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item && !told.includes(item.id) && item.name, item ? itemPlace(item, told) : !told.includes(areaOf(store.state, record).id) && areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 }
 
 // Who a task or a problem is for, unless it is the person of this device.
 /** @param {Assigned} record */
 export function forWhom(record) {
   const person = assignedTo(store.state, record);
-  return person && person.id !== me()?.id ? t('person.for', person.name) : '';
+  return person && person.id !== me()?.id ? person.name : '';
 }
 
 // The year is only useful when it is another one.
@@ -162,12 +163,43 @@ export const formatMonth = (day) => new Date(day).toLocaleDateString(locale(), {
 export const monthName = (month) => new Date(Date.UTC(2000, month - 1)).toLocaleDateString(locale(), { month: 'long', timeZone: 'UTC' });
 
 // When a task has to be done: a day, or the first or last one of its season.
-/** @param {Planned} planned */
+/** @param {Pick<Planned, 'day' | 'bound'>} planned */
 export function formatPlanned({ day, bound }) {
   if (!day) return '';
   const text = formatDay(day);
   if (bound === 'from') return t('plan.from', text);
   return bound === 'until' ? t('plan.until', text) : text;
+}
+
+const daysBetween = (/** @type {string} */ from, /** @type {string} */ to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+// A number of days that is easy to read, in the unit that suits it. Each unit starts at two: the time never seems to go back.
+/** @type {(days: number) => [number, string]} */
+const elapsed = (days) => (days < 14 ? [days, 'day'] : days < 61 ? [Math.floor(days / 7), 'week'] : days < 731 ? [Math.floor(days / 30.5), 'month'] : [Math.floor(days / 365.25), 'year']);
+
+// For how long a problem is there.
+/** @type {(since: string, today: string) => string} */
+export const formatSince = (since, today) => (since >= today ? t('problem.today') : t('problem.reported', ...elapsed(daysBetween(since, today))));
+
+// The day of what is over, in a list. Under the title of its month, the day is enough.
+/** @type {(day: string, inMonth?: boolean) => Mark} */
+export const formatPast = (day, inMonth = false) => ({
+  text: new Date(day).toLocaleDateString(locale(), { ...(inMonth ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric' }), timeZone: 'UTC' }),
+  label: formatDay(day),
+});
+
+// The same in a list, where only how soon it is matters: a few letters, and the whole of it in "label". What is to do today says nothing: its title does.
+/** @type {(planned: Planned, today: string) => Mark | null} */
+export function formatSoon({ group, day, bound }, today) {
+  if (!day || (day === today && !bound)) return null;
+  const days = daysBetween(today, day);
+  if (group === 'late' && days < 0) return { text: t('plan.lateShort', ...elapsed(-days)), label: t('plan.lateBy', ...elapsed(-days)), look: 'pressing' };
+  const label = formatPlanned({ day, bound });
+  if (!bound && days > 0 && days < 7) {
+    const name = days === 1 ? t('plan.tomorrow') : new Date(day).toLocaleDateString(locale(), { weekday: 'long', timeZone: 'UTC' });
+    return { text: name[0].toLocaleUpperCase(locale()) + name.slice(1), label };
+  }
+  const short = new Date(day).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric', timeZone: 'UTC' });
+  return { text: bound === 'until' ? t('plan.until', short) : short, label };
 }
 
 // Whether the task of a group is about all of it at once, such as draining the automatic watering: it is not done for one item, then for another. Like the

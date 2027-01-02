@@ -1,10 +1,10 @@
 /* Colors, for both themes */
 :root {
   color-scheme: light dark;
-  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --warn: #8a5300; --on-accent: #fff; --on-bad: #fff; --on-warn: #fff;
+  --bg: #f4f7f2; --card: #fff; --ink: #1a2419; --soft: #5a6a58; --line: #dfe7dc; --accent: #2f6b3a; --tint: #d9ecd9; --bad: #b3261e; --warn: #8a5300; --on-accent: #fff; --on-bad: #fff; --on-warn: #fff; --who: #e4e5f8; --on-who: #3d4391;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --warn: #ffc46b; --on-accent: #0c2912; --on-bad: #5c0b07; --on-warn: #3d2500; }
+  :root { --bg: #10160f; --card: #1b231a; --ink: #ebf2e9; --soft: #a5b5a2; --line: #2d3a2b; --accent: #9bd6a3; --tint: #264a2d; --bad: #ffb4ab; --warn: #ffc46b; --on-accent: #0c2912; --on-bad: #5c0b07; --on-warn: #3d2500; --who: #30345f; --on-who: #cdd1ff; }
 }
 
 /* Base */
@@ -94,8 +94,26 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .task { display: flex; align-items: center; }
 .task:not(:first-child) { border-top: 1px solid var(--line); }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }
+.place { display: flex; align-items: center; gap: .45rem; margin: .8rem .4rem .35rem; font-size: .85rem; font-weight: 600; color: var(--soft); }
+.place svg { width: 1.15rem; height: 1.15rem; }
+.section + .place { margin-top: 0; }
+[data-count]::after { content: attr(data-count); margin-left: .4rem; font-weight: 500; color: var(--soft); }
+.mark { flex: none; max-width: 100%; padding: .2rem .6rem; border-radius: 1rem; background: var(--bg); font-size: .8rem; font-weight: 600; color: var(--soft); text-align: center; }
+.sheet .mark:not(.pressing, .warning, .strong, .who) { background: var(--card); }
+.mark.pressing { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+.ends { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; max-width: 45%; }
+.mark.warning { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.mark.strong { padding-inline: 0; background: none; color: var(--ink); }
+.mark.who { display: flex; align-items: center; gap: .2rem; max-width: 100%; padding-left: .4rem; background: var(--who); color: var(--on-who); white-space: normal; }
+.comment { margin-top: .15rem; font-style: italic; }
+.who svg { flex: none; width: .95rem; height: .95rem; }
+.summary { display: flex; gap: .5rem; margin-top: .9rem; }
+.summary > div { flex: 1; min-width: 0; padding: .55rem .5rem; border-radius: 1rem; background: var(--card); font-size: .8rem; text-align: center; color: var(--soft); }
+.summary strong { display: block; font-size: 1.2rem; white-space: nowrap; color: var(--ink); }
+.summary .problems strong { color: var(--warn); }
+.summary .late strong { color: var(--bad); }
 .done { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.75rem; }
-.done svg { width: 1.75rem; height: 1.75rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
+.done svg { width: 1.6rem; height: 1.6rem; padding: .15rem; border: 2px solid var(--soft); border-radius: 50%; color: transparent; }
 .done:is(:hover, :focus-visible) svg { border-color: var(--accent); }
 .done:active svg { border-color: var(--accent); color: var(--accent); } /* only then: with a check, a task looks done */
 .sheet:focus { outline: none; }
@@ -104,9 +122,8 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .advice small { white-space: normal; }
 .section.late { color: var(--bad); }
 .section.problems { color: var(--warn); }
-.problem > svg { flex: none; margin-right: 1rem; color: var(--warn); }
-.problem .row > svg { display: none; }
-.high > svg { color: var(--bad); }
+.problem .done svg { border-color: var(--warn); border-radius: .5rem; }
+.high .done svg { border-color: var(--bad); }
 summary { display: flex; align-items: center; gap: .25rem; min-height: 2.75rem; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary svg { width: 1.2rem; height: 1.2rem; }
@@ -293,6 +310,7 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .house:focus-visible .walls { stroke: var(--accent); }
 .opening .gap { fill: var(--room); }
 .opening .framed, .opening path { stroke: var(--wall); stroke-width: 1.5; }
+.opening .lifted { fill: none; stroke-dasharray: 5 4; }
 .opening:is(.selected, :focus-visible) :is(.gap, path) { stroke: var(--accent); stroke-width: 2.5; }
 .model polygon { stroke: var(--wall); stroke-width: 1; stroke-linejoin: round; }
 .canvas .wall { stroke: var(--wall); stroke-width: 1.5; stroke-linejoin: round; }

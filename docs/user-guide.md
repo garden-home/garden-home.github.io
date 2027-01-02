@@ -30,16 +30,19 @@ The first screen answers one question: what needs me today?
 | Problems | What is broken or watched |
 | Late | The date, or the season, is over |
 | To do now | Today, in its season, or without a date |
-| Coming | Within a month |
+| Coming | Within a month, folded |
 | Later | The rest, folded |
 
+- In each group, the problems and the tasks are by place: the area, then a room or a group when it has several of them. You can do at once all there is to do in the garage.
+- At the top, a few numbers sum up the day: the problems, what is late, what is to do now, and about how long it takes.
+- The mark at the end of a line tells when: how late it is, or the day to come. The name of a person tells who it is for, unless it is you.
 - A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).
 - Something repeated can be limited to **only a part of the year**: the skimmers of the pool every week, from May to September. Outside it, the task is never late: it waits for the first day of the next period. This is not a season, in which the task is done only once.
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
 - Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items. A task about the whole of it, such as draining the automatic watering, takes the same time whatever it contains.
 - A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.
 - Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
-- Two hours on Saturday? **Plan some time to work**, at the end of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list comes back each time, so that you tick one after another.
+- Two hours on Saturday? **Plan some time**, at the top of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list comes back each time, so that you tick one after another.
 - Done yesterday, or by someone else? Change the day or the person before you touch **Done**. Until then, the task is still to do.
 - A mistake is undone at once with **Undo**, or later in the journal.
 
@@ -51,7 +54,7 @@ it: tasks, problems, photos, notes, and what was done over the years. Next time 
 At the top of its page: add a task, report a problem, add a photo, see it on the plan. Touch the name of its room or its group, under the title, to open it. **Edit** and **Close** are always at the bottom of the screen. What was done shows the three latest: **Show all** gives the rest.
 
 They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
-Touch the arrow of a room or a group to open or close it, and its name to see its page.
+A mark tells how many late tasks and problems each one has. Touch the arrow of a room or a group to open or close it, and its name to see its page.
 
 A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.
 
@@ -120,7 +123,7 @@ Draw your home, and see at a glance where something needs you.
 2. **Add** a room, a zone such as a lawn or a pool, a door, a window, a gate or a fence. Drag the corners and the walls. Touch the length of a side to type the exact one.
 3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem: touch it, and its page starts with the tasks that are late or to do now.
 
-For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
+For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, garage door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. The left and the right of a garage door are those you see from outside. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
 
 For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
 
@@ -128,7 +131,7 @@ A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Ed
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
 
-Touch a gate, a fence, a wall, a railing, a hedge, a front door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
+Touch a gate, a fence, a wall, a railing, a hedge, a front door, a garage door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 
