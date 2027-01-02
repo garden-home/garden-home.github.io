@@ -48,8 +48,10 @@ function openProposal(slot) {
     total.classList.toggle('over', taken > slot.minutes);
   };
   count();
+  // No title tells here what is to do today: on another day, it would be late.
+  const when = (/** @type {PlannedTask} */ line) => formatSoon(line, localDay()) ?? (line.day && slot.day !== line.day ? { text: t('plan.today') } : null);
   const rows = (/** @type {string} */ title, /** @type {PlannedTask[]} */ some) => (some.length ? [el('h3', { className: 'section', textContent: title }), group(...some.map((line) => el('label', { className: 'row' }, boxes[lines.indexOf(line)],
-    rowText(line.task.name, whereabouts(line.task)), lineEnd([{ text: formatDuration(line.task), look: 'strong' }, formatSoon(line, localDay())]))))] : []);
+    rowText(line.task.name, whereabouts(line.task)), lineEnd([{ text: formatDuration(line.task), look: 'strong' }, when(line)]))))] : []);
   /** @type {string[]} */
   let ids = [];
   /** @type {import('./slots.js').Former[]} */

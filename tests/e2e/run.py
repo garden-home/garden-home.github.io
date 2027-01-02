@@ -552,6 +552,13 @@ def by_place(browser):
         # Limited to an area, only its rooms are told. The slot is beside the filter.
         page.js("filterBy({ area: 'Maison' })")
         equal(page.js("return [...document.querySelectorAll('main h3')].map((h) => h.textContent)"), ['Garage'])
+        # What is in the area alone keeps its name when it comes under the title of a room. The time never seems to go back from a unit to the next one.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+          for (const task of home.tasks) task.due = { 'Aérer': day(63), 'Affûter': day(60), 'Purger': day(20) }[task.name] ?? '2099-01-01';
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
+        late = page.js(shown)[page.js(shown).index('En retard'):]
+        equal([late[1], late[2][0], late[3][0], late[4], late[5]], ['Garage', 'Aérer', 'Affûter', 'Maison', ['Purger', 'Chaudière', '−2\u00a0sem.']])
+        equal([late[2][2], late[3][2] in ('−8\u00a0sem.', '−2\u00a0mois')], ['−2\u00a0mois', True])
         page.js("$('[data-key=slot]').click()")
         equal(page.js("return $('dialog h2').textContent"), 'Prévoir un créneau de travail')
     finally:
@@ -746,6 +753,11 @@ def slots(browser):
         act("for (const box of document.querySelectorAll('dialog label.row input')) if (box.checked) box.click(); press('Planifier')")
         equal(act("return [$('dialog').open, $('dialog #toast').textContent]"), [True, 'Choisissez au moins une tâche.'])
         act("for (const box of [...document.querySelectorAll('dialog label.row input')].slice(0, 2)) box.click(); press('Planifier')")
+        # For another day, what is to do today says it.
+        marks = lambda day: act(f"$('dialog').close(); tab('tasks'); press('Prévoir un créneau', 'main'); {day} press('Proposer'); return [...document.querySelectorAll('dialog label.row .mark')].filter((m) => m.textContent === \"Aujourd'hui\").length")  # noqa: E731
+        equal([marks(''), marks("const next = new Date(); next.setDate(next.getDate() + 2); fill('day', [next.getFullYear(), String(next.getMonth() + 1).padStart(2, '0'), String(next.getDate()).padStart(2, '0')].join('-'));")], [0, 2])
+        act("$('dialog').close()")
+        act("press('Prévoir un créneau', 'main'); fill('minutes', '90'); press('Proposer'); press('Planifier')")
         # Today: ticked one after another.
         equal(act("return [$('dialog h2').textContent, document.querySelectorAll('dialog .task').length, $('dialog hgroup p').textContent.replaceAll('\u00a0', ' ')]"), ['Créneau du jour', 2, 'Reste 1 h 20'])
         # Cancelling comes back to the list.
