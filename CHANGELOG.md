@@ -8,9 +8,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 
 - **Plan some time** is no longer among the filters of **To do**: it is a button of its own, under the figures of the day. Its name changes in French. ([#221](https://github.com/garden-home/garden-home.github.io/issues/221))
-- The journal is easier to read: it is by day, and the area of each line stands out in the slot of work too. The choice between the journal and the agenda is beside the filter, and no longer looks like one. ([#222](https://github.com/garden-home/garden-home.github.io/issues/222))
-- The icon of the item is shown in **To do**, the journal, the agenda and the slot of work, and at the top of the page of a task, a problem or something done. ([#223](https://github.com/garden-home/garden-home.github.io/issues/223))
-- The journal and the agenda are by area, or by room or group, as **To do** is, and the titles of the list of the items have the icon of their area. ([#224](https://github.com/garden-home/garden-home.github.io/issues/224))
+- The journal is easier to read: it is by day, and the date is told once. In the slot of work, the area of each line stands out. The choice between the journal and the agenda is beside the filter, and no longer looks like one. ([#222](https://github.com/garden-home/garden-home.github.io/issues/222))
+- The icon of an item is shown with its name in **To do**, the journal, the agenda and the slot of work, and at the top of the page of a task, a problem or something done. ([#223](https://github.com/garden-home/garden-home.github.io/issues/223))
+- The journal and the agenda are by area, then by room or group, as **To do** is. A room or a group now has its title even for a single line, and the titles of the list of the items have the icon of their area. ([#224](https://github.com/garden-home/garden-home.github.io/issues/224))
 - A task or a problem that is for you has the label with your name, as for anyone else. ([#229](https://github.com/garden-home/garden-home.github.io/issues/229))
 - Each item has a card with its name at the top, and its tasks in it, in **To do**, the journal and the agenda: they are always together, and the lines do not repeat its name. ([#231](https://github.com/garden-home/garden-home.github.io/issues/231))
 

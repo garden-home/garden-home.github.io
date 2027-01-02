@@ -178,7 +178,7 @@ classDiagram
 | | `modelstage.js` | Turning and touching the [model](#model) of the plan |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
-| | `placelist.js` | The lines of a screen [by place](#to-do): a title, then a card |
+| | `placelist.js` | The lines of a screen [by place](#to-do): a title, then a card for each item |
 | | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
 | | `modelcanvas.js` | Drawing the [model](#model) of the plan |
 | Shared by the screens | `context.js` | The store and synchronization, changing the data or saying why it is not possible, the state of the interface, common texts |
@@ -190,7 +190,7 @@ classDiagram
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `filter.js` | What the [filter](#filter) keeps |
-| | `places.js` | The tasks [by place](#to-do) |
+| | `places.js` | The tasks, the problems and what was done [by place](#to-do), then by item |
 | | `updates.js` | The tasks that are not [as the guide proposes them now](#bringing-the-tasks-up-to-date) |
 | | `slots.js` | What fits in a [slot of work](#slot-of-work) |
 | | `people.js` | The [people](#people), who something is for and who did it |
@@ -293,7 +293,7 @@ The same ends of lines are in the other lists, all made by `lineEnd` in `compone
 
 The journal, in each day, and the agenda, under each title, are by place too: `placed` in `placelist.js` makes the titles and the cards of the three screens. In a slot of work and in the list of the tasks to update, no title tells the area of a line: a label in front of its details does. `whereOf` in `context.js` leaves it out when the home has a single area. A filter does not: a slot of work can be for all of them meanwhile.
 
-The icon of the item is just before its name where a line starts with something to tick. On the screens that are by place, it is at the top of the card of the item instead. The start of the line then tells what it is: something to tick, done, skipped, or a problem.
+The icon of an item is always with its name: at the top of its card on the screens that are by place, and on the line in a slot of work and in the list of the tasks to update. In the journal, the start of a line tells what it is: done, skipped, or a problem that was solved.
 
 The journal is by month, then by day: the lines do not repeat the date. The choice between the journal and the agenda has the look of the one between the list and the plan, and not that of a filter.
 
