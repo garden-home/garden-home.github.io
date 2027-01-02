@@ -281,9 +281,9 @@ them. Every year or every few years, only the season is proposed.
 The tasks are by urgency, then by place in each group, so that what is in the same place is done at once. There is nothing to choose.
 
 - The problems are at the top, by place too, with the time since they were noticed.
-- `places.js` puts them together: the areas in their order, those that were deleted last, as the journal keeps what was done there, then a room, or else a group, as soon as it has two tasks in this group. With a single one, it stays with its area, and the line tells where it is. For the problems and what is late, the place that has the most pressing one comes first.
+- `places.js` puts them together: the areas in their order, those that were deleted last, as the journal keeps what was done there, then a room, or else a group, even for a single task. Under each title, `byItem` gives a card to what is about the place itself, then one to each item, even for a single line: its name is at the top, and the lines do not repeat it. For the problems and what is late, the place that has the most pressing one comes first.
 - The area is left out of the titles when there is only one, or when the filter keeps a single one. A line does not say again what its title does.
-- Each place has its own card. The line of a task tells where it is and how long it takes. At its end, a mark tells how soon it is, and a label under it who it is for, the person of this device too, in a color of its own that no priority has. The mark is how late, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks, with the whole date for a screen reader. The page of a task has the whole date.
+- The line of a task tells how long it takes, and its trade or its part of the plan if any. At its end, a mark tells how soon it is, and a label under it who it is for, the person of this device too, in a color of its own that no priority has. The mark is how late, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks, with the whole date for a screen reader. The page of a task has the whole date.
 - The problems have a square to tick, and a mark for a priority that is not the usual one.
 - At the top, the day at a glance: how many problems, late tasks and tasks to do now, and about how long these tasks take. What has no known duration is not counted.
 - Planning a [slot of work](#slot-of-work) is a button of its own, under these figures: among the filters, it would look like one.
@@ -293,7 +293,7 @@ The same ends of lines are in the other lists, all made by `lineEnd` in `compone
 
 The journal, in each day, and the agenda, under each title, are by place too: `placed` in `placelist.js` makes the titles and the cards of the three screens. In a slot of work and in the list of the tasks to update, no title tells the area of a line: a label in front of its details does. `whereOf` in `context.js` leaves it out when the home has a single area. A filter does not: a slot of work can be for all of them meanwhile.
 
-The icon of the item is just before its name where a line starts with something to tick. In the journal, it takes the place of the check at the start of the line. It is left out where a title already has it, and on the page of the item.
+The icon of the item is just before its name where a line starts with something to tick. On the screens that are by place, it is at the top of the card of the item instead. The start of the line then tells what it is: something to tick, done, skipped, or a problem.
 
 The journal is by month, then by day: the lines do not repeat the date. The choice between the journal and the agenda has the look of the one between the list and the plan, and not that of a filter.
 

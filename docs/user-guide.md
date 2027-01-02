@@ -33,7 +33,7 @@ The first screen answers one question: what needs me today?
 | Coming | Within a month, folded |
 | Later | The rest, folded |
 
-- In each group, the problems and the tasks are by place: the area, then a room or a group when it has several of them. You can do at once all there is to do in the garage.
+- In each group, the problems and the tasks are by place: the area, then the room or the group if any. Each item has its own card there, with all its tasks. You can do at once all there is to do in the garage.
 - At the top, a few numbers sum up the day: the problems, what is late, what is to do now, and about how long it takes.
 - The mark at the end of a line tells when: how late it is, or the day to come. The label under it tells who it is for, you included.
 - A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).

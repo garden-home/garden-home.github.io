@@ -109,6 +109,10 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .area { display: inline-flex; align-items: center; gap: .25rem; margin-right: .2rem; padding: .05rem .5rem .05rem .35rem; border-radius: .5rem; background: var(--tint); font-size: .8rem; font-weight: 600; color: var(--accent); vertical-align: middle; }
 .area svg { width: 1rem; height: 1rem; }
 .row small > svg { width: 1.1rem; height: 1.1rem; margin-right: .3rem; vertical-align: text-bottom; color: var(--accent); }
+.item-title { display: flex; align-items: center; gap: .45rem; margin: 0; padding: .65rem 1rem 0; font-size: .9rem; font-weight: 600; color: var(--soft); overflow-wrap: anywhere; }
+.item-title svg { width: 1.15rem; height: 1.15rem; color: var(--accent); }
+.item-title + :is(.row, .task) { border-top: 0; }
+.group + .of-item { margin-top: .5rem; }
 .month-title { font-size: 1.1rem; color: var(--ink); }
 .day-title { margin: 1.4rem .25rem .35rem; font-size: .95rem; font-weight: 650; color: var(--ink); }
 .day-title::first-letter { text-transform: uppercase; }
