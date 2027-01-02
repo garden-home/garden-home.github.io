@@ -1,6 +1,7 @@
 // The plan seen as a model.
-import { rectangle } from '../app/js/geometry.js';
+import { banded, rectangle } from '../app/js/geometry.js';
 import { barsOf, boxOf, fencesOf, fitted, gatesOf, hides, layered, lens, ordered, reliefOf, shared, shifted, sidesSeen, standingAt, STOREY, stacked, swung, wallsOf, zoomed } from '../app/js/solid.js';
+import { traced } from '../app/js/drawing.js';
 import { equal, test } from './harness.js';
 
 const SIZE = { width: 400, height: 600 };
@@ -95,7 +96,7 @@ await test('a fence stands alone, with a hole where its gate is, and cuts no wal
   equal(wallsOf([room('a', 0, 0, 4, 3)], [opening('fence', 2, 0, 4)]).flatMap(({ holes }) => holes), []);
 });
 await test('a hedge is a volume, seen from above and on the sides turned towards the person', () => {
-  const seen = (turn) => boxOf([[0, 0], [4, 0]], { height: 2, depth: 1 }, camera({ turn })).map(({ top, points }) => [top, ...near(points.slice(0, 2).flatMap(([point, high]) => [...point, high]))]);
+  const seen = (turn) => boxOf({ points: banded([[0, 0], [4, 0]], 1)[0], first: true, last: true }, 2, camera({ turn })).map(({ top, points }) => [top, ...near(points.slice(0, 2).flatMap(([point, high]) => [...point, high]))]);
   const above = [true, 0, -0.5, 2, 4, -0.5, 2];
   equal([seen(0), seen(180)], [[[false, 4, 0.5, 0, 0, 0.5, 0], above], [[false, 0, -0.5, 0, 4, -0.5, 0], above]]);
   equal(seen(45).length, 3);
@@ -120,4 +121,14 @@ await test('what is raised is drawn after what is flat, the furthest first, and 
 });
 await test('the outside of what is raised is seen from the front, and the inside of a hole from the back', () => {
   for (const points of [rectangle(0, 0, 4, 3), rectangle(0, 0, 4, 3).reverse()]) equal([false, true].map((dug) => sidesSeen(points, camera(), dug).map((edge) => edge.map(([, y]) => y))), [[[3, 3]], [[0, 0]]]);
+});
+
+await test('a fence that turns has a side for each of its parts, which meet at the corner', () => {
+  const hedge = { ...opening('fence', 2, 0, 1), ...traced([[0, 0], [4, 0], [4, 3]]), style: 'hedge' };
+  const walls = fencesOf([hedge, { ...opening('gate', 4, 2, 1), angle: 90 }]);
+  equal(walls.map(({ edge, band }) => [near(edge.flat()), band.first, band.last]), [[[0, 0, 4, 0], true, false], [[4, 0, 4, 1.5], false, true], [[4, 2.5, 4, 3], true, true]]);
+  equal(walls.slice(0, 2).map(({ band }) => near(band.points.flat())), [[0, -0.3, 4.3, -0.3, 3.7, 0.3, 0, 0.3], [4.3, -0.3, 4.3, 1.5, 3.7, 1.5, 3.7, 0.3]]);
+  // Where it goes on, no end is seen, from any side.
+  const ends = (turn) => boxOf(walls[0].band, 1.6, camera({ turn })).filter(({ top }) => !top).map(({ points: [[from], [to]] }) => near([...from, ...to]));
+  equal([0, 90, 180, 270].map((turn) => ends(turn).length), [1, 0, 1, 1]);
 });

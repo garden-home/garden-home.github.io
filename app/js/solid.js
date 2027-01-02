@@ -1,7 +1,7 @@
 // The plan seen as a model, from above and at an angle: where each point is on the screen, the walls and what hides what. Nothing is saved
 // about heights: they are the usual ones. There is no perspective, so that what is parallel stays parallel.
-import { bulkOf, endsOf, openingUnder, piecesOf } from './drawing.js';
-import { along, bounds, distance, edges, heart, inside, project, rounded, surface } from './geometry.js';
+import { bulkOf, endsOf, openingUnder, runsOf, spansOf } from './drawing.js';
+import { along, banded, bounds, distance, edges, heart, inside, project, rounded, surface } from './geometry.js';
 
 export const WALL_HEIGHT = 2.5; // meters, like all that follows
 export const STOREY = 2.7; // from a floor to the next one
@@ -87,13 +87,16 @@ export const gatesOf = (rooms, openings) => openings.filter((opening) => opening
   return { shape: { ...opening, kind: 'gate', name: '', points: edge }, side: 0, edge, long: opening.width, gate: true, holes: [{ opening, from: 0, to: opening.width, bottom: 0, top: GATE_HEIGHT }], inward: [0, 0] };
 });
 
-// The fences, each one a wall of its own that is only a hole, like a gate. One with gates is in several pieces, on both sides of each of them.
+// The fences, each one a wall of its own that is only a hole, like a gate. There is one for each of its sides, and on both sides of each of its gates.
 /** @type {(openings: Opening[]) => Wall[]} */
 export const fencesOf = (openings) => openings.filter(({ kind }) => kind === 'fence').flatMap((opening) => {
-  const ends = endsOf(opening);
-  return piecesOf(opening, openings).map(([from, to]) => {
-    const edge = /** @type {[Point, Point]} */ ([along(ends, from / opening.width), along(ends, to / opening.width)]);
-    return { shape: { ...opening, name: '', points: edge }, side: 0, edge, long: to - from, gate: /** @type {true} */ (true), holes: [{ opening, from: 0, to: to - from, bottom: 0, top: bulkOf(opening).height }], inward: /** @type {Point} */ ([0, 0]) };
+  const { height, depth } = bulkOf(opening);
+  return runsOf(opening, openings).flatMap((run) => {
+    const [bands, spans] = [banded(run, depth), spansOf(run)];
+    return spans.map((edge, i) => {
+      const long = distance(...edge);
+      return { shape: { ...opening, name: '', points: edge }, side: 0, edge, long, gate: /** @type {true} */ (true), band: { points: bands[i], first: !i, last: i === spans.length - 1 }, holes: [{ opening, from: 0, to: long, bottom: 0, top: height }], inward: /** @type {Point} */ ([0, 0]) };
+    });
   });
 });
 
@@ -143,16 +146,12 @@ export function sidesSeen(points, { turn }, dug) {
   return all.filter(([[a, b], [c, d]]) => ((d - b) * sin - (c - a) * cos) * way > 0.001).sort((a, b) => near(a) - near(b));
 }
 
-// What is seen of a fence that is deep: the sides that are turned towards the person, and its top. Each point has its height.
-/** @type {(edge: [Point, Point], size: { height: number, depth: number }, camera: ModelCamera) => { top: boolean, points: [Point, number][] }[]} */
-export function boxOf(edge, { height, depth }, camera) {
-  const [[x, y], [u, v]] = edge;
-  const long = distance(...edge) || 1;
-  const [right, down] = [(-(v - y) / long) * (depth / 2), ((u - x) / long) * (depth / 2)];
-  /** @type {Point[]} */
-  const base = [[x - right, y - down], [u - right, v - down], [u + right, v + down], [x + right, y + down]];
+// What is seen of a fence that is deep: the sides that are turned towards the person, and its top. Each point has its height. Where it goes on after a corner, it has no end.
+/** @type {(band: { points: Point[], first: boolean, last: boolean }, height: number, camera: ModelCamera) => { top: boolean, points: [Point, number][] }[]} */
+export function boxOf({ points: base, first, last }, height, camera) {
+  const inner = [...(last ? [] : [base[1]]), ...(first ? [] : [base[3]])]; // where its ends start
   return [
-    ...sidesSeen(base, camera, false).map(([from, to]) => ({ top: false, points: /** @type {[Point, number][]} */ ([[from, 0], [to, 0], [to, height], [from, height]]) })),
+    ...sidesSeen(base, camera, false).filter(([from]) => !inner.includes(from)).map(([from, to]) => ({ top: false, points: /** @type {[Point, number][]} */ ([[from, 0], [to, 0], [to, height], [from, height]]) })),
     { top: true, points: base.map((point) => /** @type {[Point, number]} */ ([point, height])) },
   ];
 }

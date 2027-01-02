@@ -90,6 +90,7 @@ export const GUIDE = {
   ] },
   fir: { icon: 'tree', thirsty: true, tasks: [
     { id: 'firWater', repeat: { every: 1, unit: 'week' }, months: { from: 6, to: 8 } },
+    { id: 'firCones', season: { from: 10, to: 11 } },
   ] },
   cypress: { icon: 'hedge', noted: true, tasks: [
     { id: 'cypress', season: { from: 8, to: 8 }, noted: true },
@@ -543,6 +544,7 @@ export const FITTINGS = {
   window: { shutter: 'shutter', blind: 'shutter', screen: '' },
   door: { lock: 'lock', doorShutter: 'shutter' },
   gate: { lock: 'lock', intercom: '' },
+  roof: { solarPanel: 'socket', skylight: '', antenna: '' },
 };
 
 /** @type {(name: string, wordsOf: (room: string) => string) => string | null} */

@@ -1,5 +1,5 @@
 // Where what is moved with a finger is put: in line with what is there, or at a right angle. "reach" is how far it is drawn, in meters.
-import { along, angle, direction, distance, edges, project, turned } from './geometry.js';
+import { along, angle, asRing, direction, distance, edges, project, turned } from './geometry.js';
 
 const tenth = (/** @type {number} */ value) => Math.round(value * 10) / 10;
 /** @type {(from: Point, to: Point) => Point} */
@@ -36,13 +36,13 @@ export function aligned(points, move, others, reach) {
 
 // Where a corner goes so that angles are right: the one with each side beside it, if possible both, or its own one.
 // "snap" puts a point in line with what is there. The rays are the sides at a right angle.
-/** @type {(points: Point[], i: number, to: Point, reach: number, snap: (point: Point) => Point) => { point: Point, rays: [Point, Point][] }} */
-export function squared(points, i, to, reach, snap) {
-  const at = (/** @type {number} */ j) => points[(i + j + points.length) % points.length];
+/** @type {(points: Point[], i: number, to: Point, reach: number, snap: (point: Point) => Point, open?: boolean) => { point: Point, rays: [Point, Point][] }} "open" for a line, whose ends have a single side */
+export function squared(points, i, to, reach, snap, open = false) {
+  const at = (/** @type {number} */ j) => (open ? points[i + j] : points[(i + j + points.length) % points.length]); // none beyond an end
   const [before, after] = [at(-1), at(1)];
-  for (const end of [before, after]) if (distance(to, end) < reach) return { point: end, rays: [] }; // the two become one
+  for (const end of [before, after]) if (end && distance(to, end) < reach) return { point: end, rays: [] }; // the two become one
   // The lines on which the angle at each end is right.
-  const lines = points.length < 4 ? [] : [[before, at(-2)], [after, at(2)]].filter(([end, far]) => distance(end, far) > 0.01)
+  const lines = points.length < 4 && !open ? [] : [[before, at(-2)], [after, at(2)]].filter(([end, far]) => end && far && distance(end, far) > 0.01)
     .map(([end, far]) => { const [x, y] = unit(end, far); return { end, way: /** @type {Point} */ ([-y, x]) }; });
   const off = (/** @type {{ end: Point, way: Point }} */ { end, way }) => Math.abs(cross(way, [to[0] - end[0], to[1] - end[1]]));
   const near = lines.filter((line) => off(line) < reach).sort((a, b) => off(a) - off(b));
@@ -67,6 +67,7 @@ export function squared(points, i, to, reach, snap) {
     }
     return { point, rays: [[end, point]] };
   }
+  if (!before || !after) return { point: snap(to), rays: [] };
   // Its own angle is right anywhere on the circle that goes through both ends.
   const middle = along([before, after], 0.5);
   const radius = distance(before, after) / 2;
@@ -86,20 +87,24 @@ export function across([start, end]) {
 }
 
 // The outline with a side pushed by some meters. Its ends slide along the sides beside it, which keep their direction.
-/** @type {(points: Point[], i: number, by: number) => Point[]} */
-export function pushed(points, i, by) {
+/** @type {(points: Point[], i: number, by: number, open?: boolean) => Point[]} "open" for a line: nothing is beside its first and last sides */
+export function pushed(points, i, by, open = false) {
   const n = points.length;
   const [a, b] = [i, (i + 1) % n];
   const [x, y] = across([points[a], points[b]]);
-  const slide = (/** @type {Point} */ end, /** @type {Point} */ far) => {
+  const slide = (/** @type {Point} */ end, /** @type {Point | null} */ far) => {
+    if (!far) return /** @type {Point} */ ([end[0] + x * by, end[1] + y * by]);
     const [u, v] = unit(far, end);
     const slope = u * x + v * y;
     // Nearly in line with the side: it could not follow, and a new corner would be needed. The end moves straight instead.
     return /** @type {Point} */ (Math.abs(slope) < 0.2 ? [end[0] + x * by, end[1] + y * by] : [end[0] + (u * by) / slope, end[1] + (v * by) / slope]);
   };
-  const [first, second] = [slide(points[a], points[(i - 1 + n) % n]), slide(points[b], points[(i + 2) % n])];
+  const [first, second] = [slide(points[a], open && !i ? null : points[(i - 1 + n) % n]), slide(points[b], open && i + 2 >= n ? null : points[(i + 2) % n])];
   return points.map((point, j) => (j === a ? first : j === b ? second : point));
 }
+
+/** @type {(line: Point[], i: number, by: number) => Point[]} the same for a side of a fence */
+export const pushedSpan = (line, i, by) => asRing(line, (ring) => pushed(ring, i, by), () => pushed(line, i, by, true));
 
 // How far to push a side: in line with a corner that is there, or to the nearest 10 cm.
 /** @type {(edge: [Point, Point], by: number, others: Point[][], reach: number) => { by: number, guides: [number, number][] }} */

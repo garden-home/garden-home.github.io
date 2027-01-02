@@ -68,7 +68,7 @@ export const locatedOf = (values, { kind, part }) => ({ kind: !values.kind && ki
 export function aboutPart(part) {
   const found = partOf(store.state, part);
   const [room] = (found?.rooms ?? []).flatMap(({ id }) => roomAt(store.state, id) ?? []);
-  const place = found?.opening && isFree(found.opening) ? 'garden' : 'house';
+  const place = found?.opening && isFree(found.opening) && found.kind !== 'gutter' ? 'garden' : 'house';
   const area = shownArea() ?? areas(store.state).find(({ icon }) => icon === place)?.id ?? areas(store.state)[0].id;
   return { about: room ? { areaId: room.areaId, itemId: room.id } : { areaId: area, itemId: null }, located: { kind: PART_TRADES[found?.kind ?? '']?.[0], part } };
 }

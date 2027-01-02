@@ -120,28 +120,36 @@ dates: a few kilometers can change the altitude a lot.
 Draw your home, and see at a glance where something needs you.
 
 1. In **Plan**, touch **Start the plan**, choose a level, then **Edit**.
-2. **Add** a room, a zone such as a lawn or a pool, a door, a window, a gate or a fence. Drag the corners and the walls. Touch the length of a side to type the exact one.
+2. **Add** a room, a zone such as a lawn or a pool, a door, a window, a gate, a fence, a gutter or a roof. Drag the corners and the walls. Touch the length of a side to type the exact one.
 3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem: touch it, and its page starts with the tasks that are late or to do now.
 
 For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, garage door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
 
 A **garage door** that is lifted can have a **wicket door** in it, on the left or the right as you see it from outside. The dashed line shows the place that the panel takes under the ceiling once it is open: put nothing high there.
 
-For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
+For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. Once it turns, each side has its own length. A gate goes in it: touch where it is.
+
+It can turn and stay a single one: it is changed like the walls of a room. Touch it, then the **middle of a side** and **Add a corner**, and drag this corner. Drag the middle of a side to push this side. Touch a corner to remove it, or the length of a side to type the exact one. If you drew several ones that touch, touch one, then **Join**: their tasks and problems are kept.
+
+A **gutter** is added in the same way: touch a wall to go all along it, or drag, then add corners to go around the house. Then choose **Downpipe**, and touch the gutter where it is. Draw them on the level they are at the top of.
+
+For the **roof**, choose the level that is just under it, then **Add**, **Roof**, and touch a room: it covers the whole house. Choose its form (two slopes, four, one or flat) and its slope. **Turn the slopes** puts the ridge the other way. If the floor above only covers a part of the house, choose the level below too, and touch a room beside that floor: its roof goes from the wall of the floor above to the outside, even over a part of a room. To cover something else, drag from one corner to the other.
+If the roof goes on over a covered terrace, pull its side to the end of the terrace, unless it already covers it.
+On the plan, touch its dashed edge to select it, report a problem or add a task.
 
 A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Edit**, and type its **height**: `0.4` for a raised terrace, `-1.5` for a pool. A zone drawn inside another one starts from its top, so a pool is dug in the terrace around it.
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
 
-Touch a gate, a fence, a wall, a railing, a hedge, a front door, a garage door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
+Touch a gate, a fence, a wall, a railing, a hedge, a gutter, the edge of a roof, a front door, a garage door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 
-A socket, a radiator, a picture on a wall, a shutter on a window: touch the wall, the door, the window or the gate, then **Add an item here**. The usual ones are proposed. They follow the wall when you move it, and stay in your list if you delete it. If a wall is hard to touch, touch the room, then **Choose a wall**. To move one along the wall, touch **Edit** and drag it.
+A socket, a radiator, a picture on a wall, a shutter on a window, solar panels on the roof: touch the wall, the door, the window, the gate or the edge of the roof, then **Add an item here**. The usual ones are proposed. They follow the wall when you move it, and stay in your list if you delete it. If a wall is hard to touch, touch the room, then **Choose a wall**. To move one along the wall, touch **Edit** and drag it.
 
 **Search** at the top of the plan: only the items found stay on it, with their name. The list of the results tells the level of each one: touch one to see it on the plan. What is not on the plan yet opens its page.
 
-**3D** shows the plan as a model. Turn it with one finger, move and zoom it with two. Rooms, items and outer walls open when you touch them, as on the plan. For a wall between two rooms, touch the room, then **Choose a wall**. **The whole house** shows all the levels at once. **2D** goes back to the plan.
+**3D** shows the plan as a model. Turn it with one finger, move and zoom it with two. Rooms, items and outer walls open when you touch them, as on the plan. For a wall between two rooms, touch the room, then **Choose a wall**. **The whole house** shows all the levels at once, with the roof: the button with a roof hides it, or shows it again. **2D** goes back to the plan.
 Every wall has the same height: the app does not know the real ones.
 
 To save time, **Import** brings a plan in DXF, a format many measuring apps and architects can export, or puts a picture under your drawing, such as a map or an old plan, to draw over it. That picture stays on this device.
@@ -153,7 +161,7 @@ photos, a place on the plan and, with **Create a task**, something to do about i
 
 In the building, a **type** tells what it is about: door, window, lock, shutter or gate, wall, plumbing, electricity, heating or roof. It is optional.
 
-On the plan, touch a **wall**, a **door**, a **window**, a **gate** or a **fence** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
+On the plan, touch a **wall**, a **door**, a **window**, a **gate**, a **fence**, a **gutter** or the edge of the **roof** to report a problem or add a task there: a shutter that is stuck, a pipe to bleed in winter. You then find there everything about it, with what
 was done. If a wall is too thin to touch, touch the room, then **Choose a wall**.
 
 ## Journal and photos
