@@ -310,6 +310,7 @@ body:has(.stage) .finder { padding: .3rem 1rem .6rem; }
 .house:focus-visible .walls { stroke: var(--accent); }
 .opening .gap { fill: var(--room); }
 .opening .framed, .opening path { stroke: var(--wall); stroke-width: 1.5; }
+.opening .lifted { fill: none; stroke-dasharray: 5 4; }
 .opening:is(.selected, :focus-visible) :is(.gap, path) { stroke: var(--accent); stroke-width: 2.5; }
 .model polygon { stroke: var(--wall); stroke-width: 1; stroke-linejoin: round; }
 .canvas .wall { stroke: var(--wall); stroke-width: 1.5; stroke-linejoin: round; }

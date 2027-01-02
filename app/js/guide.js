@@ -336,6 +336,11 @@ export const GUIDE = {
     { id: 'patioDoorClean', repeat: { every: 6, unit: 'month' } },
     { id: 'patioDoorGrease', repeat: { every: 1, unit: 'year' } },
   ] },
+  garageDoor: { icon: 'garage', noted: true, tasks: [
+    { id: 'garageDoorCheck', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'garageDoorOil', repeat: { every: 1, unit: 'year' }, noted: true },
+    { id: 'garageDoorWash', repeat: { every: 6, unit: 'month' } },
+  ] },
   sprinkler: { icon: 'watering', tasks: [
     { id: 'sprinklerFlush', season: { from: 4, to: 4 } },
     { id: 'sprinklerCheck', repeat: { every: 1, unit: 'month' }, months: { from: 4, to: 9 } },
@@ -546,7 +551,7 @@ export const SECTIONS = {
   bathroom: ['toilet', 'shower', 'bath', 'washbasin', 'towels', 'toothbrush'],
   kitchen: ['sink', 'tap', 'oven', 'cooker', 'hob', 'microwave', 'coffeeMachine', 'kettle', 'fridge', 'freezer', 'dishwasher', 'cookerHood', 'washer', 'dryer'],
   heating: ['boiler', 'radiator', 'chimney', 'pelletStove', 'heatPump', 'waterHeater', 'softener', 'ventilation'],
-  house: ['bed', 'frontDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
+  house: ['bed', 'frontDoor', 'garageDoor', 'windows', 'patioDoor', 'rollerShutter', 'smokeDetector', 'gutters', 'solarPanels', 'septicTank'],
   potted: ['pottedLemon', 'pottedFicus', 'pottedMonstera', 'pottedAloe', 'pottedPapyrus', 'orchid', 'peaceLily'],
   outdoors: ['lawn', 'flowerBed', 'deck', 'tiledTerrace', 'gate', 'electricGate', 'fence', 'gardenWall', 'railing', 'outdoorTap', 'mower', 'hedgeTrimmer', 'chainsaw', 'gardenTools'],
   water: ['irrigation', 'sprinkler', 'dripIrrigation', 'solenoidValve', 'irrigationController', 'well', 'wellPump', 'pressureTank', 'pool', 'poolFiltration', 'poolPump', 'sandFilter', 'cartridgeFilter', 'saltCell', 'phController', 'poolHeatPump', 'poolRobot', 'poolLiner', 'poolCover', 'bubbleCover'],

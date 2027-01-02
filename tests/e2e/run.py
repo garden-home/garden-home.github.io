@@ -837,7 +837,7 @@ def guide(browser):
         # The list: sections, a search that also knows the other names, and what was typed in the form stays.
         opener = "$('dialog .opener')"
         act("$('#add').click(); type('Coin du fond'); fill('notes', 'Au rez-de-chaussée')")
-        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 114, 'Aucune'])
+        equal(act(f"const one = $('dialog .found').childNodes.length; {opener}.click(); return [one, {opener}.getAttribute('aria-expanded'), [...document.querySelectorAll('.found h3')].map((h) => h.textContent).slice(0, 2), document.querySelectorAll('.found .row').length, $('.found .row[aria-pressed=true]').textContent]"), [0, 'true', ['Salle de bain', 'Cuisine et linge'], 115, 'Aucune'])
         browser.type('dialog .panel .search', 'wc')
         equal(act("return [...document.querySelectorAll('.found .name')].map((n) => n.textContent)"), ['Toilettes'])
         act("const s = $('dialog .panel .search'); s.value = 'zzz'; s.dispatchEvent(new Event('input')); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))")
@@ -868,7 +868,7 @@ def guide_tab(browser):
         act("tab('items'); $('#add').click(); type('Lit'); press('Enregistrer'); $('#add').click(); type('Lit du haut'); press('Enregistrer'); tab('guide')")
         mine = "const mine = (name) => { const { items, tasks } = data(); const { id } = items.find((x) => x.name === name); return tasks.filter((x) => x.itemId === id && !x.deletedAt).map((x) => [x.name, x.repeat?.every ?? null]); }; "
         kept = act(mine + "return mine('Lit du haut')")
-        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [114, 0, 'Salle de bain'])
+        equal(act("return [document.querySelectorAll('main .row').length, document.querySelectorAll('main .row.changed').length, $('main .section').textContent]"), [115, 0, 'Salle de bain'])
         # The search keeps the focus while typing.
         browser.type('main .search', 'wc')
         equal(act("return [rows('main').map(([name]) => name), document.activeElement === $('main .search')]"), [['Toilettes'], True])
@@ -1410,14 +1410,21 @@ def gates(browser):
         browser.wait("document.querySelector('[data-hit=opening]')", 'the plan to be drawn')
         # One that was drawn before can become a patio door.
         act("tap(middle('[data-key=opening-w1] .touch')); press('Modifier', 'main')")
-        equal(act("return [$('dialog h2').textContent, [...$('dialog form').elements.style.options].map((o) => o.textContent)]"), ['Fenêtre', ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Passage sans porte', 'Fenêtre', 'Fenêtre coulissante']])
+        equal(act("return [$('dialog h2').textContent, [...$('dialog form').elements.style.options].map((o) => o.textContent)]"), ['Fenêtre', ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Porte de garage basculante', 'Porte de garage avec portillon à gauche', 'Porte de garage avec portillon à droite', 'Passage sans porte', 'Fenêtre', 'Fenêtre coulissante']])
         act("fill('style', 'patioDoor'); fill('width', '2,4'); press('Enregistrer')")
         equal(act("return [open(), $('.status strong').textContent]"), [[['door', 'patioDoor', 2.4]], 'Baie vitrée'])
         # The kind is chosen before the wall is touched.
         act("add('door')")
-        equal(act("return chips()"), ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Passage sans porte'])
+        equal(act("return chips()"), ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Porte de garage basculante', 'Porte de garage avec portillon à gauche', 'Porte de garage avec portillon à droite', 'Passage sans porte'])
         act("$('[data-key=style-frontDoor]').click(); const { left, top, height } = $('[data-hit=shape]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); tap([left + 2 - at.left, top + height / 2 - at.top])")
         equal(act("return open()[1]"), ['door', 'frontDoor', 0.9])
+        # A garage door: the place of its panel once lifted, and the door that is in it.
+        drawn = "return [...document.querySelectorAll('.opening.selected path')].map((p) => [p.classList.contains('lifted'), p.getAttribute('d').includes('A')])"
+        equal(act(drawn), [[False, True]])
+        for style, name, paths in (('garageDoor', 'Porte de garage basculante', [[True, False], [False, False]]), ('rightWicketGarageDoor', 'Porte de garage avec portillon à droite', [[True, False], [False, True]])):
+            act(f"press('Modifier', 'main'); fill('style', '{style}'); fill('width', '2,4'); press('Enregistrer')")
+            equal(act("return [open()[1], $('.status strong').textContent]"), [['door', style, 2.4], name])
+            equal(act(drawn), paths)
         # A gate, on the side of the lawn, then moved away from it.
         act("$('[data-key=level-outside]').click()")
         browser.wait("document.querySelector('[data-key=shape-l1]')", 'the garden to be drawn')
@@ -1440,6 +1447,13 @@ def gates(browser):
         equal(act("return [...document.querySelectorAll('dialog .name')].some((n) => n.textContent === 'Suivre son entretien')"), False)
         act("press('Fermer'); turn()")
         browser.wait("document.querySelector('.model .gate')", 'the model to be drawn')
+        # The garage door and the one in it.
+        act("$('[data-key=level-ground]').click()")
+        equal(act("return document.querySelectorAll('.model g > .leaf + .leaf').length > 0"), True)
+        act("turn()")
+        browser.wait("$('.opening[aria-label^=\\'Porte de garage\\']')".replace('$(', 'document.querySelector('), 'the plan to be back')
+        act("$('.opening[aria-label^=\\'Porte de garage\\']').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); press('Suivre son entretien')")
+        equal(act("return [$('dialog [name=guide]').value, document.querySelectorAll('dialog [name^=care-]').length]"), ['garageDoor', 3])
     finally:
         site.close()
 

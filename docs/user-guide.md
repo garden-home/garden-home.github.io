@@ -123,7 +123,7 @@ Draw your home, and see at a glance where something needs you.
 2. **Add** a room, a zone such as a lawn or a pool, a door, a window, a gate or a fence. Drag the corners and the walls. Touch the length of a side to type the exact one.
 3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem: touch it, and its page starts with the tasks that are late or to do now.
 
-For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
+For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, garage door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. The left and the right of a garage door are those you see from outside. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
 
 For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
 
@@ -131,7 +131,7 @@ A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Ed
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
 
-Touch a gate, a fence, a wall, a railing, a hedge, a front door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
+Touch a gate, a fence, a wall, a railing, a hedge, a front door, a garage door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 

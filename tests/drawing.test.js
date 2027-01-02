@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, bulkOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, lengthened, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, bulkOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, lengthened, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -688,8 +688,21 @@ await test('a precise door is still a door for a version that does not know it, 
   changeOpening(home, plain, savedStyle('window'));
   equal(saved(plain), ['window', undefined]);
   equal([{ kind: 'door', style: 'revolving' }, { kind: 'window', style: 'frontDoor' }, { kind: 'hatch', style: 'electricGate' }, { kind: 'frontDoor' }, { kind: 'toString' }].map(styleOf), ['door', 'window', 'door', 'door', 'door']);
+  changeOpening(home, plain, { ...savedStyle('leftWicketGarageDoor'), width: STYLES.leftWicketGarageDoor.width });
+  equal([saved(plain), partOf(home, { id: plain }).length], [['door', 'leftWicketGarageDoor'], 2.4]);
   equal(stylesOf(['window']), ['window', 'slidingWindow']);
   equal(JSON.stringify(parseHome(JSON.stringify(home))), JSON.stringify(home));
+});
+await test('the door in a garage door is on its side for who is outside, whatever the direction of the wall', () => {
+  const home = started();
+  room(home, 0, 0, 6, 5);
+  const at = (y, angle, style) => garageDoorOf(home, { id: 'g', levelId: GROUND, ...savedStyle(style), x: 3, y, angle, width: 2.4 });
+  // Outside is above the first wall: looking down at the plan, the left is where x grows. It is the other way round for the wall in front.
+  const [left, right] = [[0.25, 1.05], [-1.05, -0.25]];
+  const near = ({ inwards, wicket }) => [inwards, wicket.map((one) => Math.round(one * 100) / 100)];
+  equal([at(0, 0, 'leftWicketGarageDoor'), at(0, 0, 'rightWicketGarageDoor')].map(near), [[1, left], [1, right]]);
+  equal([at(0, 180, 'leftWicketGarageDoor'), at(5, 0, 'leftWicketGarageDoor'), at(5, 180, 'leftWicketGarageDoor')].map(near), [[-1, right], [-1, right], [1, left]]);
+  equal([at(0, 0, 'garageDoor').wicket, garageDoorOf(home, { id: 'g', levelId: GROUND, ...savedStyle('leftWicketGarageDoor'), x: 3, y: 0, angle: 0, width: 1 }).wicket.map((one) => Math.round(one * 100) / 100)], [null, [-0.25, 0.35]]);
 });
 await test('a gate that two zones share stays with the one that does not move', () => {
   const home = started();
