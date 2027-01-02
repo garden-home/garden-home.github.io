@@ -5,6 +5,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Added
+
+- **Update my tasks**, in the guide: all the tasks that are not as their entry proposes them now, updated in one go and undone as easily. Those whose dates you changed are listed apart. ([#211](https://github.com/garden-home/garden-home.github.io/issues/211))
+
+### Fixed
+
+- An item that has all the tasks of its entry is no longer shown with other tasks when one of their names has a colon, in French, and this task is not proposed twice. ([#211](https://github.com/garden-home/garden-home.github.io/issues/211))
+
 ## 0.16.0 - 2027-01-01
 
 ### Added

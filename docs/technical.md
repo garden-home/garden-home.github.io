@@ -65,6 +65,7 @@ classDiagram
     syncdialogs.js
     taskdialogs.js
     templatedialog.js
+    updatedialogs.js
     views.js
     weatherdialogs.js
   }
@@ -116,6 +117,7 @@ classDiagram
     people.js
     filter.js
     slots.js
+    updates.js
   }
   class base["Base"] {
     <<layer>>
@@ -168,6 +170,7 @@ classDiagram
 | | `filterbar.js` | The [filter](#filter) at the top of a screen, and the dialog to choose it |
 | | `itemlist.js` | The [items as a list](#list-of-the-items), beside the plan |
 | | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
+| | `updatedialogs.js` | The list of the tasks to [bring up to date](#bringing-the-tasks-up-to-date) |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | | `modelstage.js` | Turning and touching the [model](#model) of the plan |
@@ -184,6 +187,7 @@ classDiagram
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `filter.js` | What the [filter](#filter) keeps |
+| | `updates.js` | The tasks that are not [as the guide proposes them now](#bringing-the-tasks-up-to-date) |
 | | `slots.js` | What fits in a [slot of work](#slot-of-work) |
 | | `people.js` | The [people](#people), who something is for and who did it |
 | | `problems.js` | The changes made to the [problems](#problems) |
@@ -299,6 +303,16 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - Once an entry is saved, or is back to the original, the person chooses which of its items follow (`stepsToFollow` and `followEntry` in `model.js`). A task of an item is found by the name it had in the entry, in any language. What is new goes to a group that has the same entry, and not to each of its items too. Only what changed in the entry changes in the task: a period that the person chose stays if the entry did not touch it, and a task that was left out is not added.
 - Nothing is saved to tell which items follow an entry: their tasks are compared with it.
 - Going back to the original deletes the record. So does deleting an entry of the person: the items that had it stay, with their tasks.
+
+### Bringing the tasks up to date
+
+A new version can change the dates that the guide proposes. The tasks that exist do not follow by themselves: `updates.js` finds those that are not as their entry tells, in the whole home, and the person chooses.
+
+- Nothing is saved for that: a task is found by its name, in any language, and compared with its entry, at the place of the home. `FORMER` in `guide.js` has the dates of the older versions, and `RENAMED` the tasks that had another name.
+- A task that still has former dates was not changed by the person: it is ticked. Any other one can be a choice, and is listed apart, unticked. So is one whose entry was changed by the person, as they then chose which items follow.
+- The usual tasks of an area are compared with `templates.js` in the same way.
+- Only the dates change, and the name of a task that was renamed. A task that an item does not have is not added: it was left out by the person.
+- The list is made again when it is saved, as another device can have changed the tasks. Undoing leaves those that were changed since.
 
 ## Rooms
 
