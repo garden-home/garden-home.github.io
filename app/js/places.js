@@ -13,7 +13,7 @@ function aroundOf(home, record) {
   return room ?? group ?? null;
 }
 
-// The areas keep their order, and the lines theirs. In an area, what is in no such room nor group comes first. "recordOf" gives what a line is about.
+// The areas keep their order, and the lines theirs. Those that were deleted come last: what was done there stays in the journal. In an area, what is in no such room nor group comes first. "recordOf" gives what a line is about.
 // With "pressing", the lines are from the most pressing one, and the place that has it comes first.
 /**
  * @template T
@@ -24,7 +24,7 @@ function aroundOf(home, record) {
  * @returns {{ area: Area, around: Item | null, lines: T[] }[]}
  */
 export function byPlace(home, lines, recordOf, pressing = false) {
-  const places = areas(home).flatMap((area) => {
+  const places = [...areas(home), ...home.areas.filter(({ deletedAt }) => deletedAt)].flatMap((area) => {
     const here = lines.filter((line) => areaOf(home, recordOf(line)).id === area.id).map((line) => ({ line, around: aroundOf(home, recordOf(line)) }));
     const count = (/** @type {Item | null} */ around) => here.filter((one) => one.around === around).length;
     const own = [...new Set(here.map(({ around }) => around))].filter((around) => around && count(around) >= TOGETHER);

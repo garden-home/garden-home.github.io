@@ -625,6 +625,9 @@ def journal(browser):
         equal(page.js("tab('tasks'); const found = glyph('main .task small'); press('Purger', 'main'); const inside = glyph('dialog hgroup'); press('Fermer'); tab('journal'); return [found, inside]"), [boiler, boiler])
         page.js("filterBy({ area: 'Maison' })")
         equal(page.js("return [names(), $('main h4')]"), [['Aérer', 'Balayer'], None])
+        # Once its area is deleted, what was done stays, under its name.
+        page.js("filterBy({}); tab('settings'); $('main [data-view=areas]').click(); press('Maison', 'main'); press('Supprimer le domaine'); press('Supprimer'); tab('journal')")
+        equal(page.js(lines), ["Aujourd'hui", ['Arroser'], 'Maison', ['Aérer'], 'Hier', 'Maison', ['Balayer'], 'vendredi 1', ['Désherber']])
     finally:
         site.close()
 

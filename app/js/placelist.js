@@ -17,8 +17,8 @@ import { areas, iconOf } from './records.js';
 export function placed(lines, recordOf, show, { pressing = false, level = 'h3' } = {}) {
   const alone = areas(store.state).length === 1 || Boolean(shownArea());
   return byPlace(store.state, lines, recordOf, pressing).flatMap(({ area, around, lines: here }, i) => {
-    // Under another title, what is only in the area would look like a part of it.
-    const title = [(!alone || (i > 0 && !around)) && areaName(area), around?.name].filter(Boolean).join(' · ');
+    // Under another title, what is only in the area would look like a part of it. One that was deleted is always told: it is not the one that is left.
+    const title = [(!alone || area.deletedAt || (i > 0 && !around)) && areaName(area), around?.name].filter(Boolean).join(' · ');
     return [...(title ? [el(level, { className: 'place' }, icon(around ? iconOf(store.state, around) : area.icon), title)] : []), group(...here.map((line) => show(line, whereOf(recordOf(line), [area.id, around?.id ?? '']))))];
   });
 }
