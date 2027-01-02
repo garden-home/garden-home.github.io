@@ -172,9 +172,9 @@ export function formatPlanned({ day, bound }) {
 }
 
 const daysBetween = (/** @type {string} */ from, /** @type {string} */ to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
-// A number of days that is easy to read, in the unit that suits it.
+// A number of days that is easy to read, in the unit that suits it. Each unit starts at two: the time never seems to go back.
 /** @type {(days: number) => [number, string]} */
-const elapsed = (days) => (days < 14 ? [days, 'day'] : days < 60 ? [Math.floor(days / 7), 'week'] : days < 730 ? [Math.floor(days / 30.5), 'month'] : [Math.floor(days / 365.25), 'year']);
+const elapsed = (days) => (days < 14 ? [days, 'day'] : days < 61 ? [Math.floor(days / 7), 'week'] : days < 731 ? [Math.floor(days / 30.5), 'month'] : [Math.floor(days / 365.25), 'year']);
 
 // For how long a problem is there.
 /** @type {(since: string, today: string) => string} */
