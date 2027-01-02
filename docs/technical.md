@@ -289,7 +289,9 @@ The tasks are by urgency, then by place in each group, so that what is in the sa
 
 The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. On the page of an item, what was done has its day as a mark, and who did it as a label. In a slot of work, the duration comes first, as it is what matters there.
 
-Out of **To do**, a line has no title that tells its area: a label in front of its details does, in the journal, the agenda and the slot of work. `whereOf` in `context.js` leaves it out when a single area is shown.
+Out of **To do**, a line has no title that tells its area: a label in front of its details does, in the journal, the agenda and the slot of work. `whereOf` in `context.js` leaves it out when the home has a single area. A filter does not: a slot of work can be for all of them meanwhile.
+
+The icon of the item is just before its name where a line starts with something to tick. In the journal, it takes the place of the check at the start of the line. It is left out where a title already has it, and on the page of the item.
 
 The journal is by month, then by day: the lines do not repeat the date. The choice between the journal and the agenda has the look of the one between the list and the plan, and not that of a filter.
 

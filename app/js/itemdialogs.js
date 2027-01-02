@@ -182,7 +182,7 @@ export function openItemForm(item, start = {}, added = undefined) {
     shown = found.map(({ id }) => id);
     members.replaceChildren(...found.map((one) => {
       const box = el('input', { type: 'checkbox', name: `member-${one.id}`, checked: ticked.get(one.id) ?? isLike(entry, one.guide ?? suggested(one.name)), onchange: () => ticked.set(one.id, box.checked) });
-      return el('label', { className: 'row' }, box, rowText(one.name));
+      return el('label', { className: 'row' }, box, icon(iconOf(store.state, one)), rowText(one.name));
     }));
     members.hidden = !found.length;
     nobody.hidden = Boolean(found.length);

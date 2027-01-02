@@ -1,6 +1,6 @@
 // The dialogs about what was done.
 import { iconButton, pastRow } from './components.js';
-import { attempt, formatDay, formatPast, me, store, whereabouts } from './context.js';
+import { attempt, formatDay, formatPast, itemIcon, me, store, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog } from './dom.js';
 import { t } from './i18n.js';
@@ -23,7 +23,7 @@ export const entryRow = (entry, where = {}, dated = true) => pastRow(entry.skipp
 /** @param {Entry} entry */
 export function openEntry(entry) {
   showDialog(
-    heading(entry.name, whereabouts(entry)),
+    heading(entry.name, whereabouts(entry), itemIcon(entry)),
     terms([[entry.skipped ? t('journal.skippedOn') : t('journal.date'), formatDay(entry.date)], [t('person.doneBy'), personOf(store.state, entry.byId)?.name ?? ''], [entry.skipped ? t('group.skippedFor') : t('group.doneFor'), doneFor(entry)], [t('journal.comment'), entry.comment]]),
     ...photoSection(entry, () => openEntry(entry)),
     el('div', { className: 'tools' },

@@ -10,7 +10,7 @@ import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
 import { leftOf, periodOf } from './planning.js';
-import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PART_TRADES, PRIORITIES, roomOf, TRADES } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, iconOf, itemOf, PART_TRADES, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -142,12 +142,15 @@ export function whereabouts(record, told = []) {
   return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item && !told.includes(item.id) && item.name, item ? itemPlace(item, told) : !told.includes(areaOf(store.state, record).id) && areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 }
 
-// The same for a line of a list. The area is apart, and left out when it is the only one that is shown.
+// The icon of the item that a record is about, if any.
+/** @param {Subject} record */
+export const itemIcon = (record) => { const item = itemOf(store.state, record); return item ? iconOf(store.state, item) : ''; };
+// The same for a line of a list. The area is apart, and left out when the home has no other one.
 /** @type {(record: Subject & Located, told?: string[]) => Where} "told" are the ids of what is already told around it */
 export function whereOf(record, told = []) {
   const area = areaOf(store.state, record);
-  const alone = areas(store.state).length === 1 || Boolean(shownArea());
-  return { area: alone || told.includes(area.id) ? undefined : { icon: area.icon, name: areaName(area) }, text: whereabouts(record, [...told, area.id]) };
+  const alone = areas(store.state).length === 1;
+  return { glyph: record.itemId && told.includes(record.itemId) ? '' : itemIcon(record), area: alone || told.includes(area.id) ? undefined : { icon: area.icon, name: areaName(area) }, text: whereabouts(record, [...told, area.id]) };
 }
 
 // Who a task or a problem is for, unless it is the person of this device.

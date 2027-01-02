@@ -89,12 +89,12 @@ const PATHS = {
 /** @param {string} name */
 export const icon = (name) => svg(PATHS[name]);
 
-// The name of a line, and under it where it is and the rest. The area stands out.
+// The name of a line, and under it where it is and the rest. The area stands out, and the icon of the item is just before its name.
 /** @type {(title: string, detail?: string, where?: Where) => HTMLElement} */
-export const rowText = (title, detail = '', { area } = {}) => el('span', { className: 'text' }, el('span', { className: 'name', textContent: title }),
-  (area || detail) && el('small', {}, area && el('span', { className: 'area' }, icon(area.icon), area.name), area && detail && ' ', detail));
+export const rowText = (title, detail = '', { glyph, area } = {}) => el('span', { className: 'text' }, el('span', { className: 'name', textContent: title }),
+  (area || detail) && el('small', {}, area && el('span', { className: 'area' }, icon(area.icon), area.name), area && detail && ' ', detail && glyph && icon(glyph), detail));
 
-// A line of a list that opens something.
+// A line of a list that opens something. Its icon is at its start, and not again before the name of the item.
 /**
  * @param {string} glyph
  * @param {string} title
@@ -102,7 +102,7 @@ export const rowText = (title, detail = '', { area } = {}) => el('span', { class
  * @param {string} detail
  * @param {Where} where
  */
-export const row = (glyph, title, onclick, detail = '', where = {}) => el('button', { type: 'button', onclick, className: 'row' }, glyph && icon(glyph), rowText(title, detail, where), icon('next'));
+export const row = (glyph, title, onclick, detail = '', where = {}) => el('button', { type: 'button', onclick, className: 'row' }, glyph && icon(glyph), rowText(title, detail, { area: where.area }), icon('next'));
 
 // What is at the end of a line: short marks one under the other, such as a date, then a person. "label" says a mark in full.
 /** @type {(marks: (Mark | null | undefined)[], person?: string) => HTMLElement | ''} */
@@ -123,12 +123,12 @@ export function lineEnd(marks, person = '') {
 /** @type {(title: string, onclick: () => void, detail: string, where: Where, person: string, mark: Mark | null) => HTMLButtonElement} */
 export const dueRow = (title, onclick, detail, where, person, mark) => el('button', { type: 'button', onclick, className: 'row' }, rowText(title, detail, where), lineEnd([mark], person));
 
-// A line of what is over, which opens it: when, and who did it. What was noted comes under the rest.
+// A line of what is over, which opens it: when, and who did it. The icon of its item, if it is not told around, takes the place of "glyph". What was noted comes under the rest.
 /** @type {(glyph: string, title: string, onclick: () => void, detail: string, where: Where, person: string, mark: Mark | null, comment?: string) => HTMLButtonElement} */
 export function pastRow(glyph, title, onclick, detail, where, person, mark, comment = '') {
-  const text = rowText(title, detail, where);
+  const text = rowText(title, detail, { area: where.area });
   if (comment) text.append(el('small', { className: 'comment', textContent: comment }));
-  return el('button', { type: 'button', onclick, className: 'row' }, icon(glyph), text, lineEnd([mark], person));
+  return el('button', { type: 'button', onclick, className: 'row' }, icon(where.glyph || glyph), text, lineEnd([mark], person));
 }
 
 // A button with an icon above its text.

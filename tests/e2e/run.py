@@ -612,8 +612,19 @@ def journal(browser):
         days = page.js("return [...document.querySelectorAll('main h3')].map((h) => [h.textContent.split(',')[0], [...h.nextElementSibling.querySelectorAll('.row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('.area').textContent])])")
         equal(days, [["Aujourd'hui", [['Aérer', 'Maison'], ['Arroser', 'Jardin']]], ['Hier', [['Balayer', 'Maison']]], ['vendredi 1', [['Désherber', 'Jardin']]]])
         equal(page.js("return [$('.views [aria-pressed=true]').textContent, $('.filter [data-key^=journal]')]"), ['Journal', None])
+        # The icon of the item starts the line and the page. Without any item, a check does. On what is to do, it is before the name of the item.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const at = { updatedAt: home.entries[0].updatedAt };
+          home.items.push({ ...home.items[0], id: 'i', areaId: 'h', name: 'Chaudière', icon: 'boiler', deletedAt: undefined, ...at }); home.entries.find(({ id }) => id === 'a').itemId = 'i';
+          home.tasks.push({ id: 't', areaId: 'h', itemId: 'i', name: 'Purger', notes: '', repeat: null, season: null, due: null, dueFrom: null, createdAt: at.updatedAt, ...at });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }));
+          window.glyph = (selector) => $(`${selector} path`)?.getAttribute('d').slice(0, 12)""")
+        boiler, check = 'M6 3h12v15H6', 'm6 12.500 4 '
+        equal(page.js("return [glyph('main .row > svg'), glyph('main .row:nth-child(2) > svg'), document.querySelectorAll('main small > svg').length]"), [boiler, check, 0])
+        equal(page.js("press('Aérer', 'main'); const found = [glyph('dialog hgroup'), $('dialog hgroup p').textContent]; press('Fermer'); return found"), [boiler, 'Chaudière · Maison'])
+        equal(page.js("press('Balayer', 'main'); const found = glyph('dialog hgroup') ?? null; press('Fermer'); return found"), None)
+        equal(page.js("tab('tasks'); const found = glyph('main .task small'); press('Purger', 'main'); const inside = glyph('dialog hgroup'); press('Fermer'); tab('journal'); return [found, inside]"), [boiler, boiler])
         page.js("filterBy({ area: 'Maison' })")
-        equal(page.js("return [names(), $('main .area')]"), [['Aérer', 'Balayer'], None])
+        equal(page.js("return [names(), [...document.querySelectorAll('main .area')].map((n) => n.textContent)]"), [['Aérer', 'Balayer'], ['Maison', 'Maison']])
     finally:
         site.close()
 
@@ -984,10 +995,10 @@ def task_updates(browser):
         equal(act("return entry('main')"), '3 tâches ne suivent plus leur fiche')
         act("press('Mettre mes tâches à niveau', 'main')")
         equal(act("return lines().map(([name, detail, checked]) => [name.split(' ')[0], ...detail, checked])"), [
-            ['Tondre', 'Jardin', 'Avant Toutes les 2 semaines', 'Après Toutes les 2 semaines, de mars à octobre', True],
-            ['Mesurer', 'Piscine · Jardin', 'Avant Toutes les semaines', 'Après Toutes les semaines, de mai à octobre', True],
-            ['Vider', 'Piscine · Jardin', 'Avant Toutes les semaines', 'Après Toutes les semaines, de mai à octobre', True],
-            ['Nettoyer', 'Piscine · Jardin', 'Avant Toutes les 2 semaines', 'Après Toutes les semaines, de mai à octobre', False]])
+            ['Tondre', 'Avant Toutes les 2 semaines', 'Après Toutes les 2 semaines, de mars à octobre', True],
+            ['Mesurer', 'Piscine', 'Avant Toutes les semaines', 'Après Toutes les semaines, de mai à octobre', True],
+            ['Vider', 'Piscine', 'Avant Toutes les semaines', 'Après Toutes les semaines, de mai à octobre', True],
+            ['Nettoyer', 'Piscine', 'Avant Toutes les 2 semaines', 'Après Toutes les semaines, de mai à octobre', False]])
         act("press('Mettre à niveau')")
         equal(act("return [$('dialog').open, $('#toast span').textContent, entry('main'), data().tasks.filter((x) => x.months).length]"), [False, '3 tâches mises à niveau.', '1 tâche différente de sa fiche, peut-être par choix', 3])
         act("press('Annuler', '#toast')")

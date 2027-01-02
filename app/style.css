@@ -107,6 +107,7 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .mark.who { display: flex; align-items: center; gap: .2rem; max-width: 100%; padding-left: .4rem; background: var(--who); color: var(--on-who); white-space: normal; }
 .area { display: inline-flex; align-items: center; gap: .25rem; margin-right: .2rem; padding: .05rem .5rem .05rem .35rem; border-radius: .5rem; background: var(--tint); font-size: .8rem; font-weight: 600; color: var(--accent); vertical-align: middle; }
 .area svg { width: 1rem; height: 1rem; }
+.row small > svg { width: 1.1rem; height: 1.1rem; margin-right: .3rem; vertical-align: text-bottom; color: var(--accent); }
 .month-title { font-size: 1.1rem; color: var(--ink); }
 .day-title { margin: .9rem .4rem .35rem; font-size: .9rem; font-weight: 600; color: var(--soft); }
 .day-title::first-letter { text-transform: uppercase; }

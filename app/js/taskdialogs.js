@@ -1,6 +1,6 @@
 // The dialogs about the tasks.
 import { dueRow, group, icon, iconButton, rowText } from './components.js';
-import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, formatSoon, forWhom, isWhole, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
+import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, formatSoon, forWhom, isWhole, itemIcon, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
@@ -9,7 +9,7 @@ import { t } from './i18n.js';
 import { completeTask, deleteEntry, deleteTask, LONGEST, postponeTask, saveTask, skipTask } from './model.js';
 import { assignedTo, doerOf } from './people.js';
 import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
-import { UNITS } from './records.js';
+import { iconOf, UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
 import { locatedFields, locatedOf, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
 
@@ -39,8 +39,8 @@ function markDone(task, after = () => {}, only = undefined) {
   openForm(task.name, [
     ...(items.length ? [
       el('p', { className: 'help', textContent: t('group.doneHelp') }),
-      group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, rowText(item.name))),
-        ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), rowText(item.name, t('group.already'))))),
+      group(...boxes.map(({ item, box }) => el('label', { className: 'row' }, box, icon(iconOf(store.state, item)), rowText(item.name))),
+        ...over.map((item) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: true, disabled: true }), icon(iconOf(store.state, item)), rowText(item.name, t('group.already'))))),
       left.length > 1 && all,
     ] : []),
     field(t('journal.date'), el('input', { type: 'date', name: 'date', value: today, max: today, required: true })),
@@ -92,7 +92,7 @@ export function openTask(task) {
   const part = partOf(task);
   const pin = whereIs(store.state, task.part);
   showDialog(
-    heading(task.name, whereabouts(task)),
+    heading(task.name, whereabouts(task), itemIcon(task)),
     terms([
       [t('task.due'), formatPlanned(when)],
       [t('task.repeat'), formatRepeat(task)],

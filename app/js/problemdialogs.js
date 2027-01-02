@@ -1,6 +1,6 @@
 // The dialogs about the problems and points to watch.
 import { dueRow, icon, iconButton, pastRow, rowText } from './components.js';
-import { actionName, attempt, formatDay, formatPast, formatSince, forWhom, me, priorityName, store, ui, whereabouts } from './context.js';
+import { actionName, attempt, formatDay, formatPast, formatSince, forWhom, itemIcon, me, priorityName, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { place, pinOf } from './drawing.js';
@@ -50,7 +50,7 @@ export const reportRow = (about, spot, located) => el('button', { type: 'button'
 export function openProblem(problem) {
   const pin = pinOf(store.state, problem);
   showDialog(
-    heading(problem.name, whereabouts(problem)),
+    heading(problem.name, whereabouts(problem), itemIcon(problem)),
     terms([
       [t('problem.action'), actionName(problem.action)],
       [t('problem.priority'), priorityName(problem.priority)],

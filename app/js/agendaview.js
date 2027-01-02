@@ -31,7 +31,7 @@ function choose(day) {
 
 // What is only expected opens its task, and cannot be marked as done.
 /** @param {PlannedTask} line */
-const expectedRow = ({ task }) => { const where = whereOf(task); return row('later', task.name, () => openTask(task), [t('agenda.expected'), where.text, formatRepeat(task)].filter(Boolean).join(' · '), where); };
+const expectedRow = ({ task }) => { const where = whereOf(task); return row(where.glyph || 'later', task.name, () => openTask(task), [t('agenda.expected'), where.text, formatRepeat(task)].filter(Boolean).join(' · '), where); };
 
 // What a finger does when it goes to one side: -1 to the right, for what comes before, and 1 to the left, as if a page was pushed. The browser keeps
 // what goes up or down, to scroll. A mouse has the arrows.
