@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Changed
+
+- **To do** is easier to read: the tasks are by place in each group, each line starts with how late or how soon the task is, and planning some time to work is at the top, beside the filter. ([#212](https://github.com/garden-home/garden-home.github.io/issues/212))
+
 ## 0.16.0 - 2027-01-01
 
 ### Added

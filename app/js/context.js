@@ -117,8 +117,8 @@ export const actionName = (action) => t(`problem.action.${ACTIONS.includes(actio
 export const priorityName = (priority) => t(`problem.priority.${PRIORITIES.includes(priority) ? priority : 'normal'}`);
 
 // Where an item is: "Roses · Greenhouse · Garden".
-/** @param {Item} item */
-export const itemPlace = (item) => [groupOf(store.state, item)?.name, roomOf(store.state, item)?.name, areaName(areaOf(store.state, item))].filter(Boolean).join(' · ');
+/** @type {(item: Item, told?: string[]) => string} "told" are the ids of what is already told around it */
+export const itemPlace = (item, told = []) => [groupOf(store.state, item), roomOf(store.state, item), areaOf(store.state, item)].flatMap((place) => (!place || told.includes(place.id) ? [] : ['heldIn' in place || 'areaId' in place ? place.name : areaName(place)])).filter(Boolean).join(' · ');
 // A trade that only a newer version knows is not shown.
 /** @param {string | undefined} kind */
 export const tradeName = (kind) => (kind && TRADES.includes(kind) ? t(`trade.${kind}`) : '');
@@ -134,11 +134,11 @@ export function partName(part) {
   return found.rooms.length ? `${name} (${found.rooms.map(shapeName).join(', ')})` : name;
 }
 // What a record is about: "Shutter · Window (Kitchen) · House", or "Hedge · Garden".
-/** @param {Subject & Located} record */
-export function whereabouts(record) {
+/** @type {(record: Subject & Located, told?: string[]) => string} */
+export function whereabouts(record, told = []) {
   const item = itemOf(store.state, record);
   const part = partName(record.part);
-  return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item?.name, item ? itemPlace(item) : areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
+  return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item && !told.includes(item.id) && item.name, item ? itemPlace(item, told) : !told.includes(areaOf(store.state, record).id) && areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 }
 
 // Who a task or a problem is for, unless it is the person of this device.
@@ -162,12 +162,26 @@ export const formatMonth = (day) => new Date(day).toLocaleDateString(locale(), {
 export const monthName = (month) => new Date(Date.UTC(2000, month - 1)).toLocaleDateString(locale(), { month: 'long', timeZone: 'UTC' });
 
 // When a task has to be done: a day, or the first or last one of its season.
-/** @param {Planned} planned */
+/** @param {Pick<Planned, 'day' | 'bound'>} planned */
 export function formatPlanned({ day, bound }) {
   if (!day) return '';
   const text = formatDay(day);
   if (bound === 'from') return t('plan.from', text);
   return bound === 'until' ? t('plan.until', text) : text;
+}
+
+// The same in a list, where only how soon it is matters. What is to do today says nothing: its title does.
+/** @type {(planned: Planned, today: string) => string} */
+export function formatSoon({ group, day, bound }, today) {
+  if (!day || day === today) return '';
+  const days = Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
+  if (group === 'late') {
+    const [count, unit] = -days < 14 ? [-days, 'day'] : -days < 60 ? [Math.floor(-days / 7), 'week'] : -days < 730 ? [Math.floor(-days / 30.5), 'month'] : [Math.floor(-days / 365.25), 'year'];
+    return t('plan.lateBy', count, unit);
+  }
+  if (bound || days < 0 || days > 6) return formatPlanned({ day, bound });
+  const name = days === 1 ? t('plan.tomorrow') : new Date(day).toLocaleDateString(locale(), { weekday: 'long', timeZone: 'UTC' });
+  return name[0].toLocaleUpperCase(locale()) + name.slice(1);
 }
 
 // Whether the task of a group is about all of it at once, such as draining the automatic watering: it is not done for one item, then for another. Like the

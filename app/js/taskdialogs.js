@@ -1,6 +1,6 @@
 // The dialogs about the tasks.
 import { group, icon, iconButton, row, rowText } from './components.js';
-import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, forWhom, isWhole, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
+import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, formatSoon, forWhom, isWhole, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
@@ -66,7 +66,12 @@ export function taskRow(line, about = '', after = undefined, only = undefined) {
   const { task } = line;
   const part = partOf(task);
   const done = el('button', { type: 'button', className: 'done', ariaLabel: t('task.markDone', task.name), onclick: () => markDone(task, after, only) }, icon('check'));
-  return el('div', { className: 'task' }, done, row('', task.name, () => openTask(task), [about, part && t('group.left', part.left.length, part.items.length), formatPlanned(line), formatDuration(task), forWhom(task)].filter(Boolean).join(' · ')));
+  // How soon it is comes first, and stands out: the rest can go on.
+  const soon = formatSoon(line, localDay());
+  const rest = [about, part && t('group.left', part.left.length, part.items.length), formatDuration(task), forWhom(task)].filter(Boolean).join(' · ');
+  const node = row('', task.name, () => openTask(task), [soon, rest].filter(Boolean).join(' · '));
+  if (soon) node.querySelector('small')?.replaceChildren(el('span', { className: `soon ${line.group}`, textContent: soon }), rest && ` · ${rest}`);
+  return el('div', { className: 'task' }, done, node);
 }
 
 // The tasks on the page of something: what is late, then what is to do now, under their own title. The others come after, with what can be added.

@@ -1,0 +1,31 @@
+// The tasks by place.
+import { saveArea, saveItem, saveTask } from '../app/js/model.js';
+import { byPlace } from '../app/js/places.js';
+import { plan } from '../app/js/planning.js';
+import { createHome } from '../app/js/records.js';
+import { equal, test } from './harness.js';
+
+const TODAY = '2026-05-15';
+
+await test('the tasks are put together by area, then by room or group once there are two of them', () => {
+  const home = createHome();
+  const house = saveArea(home, null, { name: 'House', icon: 'house' });
+  const item = (name, areaId, more = {}) => saveItem(home, null, { areaId, name, notes: '', ...more });
+  const garage = item('Garage', house, { holds: true });
+  const pumps = item('Pumps', house, { gathers: true, insideId: garage });
+  const roses = item('Roses', 'garden', { gathers: true });
+  const add = (name, areaId, itemId = null, due = null) => saveTask(home, null, { areaId, itemId, name, notes: '', repeat: null, season: null, due }, TODAY);
+  add('1 boiler', house);
+  add('2 door', house, garage);
+  add('3 pump', house, item('Pump', house, { groupId: pumps }));
+  add('4 mow', 'garden');
+  add('5 rose', 'garden', item('Red', 'garden', { groupId: roses }));
+  add('6 late', house, garage, '2026-05-01');
+  const shown = (lines) => byPlace(home, lines).map(({ area, around, lines: here }) => [area.id === house ? 'House' : 'Garden', around?.name ?? null, here.map(({ task }) => task.name)]);
+  const { now, late } = plan(home, TODAY);
+  // The group is in the garage. A single task does not give a title to its group.
+  equal(shown(now), [['Garden', null, ['4 mow', '5 rose']], ['House', null, ['1 boiler']], ['House', 'Garage', ['2 door', '3 pump']]]);
+  equal([shown(late), shown([])], [[['House', null, ['6 late']]], []]);
+  add('7 feed', 'garden', roses);
+  equal(shown(plan(home, TODAY).now).slice(0, 2), [['Garden', null, ['4 mow']], ['Garden', 'Roses', ['5 rose', '7 feed']]]);
+});

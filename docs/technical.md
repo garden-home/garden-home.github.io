@@ -116,6 +116,7 @@ classDiagram
     people.js
     filter.js
     slots.js
+    places.js
   }
   class base["Base"] {
     <<layer>>
@@ -184,6 +185,7 @@ classDiagram
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `filter.js` | What the [filter](#filter) keeps |
+| | `places.js` | The tasks [by place](#to-do) |
 | | `slots.js` | What fits in a [slot of work](#slot-of-work) |
 | | `people.js` | The [people](#people), who something is for and who did it |
 | | `problems.js` | The changes made to the [problems](#problems) |
@@ -267,6 +269,14 @@ them. Every year or every few years, only the season is proposed.
 - What was not done by the end of a period is not late after it: it waits for the first day of the next one.
 - A date that the person chooses out of these months is a firm one, as for a season. A date chosen before the months were is dropped if it is out of them.
 - For a group, what was left of the period before is forgotten, as for a season.
+
+## To do
+
+The tasks are by urgency, then by place in each group, so that what is in the same place is done at once. There is nothing to choose.
+
+- `places.js` puts them together: the areas in their order, then a room, or else a group, as soon as it has two tasks in this group. With a single one, it stays with its area, and the line tells where it is.
+- The area is left out of the titles when there is only one, or when the filter keeps a single one. A line does not say again what its title does.
+- A line starts with how soon the task is: how late it is, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks. The page of a task has the whole date.
 
 ## Agenda
 

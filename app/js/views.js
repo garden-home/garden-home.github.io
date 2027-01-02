@@ -1,7 +1,7 @@
 // What each screen displays.
 import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
-import { group, icon, row, rowText } from './components.js';
+import { chip, group, icon, row, rowText } from './components.js';
 import { areaName, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
@@ -13,6 +13,7 @@ import { LANGUAGES, language, t } from './i18n.js';
 import { entryRow } from './journaldialogs.js';
 import { peopleOf } from './people.js';
 import { renderPeople } from './peopledialogs.js';
+import { byPlace } from './places.js';
 import { plan } from './planning.js';
 import { renderDraw, renderPlan } from './planscreens.js';
 import { openProblemForm, problemRow, solvedRow } from './problemdialogs.js';
@@ -33,28 +34,35 @@ export const views = { tasks: renderTasks, items: renderItems, guide: renderGuid
 /** @param {string} title */
 const section = (title) => el('h2', { className: 'section', textContent: title });
 
-/** @param {PlannedTask} planned */
-const taskLine = (planned) => taskRow(planned, whereabouts(planned.task));
+// The tasks of a part of the screen, by place. An area is only told when there are several: the lines do not say again what their title does.
+/** @param {PlannedTask[]} lines */
+function placed(lines) {
+  const alone = areas(store.state).length === 1 || Boolean(shownArea());
+  return group(...byPlace(store.state, lines).flatMap(({ area, around, lines: here }) => {
+    const title = [!alone && areaName(area), around?.name].filter(Boolean).join(' · ');
+    return [...(title ? [el('h3', { className: 'place', textContent: title })] : []), ...here.map((line) => taskRow(line, whereabouts(line.task, [area.id, around?.id ?? ''])))];
+  }));
+}
 
 function renderTasks() {
   const { active, keeps } = filtered();
   const { late, now, coming, later } = plan({ ...store.state, tasks: store.state.tasks.filter(keeps.task) }, localDay());
   const problems = openProblems(store.state).filter(keeps.problem);
-  const chips = filterBar(true, true);
+  const chips = filterBar(true, true, chip('slot', false, openSlot, icon('later'), t('slot.open')));
   const watched = problems.length ? [el('h2', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, whereabouts(problem))))] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
   if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   const parts = [];
-  if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), group(...late.map(taskLine)));
-  if (now.length) parts.push(section(t('plan.now')), group(...now.map(taskLine)));
+  if (late.length) parts.push(el('h2', { className: 'section late', textContent: t('plan.late') }), placed(late));
+  if (now.length) parts.push(section(t('plan.now')), placed(now));
   if (!late.length && !now.length && !problems.length) parts.push(el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('plan.free') }));
-  if (coming.length) parts.push(section(t('plan.coming')), group(...coming.map(taskLine)));
+  if (coming.length) parts.push(section(t('plan.coming')), placed(coming));
   if (later.length) {
     const more = el('details', { open: ui.later, ontoggle: () => { ui.later = more.open; } },
-      el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), group(...later.map(taskLine)));
+      el('summary', { className: 'section' }, t('plan.later', later.length), icon('down')), placed(later));
     parts.push(more);
   }
-  return [...chips, ...weatherAdvice(shownArea()), ...watched, ...parts, button(t('slot.title'), openSlot, 'tonal wide'), report];
+  return [...chips, ...weatherAdvice(shownArea()), ...watched, ...parts, report];
 }
 
 // The same tab shows what was done, or a month with what is to do too.
