@@ -1,6 +1,6 @@
 // Where what is moved is put.
 import { rectangle, sideOf, turned } from '../app/js/geometry.js';
-import { aligned, between, pushed, pushedTo, squared } from '../app/js/snapping.js';
+import { aligned, between, pushed, pushedSpan, pushedTo, squared } from '../app/js/snapping.js';
 import { equal, test } from './harness.js';
 
 const near = (value) => (Array.isArray(value) ? value.map(near) : Math.round(value * 1000) / 1000 || 0);
@@ -36,6 +36,21 @@ await test('a corner is put where its angles are right', () => {
   // Far from any, or onto the next corner.
   equal([move(bent, 2, [6.02, 5.04]), move(bent, 2, [4.05, 0.05])], [[6, 5], [4, 0]]);
   equal(move([[0, 0], [4, 0], [0, 3]], 2, [1.02, 5.03]), [1, 5]); // a triangle
+});
+await test('a side of a fence is pushed like a wall, and nothing is beside its first and last ones', () => {
+  const line = [[0, 0], [4, 0], [4, 3], [9, 3]];
+  equal(near(pushedSpan(line, 1, -1)), [[0, 0], [5, 0], [5, 3], [9, 3]]);
+  equal(near(pushedSpan(line, 0, 1)), [[0, 1], [4, 1], [4, 3], [9, 3]]);
+  equal(near(pushedSpan([[0, 0], [4, 0]], 0, 1)), [[0, 1], [4, 1]]);
+  // One that goes all around is still closed.
+  equal(near(pushedSpan([...box, box[0]], 0, -1)), [...rectangle(0, -1, 4, 4), [0, -1]]);
+});
+await test('a corner and an end of a fence are put at a right angle with the side before', () => {
+  const line = [[0, 0], [4, 0], [5, 4]];
+  const free = (point) => point;
+  equal(near(squared(line, 2, [4.05, 4], 0.1, free, true).point), [4, 4]);
+  equal(near(squared([...line, [9, 4]], 1, [5.04, 0.5], 0.1, free, true).point), [5, 0.5]);
+  equal(squared([[0, 0], [4, 0]], 1, [4, 0.05], 0.1, free, true), { point: [4, 0.05], rays: [] });
 });
 await test('a side is pushed in parallel', () => {
   equal(pushed(box, 1, -1), rectangle(0, 0, 5, 3));

@@ -1,6 +1,6 @@
 // The plan of the home: its levels, what is drawn on them, and where the items are. Changes work as in model.js.
 import { AppError } from './errors.js';
-import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withCorner, withLength } from './geometry.js';
+import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, turned, withBend, withCorner, withLength, withSpan } from './geometry.js';
 import { erase, find } from './model.js';
 import { hold, itemOf, membersOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
@@ -368,17 +368,25 @@ function sideUnder(shape, opening) {
 /** @type {(home: Home, shape: Shape, side: number) => Point} */
 export function freeSpot(home, shape, side) {
   const edge = edges(shape.points)[side];
+  return along(edge, clearAt(edge, openingsOn(home, shape.levelId).filter((opening) => opening.kind !== 'fence' && openingUnder(shape, opening)?.i === side)));
+}
+// The same for a side of a fence, out of its gates, or of a gutter, out of its downpipes.
+/** @type {(home: Home, fence: Opening, side: number) => Point} */
+export function freeSpan(home, fence, side) {
+  const edge = spansOf(lineOf(fence))[side];
+  return along(edge, clearAt(edge, [...gatesIn(home, fence).filter((gate) => goesAlong(edge, gate)), ...pipesOn(home, fence)].filter(({ x, y }) => project([x, y], edge).away <= ON_WALL)));
+}
+// How far along an edge the middle of its longest free part is, from 0 to 1.
+/** @type {(edge: [Point, Point], openings: Opening[]) => number} */
+function clearAt(edge, openings) {
   const half = (/** @type {Opening} */ { width }) => width / 2 / Math.max(SMALLEST, distance(...edge));
-  const taken = openingsOn(home, shape.levelId).filter(({ kind }) => kind !== 'fence').flatMap((opening) => {
-    const under = openingUnder(shape, opening);
-    return under?.i === side ? [[under.at - half(opening), under.at + half(opening)]] : [];
-  }).sort(([a], [b]) => a - b);
+  const taken = openings.map((opening) => { const { at } = project([opening.x, opening.y], edge); return [at - half(opening), at + half(opening)]; }).sort(([a], [b]) => a - b);
   let [end, best] = [0, { long: 0, at: 0.5 }];
   for (const [from, to] of [...taken, [1, 1]]) {
     if (from - end > best.long + 1e-6) best = { long: from - end, at: (from + end) / 2 };
     end = Math.max(end, to);
   }
-  return along(edge, best.at);
+  return best.at;
 }
 // Whether an opening is on the wall of a room, other than some of the shapes. For a gate or a fence, the side of a zone counts too.
 /** @type {(home: Home, opening: Opening, except?: string[]) => boolean} */
@@ -794,12 +802,20 @@ const pipesOn = (home, gutter) => (styleOf(gutter) === 'gutter' ? openingsOn(hom
 /** @type {(home: Home, fence: Opening) => Opening[]} */
 const gatesIn = (home, fence) => openingsOn(home, fence.levelId).filter((gate) => gate.kind === 'gate' && spansOf(lineOf(fence)).some((span) => goesAlong(span, gate) && project([gate.x, gate.y], span).away <= ON_WALL));
 
-// Another length for a side of a fence, in meters: what comes after it follows.
-/** @type {(points: Point[], i: number, length: number) => Point[]} */
-export function withSpan(points, i, length) {
-  const [start, end] = spansOf(points)[i];
-  const [x, y] = along([start, end], length / distance(start, end));
-  return points.map(([u, v], j) => (j > i ? [u + x - end[0], v + y - end[1]] : [u, v]));
+// An exact length for a side of a fence, in meters, or another angle with the side before it.
+/** @type {(home: Home, id: string, side: number, fields: { length?: number, corner?: number }) => void} */
+export function saveSpan(home, id, side, { length, corner }) {
+  let line = lineOf(find(planOf(home).openings, id));
+  if (!line[side + 1]) throw new AppError('notFound');
+  if (length !== undefined) {
+    if (!(length >= 0.1 && length <= 1000)) throw new AppError('sizeInvalid');
+    line = withSpan(line, side, length);
+  }
+  if (corner !== undefined) {
+    if (!(corner > 0 && corner < 360)) throw new AppError('angleInvalid');
+    line = withBend(line, side, corner);
+  }
+  changeOpening(home, id, traced(line));
 }
 
 // The fences of the same kind that touch this one by an end, one after the other: they can be a single one.

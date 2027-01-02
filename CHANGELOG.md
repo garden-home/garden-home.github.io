@@ -11,7 +11,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
-- A fence, a low wall, a garden wall, a railing or a hedge can turn and stay a single one: pull the middle of a side to make a corner. Several ones that touch can be joined, with their tasks and their problems. ([#240](https://github.com/garden-home/garden-home.github.io/issues/240))
+- A fence, a low wall, a garden wall, a railing or a hedge can turn and stay a single one. Its corners and its sides are changed like those of a room. Several ones that touch can be joined, with their tasks and their problems. ([#240](https://github.com/garden-home/garden-home.github.io/issues/240))
 
 ## 0.18.0 - 2027-01-02
 

@@ -1579,7 +1579,7 @@ def fences(browser):
 
 
 def bends(browser):
-    """A fence that turns: a corner pulled from the middle of a side, moved, removed, a side with an exact length, and several fences that become one."""
+    """A fence that turns, changed like the walls of a room: sides pushed, corners added, moved and removed, a side with an exact length, and several fences that become one."""
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
     act = lambda script: page.js(FINGERS + "const all = () => plan().openings.filter((o) => !o.deletedAt); const spot = (x, y) => { const box = $('[data-key=shape-l1]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); return [box.left - at.left + (x / 12) * box.width, box.top - at.top + (y / 10) * box.height]; }; const bar = () => $('.status p').textContent.replaceAll('\u00a0', ' '); " + script)  # noqa: E731
@@ -1592,12 +1592,17 @@ def bends(browser):
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); tab('plan'); document.querySelector('[data-key=level-outside]').click(); document.querySelector('.edit').click()""")
         browser.wait("document.querySelector('[data-key=shape-l1]')", 'the plan to be drawn')
         browser.wait("(document.querySelector('[aria-label=\"Tout voir\"]').click(), document.querySelector('[data-key=shape-l1]').getBoundingClientRect().bottom < document.querySelector('.canvas').getBoundingClientRect().bottom)", 'the whole plan to be in view')
-        # The middle of the side is pulled: a corner is there, and it is still a single fence.
+        # The middle of the side pushes it, like a wall. A corner is added with the button, then dragged: it is still a single fence.
         ready = lambda selector: browser.wait(f"document.querySelector('{selector}')", f'{selector} to be drawn')  # noqa: E731
         act("tap(spot(3, 3)); for (let i = 0; i < 2; i++) $('[aria-label=\"Agrandir\"]').click()")  # the middle of a side is only there when there is room to touch it
         ready('[data-key=span-0]')
-        act("drag(middle('[data-key=span-0] .touch'), spot(5, 7))")
+        act("drag(middle('[data-key=span-0] .touch'), spot(5, 4))")
+        equal(act("const [{ x, y, width, bends }] = all(); return [x, y, width, bends ?? null]"), [5, 4, 8, None])
+        act("$('[data-key=tool-undo]').click(); tap(middle('[data-key=span-0] .touch'))")
+        act("press('Ajouter un coin', 'main')")
         ready('[data-key=end-2]')
+        equal(act("return bar()"), 'Coin 1')
+        act("drag(middle('[data-key=end-1] .touch'), spot(5, 7))")
         equal(act("return [all().length, all()[0].bends.length, document.querySelectorAll('[data-key^=end-]').length, $('[data-key=end-1]').getAttribute('aria-label'), bar()]"), [1, 1, 3, 'Coin 1', 'Clôture 11,31 m'])
         # An end is put in line with the corner. The corner is touched, then removed.
         act("drag(middle('[data-key=end-2] .touch'), spot(11, 7.1))")
@@ -1607,6 +1612,10 @@ def bends(browser):
         equal(act("return bar()"), 'Côté 2 6 m')
         act("press('Modifier', 'main'); $('dialog [name=length]').value = '4'; press('Enregistrer')")
         equal(act("return bar()"), 'Côté 2 4 m')
+        # Its length is touched too, as on a room. Only a side that has one before it has an angle.
+        act("$('[data-key=end-1]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); tap(middle('[data-key=side-0] .touch'))")
+        equal(act("const f = $('dialog form').elements; const found = [$('dialog h2').textContent, f.corner ?? null]; press('Annuler'); tap(middle('[data-key=side-1] .touch')); return [...found, $('dialog h2').textContent, Number($('dialog [name=corner]').value.replace(',', '.')) > 90]"), ['Côté 1', None, 'Côté 2', True])
+        act("press('Annuler')")
         # A gate goes in this side, and cuts the fence there.
         act("add('gate'); $('[data-key=style-wicketGate]').click()")
         ready('[data-key=shape-l1]')

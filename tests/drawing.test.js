@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, familyOf, fenceAt, freeShapes, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pipeAt, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, runsOf, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf, withSpan } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, familyOf, fenceAt, freeShapes, freeSpan, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pipeAt, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, runsOf, savedStyle, saveLevel, saveShape, saveSide, saveSpan, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -886,7 +886,25 @@ await test('a fence around a zone follows its corners and its moves', () => {
   equal(shown(lineOf(fenceOf(home, alone))), [[0, 20], [10, 20], [10, 26]]);
 });
 await test('a side of a fence has an exact length, and what comes after it follows', () => {
-  equal(withSpan([[0, 0], [4, 0], [4, 3], [9, 3]], 1, 5), [[0, 0], [4, 0], [4, 5], [9, 5]]);
+  const home = started();
+  const id = fenced(home, [[0, 0], [4, 0], [4, 3], [9, 3]]);
+  saveSpan(home, id, 1, { length: 5 });
+  equal(shown(lineOf(fenceOf(home, id))), [[0, 0], [4, 0], [4, 5], [9, 5]]);
+  saveSpan(home, id, 1, { corner: 180 });
+  equal(shown(lineOf(fenceOf(home, id))), [[0, 0], [4, 0], [9, 0], [9, -5]]);
+  throws(() => saveSpan(home, id, 1, { length: 0 }), 'sizeInvalid');
+  throws(() => saveSpan(home, id, 1, { corner: 400 }), 'angleInvalid');
+  throws(() => saveSpan(home, id, 3, { length: 1 }), 'notFound');
+  // One that goes all around stays so, like a room.
+  const around = fenced(home, [...rectangle(0, 0, 4, 3), [0, 0]]);
+  saveSpan(home, around, 0, { length: 6 });
+  equal(shown(lineOf(fenceOf(home, around))), [[0, 0], [6, 0], [6, 3], [0, 3], [0, 0]]);
+});
+await test('the middle of a side of a fence is touched out of its gates', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [10, 0], [10, 4]]);
+  addOpening(home, { levelId: OUTSIDE, kind: 'gate', x: 6, y: 0, angle: 0, width: 2 });
+  equal(shown([0, 1].map((side) => freeSpan(home, fenceOf(home, id), side))), [[2.5, 0], [10, 2]]);
 });
 await test('fences that continue each other become a single one, with what was about them, and undoing gives it back', () => {
   const home = started();

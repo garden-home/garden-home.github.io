@@ -139,6 +139,39 @@ export function withCorner(points, i, corner) {
   return points.map((point, j) => (j === (i + 1) % points.length ? moved : point));
 }
 
+// The outline that a line draws when it comes back to where it starts, or null.
+/** @type {(line: Point[]) => Point[] | null} */
+export const ringOf = (line) => (line.length > 3 && distance(line[0], line[line.length - 1]) < 0.002 ? line.slice(0, -1) : null);
+/** @type {(line: Point[], change: (outline: Point[]) => Point[], other: (line: Point[]) => Point[]) => Point[]} changed like an outline if it is one, which stays one */
+export function asRing(line, change, other) {
+  const ring = ringOf(line);
+  if (!ring) return other(line);
+  const next = change(ring);
+  return [...next, next[0]];
+}
+
+// A side of a line: its length, and the angle with the side before it, from 0 to 180 degrees, or inside what it goes around. The first one has none.
+/** @type {(line: Point[], i: number) => { length: number, corner?: number }} */
+export function spanOf(line, i) {
+  const ring = ringOf(line);
+  if (ring) return sideOf(ring, i);
+  const length = distance(line[i], line[i + 1]);
+  if (!i) return { length };
+  const corner = turnOf(angle([line[i], line[i + 1]]) - angle([line[i], line[i - 1]]));
+  return { length, corner: Math.min(corner, 360 - corner) };
+}
+// What comes after the side follows, without changing. It still turns to the same hand.
+/** @type {(line: Point[], i: number, length: number) => Point[]} */
+export const withSpan = (line, i, length) => asRing(line, (ring) => withLength(ring, i, length), () => {
+  const [x, y] = along([line[i], line[i + 1]], length / distance(line[i], line[i + 1]));
+  return line.map(([u, v], j) => (j > i ? [u + x - line[i + 1][0], v + y - line[i + 1][1]] : [u, v]));
+});
+/** @type {(line: Point[], i: number, corner: number) => Point[]} */
+export const withBend = (line, i, corner) => asRing(line, (ring) => withCorner(ring, i, corner), () => {
+  const now = turnOf(angle([line[i], line[i + 1]]) - angle([line[i], line[i - 1]]));
+  return [...line.slice(0, i + 1), ...turned(line.slice(i + 1), (now <= 180 ? corner : 360 - corner) - now, line[i])];
+});
+
 /** @type {(point: Point, points: Point[]) => number} */
 const gap = (point, points) => Math.min(...edges(points).map((edge) => project(point, edge).away));
 
