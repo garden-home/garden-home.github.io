@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.19.0 - 2027-01-02
+
 ### Added
 
 - Gutters on the plan, along the walls and around their corners, with their downpipes where you want them. A problem or a task can be about them, and the model shows them. ([#234](https://github.com/garden-home/garden-home.github.io/issues/234))
