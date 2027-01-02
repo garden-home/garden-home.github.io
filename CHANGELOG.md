@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.17.0 - 2027-01-02
+
 ### Added
 
 - **Update my tasks**, in the guide: all the tasks that are not as their entry proposes them now, updated in one go and undone as easily. Those whose dates you changed are listed apart. ([#211](https://github.com/garden-home/garden-home.github.io/issues/211))
