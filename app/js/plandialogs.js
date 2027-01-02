@@ -56,9 +56,9 @@ export function openShapeForm(shape, save) {
 }
 
 // The form and the slope of a roof. Its size is the one of its sides.
-/** @type {(shape: Shape | null, save: (fields: { form: string, slope: number }) => void, first?: string) => void} null for a new one, which starts with the form "first" */
-export function openRoofForm(shape, save, first = FORMS[0]) {
-  const { form: shown, slope } = shape ? roofOf(shape) : { form: first, slope: SLOPE };
+/** @type {(shape: Shape | null, save: (fields: { form: string, slope: number }) => void, first?: { form?: string, slope?: number }) => void} null for a new one, which starts like "first" */
+export function openRoofForm(shape, save, { form: first = FORMS[0], slope: usual = SLOPE } = {}) {
+  const { form: shown, slope } = shape ? roofOf(shape) : { form: first, slope: usual };
   const known = shape?.roof?.form ?? shown;
   const steep = field(t('drawing.slope'), el('input', { name: 'slope', value: formatNumber(shown === 'flat' ? SLOPE : slope, 1), inputMode: 'decimal', autocomplete: 'off', required: true }));
   steep.hidden = shown === 'flat';

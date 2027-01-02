@@ -134,7 +134,8 @@ It can turn and stay a single one: it is changed like the walls of a room. Touch
 A **gutter** is added in the same way: touch a wall to go all along it, or drag, then add corners to go around the house. Then choose **Downpipe**, and touch the gutter where it is. Draw them on the level they are at the top of.
 
 For the **roof**, choose the level that is just under it, then **Add**, **Roof**, and touch a room: it covers the whole house. Choose its form (two slopes, four, one or flat) and its slope. **Turn the slopes** puts the ridge the other way. If the floor above only covers a part of the house, choose the level below too, and touch a room beside that floor: its roof goes from the wall of the floor above to the outside, even over a part of a room. To cover something else, drag from one corner to the other.
-If the roof goes on over a covered terrace, pull its side to the end of the terrace, unless it already covers it.
+If the ridge goes on over a covered terrace, pull the side of the roof to the end of the terrace, unless it already covers it. If it is the slope that goes on, draw the terrace as a room against the house, then add a roof of its own to it: it starts where the one of the house ends, and goes down away from it. Type the slope of your house if the one that is proposed is not the same.
+With a single slope, an arrow shows which way the water goes: **Turn the slopes** turns it by a quarter.
 On the plan, touch its dashed edge to select it, report a problem or add a task.
 
 A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Edit**, and type its **height**: `0.4` for a raised terrace, `-1.5` for a pool. A zone drawn inside another one starts from its top, so a pool is dug in the terrace around it.

@@ -1736,6 +1736,21 @@ def roofs(browser):
         equal(act("return document.querySelectorAll('.model .roof').length"), 0)
         act("$('[data-key=roofs]').click()")
         ready('.model .roof')
+        # A terrace against the house has its own roof, which goes on from the one of the house: its walls stop under it.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); const updatedAt = '2026-12-01T10:00:00.000Z'; const [room] = home.plan.shapes; const roof = home.plan.shapes.find(({ kind }) => kind === 'roof'); roof.roof = { form: 'gable', slope: 30, side: 0 };
+          home.plan.shapes.push({ ...room, id: 's2', name: 'Terrasse', levelId: 'outside', points: [[1, 6], [7, 6], [7, 9], [1, 9]], updatedAt });
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); $('[data-key=view-flat]').click(); $('[data-key=level-outside]').click(); $('.edit').click()""")
+        ready('[data-key=shape-s2]')
+        act("add('roof')")
+        ready('[data-key=shape-s2]')
+        act("tap(middle('[data-key=shape-s2]'))")
+        equal(act("const { form, slope } = $('dialog form').elements; return [form.value, slope.value]"), ['shed', '18'])
+        act("press('Enregistrer')")
+        equal(act("return [all().at(-1).roof, document.querySelectorAll('.roof .down').length]"), [{'form': 'shed', 'slope': 18, 'side': 2}, 2])
+        act("history.back()")
+        browser.wait("!document.querySelector('[data-key=tool-add]')", 'the drawing to be left')
+        act("turn(); press('Toute la maison', 'main')")
+        browser.wait("document.querySelectorAll('.model .roof').length === 2", 'both roofs to be drawn')
     finally:
         site.close()
 

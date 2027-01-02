@@ -6,7 +6,7 @@ import { draw } from './dom.js';
 import { bulkOf, drawnOn, familyOf, freeSpan, freeSpot, garageDoorOf, GROUND, isFree, isPipe, itemsOn, KINDS, lineOf, openingsOn, OUTSIDE, partKey, partOf, problemsOn, roofsOn, runsOf, shapesOn, spansOf, styleOf, STYLES, together } from './drawing.js';
 import { along, angle as angleOf, banded, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
-import { slopesOf } from './roofs.js';
+import { downhill, slopesOf } from './roofs.js';
 
 // A gate is over its fence, and a downpipe over its gutter, which is over the walls and under their doors.
 const layerOf = (/** @type {Opening} */ one) => (isPipe(one) ? 2 : one.kind === 'fence' ? 0 : 1);
@@ -125,6 +125,7 @@ export function paint(canvas, scene) {
   // A roof is over the rooms, which are still to be touched: only its edge is there, with its slopes. It is a part of the plan, like a door.
   const roofNode = (/** @type {Shape} */ shape) => draw('g', { class: `roof${isSelected(editing ? 'shape' : 'opening', shape.id) ? ' selected' : ''}`, ...touchable(editing ? 'shape' : 'opening', shape.id, t('drawing.roof')) },
     ...slopesOf(shape).map((slope) => draw('polygon', { points: path(slope), class: 'slope' })),
+    ...downhill(shape).map((line) => draw('path', { d: line.map(([x, y], i) => `${i ? 'L' : 'M'}${X(x)} ${Y(y)}`).join(''), class: 'down' })),
     draw('polygon', { points: path(shape.points), class: 'rim' }), draw('polygon', { points: path(shape.points), class: 'touch' }));
 
   const foundOf = (/** @type {Pin} */ record) => states.get(record.id) ?? [];

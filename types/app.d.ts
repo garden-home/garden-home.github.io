@@ -214,12 +214,12 @@ interface ModelCamera extends Camera { z: number; turn: number; tilt: number }
 interface Lens { at(point: Point, high: number): Point; ground(place: Point, high: number): Point; near(point: Point): number }
 /** Where a shape is in the model, from the floor of its level: what it is on, where it starts, where it ends, and how high is what stands on it: a hole is not filled. */
 interface Relief { under: Shape | null; base: number; top: number; ground: number }
-/** A wall of the model. "base" is how high it starts, from the floor of its level. A "gate" or a fence, that stands alone, is only its hole. */
-interface Wall { shape: Shape; side: number; gate?: true; band?: { points: Point[]; first: boolean; last: boolean }; base?: number; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
+/** A wall of the model. "base" is how high it starts, from the floor of its level. A "gate" or a fence, that stands alone, is only its hole. "tops" is how high its two ends are, from there, when it stops under a roof. */
+interface Wall { shape: Shape; side: number; gate?: true; tops?: [number, number]; band?: { points: Point[]; first: boolean; last: boolean }; base?: number; edge: [Point, Point]; long: number; inward: Point; holes: { opening: Opening; from: number; to: number; bottom: number; top: number }[] }
 /** A level of the model, with what is told on its walls. */
 interface Floor { level: string; z: number; pins: Pin[] }
 /** What is at the same height in the model. "house" is the one seen from the outside, "shared" the walls of other rooms at the same place as each one, "reliefs" the heights of the shapes of each level. */
-interface Storey { z: number; roofs: { shape: Shape; base: number }[]; house: Shape[]; houseWalls: Set<Wall>; walls: Wall[]; shared: Map<Wall, Wall[]>; names: { shape: Shape; spot: Point; text: string; high: number }[]; reliefs: Map<string, Map<Shape, Relief>> }
+interface Storey { z: number; roofs: { shape: Shape; base: number; over: Point[] | null }[]; house: Shape[]; houseWalls: Set<Wall>; walls: Wall[]; shared: Map<Wall, Wall[]>; names: { shape: Shape; spot: Point; text: string; high: number }[]; reliefs: Map<string, Map<Shape, Relief>> }
 /** What is selected on the plan, with one of its corners or not. */
 interface Selected { hit: string; id: string; corner?: number; side?: number }
 /** What is drawn on the canvas. */

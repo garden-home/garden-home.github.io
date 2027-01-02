@@ -523,6 +523,8 @@ The plan can also be seen in 3D, as a model that is turned with a finger, moved 
 - On the plan, only its edge can be touched: the rooms under it still can.
 - `roofs.js` finds its slopes from its outline, its form, its slope and its side. The height of a point only depends on how far it is from the sides the water goes to, those of the rectangle around the outline. An outline with a corner that goes in is therefore covered as if it were cut out of a rectangular roof, without valleys: several roofs do better.
 - The model of the whole house shows the roofs over the walls, and a button takes them off. The model of a single level has none, as its rooms could not be seen. A roof is drawn after the levels that it is in front of.
+- One with a single slope that starts at the low edge of another one goes on from it, such as over a terrace (`goesOnFrom`): in the model, `placedRoofs` puts both edges at the same height, and the walls under it stop where it is. Nothing is saved about it. The outside and the ground are the same floor there.
+- A new single slope goes away from that roof, or else from the rooms it is against (`awayFrom`). The slope that is proposed is the one of the house, or a gentler one that keeps its edge 1.3 m high, as every wall has the same height.
 - A gutter can be put along its edge, and follows it.
 
 ### Background picture

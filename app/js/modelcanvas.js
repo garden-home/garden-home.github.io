@@ -5,7 +5,7 @@ import { bulkOf, garageDoorOf, isPipe, KINDS, openingsOn, OUTSIDE, roofsOn, shap
 import { along, angle, bounds, clearest, clustered, heart, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { APART, DOTS_APART, groupNode, hitOf, houseOf, NEAR, pinNode, touchable } from './plancanvas.js';
-import { endsUnder, heightAt, slopesOf } from './roofs.js';
+import { endsUnder, heightAt, placedRoofs, slopesOf } from './roofs.js';
 import { barsOf, boxOf, fencesOf, gatesOf, hides, layered, lens, ordered, reliefOf, shared, sidesSeen, standingAt, wallsOf, WALL_HEIGHT } from './solid.js';
 
 const GUTTER = 0.15; // meters, from its top to its bottom
@@ -34,10 +34,16 @@ export const storeysOf = (home, floors, roofed = false) => [...new Set(floors.ma
     wall.base = houseWalls.has(wall) || !relief ? 0 : wall.gate ? standingAt(relief, along(wall.edge, 0.5), 0.05) : relief.get(wall.shape)?.base ?? 0;
   }
   // The walls come up to the roof, which goes beyond them: its edge is then a little lower than their top.
-  const roofs = !roofed ? [] : here.flatMap(({ level, shapes }) => roofsOn(home, level).map((shape) => {
+  const roofs = placedRoofs(!roofed ? [] : here.flatMap(({ level, shapes }) => roofsOn(home, level).map((shape) => {
     const under = shapes.filter(isRoom).flatMap(({ points }) => points).filter((point) => inside(point, shape.points));
     return { shape, base: WALL_HEIGHT - (under.length ? Math.min(...under.map((point) => heightAt(shape, point))) : 0) };
-  }));
+  })));
+  // The walls under a roof that goes on from another one stop where it is.
+  const lower = roofs.flatMap(({ shape, base, over }) => (over ? [{ shape: { ...shape, points: over }, base }] : []));
+  for (const wall of walls) {
+    const tops = wall.edge.map((point) => Math.min(WALL_HEIGHT, ...lower.filter(({ shape }) => wall.edge.every((end) => inside(end, shape.points))).map(({ shape, base }) => Math.max(0, base + heightAt(shape, point) - (wall.base ?? 0)))));
+    if (Math.min(...tops) < WALL_HEIGHT) wall.tops = /** @type {[number, number]} */ (tops);
+  }
   return { z, roofs, reliefs, house, houseWalls, walls: [...walls, ...gates], shared: shared(walls), names };
 });
 
@@ -74,9 +80,9 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
     const z = floor + (wall.base ?? 0);
     if (wall.holes[0]?.opening.kind === 'fence') return [fenceNode(wall, z)];
     const house = houseWalls.has(wall);
-    const { edge, long, holes, inward, shape, side } = wall;
+    const { edge, long, holes, inward, shape, side, tops = [WALL_HEIGHT, WALL_HEIGHT] } = wall;
     /** @type {(from: number, to: number, bottom: number, top: number) => Point[]} */
-    const face = (from, to, bottom, top) => /** @type {[number, number][]} */ ([[from, bottom], [to, bottom], [to, top], [from, top]]).map(([far, high]) => view.at(along(edge, far / (long || 1)), z + high));
+    const face = (from, to, bottom, top) => /** @type {[number, number][]} */ ([[from, bottom], [to, bottom], [to, top], [from, top]]).map(([far, high]) => view.at(along(edge, far / (long || 1)), z + Math.min(high, tops[0] + ((tops[1] - tops[0]) * far) / (long || 1))));
     const front = hides(wall, camera) || same.get(wall)?.some((other) => hides(other, camera)); // also the one of the room behind
     const d = [face(0, long, 0, WALL_HEIGHT), ...holes.map(({ from, to, bottom, top }) => face(from, to, bottom, top))].map((points) => `M${line(points)}Z`).join('');
     // The light always comes from the same side of the home.
@@ -149,7 +155,7 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
   // The levels from the lowest one. A roof that is in front of the levels over it, such as the one of a lower part of the house, comes after them.
   const nearOf = (/** @type {Storey} */ { walls }) => { const points = walls.filter(({ gate }) => !gate).flatMap(({ edge }) => edge); const box = bounds(points.length ? points : [[0, 0]]); return view.near([(box.left + box.right) / 2, (box.top + box.bottom) / 2]); };
   const roofsAfter = new Map(storeys.map((storey) => [storey, /** @type {Node[]} */ ([])]));
-  storeys.forEach((storey, i) => storey.roofs.forEach(({ shape, base }) => {
+  storeys.forEach((storey, i) => [...storey.roofs].sort((a, b) => view.near(heart(a.shape.points)) - view.near(heart(b.shape.points))).forEach(({ shape, base }) => {
     const after = storeys.filter((other, j) => j === i || (j > i && other.walls.some(({ gate }) => !gate) && nearOf(other) < view.near(heart(shape.points)))).at(-1) ?? storey;
     roofsAfter.get(after)?.push(roofNode(shape, storey.z + base));
   }));

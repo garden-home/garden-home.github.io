@@ -656,15 +656,15 @@ function stage(editing, states, ...over) {
     tool = 'select';
   }));
 
-  /** @type {(points: Point[], roof?: { form?: string, side?: number }) => void} "roof" is what suits a new one there */
+  /** @type {(points: Point[], roof?: { form?: string, side?: number, slope?: number }) => void} "roof" is what suits a new one there */
   const addDrawn = (points, roof = {}) => {
     const kind = tool === 'room' ? 'room' : kindOfZone();
     // It is only added once its name, its kind and its exact size are saved.
     if (tool === 'roof') {
       openRoofForm(null, (fields) => change((home) => {
-        selected = { hit: 'shape', id: addRoof(home, { levelId: level, points, side: roof.side, ...fields }) };
+        selected = { hit: 'shape', id: addRoof(home, { levelId: level, points, side: fields.form === roof.form ? roof.side : undefined, ...fields }) };
         tool = 'select';
-      }), roof.form);
+      }), roof);
     } else openShapeForm({ kind, name: '', points }, (fields) => change((home) => {
       const id = addShape(home, { levelId: level, kind, points });
       saveShape(home, id, fields);
