@@ -888,7 +888,7 @@ def task_updates(browser):
     """The tasks that an older version proposed: listed in the guide, updated all at once, undone, and those that the person changed left alone."""
     site = static(ROOT / 'app')
     page, url = Page(browser), f'http://localhost:{site.port}/'
-    tools = "const data = () => JSON.parse(localStorage['garden-home']); const lines = () => [...document.querySelectorAll('dialog label.row')].map((r) => [r.querySelector('.name').textContent, r.querySelector('small').textContent.replaceAll('\u00a0', ' '), r.querySelector('input').checked]); const entry = (root) => [...document.querySelectorAll(root + ' .row')].find((r) => r.querySelector('.name')?.textContent === 'Mettre mes tâches à niveau')?.querySelector('small').textContent; "
+    tools = "const data = () => JSON.parse(localStorage['garden-home']); const lines = () => [...document.querySelectorAll('dialog label.row')].map((r) => [r.querySelector('.name').textContent, [...r.querySelectorAll('small, .compared > span')].map((x) => x.textContent), r.querySelector('input').checked]); const entry = (root) => [...document.querySelectorAll(root + ' .row')].find((r) => r.querySelector('.name')?.textContent === 'Mettre mes tâches à niveau')?.querySelector('small').textContent; "
     act = lambda script: page.js(tools + script)  # noqa: E731
     try:
         page.open(url)
@@ -901,11 +901,11 @@ def task_updates(browser):
           localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))""")
         equal(act("return entry('main')"), '3 tâches ne suivent plus leur fiche')
         act("press('Mettre mes tâches à niveau', 'main')")
-        equal(act("return lines().map(([name, detail, checked]) => [name.split(' ')[0], detail, checked])"), [
-            ['Tondre', 'Jardin · Toutes les 2 semaines → Toutes les 2 semaines, de mars à octobre', True],
-            ['Mesurer', 'Piscine · Jardin · Toutes les semaines → Toutes les semaines, de mai à octobre', True],
-            ['Vider', 'Piscine · Jardin · Toutes les semaines → Toutes les semaines, de mai à octobre', True],
-            ['Nettoyer', 'Piscine · Jardin · Toutes les 2 semaines → Toutes les semaines, de mai à octobre', False]])
+        equal(act("return lines().map(([name, detail, checked]) => [name.split(' ')[0], ...detail, checked])"), [
+            ['Tondre', 'Jardin', 'Avant Toutes les 2 semaines', 'Après Toutes les 2 semaines, de mars à octobre', True],
+            ['Mesurer', 'Piscine · Jardin', 'Avant Toutes les semaines', 'Après Toutes les semaines, de mai à octobre', True],
+            ['Vider', 'Piscine · Jardin', 'Avant Toutes les semaines', 'Après Toutes les semaines, de mai à octobre', True],
+            ['Nettoyer', 'Piscine · Jardin', 'Avant Toutes les 2 semaines', 'Après Toutes les semaines, de mai à octobre', False]])
         act("press('Mettre à niveau')")
         equal(act("return [$('dialog').open, $('#toast span').textContent, entry('main'), data().tasks.filter((x) => x.months).length]"), [False, '3 tâches mises à niveau.', '1 tâche différente de sa fiche, peut-être par choix', 3])
         act("press('Annuler', '#toast')")

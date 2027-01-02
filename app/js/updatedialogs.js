@@ -47,15 +47,27 @@ export function updateRow(entry = undefined, after = undefined) {
   return all.length ? [group(row('calendar', t('update.title'), () => openUpdates(entry, after), count ? t('update.count', count) : t('update.onlyChanged', all.length)))] : [];
 }
 
+// What a task is and what it would be, one under the other: only what differs is told.
+/** @type {(where: string, task: Task, next: PlainTask) => HTMLElement} */
+function compared(where, task, next) {
+  const isRenamed = next.name !== task.name;
+  const dates = (/** @type {{ repeat: Repeat | null, season: Season | null, months?: Season }} */ one) => formatRepeat(one) || t('task.once');
+  const line = (/** @type {string} */ term, /** @type {string} */ text, className = '') => el('span', { className }, el('span', { className: 'term', textContent: term }), ' ', el('span', { textContent: text }));
+  const text = rowText(next.name, where);
+  text.append(el('span', { className: 'compared' },
+    line(t('update.now'), [isRenamed && `«\u00a0${task.name}\u00a0»`, dates(task)].filter(Boolean).join(' · ')),
+    line(t('update.next'), dates(next), 'next')));
+  return text;
+}
+
 /** @type {(entry?: string, after?: () => void) => void} */
 function openUpdates(entry, after = () => {}) {
   const all = found(entry);
   const boxes = new Map(all.map(({ task, asBefore }) => [task.id, el('input', { type: 'checkbox', name: `task-${task.id}`, checked: asBefore })]));
-  const dates = (/** @type {{ repeat: Repeat | null, season: Season | null, months?: Season }} */ one) => formatRepeat(one) || t('task.once');
   const rows = (/** @type {string} */ title, /** @type {string} */ help, /** @type {Outdated[]} */ some) => (some.length ? [
     el('h3', { className: 'section', textContent: title }),
     el('p', { className: 'help', textContent: help }),
-    group(...some.map(({ task, next }) => el('label', { className: 'row' }, boxes.get(task.id), rowText(next.name, [whereabouts(task), next.name !== task.name && t('update.renamed', task.name), t('update.change', dates(task), dates(next))].filter(Boolean).join(' · '))))),
+    group(...some.map(({ task, next }) => el('label', { className: 'row' }, boxes.get(task.id), compared(whereabouts(task), task, next)))),
     some.length > 1 && button(t('group.tickAll'), () => {
       const mine = some.flatMap(({ task }) => boxes.get(task.id) ?? []);
       const checked = !mine.every((box) => box.checked);
