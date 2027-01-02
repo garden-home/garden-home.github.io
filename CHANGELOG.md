@@ -9,6 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 - Gutters on the plan, along the walls and around their corners, with their downpipes where you want them. A problem or a task can be about them, and the model shows them. ([#234](https://github.com/garden-home/garden-home.github.io/issues/234))
 - The roof on the plan, with two slopes, four, one or flat. A problem or a task can be about it. The model of the whole house shows it, and a button hides it. ([#234](https://github.com/garden-home/garden-home.github.io/issues/234))
+- The guide also proposes to pick up the fallen cones of a fir, in autumn. ([#244](https://github.com/garden-home/garden-home.github.io/issues/244))
 
 ### Changed
 
