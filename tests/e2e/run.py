@@ -1310,18 +1310,18 @@ def gates(browser):
         browser.wait("document.querySelector('[data-hit=opening]')", 'the plan to be drawn')
         # One that was drawn before can become a patio door.
         act("tap(middle('[data-key=opening-w1] .touch')); press('Modifier', 'main')")
-        equal(act("return [$('dialog h2').textContent, [...$('dialog form').elements.style.options].map((o) => o.textContent)]"), ['Fenêtre', ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Porte de garage basculante', 'Porte de garage basculante avec portillon', 'Passage sans porte', 'Fenêtre', 'Fenêtre coulissante']])
+        equal(act("return [$('dialog h2').textContent, [...$('dialog form').elements.style.options].map((o) => o.textContent)]"), ['Fenêtre', ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Porte de garage basculante', 'Porte de garage avec portillon à gauche', 'Porte de garage avec portillon à droite', 'Passage sans porte', 'Fenêtre', 'Fenêtre coulissante']])
         act("fill('style', 'patioDoor'); fill('width', '2,4'); press('Enregistrer')")
         equal(act("return [open(), $('.status strong').textContent]"), [[['door', 'patioDoor', 2.4]], 'Baie vitrée'])
         # The kind is chosen before the wall is touched.
         act("add('door')")
-        equal(act("return chips()"), ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Porte de garage basculante', 'Porte de garage basculante avec portillon', 'Passage sans porte'])
+        equal(act("return chips()"), ['Porte', "Porte d'entrée", 'Porte intérieure', 'Porte-fenêtre', 'Porte coulissante', 'Baie vitrée', 'Porte de garage basculante', 'Porte de garage avec portillon à gauche', 'Porte de garage avec portillon à droite', 'Passage sans porte'])
         act("$('[data-key=style-frontDoor]').click(); const { left, top, height } = $('[data-hit=shape]').getBoundingClientRect(); const at = canvas().getBoundingClientRect(); tap([left + 2 - at.left, top + height / 2 - at.top])")
         equal(act("return open()[1]"), ['door', 'frontDoor', 0.9])
         # A garage door: the place of its panel once lifted, and the door that is in it.
         drawn = "return [...document.querySelectorAll('.opening.selected path')].map((p) => [p.classList.contains('lifted'), p.getAttribute('d').includes('A')])"
         equal(act(drawn), [[False, True]])
-        for style, name, paths in (('garageDoor', 'Porte de garage basculante', [[True, False], [False, False]]), ('wicketGarageDoor', 'Porte de garage basculante avec portillon', [[True, False], [False, True]])):
+        for style, name, paths in (('garageDoor', 'Porte de garage basculante', [[True, False], [False, False]]), ('rightWicketGarageDoor', 'Porte de garage avec portillon à droite', [[True, False], [False, True]])):
             act(f"press('Modifier', 'main'); fill('style', '{style}'); fill('width', '2,4'); press('Enregistrer')")
             equal(act("return [open()[1], $('.status strong').textContent]"), [['door', style, 2.4], name])
             equal(act(drawn), paths)

@@ -3,7 +3,7 @@ import { icon } from './components.js';
 import { iconOf, openProblems, present } from './records.js';
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, endsOf, freeSpot, GROUND, isFree, itemsOn, KINDS, openingsOn, OUTSIDE, partKey, partOf, piecesOf, problemsOn, shapesOn, STYLES, styleOf, together } from './drawing.js';
+import { bulkOf, endsOf, freeSpot, garageDoorOf, GROUND, isFree, itemsOn, KINDS, openingsOn, OUTSIDE, partKey, partOf, piecesOf, problemsOn, shapesOn, STYLES, styleOf, together } from './drawing.js';
 import { along, angle as angleOf, bounds, clearest, clustered, crossed, distance, edges, inside, narrow, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 
@@ -177,16 +177,17 @@ export function paint(canvas, scene) {
     const { id, x, y, angle, width: meters } = one;
     const long = meters * scale;
     const thick = Math.max(5, one.kind === 'fence' ? bulkOf(one).depth * scale : WALL * scale * 1.2);
-    const { kind, glazed, slides, double, open, lifts, wicket = 0 } = STYLES[styleOf(one)];
+    const { kind, glazed, slides, double, open, lifts } = STYLES[styleOf(one)];
     // Easy to touch, but never up to the middle of a small room, which opens the room.
     const deep = kind === 'fence' ? Math.max(16, thick / 2) : editing ? 16 : Math.min(16, ...(partOf(home, { id })?.rooms ?? []).map(({ points }) => Math.max(thick / 2, (narrow(points) * scale) / 5)));
     // Two panels beside each other, a leaf on each side, a single one, or a pane. What is lifted is seen from above, once open, with the door that is in it.
     const half = long / 2;
-    const small = Math.min(wicket * scale, long * 0.6);
-    const lifted = lifts && `M${-half} 0V${RAISED * scale}H${half}V0`;
+    const { inwards, wicket } = lifts ? garageDoorOf(home, one) : { inwards: 1, wicket: null };
+    const [hinge, latch] = (wicket ?? [0, 0]).map((at) => at * scale);
+    const lifted = lifts && `M${-half} 0V${inwards * RAISED * scale}H${half}V0`;
     const drawnAs = open ? `M${-half} ${-thick / 2}V${thick / 2}M${half} ${-thick / 2}V${thick / 2}` : slides ? `M${-half} ${-thick / 4}H${long / 10}M${-long / 10} ${thick / 4}H${half}`
       : double ? `M${-half} 0V${half}A${half} ${half} 0 0 0 0 0A${half} ${half} 0 0 0 ${half} ${half}V0`
-        : kind === 'window' ? `M${-half} 0H${half}` : lifts ? `M${-half} 0H${half}${small ? `M${-small / 2} 0V${small}A${small} ${small} 0 0 0 ${small / 2} 0` : ''}` : `M${-half} 0V${long}A${long} ${long} 0 0 0 ${half} 0`;
+        : kind === 'window' ? `M${-half} 0H${half}` : lifts ? `M${-half} 0H${half}${wicket ? `M${hinge} 0V${inwards * (latch - hinge)}A${latch - hinge} ${latch - hinge} 0 0 ${inwards > 0 ? 0 : 1} ${latch} 0` : ''}` : `M${-half} 0V${long}A${long} ${long} 0 0 0 ${half} 0`;
     return draw('g', { transform: `translate(${X(x)} ${Y(y)}) rotate(${angle})`, class: `opening${kind === 'fence' ? ` fence ${styleOf(one)}` : ''}${isSelected('opening', id) ? ' selected' : ''}`, ...touchable('opening', id, openingName(one)) },
       ...(kind === 'fence' ? piecesOf(one, openingsOn(home, level)) : [[0, meters]]).map(([from, to]) => draw('rect', { x: from * scale - half, y: -thick / 2, width: (to - from) * scale, height: thick, class: glazed || isFree({ kind }) ? 'gap framed' : 'gap' })),
       lifted && draw('path', { d: lifted, class: 'lifted' }),

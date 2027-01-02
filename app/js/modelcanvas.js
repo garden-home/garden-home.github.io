@@ -1,8 +1,8 @@
 // Draws the model of the plan. What can be touched carries the same attributes as in plancanvas.js.
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from './drawing.js';
-import { along, bounds, clearest, clustered, inside, overlap, surface } from './geometry.js';
+import { bulkOf, garageDoorOf, KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from './drawing.js';
+import { angle, along, bounds, clearest, clustered, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { APART, DOTS_APART, groupNode, hitOf, houseOf, NEAR, pinNode, touchable } from './plancanvas.js';
 import { barsOf, boxOf, fencesOf, gatesOf, hides, layered, lens, ordered, reliefOf, shared, sidesSeen, standingAt, wallsOf, WALL_HEIGHT } from './solid.js';
@@ -78,14 +78,17 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
       ...(wall.gate ? [] : [draw('path', { d, 'fill-rule': 'evenodd', class: `wall ${shade}${front ? ' front' : ''}`, ...(front ? {} : hit) })]),
       ...holes.map(({ opening, from, to, bottom, top }) => {
         const { id } = opening;
-        const { kind, glazed, open, wicket } = STYLES[styleOf(opening)];
+        const { kind, glazed, open } = STYLES[styleOf(opening)];
         const look = kind === 'gate' ? 'gate' : glazed ? 'glass' : open ? 'passage' : 'leaf';
         const first = !house && !told.has(id);
         told.add(id);
         const panel = draw('polygon', { points: line(face(from, to, bottom, top)), class: `${look}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, openingName(opening)) : !house ? { 'data-hit': 'opening', 'data-id': id } : front ? { 'pointer-events': 'none' } : hit) });
-        if (!wicket || wicket >= to - from) return panel;
-        const middle = (from + to) / 2;
-        return draw('g', {}, panel, draw('polygon', { points: line(face(middle - wicket / 2, middle + wicket / 2, bottom, top - 0.1)), class: look, 'pointer-events': 'none' }));
+        const { wicket } = garageDoorOf(home, opening);
+        if (!wicket) return panel;
+        // Along the wall, which can go the other way.
+        const way = Math.cos(((opening.angle - angle(edge)) * Math.PI) / 180) < 0 ? -1 : 1;
+        const [start, end] = wicket.map((at) => (from + to) / 2 + way * at);
+        return draw('g', {}, panel, draw('polygon', { points: line(face(start, end, bottom, top - 0.1)), class: look, 'pointer-events': 'none' }));
       }),
     ];
   };

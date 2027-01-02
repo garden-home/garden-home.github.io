@@ -8,7 +8,7 @@ import { compare, spaced } from './text.js';
 export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
 
 // What is in a wall, a gate, or what encloses a garden, with the usual width in meters, and height and depth for a fence: the kind alone, then those that are more precise, which are saved in "style". Stored values.
-/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true, lifts?: true, wicket?: number, height?: number, depth?: number }>} */
+/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true, lifts?: true, wicket?: 'left' | 'right', height?: number, depth?: number }>} */
 export const STYLES = {
   door: { kind: 'door', width: 0.9 },
   frontDoor: { kind: 'door', width: 0.9 },
@@ -17,7 +17,8 @@ export const STYLES = {
   slidingDoor: { kind: 'door', width: 0.9, slides: true },
   patioDoor: { kind: 'door', width: 2.4, slides: true, glazed: true },
   garageDoor: { kind: 'door', width: 2.4, lifts: true }, // a single panel, that goes up under the ceiling
-  wicketGarageDoor: { kind: 'door', width: 2.4, lifts: true, wicket: 0.8 }, // the same, with a normal door of this width in it
+  leftWicketGarageDoor: { kind: 'door', width: 2.4, lifts: true, wicket: 'left' }, // the same, with a normal door in it, on this side for who is outside
+  rightWicketGarageDoor: { kind: 'door', width: 2.4, lifts: true, wicket: 'right' },
   passage: { kind: 'door', width: 1.2, open: true }, // nothing closes it
   window: { kind: 'window', width: 1.4, glazed: true },
   slidingWindow: { kind: 'window', width: 1.4, slides: true, glazed: true },
@@ -311,6 +312,25 @@ export function saveShape(home, id, { name, kind, width, height, turn = 0, rise 
 export function openingUnder({ points }, { x, y }) {
   const found = edges(points).map((edge, i) => ({ i, ...project([x, y], edge) })).sort((a, b) => a.away - b.away)[0];
   return found.away <= ON_WALL ? found : null;
+}
+
+const WICKET = 0.8; // meters: the width of the door that is in a garage door
+const JAMB = 0.15; // and how far it is from the end
+
+// How a garage door is, along its own direction and across it: "inwards" is 1 when the room is on the side of its "y", or else -1, and "wicket" is where the
+// door that is in it starts and ends, from its middle. Null without any. Between two rooms, or in none, the room is on the side of its "y".
+/** @type {(home: Home, opening: Opening) => { inwards: 1 | -1, wicket: [number, number] | null }} */
+export function garageDoorOf(home, opening) {
+  const rooms = shapesOn(home, opening.levelId).filter(({ kind }) => kind === 'room');
+  const hasRoom = (/** @type {number} */ across) => { const [point] = turned([[opening.x, opening.y + across]], opening.angle, [opening.x, opening.y]); return rooms.some(({ points }) => inside(point, points)); };
+  const inwards = !hasRoom(0.3) && hasRoom(-0.3) ? -1 : 1;
+  const { wicket } = STYLES[styleOf(opening)];
+  const width = Math.min(WICKET, opening.width * 0.6);
+  if (!wicket) return { inwards, wicket: null };
+  // From outside, towards "y", the left is where "x" goes.
+  const way = (wicket === 'left' ? 1 : -1) * inwards;
+  const middle = way * Math.max(0, opening.width / 2 - JAMB - width / 2);
+  return { inwards, wicket: [middle - width / 2, middle + width / 2] };
 }
 
 const SAME = 0.002; // meters: what is lost when the corners are rounded
