@@ -90,7 +90,7 @@ know them keeps them.
 - It is ignored on a room: a room is not in another one.
 - `shapeId`, optional too, is the `id` of the [shape](#plan) of the plan that a room is. It only counts if the item is a room and the shape is not deleted. Its `spot` then only counts if it is in this shape.
 
-- `part`, optional, is the wall, the door, the window, the gate or the fence of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
+- `part`, optional, is the wall, the door, the window, the gate, the fence or the roof of the plan that an item is on, as for a [problem](#types-and-parts-of-the-plan). It is ignored once the drawing is deleted, for a room, and when the item has a `spot`:
   a version that does not know it has then moved the item.
 
 ## Groups
@@ -141,7 +141,7 @@ app that does not know them keeps them.
   is above something has the same coordinates.
 - A level has a `floor`: 0 for the ground, negative below, `null` outside. A plan starts with `outside` and `ground`, the same on every
   device. Their `name` is empty until they are renamed.
-- A shape is a room or a zone: its corners, in order. `kind` is one of `KINDS` in `app/js/drawing.js`. An unknown one is accepted and shown as
+- A shape is a room, a zone or a roof: its corners, in order. `kind` is one of `KINDS` in `app/js/drawing.js`. An unknown one is accepted and shown as
   "other", so that a newer version can add some. An empty `name` shows the kind.
 - `height`, optional, is how high a zone is, in meters, or how deep when it is negative. It starts from the top of the smallest zone that its middle is in. It is missing when the zone is flat, and ignored for a room. Versions before 0.15 keep it without showing it.
 - A roof is a shape of the kind `roof`, with a `roof`: its `form` (`gable`, `hip`, `shed` or `flat`), its `slope` in degrees, and its `side`, from 0 to 3, which is the one the water goes to: the top, the right, the bottom or the left one of the rectangle around it, before it is turned. An unknown `form` is kept and shown as a flat one.
@@ -149,7 +149,7 @@ app that does not know them keeps them.
 - The shapes of a level with the same `group` move and turn together. It is missing for a shape on its own, and one alone in its group is like it. Version 0.3
   keeps it, but moves each shape on its own.
 - An opening is a door, a window, a gate or a fence: its middle, its direction and its width, which is the length of a fence. Its `kind` is `door`, `window`, `gate` or `fence`. An unknown one is accepted and shown as a door: this is what the versions before 0.13 do with a gate, and those before 0.15 with a fence.
-- `height` and `depth`, optional, are those of a fence, in meters. They are missing when they are the usual ones of its `style`, in `STYLES`. A fence or a railing is thin: it has no `depth`. Versions before 0.15 keep both without showing them.
+- `height` and `depth`, optional, are those of a fence, in meters. The `height` of a gutter or a downpipe is the one of its top. They are missing when they are the usual ones of its `style`, in `STYLES`. A fence or a railing is thin: it has no `depth`. Versions before 0.15 keep both without showing them.
 - `bends`, optional, is for a fence that turns: its corners between its two ends, in order. Each one is how far along the line between both ends, then how far on its right, in meters from the middle of this line. `x`, `y`, `angle` and `width` are those of this line.
   Moving or turning the fence therefore moves its corners, even with the versions before 0.19, which keep them but show a straight fence. One whose ends are at the same place has a `width` of 1 mm. It is missing when the fence is straight.
 - `style`, optional, is a more precise door, window, gate or fence, one of `STYLES` in `app/js/drawing.js`, such as `frontDoor` or `lowWall`. Versions before 0.17 show a garage door as a door. `gutter` and `downpipe` are of the kind `fence`, as versions before 0.19 show them as a fence; the `width` of a downpipe is 0.1 m, and its `angle` tells nothing. It is missing when nothing more was told. An unknown one, or one of another kind, is kept and shown as its `kind`.
@@ -188,7 +188,7 @@ A problem, a task and an entry have two optional fields:
 ```
 
 - `kind` is one of `TRADES` in `app/js/records.js`. An unknown one is accepted, kept and not shown.
-- `part` is a door, a window, a gate or a fence, with the `id` of the opening alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
+- `part` is a door, a window, a gate, a fence or a gutter, with the `id` of the opening alone, a roof, with the `id` of its shape alone, or a wall: the `id` of the shape, the number of its side from 0, and how far along it, from 0 to 1. It is ignored once the drawing is
   deleted, or if the side does not exist.
 - An entry has those its task had.
 
