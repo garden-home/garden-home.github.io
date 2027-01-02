@@ -17,6 +17,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - The journal and the agenda are by area, then by room or group, as **To do** is. A room or a group now has its title even for a single line, and the titles of the list of the items have the icon of their area. ([#224](https://github.com/garden-home/garden-home.github.io/issues/224))
 - A task or a problem that is for you has the label with your name, as for anyone else. ([#229](https://github.com/garden-home/garden-home.github.io/issues/229))
 - Each item has a card with its name at the top, and its tasks in it, in **To do**, the journal and the agenda: they are always together, and the lines do not repeat its name. ([#231](https://github.com/garden-home/garden-home.github.io/issues/231))
+- The page of a task shows its day and who it is for: touch either to change it, without going through **Edit**. **Plan** replaces **Put off**. ([#235](https://github.com/garden-home/garden-home.github.io/issues/235))
 
 ## 0.17.0 - 2027-01-02
 

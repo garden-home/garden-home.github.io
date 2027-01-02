@@ -1,17 +1,17 @@
 // The dialogs about the tasks.
-import { dueRow, group, icon, iconButton, rowText } from './components.js';
+import { dueRow, group, icon, iconButton, row, rowText } from './components.js';
 import { attempt, estimateOf, formatDuration, formatPlanned, formatRepeat, formatSoon, forWhom, isWhole, itemIcon, me, monthName, store, ui, usualDuration, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { partKey, partOf as whereIs } from './drawing.js';
 import { AppError } from './errors.js';
 import { t } from './i18n.js';
-import { completeTask, deleteEntry, deleteTask, LONGEST, postponeTask, saveTask, skipTask } from './model.js';
-import { assignedTo, doerOf } from './people.js';
+import { assignTask, completeTask, deleteEntry, deleteTask, LONGEST, postponeTask, saveTask, skipTask } from './model.js';
+import { assignedTo, doerOf, peopleOf } from './people.js';
 import { gathered, lastEntries, leftOf, nextDue, planned } from './planning.js';
 import { iconOf, UNITS } from './records.js';
 import { ask, field, heading, openForm, terms } from './sheets.js';
-import { locatedFields, locatedOf, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
+import { locatedFields, locatedOf, personChoice, personFields, proposed, showPin, subject, subjectOf } from './subject.js';
 
 /** @type {(task: Task, entry: string, after: () => void, left?: number, text?: string) => void} */
 const told = (task, entry, after, left = 0, text = t('task.marked', task.name)) => toast(left ? t('group.markedPart', task.name, left) : text, { text: t('common.undo'), run: () => { if (attempt((home) => deleteEntry(home, entry))) after(); } });
@@ -94,17 +94,18 @@ export function openTask(task) {
   showDialog(
     heading(task.name, whereabouts(task), itemIcon(task)),
     terms([
-      [t('task.due'), formatPlanned(when)],
       [t('task.repeat'), formatRepeat(task)],
       [t('duration.title'), formatDuration(task)],
-      [t('person.assigned'), assignedTo(store.state, task)?.name ?? ''],
       [t('group.remaining'), part ? part.left.map(({ name }) => name).join(', ') : ''],
       [t('common.notes'), task.notes],
     ]),
+    // What changes the most often: what it is now, and one touch to change it.
+    group(
+      row('calendar', t('task.plan'), () => openPlan(task), formatPlanned(when)),
+      ...(peopleOf(store.state).length ? [row('person', t('person.assign'), () => openAssign(task), assignedTo(store.state, task)?.name ?? t('person.nobody'))] : [])),
     button(t('task.done'), () => { closeDialog(); markDone(task); }, 'primary wide'),
     ...(when.group === 'late' || when.group === 'now' ? [button(t('task.skip'), () => { closeDialog(); skip(task); }, 'quiet wide')] : []),
     el('div', { className: 'tools' },
-      task.season ? iconButton('calendar', t('task.plan'), () => openPlan(task)) : iconButton('later', t('task.postpone'), () => openPostpone(task)),
       pin && task.part && iconButton('pin', t('item.onPlan'), () => showPin({ id: partKey(/** @type {Part} */ (task.part)), spot: pin.spot })),
       iconButton('edit', t('common.edit'), () => openTaskForm(task)),
       iconButton('remove', t('common.delete'), () => confirmDelete(task), 'danger-text')),
@@ -112,27 +113,41 @@ export function openTask(task) {
   );
 }
 
-// The day when a task in a season will be done. The one chosen in the agenda is proposed.
+// The page of a task once it was changed, as both its day and its person can be.
+/** @param {Task} task */
+function openAgain({ id }) {
+  const task = store.state.tasks.find((one) => one.id === id && !one.deletedAt);
+  if (task) openTask(task);
+}
+
+// The day when a task will be done. For one in a season, the day chosen in the agenda is proposed, and it can have none.
 /** @param {Task} task */
 function openPlan(task) {
   const today = localDay();
   const day = dueOf(task);
   const isPlanned = Boolean(day && day >= today);
   const seen = ui.agenda && ui.day && ui.day > today ? ui.day : today;
+  const again = () => openAgain(task);
   openForm(t('task.plan'), [
-    el('p', { className: 'help', textContent: `${formatRepeat(task)}. ${t('task.planHelp')}` }),
-    field(t('task.planDay'), el('input', { type: 'date', name: 'due', value: isPlanned ? day : seen, min: today, required: true })),
-    isPlanned && button(t('task.unplan'), () => { if (attempt((home) => postponeTask(home, task.id, null))) closeDialog(); }, 'quiet'),
-  ], ({ due }) => store.change((home) => postponeTask(home, task.id, due)));
+    Boolean(task.season) && el('p', { className: 'help', textContent: `${formatRepeat(task)}. ${t('task.planHelp')}` }),
+    field(t('task.planDay'), el('input', { type: 'date', name: 'due', value: isPlanned ? day : seen, ...(task.season && { min: today }), required: true })),
+    Boolean(task.season) && isPlanned && button(t('task.unplan'), () => { if (attempt((home) => postponeTask(home, task.id, null))) again(); }, 'quiet'),
+  ], ({ due }) => store.change((home) => postponeTask(home, task.id, due)), again, t('common.save'), again);
 }
 
+// Who a task is for: one touch on a name is enough.
 /** @param {Task} task */
-function openPostpone(task) {
-  const day = dueOf(task);
-  const today = localDay();
-  openForm(t('task.postpone'), [
-    field(t('task.newDate'), el('input', { type: 'date', name: 'due', value: day && day > today ? day : today, required: true })),
-  ], ({ due }) => store.change((home) => postponeTask(home, task.id, due)));
+function openAssign(task) {
+  const chosen = assignedTo(store.state, task)?.id ?? '';
+  const choice = (/** @type {string} */ id, /** @type {string} */ text) => {
+    const node = el('button', { type: 'button', className: 'row', onclick: () => { if (id === chosen || attempt((home) => assignTask(home, task.id, id))) openAgain(task); } }, rowText(text), id === chosen && icon('check'));
+    node.setAttribute('aria-pressed', String(id === chosen));
+    return node;
+  };
+  showDialog(
+    heading(t('person.assign'), task.name, itemIcon(task)),
+    group(...peopleOf(store.state).map((person) => choice(person.id, personChoice(person))), choice('', t('person.nobody'))),
+    el('div', { className: 'actions' }, button(t('common.cancel'), () => openAgain(task), 'quiet')));
 }
 
 /**

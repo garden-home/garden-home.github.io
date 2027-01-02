@@ -90,7 +90,7 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .found { max-height: 45dvh; margin-top: .5rem; overflow-y: auto; overscroll-behavior: contain; }
 .found .section { margin-top: 1rem; }
 .found .row { min-height: 3rem; }
-.found .row[aria-pressed="true"] { background: var(--tint); font-weight: 650; }
+:is(.found, .sheet) .row[aria-pressed="true"] { background: var(--tint); font-weight: 650; }
 .task { display: flex; align-items: center; }
 .task:not(:first-child) { border-top: 1px solid var(--line); }
 .task .row { flex: 1; padding-left: .25rem; border: 0; }

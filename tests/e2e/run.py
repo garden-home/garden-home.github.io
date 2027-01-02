@@ -504,7 +504,7 @@ def tasks(browser):
         page.js("press('Annuler')")
 
         # Put off, from the page of the task.
-        page.js(f"press('Ranger', 'main'); press('Reporter'); fill('due', {day}(1)); press('Enregistrer')")
+        page.js(f"press('Ranger', 'main'); press('Planifier'); fill('due', {day}(1)); press('Enregistrer')")
         page.open(url)
         equal(page.js(plan), [['À venir (2)', ['Ranger', 'Tondre']], ['Plus tard (1)', ['Semer']]])
         equal(page.js("return $('main .empty').textContent"), 'Rien à faire pour le moment.')
@@ -708,12 +708,13 @@ def seasons(browser):
         # Planned on the day chosen in the agenda, where it is then, and no longer planned.
         tomorrow = "const next = new Date(); next.setDate(next.getDate() + 1); const day = [next.getFullYear(), String(next.getMonth() + 1).padStart(2, '0'), String(next.getDate()).padStart(2, '0')].join('-'); const cell = () => $(`[data-key=day-${day}]`); "
         page.js(tomorrow + "tab('journal'); press('Agenda', 'main'); $('.day[aria-current]').focus(); $('.month').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); tab('tasks'); press('Tailler les rosiers', 'main')")
-        equal(page.js("return [...document.querySelectorAll('dialog .tools button')].map((b) => b.textContent)"), ['Planifier', 'Modifier', 'Supprimer'])
+        equal(page.js("return [...document.querySelectorAll('dialog .tools button')].map((b) => b.textContent)"), ['Modifier', 'Supprimer'])
         page.js("press('Planifier')")
         equal(page.js(tomorrow + "return [$('dialog [name=due]').value === day, [...document.querySelectorAll('dialog button')].map((b) => b.textContent)]"), [True, ['Annuler', 'Enregistrer']])
-        page.js("press('Enregistrer'); tab('journal')")
+        # The page of the task comes back, with its new day.
+        equal(page.js("press('Enregistrer'); const { textContent } = $('dialog h2'); press('Fermer'); tab('journal'); return textContent"), 'Tailler les rosiers')
         equal(page.js(tomorrow + "return [cell().getAttribute('aria-pressed'), cell().querySelector('i').className, names()]"), ['true', 'mark-todo', ['Tailler les rosiers']])
-        page.js("press('Tailler les rosiers', 'main'); press('Planifier'); press('Ne plus planifier'); tab('tasks')")
+        page.js("press('Tailler les rosiers', 'main'); press('Planifier'); press('Ne plus planifier'); press('Fermer'); tab('tasks')")
         equal(page.js("return $('main .mark').textContent.startsWith(\"jusqu'au \")"), True)
         page.js("$('main .done').click(); press(\"C'est fait\")")
         equal([page.js(groups), page.js("return $('main .task .mark').ariaLabel.includes('à partir du')")], [['Plus tard (1)'], True])
@@ -1046,7 +1047,15 @@ def people(browser):
         act("$('[data-key=mine]').click()")
         equal(act("return [$('[data-key=mine]').ariaPressed, lines()]"), ['true', [['Ranger', 'Alice']]])
         act("$('[data-key=mine]').click(); press('Balayer', 'main')")
-        equal(act("return $('dialog dl').textContent.includes('Attribuée àBruno')"), True)
+        # Given to someone else from its page, which then comes back, and given back.
+        given = "return [$('dialog h2').textContent, [...document.querySelectorAll('dialog .group .row')].find((r) => r.textContent.startsWith('Attribuer')).querySelector('small').textContent, data().tasks.find((t) => t.name === 'Balayer').forId ?? null]"
+        bruno = act("return who('Bruno')")
+        equal(act(given), ['Balayer', 'Bruno', bruno])
+        equal(act("press('Attribuer'); return [...document.querySelectorAll('dialog .row')].map((r) => [r.textContent, r.ariaPressed])"), [['Alice · vous', 'false'], ['Bruno', 'true'], ['Mme Martin · Plombier', 'false'], ['Personne en particulier', 'false']])
+        act("press('Personne en particulier')")
+        equal(act(given), ['Balayer', 'Personne en particulier', None])
+        act("press('Attribuer'); press('Annuler'); press('Attribuer'); press('Bruno')")
+        equal(act(given), ['Balayer', 'Bruno', bruno])
         act("press('Modifier')")
         equal(act("return $('dialog [name=forId]').selectedOptions[0].textContent"), 'Bruno')
         act("press('Annuler')")
