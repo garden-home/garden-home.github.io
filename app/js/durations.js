@@ -7,19 +7,19 @@ const CARE = {
     lemonFeed lemonWinterFeed ficusFeed monsteraFeed aloeFeed aloeDry pottedPapyrusWater pottedPapyrusFeed orchidWater peaceLilyFeed
     dogWorms dogFleas dogTeeth catWorms catFleas litterScoop
     poolSafety`,
-  10: `smokeReplace toiletDescale showerHead showerDrain bathDrain bedSheets bedProtector tapAerator washerClean washerDescale dishwasherClean dryerCondenser softenerFilter solarCheck
+  10: `guttersDrain smokeReplace toiletDescale showerHead showerDrain bathDrain bedSheets bedProtector tapAerator washerClean washerDescale dishwasherClean dryerCondenser softenerFilter solarCheck
     hobClean microwaveClean kettleDescale monsteraLeaves tapDrain fourThin rosesFeed camelliaFeed bambooFeed lemonOut lemonIn pottedPapyrusIn
     electricGateSafety electricGateRail wellInspect poolPumpBasket sandBackwash
     carWipers
     poolRobotFilter poolWater poolSkimmers`,
-  15: `ventOutlets ventInlets basinTrap sinkTrap bedVacuum bedPillows bedDuvet hoodClean radiatorDust irrigationDrain rosesDeadhead rhodoDeadhead trumpetSuckers
+  15: `roofAttic ventOutlets ventInlets basinTrap sinkTrap bedVacuum bedPillows bedDuvet hoodClean radiatorDust irrigationDrain rosesDeadhead rhodoDeadhead trumpetSuckers
     fourSow fourMulch feijoaMulch mapleMulch rhodoMulch hebeTidy hibiscusPrune lavender feijoaHarvest chainsawCheck
     electricGateBox sprinklerCheck dripFlush dripCheck solenoidValveBox controllerStart tankPressure poolPumpMotor
     carCheck dogBrush litterChange
     cartridgeClean poolRobotBrushes phCalibrate poolHeatPumpClean
     linerCheck bubbleCoverClean
     wallCheck railingCheck garageDoorCheck`,
-  30: `fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
+  30: `roofCheck fridgeClean ovenClean cookerBurners coffeeDescale radiatorBleed windowsGrease roses hydrangeas crapeMyrtle clematisPrune buddlejaPrune camelliaPrune lilacPrune forsythiaPrune
     boxTrim oleanderPrune oleanderProtect papyrusCut bananaUnwrap feijoaPrune silkPrune maplePrune catalpa trumpetPrune wisteriaSummer dahliaPlant dahliaLift
     pelargoniumOut pelargoniumIn mower trimmerStore lawnFeed lemonRepot ficusRepot monsteraRepot orchidRepot peaceLilyRepot
     gateCheck electricGateCheck electricGateGrease frontDoorCare patioDoorClean patioDoorGrease sprinklerFlush wellTest wellPumpDrain
@@ -33,7 +33,7 @@ const CARE = {
     bubbleCoverStore
     fenceWash`,
   120: 'heaterDescale guttersClean windowsClean deckClean tilesClean lawnScarify flowerBedMulch cypress hedge',
-  180: `poolStart poolWinter deckOil
+  180: `roofMoss poolStart poolWinter deckOil
     sandReplace`,
 };
 /** @type {Record<number, string>} */

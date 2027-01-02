@@ -10,7 +10,7 @@ import { inEveryLanguage, locale, t } from './i18n.js';
 import { photoStorage, pictureStorage } from './pictures.js';
 import { assignedTo, peopleOf } from './people.js';
 import { leftOf, periodOf } from './planning.js';
-import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, itemOf, PART_TRADES, PRIORITIES, roomOf, TRADES } from './records.js';
+import { ACTIONS, areaOf, areas, FIRST_AREA, groupOf, iconOf, itemOf, PART_TRADES, PRIORITIES, roomOf, TRADES } from './records.js';
 import { receiveForecast, receiveFrosts } from './openmeteo.js';
 import { deviceStorage } from './storage.js';
 import { createStore } from './store.js';
@@ -142,12 +142,20 @@ export function whereabouts(record, told = []) {
   return [part && record.kind === PART_TRADES[partOf(store.state, record.part)?.kind ?? '']?.[0] ? '' : tradeName(record.kind), part, item && !told.includes(item.id) && item.name, item ? itemPlace(item, told) : !told.includes(areaOf(store.state, record).id) && areaName(areaOf(store.state, record))].filter(Boolean).join(' · ');
 }
 
-// Who a task or a problem is for, unless it is the person of this device.
-/** @param {Assigned} record */
-export function forWhom(record) {
-  const person = assignedTo(store.state, record);
-  return person && person.id !== me()?.id ? person.name : '';
+// The icon of the item that a record is about, if any.
+/** @param {Subject} record */
+export const itemIcon = (record) => { const item = itemOf(store.state, record); return item ? iconOf(store.state, item) : ''; };
+// The same for a line of a list. The area is apart, and left out when the home has no other one.
+/** @type {(record: Subject & Located, told?: string[]) => Where} "told" are the ids of what is already told around it */
+export function whereOf(record, told = []) {
+  const area = areaOf(store.state, record);
+  const alone = areas(store.state).length === 1;
+  return { glyph: record.itemId && told.includes(record.itemId) ? '' : itemIcon(record), area: alone || told.includes(area.id) ? undefined : { icon: area.icon, name: areaName(area) }, text: whereabouts(record, [...told, area.id]) };
 }
+
+// Who a task or a problem is for, if anyone.
+/** @param {Assigned} record */
+export const forWhom = (record) => assignedTo(store.state, record)?.name ?? '';
 
 // The year is only useful when it is another one.
 /** @param {string} day */
@@ -180,12 +188,18 @@ const elapsed = (days) => (days < 14 ? [days, 'day'] : days < 61 ? [Math.floor(d
 /** @type {(since: string, today: string) => string} */
 export const formatSince = (since, today) => (since >= today ? t('problem.today') : t('problem.reported', ...elapsed(daysBetween(since, today))));
 
-// The day of what is over, in a list. Under the title of its month, the day is enough.
-/** @type {(day: string, inMonth?: boolean) => Mark} */
-export const formatPast = (day, inMonth = false) => ({
-  text: new Date(day).toLocaleDateString(locale(), { ...(inMonth ? { weekday: 'short', day: 'numeric' } : { day: 'numeric', month: 'short', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric' }), timeZone: 'UTC' }),
+// The day of what is over, in a list.
+/** @type {(day: string) => Mark} */
+export const formatPast = (day) => ({
+  text: new Date(day).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: day.startsWith(String(new Date().getFullYear())) ? undefined : 'numeric', timeZone: 'UTC' }),
   label: formatDay(day),
 });
+// The title of a day, under the one of its month: "Today, Saturday 2".
+/** @type {(day: string, today: string) => string} */
+export function formatDayOfMonth(day, today) {
+  const text = new Date(day).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
+  return day === today ? t('agenda.today', text) : daysBetween(day, today) === 1 ? t('journal.yesterday', text) : text;
+}
 
 // The same in a list, where only how soon it is matters: a few letters, and the whole of it in "label". What is to do today says nothing: its title does.
 /** @type {(planned: Planned, today: string) => Mark | null} */

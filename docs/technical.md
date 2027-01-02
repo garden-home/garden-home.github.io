@@ -73,6 +73,7 @@ classDiagram
     <<layer>>
     sheets.js
     subject.js
+    placelist.js
     edits.js
     plancanvas.js
     modelcanvas.js
@@ -177,6 +178,7 @@ classDiagram
 | | `modelstage.js` | Turning and touching the [model](#model) of the plan |
 | Parts of the screens | `sheets.js` | What every dialog is made of: title, buttons, form, question, message |
 | | `subject.js` | The choice of what a task, a problem or something done is about |
+| | `placelist.js` | The lines of a screen [by place](#to-do): a title, then a card for each item |
 | | `plancanvas.js`, `edits.js` | Drawing a level of the [plan](#plan); undoing its changes |
 | | `modelcanvas.js` | Drawing the [model](#model) of the plan |
 | Shared by the screens | `context.js` | The store and synchronization, changing the data or saying why it is not possible, the state of the interface, common texts |
@@ -188,7 +190,7 @@ classDiagram
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `filter.js` | What the [filter](#filter) keeps |
-| | `places.js` | The tasks [by place](#to-do) |
+| | `places.js` | The tasks, the problems and what was done [by place](#to-do), then by item |
 | | `updates.js` | The tasks that are not [as the guide proposes them now](#bringing-the-tasks-up-to-date) |
 | | `slots.js` | What fits in a [slot of work](#slot-of-work) |
 | | `people.js` | The [people](#people), who something is for and who did it |
@@ -279,14 +281,21 @@ them. Every year or every few years, only the season is proposed.
 The tasks are by urgency, then by place in each group, so that what is in the same place is done at once. There is nothing to choose.
 
 - The problems are at the top, by place too, with the time since they were noticed.
-- `places.js` puts them together: the areas in their order, then a room, or else a group, as soon as it has two tasks in this group. With a single one, it stays with its area, and the line tells where it is. For the problems and what is late, the place that has the most pressing one comes first.
+- `places.js` puts them together: the areas in their order, those that were deleted last, as the journal keeps what was done there, then a room, or else a group, even for a single task. Under each title, `byItem` gives a card to what is about the place itself, then one to each item, even for a single line: its name is at the top, and the lines do not repeat it. For the problems and what is late, the place that has the most pressing one comes first.
 - The area is left out of the titles when there is only one, or when the filter keeps a single one. A line does not say again what its title does.
-- Each place has its own card. The line of a task tells where it is and how long it takes. At its end, a mark tells how soon it is, and a label under it who it is for, in a color of its own that no priority has. The mark is how late, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks, with the whole date for a screen reader. The page of a task has the whole date.
+- The line of a task tells how long it takes, and its trade or its part of the plan if any. At its end, a mark tells how soon it is, and a label under it who it is for, the person of this device too, in a color of its own that no priority has. The mark is how late, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks, with the whole date for a screen reader. The page of a task has the whole date.
 - The problems have a square to tick, and a mark for a priority that is not the usual one.
 - At the top, the day at a glance: how many problems, late tasks and tasks to do now, and about how long these tasks take. What has no known duration is not counted.
+- Planning a [slot of work](#slot-of-work) is a button of its own, under these figures: among the filters, it would look like one.
 - What is coming and what is later are folded.
 
-The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. In the journal, the mark is the day, without its month which is the title, and the label is who did it. In a slot of work, the duration comes first, as it is what matters there.
+The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. On the page of an item, what was done has its day as a mark, and who did it as a label. In a slot of work, the duration comes first, as it is what matters there.
+
+The journal, in each day, and the agenda, under each title, are by place too: `placed` in `placelist.js` makes the titles and the cards of the three screens. In a slot of work and in the list of the tasks to update, no title tells the area of a line: a label in front of its details does. `whereOf` in `context.js` leaves it out when the home has a single area. A filter does not: a slot of work can be for all of them meanwhile.
+
+The icon of an item is always with its name: at the top of its card on the screens that are by place, and on the line in a slot of work and in the list of the tasks to update. In the journal, the start of a line tells what it is: done, skipped, or a problem that was solved.
+
+The journal is by month, then by day: the lines do not repeat the date. The choice between the journal and the agenda has the look of the one between the list and the plan, and not that of a filter.
 
 ## Agenda
 

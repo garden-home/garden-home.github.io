@@ -60,7 +60,7 @@ function openFollow(id, before) {
   openForm(t('card.follow'), [
     el('p', { className: 'help', textContent: t('card.followHelp') }),
     ...(items.length > 1 ? [button(t('group.tickAll'), () => { const all = boxes.every(({ checked }) => checked); for (const box of boxes) box.checked = !all; }, 'quiet wide')] : []),
-    group(...items.map((item, i) => el('label', { className: 'row' }, boxes[i], rowText(item.name, steps(item))))),
+    group(...items.map((item, i) => el('label', { className: 'row' }, boxes[i], icon(iconOf(store.state, item)), rowText(item.name, steps(item))))),
   ], (values) => store.change((home) => followEntry(home, items.map((item) => item.id).filter((one) => values[`item-${one}`]), before, after, localDay())), () => openCard(id));
 }
 

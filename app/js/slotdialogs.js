@@ -1,6 +1,6 @@
 // The dialogs about a slot of work: when and how long, what the app proposes for it, and what is left of it on the day itself.
 import { group, lineEnd, rowText } from './components.js';
-import { areaName, attempt, durationOf, formatDay, formatDuration, formatMinutes, formatSoon, me, shownArea, store, ui, whereabouts } from './context.js';
+import { areaName, attempt, durationOf, formatDay, formatDuration, formatMinutes, formatSoon, me, shownArea, store, ui, whereOf } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { AppError } from './errors.js';
@@ -50,8 +50,9 @@ function openProposal(slot) {
   count();
   // No title tells here what is to do today: on another day, it would be late.
   const when = (/** @type {PlannedTask} */ line) => formatSoon(line, localDay()) ?? (line.day && slot.day !== line.day ? { text: t('plan.today') } : null);
+  const whereText = (/** @type {Task} */ task) => { const where = whereOf(task); return rowText(task.name, where.text, where); };
   const rows = (/** @type {string} */ title, /** @type {PlannedTask[]} */ some) => (some.length ? [el('h3', { className: 'section', textContent: title }), group(...some.map((line) => el('label', { className: 'row' }, boxes[lines.indexOf(line)],
-    rowText(line.task.name, whereabouts(line.task)), lineEnd([{ text: formatDuration(line.task), look: 'strong' }, when(line)]))))] : []);
+    whereText(line.task), lineEnd([{ text: formatDuration(line.task), look: 'strong' }, when(line)]))))] : []);
   /** @type {string[]} */
   let ids = [];
   /** @type {import('./slots.js').Former[]} */
@@ -86,6 +87,6 @@ function openToday(ids) {
   const minutes = open.reduce((sum, { task }) => sum + (durationOf(task) ?? 0), 0);
   showDialog(
     heading(t('slot.today'), open.length ? t('slot.remaining', formatMinutes(minutes)) : t('slot.done')),
-    ...(open.length ? [group(...open.map((line) => taskRow(line, whereabouts(line.task), again)))] : []),
+    ...(open.length ? [group(...open.map((line) => taskRow(line, whereOf(line.task), again)))] : []),
     el('div', { className: 'actions' }, button(t('common.close'), closeDialog, 'primary')));
 }

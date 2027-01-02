@@ -102,9 +102,9 @@ export function renderItems() {
     narrowed = Boolean(ui.query.trim()) || isFiltered({ ...others, area: '' });
     const found = areas(store.state).filter(({ id }) => !only || id === only).map((area) => {
       const items = searchItems(store.state, area.id, ui.query).filter((item) => keeps.item(item) && !isHidden(item)).sort((x, y) => rank(x) - rank(y));
-      return { title: areaName(area), rows: arranged(store.state, items).map(({ item, parent }) => itemLine(item, parent && items.includes(parent) ? parent : undefined, needing)) };
+      return { area, rows: arranged(store.state, items).map(({ item, parent }) => itemLine(item, parent && items.includes(parent) ? parent : undefined, needing)) };
     }).filter(({ rows }) => rows.length);
-    list.replaceChildren(...(found.length ? found.flatMap(({ title, rows }) => [el('h2', { className: 'section', textContent: title }), group(...rows)]) : [el('p', { className: 'empty', textContent: active && !ui.query.trim() ? t('filter.none') : t('item.none') })]));
+    list.replaceChildren(...(found.length ? found.flatMap(({ area, rows }) => [el('h2', { className: 'section place' }, icon(area.icon), areaName(area)), group(...rows)]) : [el('p', { className: 'empty', textContent: active && !ui.query.trim() ? t('filter.none') : t('item.none') })]));
   };
   fill();
   return [el('div', { className: 'finder' }, search, ...viewChoice()), ...planInvitation(), ...filterBar(), list, groups, rooms];

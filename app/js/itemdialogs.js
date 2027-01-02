@@ -64,8 +64,8 @@ export function openItem(item) {
       store.state.plan && (spot || isToPlace(store.state, item)) && iconButton('pin', spot ? t('item.onPlan') : t('item.toPlan'), () => showOnPlan(item.id, spot && { id: item.id, spot }))),
     terms([[t('room.shape'), shape ? shapeLabel(shape) : ''], [t('common.notes'), item.notes]]),
     ...(mounted ? [group(row(partOf(store.state, mounted)?.kind ?? 'wall', partName(mounted), () => ui.showPart(mounted), t('part.title')))] : []),
-    ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, '', again)))] : []),
-    ...taskSections([...tasks, ...shared], (planned) => (shared.includes(planned) ? taskRow(planned, around?.name, again, item.id) : taskRow(planned, '', again)),
+    ...(problems.length ? [el('h3', { className: 'section problems', textContent: t('problem.title') }), group(...problems.map((problem) => problemRow(problem, {}, again)))] : []),
+    ...taskSections([...tasks, ...shared], (planned) => (shared.includes(planned) ? taskRow(planned, { text: around?.name }, again, item.id) : taskRow(planned, {}, again)),
       el('button', { type: 'button', className: 'row', onclick: () => openCare(item) }, icon('journal'), rowText(t('care.propose')))),
     ...(item.holds ? [
       el('h3', { className: 'section', textContent: t('room.content') }),
@@ -182,7 +182,7 @@ export function openItemForm(item, start = {}, added = undefined) {
     shown = found.map(({ id }) => id);
     members.replaceChildren(...found.map((one) => {
       const box = el('input', { type: 'checkbox', name: `member-${one.id}`, checked: ticked.get(one.id) ?? isLike(entry, one.guide ?? suggested(one.name)), onchange: () => ticked.set(one.id, box.checked) });
-      return el('label', { className: 'row' }, box, rowText(one.name));
+      return el('label', { className: 'row' }, box, icon(iconOf(store.state, one)), rowText(one.name));
     }));
     members.hidden = !found.length;
     nobody.hidden = Boolean(found.length);

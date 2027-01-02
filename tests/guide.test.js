@@ -97,6 +97,12 @@ await test('what encloses a garden has its entry, and gives way to what is on it
   equal(found('fr', 'Rosier de la clôture', 'Portail de la clôture', 'Clôture du fond', 'Cadre au mur', 'Terrasse en bois', 'Terrasse carrelée', 'Terrasse'), ['rose', 'gate', 'fence', null, 'deck', 'tiledTerrace', null]);
   equal(found('en', 'Rose on the garden wall', 'Gate in the fence', 'Patio', 'Patio door', 'Dog fence'), ['rose', 'gate', 'tiledTerrace', 'patioDoor', 'fence']);
 });
+await test('the roof gives way to what is on it, and is not the one of a car', () => {
+  const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
+  equal(found('fr', 'Toit', 'Toiture de la maison', 'Toit terrasse', 'Toit du garage', 'Gouttières du toit', 'Fenêtre de toit', 'Panneaux solaires sur le toit', 'Cheminée', 'Toit ouvrant', 'Barres de toit', 'Coffre de toit'),
+    ['roof', 'roof', 'roof', 'roof', 'gutters', 'windows', 'solarPanels', 'chimney', null, null, null]);
+  equal(found('en', 'Roof', 'Flat roof', 'Roof of the shed', 'Roof gutter', 'Roof window', 'Solar panels on the roof', 'Roof rack', 'Roof box'), ['roof', 'roof', 'roof', 'gutters', 'windows', 'solarPanels', null, null]);
+});
 await test('what is made for an animal or a car is not one', () => {
   const found = (code, ...names) => names.map((name) => entryFor(name, (entry) => MESSAGES[code][`guide.${entry}.words`]));
   equal(found('fr', 'Arbre à chat', 'Niche du chien', 'Porte de garage voiture', 'Borne de recharge voiture', 'Gamelles du chat', 'Le chat', 'Rex le chien', 'Voiture de Léa'), [null, null, 'garageDoor', null, null, 'cat', 'dog', 'car']);
