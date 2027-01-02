@@ -2,7 +2,7 @@
 import { AppError } from './errors.js';
 import { along, angle, bounds, distance, edges, heart, inside, measured, project, rounded, sideOf, surface, turned, withBend, withCorner, withLength, withSpan } from './geometry.js';
 import { erase, find } from './model.js';
-import { around, SLOPE, STEEPEST, usualSide } from './roofs.js';
+import { around, besideLevel, SLOPE, STEEPEST, usualSide } from './roofs.js';
 import { hold, itemOf, membersOf, newId, now, openProblems, present, stamp } from './records.js';
 import { compare, spaced } from './text.js';
 
@@ -316,17 +316,23 @@ export function addShape(home, { levelId, kind, points, name = '', height }) {
   return shape.id;
 }
 
-// Where a new roof goes: over all the rooms of a level, or over the one that is touched once there is a roof. Null without any room there.
-/** @type {(home: Home, levelId: string, point: Point) => Point[] | null} */
+// Where a new roof goes: over all the rooms of a level, or over the one that is touched once there is a roof. Under a smaller level, it is only over the part that
+// is touched beside this level, with its water going away from it. Null without any room there.
+/** @type {(home: Home, levelId: string, point: Point) => { points: Point[], form?: string, side?: number } | null} */
 export function roofAt(home, levelId, point) {
-  const rooms = shapesOn(home, levelId).filter(({ kind }) => kind === 'room').sort((a, b) => surface(b.points) - surface(a.points));
-  const over = roofsOn(home, levelId).length ? rooms.filter(({ points }) => inside(point, points)).slice(-1) : rooms;
-  return over.length ? around(over.map(({ points }) => points), over[0].points, 0.3) : null;
+  const roomsOn = (/** @type {string} */ id) => shapesOn(home, id).filter(({ kind }) => kind === 'room').sort((a, b) => surface(b.points) - surface(a.points)).map(({ points }) => points);
+  const rooms = roomsOn(levelId);
+  const floor = levels(home).find(({ id }) => id === levelId)?.floor ?? null;
+  const [above] = floor === null ? [] : levels(home).filter((level) => level.floor !== null && level.floor > floor).sort((a, b) => Number(a.floor) - Number(b.floor));
+  const over = above ? roomsOn(above.id) : [];
+  if (rooms.length && over.length) return rooms.some((points) => inside(point, points)) ? besideLevel(rooms, over, point, 0.3) : null;
+  const covered = roofsOn(home, levelId).length ? rooms.filter((points) => inside(point, points)).slice(-1) : rooms;
+  return covered.length ? { points: around(covered, covered[0], 0.3) } : null;
 }
-/** @type {(home: Home, fields: { levelId: string, points: Point[], form: string, slope: number }) => string} */
-export function addRoof(home, { levelId, points, form, slope }) {
+/** @type {(home: Home, fields: { levelId: string, points: Point[], form: string, slope: number, side?: number }) => string} */
+export function addRoof(home, { levelId, points, form, slope, side = usualSide(points) }) {
   const id = addShape(home, { levelId, kind: 'roof', points });
-  saveRoof(home, id, { form, slope, side: usualSide(points) });
+  saveRoof(home, id, { form, slope, side });
   return id;
 }
 /** @type {(home: Home, id: string, fields: { form?: string, slope?: number, side?: number }) => void} what is left out does not change */

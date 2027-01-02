@@ -519,7 +519,7 @@ The plan can also be seen in 3D, as a model that is turned with a finger, moved 
 ### Roofs
 
 - A roof is a shape of the kind `roof`, drawn on the level it covers. `shapesOn` gives the rooms and the zones without it, as nothing is in a roof: `roofsOn` gives the roofs, and `drawnOn` both.
-- It is put over all the rooms of the level, 30 cm beyond their walls (`roofAt`). Once there is one, touching a room only covers this room: a lower part of the house can have its own. Its corners and its sides are then pulled like those of a room.
+- It is put over all the rooms of the level, 30 cm beyond their walls (`roofAt`). Once there is one, touching a room only covers this room. Under a smaller level, it only covers the band beside this level, which can be a part of a room, with one slope that goes away from it (`besideLevel`). It is the rectangle around each level that counts. Its corners and its sides are then pulled like those of a room.
 - On the plan, only its edge can be touched: the rooms under it still can.
 - `roofs.js` finds its slopes from its outline, its form, its slope and its side. The height of a point only depends on how far it is from the sides the water goes to, those of the rectangle around the outline. An outline with a corner that goes in is therefore covered as if it were cut out of a rectangular roof, without valleys: several roofs do better.
 - The model of the whole house shows the roofs over the walls, and a button takes them off. The model of a single level has none, as its rooms could not be seen. A roof is drawn after the levels that it is in front of.

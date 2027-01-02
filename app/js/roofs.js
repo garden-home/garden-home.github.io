@@ -66,6 +66,24 @@ export function around(all, largest, beyond) {
   const { left, top, right, bottom } = bounds(turned(all.flat(), -turn));
   return turned([[left - beyond, top - beyond], [right + beyond, top - beyond], [right + beyond, bottom + beyond], [left - beyond, bottom + beyond]], turn);
 }
+// What a smaller level leaves uncovered where it is touched: a band along one of its sides, as long as the rooms that are there. It stops at the walls of this level.
+/** @type {(rooms: Point[][], level: Point[][], point: Point, beyond: number) => { points: Point[], form: string, side: number } | null} the largest room first */
+export function besideLevel(rooms, level, point, beyond) {
+  const { turn } = measured(rooms[0]);
+  const upright = (/** @type {Point[][]} */ all) => bounds(turned(all.flat(), -turn));
+  const [[x, y]] = turned([point], -turn);
+  const [all, up] = [upright(rooms), upright(level)];
+  const side = [y < up.top && x >= up.left && x <= up.right, x > up.right, y > up.bottom && x >= up.left && x <= up.right, x < up.left].indexOf(true); // as in "depthsOf"
+  if (side < 0) return null;
+  const band = { left: side === 1 ? up.right : side === 3 ? all.left : up.left, right: side === 3 ? up.left : side === 1 ? all.right : up.right, top: side === 2 ? up.bottom : all.top, bottom: side === 0 ? up.top : all.bottom };
+  const there = rooms.map((room) => upright([room])).map((box) => ({ left: Math.max(box.left, band.left), right: Math.min(box.right, band.right), top: Math.max(box.top, band.top), bottom: Math.min(box.bottom, band.bottom) }))
+    .filter((box) => box.right - box.left > 0.1 && box.bottom - box.top > 0.1);
+  if (!there.length) return null;
+  const { left, top, right, bottom } = bounds(there.flatMap((box) => /** @type {Point[]} */ ([[box.left, box.top], [box.right, box.bottom]])));
+  const out = (/** @type {number} */ i) => (side === (i + 2) % 4 ? 0 : beyond); // nothing beyond the wall it is against
+  const [l, t, r, b] = [left - out(3), top - out(0), right + out(1), bottom + out(2)];
+  return { points: turned([[l, t], [r, t], [r, b], [l, b]], turn), form: 'shed', side };
+}
 // The side to start with: the ridge is along the length.
 /** @param {Point[]} points */
 export const usualSide = (points) => { const { width, height } = measured(points); return width >= height ? 0 : 1; };
