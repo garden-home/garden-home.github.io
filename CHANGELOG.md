@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.19.1 - 2027-01-02
+
 ### Fixed
 
 - The roof of a covered terrace goes on from the one of the house, instead of sloping towards it, and its walls stop under it. An arrow on the plan shows which way a single slope goes. ([#250](https://github.com/garden-home/garden-home.github.io/issues/250))
