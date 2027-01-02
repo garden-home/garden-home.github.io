@@ -107,8 +107,8 @@ h1 { flex: 1; font-size: 1.5rem; line-height: 1.2; }
 .mark.who { display: flex; align-items: center; gap: .2rem; max-width: 100%; padding-left: .4rem; background: var(--who); color: var(--on-who); white-space: normal; }
 .comment { margin-top: .15rem; font-style: italic; }
 .who svg { flex: none; width: .95rem; height: .95rem; }
-.summary { display: flex; gap: .5rem; margin-top: .9rem; }
-.summary > div { flex: 1; min-width: 0; padding: .55rem .5rem; border-radius: 1rem; background: var(--card); font-size: .8rem; text-align: center; color: var(--soft); }
+.summary { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .9rem; }
+.summary > div { flex: 1; min-width: max-content; padding: .55rem .5rem; border-radius: 1rem; background: var(--card); font-size: .8rem; text-align: center; color: var(--soft); }
 .summary strong { display: block; font-size: 1.2rem; white-space: nowrap; color: var(--ink); }
 .summary .problems strong { color: var(--warn); }
 .summary .late strong { color: var(--bad); }

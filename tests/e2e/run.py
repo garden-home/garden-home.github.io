@@ -545,7 +545,12 @@ def by_place(browser):
               'À faire maintenant', 'Jardin', ['Ranger', '', ''], 'Maison · Garage', ['Aérer', '', ''], ['Affûter', 'Tondeuse', ''], 'À venir (1)', 'Maison', ['Régler', 'Chaudière', 'Demain']])
         # The day at a glance, without any duration as none is known. What is to come is folded, and stays as the person left it.
         equal(page.js("return [[...document.querySelectorAll('.summary > div')].map((n) => n.textContent), $('main details').open]"), [['2 problèmes', '1 en retard', '3 à faire'], False])
-        page.js("$('main summary').click()")
+        # A long duration stays in its tile, even on a narrow phone, and an advice of the weather would not touch the tiles.
+        page.js("""const home = JSON.parse(localStorage['garden-home']); home.tasks.find((t) => t.name === 'Purger').duration = 85;
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); $('main').style.width = '300px'""")
+        equal(page.js("const tiles = [...document.querySelectorAll('.summary > div')]; return [tiles.length, tiles.every((n) => n.scrollWidth <= n.clientWidth), parseFloat(getComputedStyle($('.summary')).marginBottom) > 0]"), [4, True, True])
+        page.js("""const home = JSON.parse(localStorage['garden-home']); for (const task of home.tasks) delete task.duration;
+          localStorage['garden-home'] = JSON.stringify(home); dispatchEvent(new StorageEvent('storage', { key: 'garden-home' })); $('main').style.width = ''; $('main summary').click()""")
         browser.wait("document.querySelector('main details').open", 'what is to come to be unfolded')
         page.js("window.dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         equal(page.js("return $('main details').open"), True)
