@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpan, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, runsOf, savedStyle, saveLevel, saveShape, saveSide, saveSpan, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, familyOf, fenceAt, freeShapes, freeSpan, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pipeAt, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, runsOf, savedStyle, saveLevel, saveShape, saveSide, saveSpan, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -921,4 +921,40 @@ await test('fences that continue each other become a single one, with what was a
   equal(home.problems.find(({ id }) => id === problem).part, { id: a });
   restore(home, plan, parts, insides);
   equal([openingsOn(home, OUTSIDE).length, 'bends' in fenceOf(home, a), home.problems.find(({ id }) => id === problem).part], [4, false, { id: c }]);
+});
+
+await test('a gutter is along the walls, and is a fence for a version that does not know it', () => {
+  const home = started();
+  room(home, 0, 0, 8, 5);
+  addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(-2, -0.3, 20, 20) });
+  const onWall = fenceAt(home, GROUND, [3, 0.2], 0.5, 3, true);
+  equal([onWall, fenceAt(home, OUTSIDE, [3, 0.1], 0.5, 3, true)], [{ x: 4, y: 0, angle: 0, width: 8 }, { x: 4, y: 0, angle: 0, width: 8 }]);
+  const id = addOpening(home, { levelId: GROUND, ...savedStyle('gutter'), ...onWall });
+  const gutter = fenceOf(home, id);
+  equal([gutter.kind, gutter.style, familyOf(gutter), partOf(home, { id }).kind, familyOf({ kind: 'fence', style: 'hedge' })], ['fence', 'gutter', 'gutter', 'gutter', 'fence']);
+  equal([stylesOf(['fence']).includes('gutter'), stylesOf(['gutter'])], [false, ['gutter', 'downpipe']]);
+  // A gate does not go in it, and does not cut it.
+  const gate = addOpening(home, { levelId: GROUND, kind: 'gate', x: 4, y: 0, angle: 0, width: 1 });
+  equal([runsOf(gutter, openingsOn(home, GROUND)).length, opening(home, gate)], [1, [4, 0, 0, 1]]);
+});
+await test('a downpipe is put anywhere on a gutter, and goes with it', () => {
+  const home = started();
+  const house = room(home, 0, 0, 8, 5);
+  const id = addOpening(home, { levelId: GROUND, ...savedStyle('gutter'), ...traced([[0, 0], [8, 0], [8, 5]]) });
+  const pipe = addOpening(home, { levelId: GROUND, ...savedStyle('downpipe'), ...pipeAt(home, GROUND, [8.3, 2], 0.5) });
+  const alone = addOpening(home, { levelId: GROUND, ...savedStyle('downpipe'), ...pipeAt(home, GROUND, [3, 9], 0.5) });
+  const at = (one) => opening(home, one).slice(0, 2);
+  equal([at(pipe), at(alone)], [[8, 2], [3, 9]]);
+  changeOpening(home, id, { x: fenceOf(home, id).x + 1 });
+  equal(at(pipe), [9, 2]);
+  changeOpening(home, id, { x: fenceOf(home, id).x - 1 });
+  // With the house, and with its wall.
+  moveShape(home, house, 0, 3);
+  equal([at(pipe), at(alone)], [[8, 5], [3, 9]]);
+  reshape(home, house, rectangle(0, 3, 10, 5));
+  equal([shown(lineOf(fenceOf(home, id))), at(pipe)], [[[0, 3], [10, 3], [10, 8]], [10, 5]]);
+  // It can be moved along it, up to its end, and is not joined to another one.
+  changeOpening(home, pipe, pipeAt(home, GROUND, [10.1, 8.2], 0.5));
+  equal([at(pipe), continuing(home, fenceOf(home, pipe)).others], [[10, 8], []]);
+  equal(parseHome(JSON.stringify(home)).plan, home.plan);
 });

@@ -3,7 +3,7 @@ import { chip, chipsNamed, group, icon, iconButton, row } from './components.js'
 import { errorText, formatNumber, levelName, openingName, partName, pictures, shapeName, store, tried, ui } from './context.js';
 import { localDay } from './days.js';
 import { $, button, draw, el, toast } from './dom.js';
-import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, continuing, cornersOf, deletedLevels, deleteOpening, deleteShape, fenceAt, gapOf, gateAt, GROUND, isFree, joinFences, KINDS, laid, lengthOf, levels, lineOf, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pivotOf, place, placedOf, reshape, savedStyle, saveShape, scaledTo, shapesOn, spanned, spotOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
+import { addBlock, addOpening, addShape, besideOf, changeOpening, checkTurn, continuing, cornersOf, deletedLevels, deleteOpening, deleteShape, familyOf, fenceAt, gapOf, gateAt, GROUND, isFree, isPipe, joinFences, KINDS, laid, lengthOf, levels, lineOf, linkShapes, moveLevel, moveShape, openingsOn, OUTSIDE, PART, partKey, partOf, pinched, pipeAt, pivotOf, place, placedOf, reshape, savedStyle, saveShape, scaledTo, shapesOn, spanned, spotOf, styleOf, STYLES, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf } from './drawing.js';
 import { canRedo, canUndo, change, redo, undo } from './edits.js';
 import { AppError } from './errors.js';
 import { readPicture, readPlanFile } from './filedialogs.js';
@@ -29,8 +29,8 @@ let size = { width: 0, height: 0 };
 /** @type {Selected | null} */
 let selected = null;
 let tool = 'select';
-const ADDED = ['room', 'zone', 'door', 'window', 'gate', 'fence']; // the tools that add something, then give way to "select"
-const OPENED = ['door', 'window', 'gate', 'fence'];
+const ADDED = ['room', 'zone', 'door', 'window', 'gate', 'fence', 'gutter']; // the tools that add something, then give way to "select"
+const OPENED = ['door', 'window', 'gate', 'fence', 'gutter'];
 /** @type {string | null} The kind of the next zone, once one was chosen. */
 let zoneKind = null;
 /** @type {Record<string, string>} The precise door, window, gate and fence that was last chosen, by tool. */
@@ -469,7 +469,7 @@ function statusBar(placing) {
   if (tool === 'zone') return chipsNamed(t('drawing.hint.zone'), ...KINDS.filter((kind) => kind !== 'room')
     .map((kind) => chip(`kind-${kind}`, kind === kindOfZone(), () => { zoneKind = kind; ui.refresh(); }, el('span', { className: `swatch kind-${kind}`, ariaHidden: 'true' }), shapeName({ kind, name: '' }))));
   if (OPENED.includes(tool)) {
-    const text = tool === 'door' ? t('drawing.hint.door') : tool === 'window' ? t('drawing.hint.window') : tool === 'fence' ? t('drawing.hint.fence') : t('drawing.hint.gate');
+    const text = tool === 'door' ? t('drawing.hint.door') : tool === 'window' ? t('drawing.hint.window') : tool === 'fence' ? t('drawing.hint.fence') : tool === 'gutter' ? (styles[tool] === 'downpipe' ? t('drawing.hint.downpipe') : t('drawing.hint.gutter')) : t('drawing.hint.gate');
     return el('div', {}, bar(t(`drawing.${styles[tool] ?? tool}`), text), chipsNamed(t('drawing.kind'), ...stylesOf([tool])
       .map((style) => chip(`style-${style}`, style === (styles[tool] ?? tool), () => { styles[tool] = style; ui.refresh(); }, t(`drawing.${style}`)))));
   }
@@ -488,7 +488,7 @@ function statusBar(placing) {
   }
   if (chosen?.opening) {
     const { opening } = chosen;
-    const line = opening.kind === 'fence' ? lineOf(opening) : [];
+    const line = opening.kind === 'fence' && !isPipe(opening) ? lineOf(opening) : [];
     if (selected?.corner !== undefined && line[selected.corner]) return bar(t('drawing.corner', selected.corner), '', button(t('drawing.removeCorner'), removeSelected, 'danger-text'));
     if (selected?.side !== undefined && line[selected.side + 1]) {
       const { side } = selected;
@@ -496,7 +496,7 @@ function statusBar(placing) {
         button(t('common.edit'), () => openSpanForm(opening, side), 'quiet'), button(t('drawing.addCorner'), () => addBend(opening, side), 'quiet'));
     }
     const joined = opening.kind === 'fence' && continuing(store.state, opening).others.length > 0 && button(t('drawing.join'), () => tried(() => change((home) => joinFences(home, opening.id))), 'quiet');
-    return bar(openingName(opening), t('drawing.length', formatNumber(lengthOf(opening), 2)), ...(joined ? [joined] : []), button(t('common.edit'), () => openOpeningForm(opening), 'quiet'), remove);
+    return bar(openingName(opening), isPipe(opening) ? '' : t('drawing.length', formatNumber(lengthOf(opening), 2)), ...(joined ? [joined] : []), button(t('common.edit'), () => openOpeningForm(opening), 'quiet'), remove);
   }
   if (chosen?.item) return bar(chosen.item.name, '', button(t('drawing.takeOff'), removeSelected, 'danger-text'));
   if (tool === 'room') return bar(t('drawing.kind.room'), t('drawing.hint.room'));
@@ -553,6 +553,10 @@ function removeSelected() {
     selected = chosen.shape && corner !== undefined ? { hit: 'shape', id: chosen.shape.id } : null;
   }));
 }
+
+// Whether something new can be put over what is touched, instead of selecting it: a gate in a fence, a downpipe on a gutter, or a gutter over a door.
+/** @type {(style: string, under: Opening) => boolean} */
+const goesOver = (style, under) => (STYLES[style]?.kind === 'gate' && familyOf(under) === 'fence') || (style === 'downpipe' && styleOf(under) === 'gutter') || (style === 'gutter' && familyOf(under) !== 'gutter');
 
 /** @type {(editing: boolean, states: Map<string, State[]>, ...over: Node[]) => HTMLElement} */
 function stage(editing, states, ...over) {
@@ -712,14 +716,14 @@ function stage(editing, states, ...over) {
       const [x, y] = snapped([point[0] - 2, point[1] - 1.5]);
       guides = [];
       addDrawn(rectangle(x, y, 4, 3));
-    } else if (OPENED.includes(tool) && hit === 'opening' && !(tool === 'gate' && openingsOn(state, level).some((one) => one.id === id && one.kind === 'fence'))) { // not a second one over it, but a gate goes in a fence
+    } else if (OPENED.includes(tool) && hit === 'opening' && !openingsOn(state, level).some((one) => one.id === id && goesOver(styles[tool] ?? tool, one))) { // not a second one over it, but a gate goes in a fence, and a downpipe on a gutter
       tool = 'select';
       select({ hit, id });
     } else if (OPENED.includes(tool)) {
       const style = styles[tool] ?? tool;
       const { width } = STYLES[style];
       const near = 40 / camera().scale;
-      const wall = tool === 'fence' ? fenceAt(state, level, point, Math.min(1, near), width) : tool === 'gate' ? gateAt(state, level, point, Math.min(1, near), { width, angle: 0 }, true) : wallAt(state, level, point, near, width);
+      const wall = style === 'downpipe' ? pipeAt(state, level, point, Math.min(1, near)) : tool === 'fence' || tool === 'gutter' ? fenceAt(state, level, point, Math.min(1, near), width, tool === 'gutter') : tool === 'gate' ? gateAt(state, level, point, Math.min(1, near), { width, angle: 0 }, true) : wallAt(state, level, point, near, width);
       if (wall) addOne(wall);
       else toast(t('drawing.noWall'));
     } else if (tool === 'link') {
@@ -748,7 +752,7 @@ function stage(editing, states, ...over) {
 
   // Where a door, a window, a gate or a fence goes when it is moved to a point.
   /** @type {(opening: Opening, point: Point, within: number) => { x: number, y: number, angle: number, width: number } | null} */
-  const whereTo = (opening, point, within) => (isFree(opening) ? gateAt(store.state, level, point, Math.min(0.5, within), opening) : wallAt(store.state, level, point, within, opening.width));
+  const whereTo = (opening, point, within) => (isPipe(opening) ? pipeAt(store.state, level, point, Math.min(0.5, within)) : isFree(opening) ? gateAt(store.state, level, point, Math.min(0.5, within), opening) : wallAt(store.state, level, point, within, opening.width));
 
   // What moving a finger over something would change. Without an answer, it moves the view.
   /** @type {(hit: string | undefined, id: string, from: Point, to: Point) => ((home: Home) => void) | null} */
@@ -944,7 +948,7 @@ function stage(editing, states, ...over) {
     if (editing && !ui.placing && (tool === 'room' || tool === 'zone')) {
       const [[x, y], [u, v]] = [snapped(gesture.from), snapped(pointOf(event))];
       sketch = rectangle(Math.min(x, u), Math.min(y, v), Math.abs(u - x), Math.abs(v - y));
-    } else if (editing && !ui.placing && tool === 'fence') {
+    } else if (editing && !ui.placing && (tool === 'fence' || (tool === 'gutter' && styles[tool] !== 'downpipe'))) {
       const from = snappedEnd(gesture.from);
       line = [from, snappedEnd(pointOf(event), [from])];
       rays = [line];

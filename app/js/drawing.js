@@ -8,7 +8,7 @@ import { compare, spaced } from './text.js';
 export const KINDS = ['room', 'lawn', 'bed', 'terrace', 'path', 'pool', 'other']; // stored values
 
 // What is in a wall, a gate, or what encloses a garden, with the usual width in meters, and height and depth for a fence: the kind alone, then those that are more precise, which are saved in "style". Stored values.
-/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true, lifts?: true, wicket?: 'left' | 'right', height?: number, depth?: number }>} */
+/** @type {Record<string, { kind: string, width: number, slides?: true, glazed?: true, double?: true, open?: true, lifts?: true, wicket?: 'left' | 'right', height?: number, depth?: number, family?: 'gutter' }>} "family" is for what is drawn like a fence, and is not one */
 export const STYLES = {
   door: { kind: 'door', width: 0.9 },
   frontDoor: { kind: 'door', width: 0.9 },
@@ -32,9 +32,11 @@ export const STYLES = {
   gardenWall: { kind: 'fence', width: 3, height: 2, depth: 0.2 },
   railing: { kind: 'fence', width: 3, height: 1 },
   hedge: { kind: 'fence', width: 3, height: 1.6, depth: 0.6 },
+  gutter: { kind: 'fence', family: 'gutter', width: 3, height: 2.5, depth: 0.15 }, // its height is the one of its top
+  downpipe: { kind: 'fence', family: 'gutter', width: 0.1, height: 2.5, depth: 0.1 }, // upright: a single place, seen from above
 };
 /** @type {(kinds: string[]) => string[]} */
-export const stylesOf = (kinds) => Object.keys(STYLES).filter((style) => kinds.includes(STYLES[style].kind));
+export const stylesOf = (kinds) => Object.keys(STYLES).filter((style) => kinds.includes(STYLES[style].family ?? STYLES[style].kind));
 // One that only a newer version knows is shown as its kind, and an unknown kind as a door.
 /** @type {(opening: Pick<Opening, 'kind' | 'style'>) => string} */
 export function styleOf({ kind, style }) {
@@ -44,6 +46,12 @@ export function styleOf({ kind, style }) {
 // How a style is saved: the kind says it all when nothing more precise was told.
 /** @type {(style: string) => { kind: string, style?: string }} */
 export const savedStyle = (style) => { const { kind } = STYLES[style]; return style === kind ? { kind } : { kind, style }; };
+
+// What an opening is: its kind, except for a gutter and its downpipes, which are saved as fences for the versions that do not know them.
+/** @type {(opening: Pick<Opening, 'kind' | 'style'>) => string} */
+export const familyOf = (opening) => { const { family, kind } = STYLES[styleOf(opening)]; return family ?? kind; };
+/** @type {(opening: Pick<Opening, 'kind' | 'style'>) => boolean} */
+export const isPipe = (opening) => styleOf(opening) === 'downpipe';
 
 // What can be anywhere, and on the side of a zone, unlike what is in the wall of a room.
 /** @param {{ kind: string }} opening */
@@ -172,7 +180,7 @@ export function partOf(home, part) {
   for (const { id: levelId } of levels(home)) {
     const rooms = shapesOn(home, levelId).filter(({ kind }) => kind === 'room');
     const opening = openingsOn(home, levelId).find(({ id }) => id === part.id);
-    if (opening) return { kind: STYLES[styleOf(opening)].kind, style: styleOf(opening), spot: { levelId, ...halfway(opening) }, rooms: opening.kind === 'fence' ? [] : rooms.filter((room) => openingUnder(room, opening)), length: lengthOf(opening), opening };
+    if (opening) return { kind: familyOf(opening), style: styleOf(opening), spot: { levelId, ...halfway(opening) }, rooms: opening.kind === 'fence' ? [] : rooms.filter((room) => openingUnder(room, opening)), length: lengthOf(opening), opening };
     const room = rooms.find(({ id }) => id === part.id);
     const edge = room && edges(room.points)[part.side ?? -1];
     if (room && edge) { const [x, y] = along(edge, part.at ?? 0.5); return { kind: 'wall', style: 'wall', spot: { levelId, x, y }, rooms: [room], length: distance(...edge) }; }
@@ -351,7 +359,7 @@ const goesAlong = (edge, opening) => distance(...edge) >= opening.width - SAME &
 // The same for what goes with a shape: a gate or a fence that is across a side, or longer than it, is not on it.
 /** @type {(shape: Shape, opening: Opening) => { i: number, at: number } | null} */
 function sideUnder(shape, opening) {
-  if (opening.bends) return null; // along several sides: see "surrounds"
+  if (opening.bends || isPipe(opening)) return null; // along several sides: see "surrounds"
   const found = openingUnder(shape, opening);
   return !found || !isFree(opening) || goesAlong(edges(shape.points)[found.i], opening) ? found : null;
 }
@@ -362,11 +370,11 @@ export function freeSpot(home, shape, side) {
   const edge = edges(shape.points)[side];
   return along(edge, clearAt(edge, openingsOn(home, shape.levelId).filter((opening) => opening.kind !== 'fence' && openingUnder(shape, opening)?.i === side)));
 }
-// The same for a side of a fence, out of its gates.
+// The same for a side of a fence, out of its gates, or of a gutter, out of its downpipes.
 /** @type {(home: Home, fence: Opening, side: number) => Point} */
 export function freeSpan(home, fence, side) {
   const edge = spansOf(lineOf(fence))[side];
-  return along(edge, clearAt(edge, gatesIn(home, fence).filter((gate) => goesAlong(edge, gate) && project([gate.x, gate.y], edge).away <= ON_WALL)));
+  return along(edge, clearAt(edge, [...gatesIn(home, fence).filter((gate) => goesAlong(edge, gate)), ...pipesOn(home, fence)].filter(({ x, y }) => project([x, y], edge).away <= ON_WALL)));
 }
 // How far along an edge the middle of its longest free part is, from 0 to 1.
 /** @type {(edge: [Point, Point], openings: Opening[]) => number} */
@@ -464,6 +472,7 @@ export function reshape(home, id, points) {
   const shape = find(planOf(home).shapes, id);
   const next = outline(points);
   const [before, after] = [edges(shape.points), edges(next)];
+  const gutters = openingsOn(home, shape.levelId).filter((opening) => styleOf(opening) === 'gutter').map((gutter) => ({ gutter, was: { ...gutter }, pipes: pipesOn(home, gutter) }));
   const same = (/** @type {[Point, Point]} */ edge, /** @type {[Point, Point]} */ other) => JSON.stringify(edge) === JSON.stringify(other);
   for (const opening of openingsOn(home, shape.levelId)) {
     const wall = sideUnder(shape, opening);
@@ -494,6 +503,7 @@ export function reshape(home, id, points) {
       stamp(fence);
     }
   }
+  for (const { gutter, was, pipes } of gutters) follow(pipes, was, gutter);
   keepWalls(home, () => { shape.points = next; });
   stamp(shape);
   // A place that is no longer in the room is forgotten: it must not come back later.
@@ -562,7 +572,8 @@ function carry(home, id, frame) {
   const shape = find(planOf(home).shapes, id);
   const shapes = together(home, shape);
   const ids = shapes.map((one) => one.id);
-  const openings = openingsOn(home, shape.levelId).filter((opening) => surrounds(shapes, opening) || (shapes.some((one) => sideUnder(one, opening)) && !onRoom(home, opening, ids)));
+  const beside = openingsOn(home, shape.levelId).filter((opening) => surrounds(shapes, opening) || (shapes.some((one) => sideUnder(one, opening)) && !onRoom(home, opening, ids)));
+  const openings = [...beside, ...beside.flatMap((opening) => pipesOn(home, opening))];
   const items = placedIn(home, shapes);
   const next = laid({ shapes, openings: [...openings, ...items.map(({ spot: { x, y } }) => ({ kind: '', x, y, angle: 0, width: 1 }))] }, frame);
   shapes.forEach((one, i) => { one.points = next.shapes[i].points; stamp(one); });
@@ -637,19 +648,28 @@ export function wallAt(home, levelId, point, reach, width) {
 // for one that is "fresh", which takes its width.
 /** @type {(home: Home, levelId: string, point: Point, reach: number, gate: { kind?: string, width: number, angle: number }, fresh?: boolean) => { x: number, y: number, angle: number, width: number }} */
 export function gateAt(home, levelId, point, reach, { kind, width, angle: turn }, fresh = false) {
-  const fences = kind === 'fence' ? [] : openingsOn(home, levelId).filter((one) => one.kind === 'fence').flatMap((one) => spansOf(lineOf(one)));
+  const fences = kind === 'fence' ? [] : openingsOn(home, levelId).filter((one) => familyOf(one) === 'fence').flatMap((one) => spansOf(lineOf(one)));
   const sides = [...shapesOn(home, levelId).flatMap(({ points }) => edges(points)), ...fences].filter((edge) => distance(...edge) >= (fresh ? width / 2 : width - SAME));
   const [nearest] = sides.map((edge) => ({ edge, ...project(point, edge) })).sort((a, b) => a.away - b.away);
   if (!nearest || nearest.away > reach) return { x: rounded(point[0]), y: rounded(point[1]), angle: turn, width };
   return { angle: rounded(angle(nearest.edge)), ...fitted(nearest.edge, nearest.at, width) };
 }
 
-// Where a new fence goes near a point: all along the side of a zone, or else right there.
-/** @type {(home: Home, levelId: string, point: Point, reach: number, width: number) => { x: number, y: number, angle: number, width: number }} */
-export function fenceAt(home, levelId, point, reach, width) {
-  const sides = shapesOn(home, levelId).filter(({ kind }) => kind !== 'room').flatMap(({ points }) => edges(points)).filter((edge) => distance(...edge) >= SMALLEST);
+// Where a new fence goes near a point: all along the side of a zone, or else right there. A gutter is along the wall of a room, or of the house when it is seen from outside.
+/** @type {(home: Home, levelId: string, point: Point, reach: number, width: number, gutter?: boolean) => { x: number, y: number, angle: number, width: number }} */
+export function fenceAt(home, levelId, point, reach, width, gutter = false) {
+  const shapes = gutter && levelId === OUTSIDE ? shapesOn(home, GROUND) : shapesOn(home, levelId);
+  const sides = shapes.filter(({ kind }) => (kind === 'room') === gutter).flatMap(({ points }) => edges(points)).filter((edge) => distance(...edge) >= SMALLEST);
   const [nearest] = sides.map((edge) => ({ edge, ...project(point, edge) })).sort((a, b) => a.away - b.away);
   return nearest && nearest.away <= reach ? spanned(...nearest.edge) : { x: rounded(point[0]), y: rounded(point[1]), angle: 0, width };
+}
+// Where a downpipe goes near a point: on a gutter, up to its ends, or else right there.
+/** @type {(home: Home, levelId: string, point: Point, reach: number) => { x: number, y: number, angle: number, width: number }} */
+export function pipeAt(home, levelId, point, reach) {
+  const spans = openingsOn(home, levelId).filter((one) => styleOf(one) === 'gutter').flatMap((one) => spansOf(lineOf(one)));
+  const [nearest] = spans.map((span) => ({ span, ...project(point, span) })).sort((a, b) => a.away - b.away);
+  const [x, y] = nearest && nearest.away <= reach ? along(nearest.span, nearest.at) : point;
+  return { x: rounded(x), y: rounded(y), angle: 0, width: STYLES.downpipe.width };
 }
 
 /** @type {(width: number, kind: string) => void} */
@@ -711,9 +731,8 @@ export function changeOpening(home, id, changes) {
   if (wanted.bends) checkLine(lineOf(wanted));
   else if (changes.width !== undefined) checkWidth(changes.width, wanted.kind);
   for (const size of [changes.height, changes.depth]) if (size !== undefined && !(size >= 0.05 && size <= 20)) throw new AppError('sizeInvalid');
-  const gates = opening.kind === 'fence' ? gatesIn(home, opening) : [];
+  const held = familyOf(opening) === 'fence' ? gatesIn(home, opening) : pipesOn(home, opening);
   const before = { ...opening };
-  const isRigid = (/** @type {Opening} */ one) => one.width === before.width && JSON.stringify(one.bends) === JSON.stringify(before.bends);
   if (changes.kind) delete opening.style;
   Object.assign(opening, changes);
   if (!opening.bends) delete opening.bends;
@@ -732,16 +751,24 @@ export function changeOpening(home, id, changes) {
     Object.assign(opening, fitted(wall.edge, wall.at, opening.width));
   }
   stamp(opening);
-  for (const gate of gates) { // a fence that is moved takes its gates, and one that is made longer or shorter leaves them where they are
-    const isWhole = isRigid(opening);
-    const moved = isWhole ? turned([[opening.x + gate.x - before.x, opening.y + gate.y - before.y]], opening.angle - before.angle, [opening.x, opening.y])[0] : /** @type {Point} */ ([gate.x, gate.y]);
+  follow(held, before, opening);
+}
+
+// A fence that is moved takes its gates, and a gutter its downpipes. One that has another length or other corners leaves them where they are, or as close as possible.
+/** @type {(held: Opening[], before: Opening, opening: Opening) => void} */
+function follow(held, before, opening) {
+  const isWhole = opening.width === before.width && JSON.stringify(opening.bends) === JSON.stringify(before.bends);
+  for (const one of held) {
+    const moved = isWhole ? turned([[opening.x + one.x - before.x, opening.y + one.y - before.y]], opening.angle - before.angle, [opening.x, opening.y])[0] : /** @type {Point} */ ([one.x, one.y]);
     const edge = spanAt(opening, moved);
-    if (distance(...edge) < gate.width - SAME) continue;
+    if (distance(...edge) < one.width - SAME) continue;
     const turn = isWhole ? opening.angle - before.angle : angle(edge) - angle(spanAt(before, moved));
-    const next = { ...fitted(edge, project(moved, edge).at, gate.width), width: gate.width, angle: rounded((gate.angle + turn) % 360) };
-    if (Object.entries(next).every(([key, value]) => gate[/** @type {'x' | 'y' | 'width' | 'angle'} */ (key)] === value)) continue;
-    Object.assign(gate, next);
-    stamp(gate);
+    const { at } = project(moved, edge);
+    const [x, y] = along(edge, at);
+    const next = isPipe(one) ? { x: rounded(x), y: rounded(y) } : { ...fitted(edge, at, one.width), width: one.width, angle: rounded((one.angle + turn) % 360) };
+    if (Object.entries(next).every(([key, value]) => one[/** @type {'x' | 'y' | 'width' | 'angle'} */ (key)] === value)) continue;
+    Object.assign(one, next);
+    stamp(one);
   }
 }
 
@@ -752,7 +779,7 @@ export function runsOf(fence, openings) {
   const runs = [[]];
   for (const span of spansOf(lineOf(fence))) {
     const long = distance(...span);
-    const gates = openings.filter(({ kind }) => kind === 'gate').flatMap((gate) => {
+    const gates = openings.filter(({ kind }) => kind === 'gate' && familyOf(fence) === 'fence').flatMap((gate) => {
       const [from, to] = endsOf(gate).map((point) => project(point, span));
       return from.away < ON_WALL && to.away < ON_WALL ? [[from.at, to.at].map((at) => at * long).sort((a, b) => a - b)] : [];
     }).sort(([a], [b]) => a - b);
@@ -766,6 +793,10 @@ export function runsOf(fence, openings) {
   }
   return runs.filter((run) => run.length > 1);
 }
+
+// The downpipes of a gutter.
+/** @type {(home: Home, gutter: Opening) => Opening[]} */
+const pipesOn = (home, gutter) => (styleOf(gutter) === 'gutter' ? openingsOn(home, gutter.levelId).filter((one) => isPipe(one) && spansOf(lineOf(gutter)).some((span) => project([one.x, one.y], span).away <= ON_WALL)) : []);
 
 // The gates that are in a fence.
 /** @type {(home: Home, fence: Opening) => Opening[]} */
@@ -790,7 +821,7 @@ export function saveSpan(home, id, side, { length, corner }) {
 // The fences of the same kind that touch this one by an end, one after the other: they can be a single one.
 /** @type {(home: Home, fence: Opening) => { others: Opening[], points: Point[] }} */
 export function continuing(home, fence) {
-  const same = (/** @type {Opening} */ one) => one.kind === 'fence' && styleOf(one) === styleOf(fence) && JSON.stringify(bulkOf(one)) === JSON.stringify(bulkOf(fence));
+  const same = (/** @type {Opening} */ one) => one.kind === 'fence' && !isPipe(one) && styleOf(one) === styleOf(fence) && JSON.stringify(bulkOf(one)) === JSON.stringify(bulkOf(fence));
   let left = openingsOn(home, fence.levelId).filter((one) => one.id !== fence.id && same(one));
   /** @type {Opening[]} */
   const others = [];

@@ -1,12 +1,13 @@
 // Draws the model of the plan. What can be touched carries the same attributes as in plancanvas.js.
 import { formatNumber, openingName, shapeName } from './context.js';
 import { draw } from './dom.js';
-import { bulkOf, garageDoorOf, KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from './drawing.js';
+import { bulkOf, garageDoorOf, isPipe, KINDS, openingsOn, OUTSIDE, shapesOn, STYLES, styleOf } from './drawing.js';
 import { angle, along, bounds, clearest, clustered, inside, overlap, surface } from './geometry.js';
 import { t } from './i18n.js';
 import { APART, DOTS_APART, groupNode, hitOf, houseOf, NEAR, pinNode, touchable } from './plancanvas.js';
 import { barsOf, boxOf, fencesOf, gatesOf, hides, layered, lens, ordered, reliefOf, shared, sidesSeen, standingAt, wallsOf, WALL_HEIGHT } from './solid.js';
 
+const GUTTER = 0.15; // meters, from its top to its bottom
 const WATER = 0.15; // meters, under the edge of a pool
 
 // What does not depend on where the model is seen from: it is found once, and not each time a finger moves.
@@ -52,11 +53,13 @@ export function paintModel(canvas, { home, floors, storeys, camera, width, heigh
     const { id } = opening;
     const style = styleOf(opening);
     const bulk = bulkOf(opening);
+    // A gutter hangs under its height, and a downpipe goes down to the ground, along the levels below.
+    const [from, tall] = style === 'gutter' ? [bulk.height - GUTTER, GUTTER] : isPipe(opening) ? [Math.min(0, -z), bulk.height - Math.min(0, -z)] : [0, bulk.height];
     const first = !told.has(id);
     told.add(id);
     const at = (/** @type {number} */ far, /** @type {number} */ high) => view.at(along(edge, far / (long || 1)), z + high);
     return draw('g', { class: `fence ${style}${selected?.hit === 'opening' && selected.id === id ? ' selected' : ''}`, ...(first ? touchable('opening', id, openingName(opening)) : { 'data-hit': 'opening', 'data-id': id }) },
-      ...(bulk.depth && band ? boxOf(band, bulk.height, camera).map(({ top, points }) => draw('polygon', { points: line(points.map(([point, high]) => view.at(point, z + high))), class: top ? 'top' : 'face' }))
+      ...(bulk.depth && band ? boxOf(band, tall, camera).map(({ top, points }) => draw('polygon', { points: line(points.map(([point, high]) => view.at(point, z + from + high))), class: top ? 'top' : 'face' }))
         : [draw('polygon', { points: line([at(0, 0), at(long, 0), at(long, bulk.height), at(0, bulk.height)]), class: 'panel' }),
           draw('path', { d: barsOf(long, bulk.height, style === 'railing').map((ends) => `M${line(ends.map(([far, high]) => at(far, high))).replace(' ', 'L')}`).join(''), class: 'bars' })]));
   };
