@@ -1,5 +1,5 @@
 // The plan of the home.
-import { addOpening, addShape, besideOf, bulkOf, changeOpening, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, lengthened, levels, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, turnShape, unlinkShape, wallAt, wallOf } from '../app/js/drawing.js';
+import { addOpening, addShape, besideOf, bulkOf, changeOpening, continuing, cornersOf, deletedLevels, deleteLevel, deleteOpening, deleteShape, endsOf, fenceAt, freeShapes, freeSpot, gapOf, garageDoorOf, gateAt, GROUND, insidesOn, isToPlace, itemsOn, joinFences, lengthened, lengthOf, levels, lineOf, linkRoom, linkShapes, mount, mountOf, moveLevel, moveShape, openingsOn, OUTSIDE, partOf, partsOn, pinched, pinOf, pivotOf, place, placedOf, problemsOn, reshape, restore, roomAt, runsOf, savedStyle, saveLevel, saveShape, saveSide, scaledTo, shapeOf as drawnAs, shapesOn, snapshot, spanned, spotOf, startPlan, STYLES, styleOf, stylesOf, together, traced, turnShape, unlinkShape, wallAt, wallOf, withSpan } from '../app/js/drawing.js';
 import { parseHome } from '../app/js/format.js';
 import { bounds, measured, rectangle } from '../app/js/geometry.js';
 import { deleteItem, saveItem } from '../app/js/model.js';
@@ -829,4 +829,78 @@ await test('a zone can be raised or dug, a room cannot, and a flat one tells not
   saveShape(home, id, { ...fields, kind: 'room', rise: 1 });
   equal('height' in pool(), false);
   throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, shapes: [{ ...pool(), height: 'deep' }] } })), 'invalidData');
+});
+
+const shown = (points) => points.map((point) => point.map((value) => Math.round(value * 100) / 100 || 0));
+const fenced = (home, points, fields = { kind: 'fence' }) => addOpening(home, { levelId: OUTSIDE, ...fields, ...traced(points) });
+const fenceOf = (home, id) => home.plan.openings.find((one) => one.id === id);
+
+await test('a fence can turn, and stays a single one that is moved and turned as a whole', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [10, 0], [10, 6], [4, 6]]);
+  const fence = () => fenceOf(home, id);
+  equal([shown(lineOf(fence())), Math.round(lengthOf(fence()) * 100) / 100, fence().bends.length], [[[0, 0], [10, 0], [10, 6], [4, 6]], 22, 2]);
+  // It is in the middle of its length, and not between its ends.
+  const { spot, length } = partOf(home, { id });
+  equal(shown([[spot.x, spot.y, length]]), [[10, 1, 22]]);
+  changeOpening(home, id, { x: fence().x + 1, y: fence().y - 2 });
+  equal(shown(lineOf(fence())), [[1, -2], [11, -2], [11, 4], [5, 4]]);
+  // Turned by a version that does not know the corners: they follow.
+  Object.assign(fence(), { angle: fence().angle + 90 });
+  equal(shown(lineOf(fence())).map(([x], i, all) => Math.round(Math.hypot(x - (all[i + 1] ?? [x])[0], all[i][1] - (all[i + 1] ?? all[i])[1]) * 100) / 100), [10, 6, 6, 0]);
+  // Straight again, nothing is left of the corners.
+  changeOpening(home, id, traced([[0, 0], [5, 0]]));
+  equal(['bends' in fence(), opening(home, id)], [false, [2.5, 0, 0, 5]]);
+  for (const points of [[[0, 0], [5, 0], [5.01, 0]], [[0, 0], [900, 0], [900, 900]]]) throws(() => changeOpening(home, id, traced(points)), 'sizeInvalid');
+});
+await test('a fence can go all around, and is read again', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [8, 0], [8, 5], [0, 5], [0, 0]]);
+  equal([shown(lineOf(fenceOf(home, id))), Math.round(lengthOf(fenceOf(home, id)) * 100) / 100], [[[0, 0], [8, 0], [8, 5], [0, 5], [0, 0]], 26]);
+  equal(parseHome(JSON.stringify(home)).plan, home.plan);
+  for (const bends of [[], [[1]], [[1, 'a']], 'no', null]) throws(() => parseHome(JSON.stringify({ ...home, plan: { ...home.plan, openings: [{ ...fenceOf(home, id), bends }] } })), 'invalidData');
+});
+await test('a gate goes in any side of a fence that turns, and follows it', () => {
+  const home = started();
+  const id = fenced(home, [[0, 0], [10, 0], [10, 6]]);
+  const gate = addOpening(home, { levelId: OUTSIDE, kind: 'gate', ...gateAt(home, OUTSIDE, [10.2, 3], 0.5, { width: 1, angle: 0 }) });
+  equal(opening(home, gate), [10, 3, 90, 1]);
+  equal(runsOf(fenceOf(home, id), openingsOn(home, OUTSIDE)).map(shown), [[[0, 0], [10, 0], [10, 2.5]], [[10, 3.5], [10, 6]]]);
+  changeOpening(home, id, { x: fenceOf(home, id).x + 2 });
+  equal(opening(home, gate), [12, 3, 90, 1]);
+  // Another corner somewhere else leaves it where it is.
+  changeOpening(home, id, traced([[2, 0], [6, -3], [12, 0], [12, 6]]));
+  equal(opening(home, gate), [12, 3, 90, 1]);
+});
+await test('a fence around a zone follows its corners and its moves', () => {
+  const home = started();
+  const zone = addShape(home, { levelId: OUTSIDE, kind: 'lawn', points: rectangle(0, 0, 10, 6) });
+  const id = fenced(home, [[0, 0], [10, 0], [10, 6]]);
+  const alone = fenced(home, [[0, 20], [10, 20], [10, 26]]);
+  reshape(home, zone, [[0, 0], [12, 0], [12, 6], [0, 6]]);
+  equal(shown(lineOf(fenceOf(home, id))), [[0, 0], [12, 0], [12, 6]]);
+  moveShape(home, zone, 1, 1);
+  turnShape(home, zone, 90);
+  const on = drawnAs; // the zone is not an item
+  equal([on(home, { id: 'x' }), shown(lineOf(fenceOf(home, id)))], [undefined, shown(home.plan.shapes[0].points.slice(0, 3))]);
+  equal(shown(lineOf(fenceOf(home, alone))), [[0, 20], [10, 20], [10, 26]]);
+});
+await test('a side of a fence has an exact length, and what comes after it follows', () => {
+  equal(withSpan([[0, 0], [4, 0], [4, 3], [9, 3]], 1, 5), [[0, 0], [4, 0], [4, 5], [9, 5]]);
+});
+await test('fences that continue each other become a single one, with what was about them, and undoing gives it back', () => {
+  const home = started();
+  const a = fenced(home, [[0, 0], [5, 0]]);
+  const b = fenced(home, [[10, 0], [5, 0]]);
+  const c = fenced(home, [[10, 0.01], [10, 4]]);
+  const wall = fenced(home, [[0, 0], [0, 4]], savedStyle('gardenWall'));
+  const problem = saveProblem(home, null, { areaId: 'garden', itemId: null, name: 'Loose post', notes: '', action: 'repair', priority: 'normal', since: '2026-05-01', part: { id: c } }, '2026-05-15');
+  equal([continuing(home, fenceOf(home, a)).others.map(({ id }) => id), continuing(home, fenceOf(home, wall)).others], [[b, c], []]);
+  const [plan, parts, insides] = [snapshot(home), partsOn(home), insidesOn(home)];
+  joinFences(home, a);
+  // What was straight has no corner.
+  equal([openingsOn(home, OUTSIDE).map(({ id }) => id), shown(lineOf(fenceOf(home, a)))], [[a, wall], [[0, 0], [10, 0], [10, 4]]]);
+  equal(home.problems.find(({ id }) => id === problem).part, { id: a });
+  restore(home, plan, parts, insides);
+  equal([openingsOn(home, OUTSIDE).length, 'bends' in fenceOf(home, a), home.problems.find(({ id }) => id === problem).part], [4, false, { id: c }]);
 });
