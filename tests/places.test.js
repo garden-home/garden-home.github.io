@@ -1,8 +1,8 @@
 // The tasks by place.
-import { saveArea, saveItem, saveTask } from '../app/js/model.js';
+import { completeTask, deleteArea, saveArea, saveItem, saveTask } from '../app/js/model.js';
 import { byPlace } from '../app/js/places.js';
 import { plan } from '../app/js/planning.js';
-import { createHome } from '../app/js/records.js';
+import { createHome, journal } from '../app/js/records.js';
 import { equal, test } from './harness.js';
 
 const TODAY = '2026-05-15';
@@ -31,4 +31,15 @@ await test('the tasks are put together by area, then by room or group once there
   equal([shown(late), shown([])], [[['House', null, ['6 late']]], []]);
   add('7 feed', 'garden', roses);
   equal(shown(plan(home, TODAY).now).slice(0, 2), [['Garden', null, ['4 mow']], ['Garden', 'Roses', ['5 rose', '7 feed']]]);
+});
+
+await test('what was done in an area that was deleted since keeps its place, after the others', () => {
+  const home = createHome();
+  const house = saveArea(home, null, { name: 'House', icon: 'house' });
+  for (const [areaId, name] of [[house, 'Sweep'], ['garden', 'Mow']]) {
+    saveTask(home, null, { areaId, itemId: null, name, notes: '', repeat: null, season: null, due: null }, TODAY);
+    completeTask(home, home.tasks.at(-1).id, TODAY);
+  }
+  deleteArea(home, house);
+  equal(byPlace(home, journal(home), (entry) => entry).map(({ area, lines }) => [area.id === house ? area.name : area.id, lines.map(({ name }) => name)]), [['garden', ['Mow']], ['House', ['Sweep']]]);
 });

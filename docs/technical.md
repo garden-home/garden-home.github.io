@@ -281,7 +281,7 @@ them. Every year or every few years, only the season is proposed.
 The tasks are by urgency, then by place in each group, so that what is in the same place is done at once. There is nothing to choose.
 
 - The problems are at the top, by place too, with the time since they were noticed.
-- `places.js` puts them together: the areas in their order, then a room, or else a group, as soon as it has two tasks in this group. With a single one, it stays with its area, and the line tells where it is. For the problems and what is late, the place that has the most pressing one comes first.
+- `places.js` puts them together: the areas in their order, those that were deleted last, as the journal keeps what was done there, then a room, or else a group, as soon as it has two tasks in this group. With a single one, it stays with its area, and the line tells where it is. For the problems and what is late, the place that has the most pressing one comes first.
 - The area is left out of the titles when there is only one, or when the filter keeps a single one. A line does not say again what its title does.
 - Each place has its own card. The line of a task tells where it is and how long it takes. At its end, a mark tells how soon it is, and a label under it who it is for, in a color of its own that no priority has. The mark is how late, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks, with the whole date for a screen reader. The page of a task has the whole date.
 - The problems have a square to tick, and a mark for a priority that is not the usual one.
