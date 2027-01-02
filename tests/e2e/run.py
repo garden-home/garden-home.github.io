@@ -554,7 +554,7 @@ def by_place(browser):
         browser.wait("document.querySelector('main details').open", 'what is to come to be unfolded')
         page.js("window.dispatchEvent(new StorageEvent('storage', { key: 'garden-home' }))")
         equal(page.js("return $('main details').open"), True)
-        # Limited to an area, only its rooms are told. The slot is beside the filter.
+        # Limited to an area, only its rooms are told. The slot is a button, and not one of the filters.
         page.js("filterBy({ area: 'Maison' })")
         equal(page.js("return [...document.querySelectorAll('main h3')].map((h) => h.textContent)"), ['Garage'])
         # What is in the area alone keeps its name when it comes under the title of a room. The time never seems to go back from a unit to the next one.
@@ -564,6 +564,7 @@ def by_place(browser):
         late = page.js(shown)[page.js(shown).index('En retard'):]
         equal([late[1], late[2][0], late[3][0], late[4], late[5]], ['Garage', 'Aérer', 'Affûter', 'Maison', ['Purger', 'Chaudière', '−2\u00a0sem.']])
         equal([late[2][2], late[3][2] in ('−8\u00a0sem.', '−2\u00a0mois')], ['−2\u00a0mois', True])
+        equal(page.js("return [$('.filter [data-key=slot]'), $('[data-key=slot]').ariaPressed]"), [None, None])
         page.js("$('[data-key=slot]').click()")
         equal(page.js("return $('dialog h2').textContent"), 'Prévoir un créneau de travail')
     finally:

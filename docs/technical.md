@@ -284,6 +284,7 @@ The tasks are by urgency, then by place in each group, so that what is in the sa
 - Each place has its own card. The line of a task tells where it is and how long it takes. At its end, a mark tells how soon it is, and a label under it who it is for, in a color of its own that no priority has. The mark is how late, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks, with the whole date for a screen reader. The page of a task has the whole date.
 - The problems have a square to tick, and a mark for a priority that is not the usual one.
 - At the top, the day at a glance: how many problems, late tasks and tasks to do now, and about how long these tasks take. What has no known duration is not counted.
+- Planning a [slot of work](#slot-of-work) is a button of its own, under these figures: among the filters, it would look like one.
 - What is coming and what is later are folded.
 
 The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. In the journal, the mark is the day, without its month which is the title, and the label is who did it. In a slot of work, the duration comes first, as it is what matters there.

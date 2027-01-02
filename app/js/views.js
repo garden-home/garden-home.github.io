@@ -1,7 +1,7 @@
 // What each screen displays.
 import { renderAgenda } from './agendaview.js';
 import { openArea } from './areadialogs.js';
-import { chip, group, icon, row, rowText } from './components.js';
+import { group, icon, row, rowText } from './components.js';
 import { areaName, durationOf, formatMinutes, formatMonth, shownArea, store, syncer, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, el } from './dom.js';
@@ -85,12 +85,15 @@ function renderTasks() {
   const { active, keeps } = filtered();
   const { late, now, coming, later } = plan({ ...store.state, tasks: store.state.tasks.filter(keeps.task) }, localDay());
   const problems = openProblems(store.state).filter(keeps.problem);
-  const chips = filterBar(true, true, chip('slot', false, openSlot, icon('later'), t('slot.open')));
+  const chips = filterBar(true, true);
+  // Not among the filters, which it would look like.
+  const slot = el('button', { type: 'button', className: 'tonal wide with-icon', onclick: openSlot }, icon('later'), t('slot.open'));
+  slot.dataset.key = 'slot';
   const watched = problems.length ? [counted(t('problem.title'), problems.length, 'problems'), ...placed(problems, (problem) => problem, (problem, about) => problemRow(problem, about), true)] : [];
   const report = button(t('problem.add'), () => openProblemForm(null), 'quiet wide');
   if (!present(store.state.tasks).length) return [...(openProblems(store.state).length ? chips : []), ...weatherAdvice(shownArea()), ...watched, el('p', { className: 'empty', textContent: t('tasks.empty') }), ...(areasWithTemplates().length ? [button(t('template.choose'), openTemplates, 'tonal wide')] : []), report];
   return [
-    ...chips, ...summary(problems, late, now), ...weatherAdvice(shownArea()), ...watched,
+    ...chips, ...summary(problems, late, now), slot, ...weatherAdvice(shownArea()), ...watched,
     ...(late.length ? [counted(t('plan.late'), late.length, 'late'), ...placedTasks(late, true)] : []),
     ...(now.length ? [counted(t('plan.now'), now.length), ...placedTasks(now)] : []),
     ...(late.length || now.length || problems.length ? [] : [el('p', { className: 'empty', textContent: active ? t('filter.nothing') : t('plan.free') })]),

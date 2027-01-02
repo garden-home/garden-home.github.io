@@ -154,6 +154,7 @@ nav [aria-current] svg { background: var(--tint); color: var(--accent); }
 .danger { background: var(--bad); color: var(--on-bad); }
 .danger-text { padding: 0 .25rem; color: var(--bad); }
 .wide { display: block; width: 100%; max-width: 36rem; margin: .9rem auto 0; }
+.with-icon { display: flex; align-items: center; justify-content: center; gap: .5rem; }
 
 /* Dialogs: a sheet from the bottom on a phone, a window on a wide screen */
 dialog {

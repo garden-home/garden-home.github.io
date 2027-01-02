@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+### Changed
+
+- **Plan some time** is no longer among the filters of **To do**: it is a button of its own, under the figures of the day. ([#221](https://github.com/garden-home/garden-home.github.io/issues/221))
+
 ## 0.17.0 - 2027-01-02
 
 ### Added
