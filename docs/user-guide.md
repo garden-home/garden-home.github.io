@@ -30,16 +30,19 @@ The first screen answers one question: what needs me today?
 | Problems | What is broken or watched |
 | Late | The date, or the season, is over |
 | To do now | Today, in its season, or without a date |
-| Coming | Within a month |
+| Coming | Within a month, folded |
 | Later | The rest, folded |
 
+- In each group, the problems and the tasks are by place: the area, then a room or a group when it has several of them. You can do at once all there is to do in the garage.
+- At the top, a few numbers sum up the day: the problems, what is late, what is to do now, and about how long it takes.
+- The mark at the end of a line tells when: how late it is, or the day to come. The label under it tells who it is for, unless it is you.
 - A task is done **once**, **every so often** (every 6 months) or **once a year, in a season** (from February to March).
 - Something repeated can be limited to **only a part of the year**: the skimmers of the pool every week, from May to September. Outside it, the task is never late: it waits for the first day of the next period. This is not a season, in which the task is done only once.
 - Something repeated is counted from the day you really did it, not from the day it was planned: being late once does not shift everything.
 - Each task tells how long it takes. For those of the guide, it is only an order of magnitude, shown with *about*: open the task, then **Edit**, to give yours. For a group, it is the duration for all its items. A task about the whole of it, such as draining the automatic watering, takes the same time whatever it contains.
 - A task in a season can have its day: open it and choose **Plan**. In the agenda, touch the day first: it is then proposed. If the day goes by, the task is still to do until the end of its season.
 - Not today? Open the task and choose **Put off**. Not at all this time? Choose **Skip this time**: the journal remembers it, and a repeated task comes back the next time.
-- Two hours on Saturday? **Plan some time to work**, at the end of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list comes back each time, so that you tick one after another.
+- Two hours on Saturday? **Plan some time**, at the top of the screen: choose the day, the time you have and the area. What fits is ticked. What already has another day, or is a little early, is listed but not ticked: change it as you like, then touch **Plan**. The tasks get this day, and are in the agenda. For today, the list comes back each time, so that you tick one after another.
 - Done yesterday, or by someone else? Change the day or the person before you touch **Done**. Until then, the task is still to do.
 - A mistake is undone at once with **Undo**, or later in the journal.
 
@@ -51,7 +54,7 @@ it: tasks, problems, photos, notes, and what was done over the years. Next time 
 At the top of its page: add a task, report a problem, add a photo, see it on the plan. Touch the name of its room or its group, under the title, to open it. **Edit** and **Close** are always at the bottom of the screen. What was done shows the three latest: **Show all** gives the rest.
 
 They are listed in the **Plan** tab, which can be seen as a **List**, in **2D** or in **3D**. Without a plan, it is always the list. The items are by area: the rooms first, with what they contain, then the groups, then the rest.
-Touch the arrow of a room or a group to open or close it, and its name to see its page.
+A mark tells how many late tasks and problems each one has. Touch the arrow of a room or a group to open or close it, and its name to see its page.
 
 A **room** is an item that contains others: the garage, the garden shed, the pool room, the sauna.
 
@@ -82,7 +85,7 @@ contains. What is about the whole group, such as draining the automatic watering
 The guide knows the usual appliances, trees and plants, the pool, the car, the dog and the cat, and tells what they need and when. It finds the right entry from the name you type. To choose another one, touch **Maintenance guide** in the form: the list has sections and a search. For an item that already exists,
 open its page and touch **Propose tasks**.
 
-Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What only makes sense in some months, such as the skimmers of the pool or mowing, is proposed for them: change them on the task, or in the entry for the next items. The tasks you already have do not change. The [list and its sources](templates.md#maintenance-guide) are public.
+Its advice is a starting point: the instructions of your appliance come first, and you know your garden better than any app. Every task can be changed. What only makes sense in some months, such as the skimmers of the pool or mowing, is proposed for them: change them on the task, or in the entry for the next items. The tasks you already have do not change by themselves: see [below](#after-a-new-version). The [list and its sources](templates.md#maintenance-guide) are public.
 
 The **Guide** tab has all the entries, with a search that also looks in their tasks: *dead leaves* finds the lawn. The **Usual tasks** of the whole garden, for which no item is needed, are at the end of the list and in the settings. Each one tells how many of your items have it. Open one to read its advice, its tasks and which of your items it is for, or to add an item that has it. There, you can also:
 
@@ -90,6 +93,15 @@ The **Guide** tab has all the entries, with a search that also looks in their ta
 - **add your own** with **+**, such as your vacuum cleaner or a rare plant. It is marked **Added**. Give it other names, so that it is proposed when you add such an item. Choose **Fears frost** or **Thirsty in dry weather** to have the alerts of the [weather](#climate-and-weather) for it too.
 
 If some of your items already use the entry, the app then lists them, with what would change for each one. Those you leave ticked follow the change; the others keep the tasks they had. The journal keeps what was done. The page of the entry tells which items follow it and which have other tasks.
+
+### After a new version
+
+When the guide changes, **Update my tasks** appears at the top of the **Guide** tab, with every task of your home that is not as its entry proposes it now, and what it would become. The page of an entry has the same list, for its items only.
+
+- **The guide has changed**: you never touched the dates of these tasks. They are already ticked: **Update** changes them all at once.
+- **Perhaps your choice**: these have dates of their own. Tick only those that should follow the guide.
+
+What was done, your notes, the duration and the person stay, and **Undo** puts everything back.
 
 ## Climate and weather
 
@@ -111,7 +123,9 @@ Draw your home, and see at a glance where something needs you.
 2. **Add** a room, a zone such as a lawn or a pool, a door, a window, a gate or a fence. Drag the corners and the walls. Touch the length of a side to type the exact one.
 3. Touch a room or a zone, then **Add an item here**: it is put where you touched. An item you already have can be chosen there too, or put with **Put on the plan** on its page. It then shows whether it is late, to do or has a problem: touch it, and its page starts with the tasks that are late or to do now.
 
-For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
+For a door, a window or a gate, choose its kind before touching the plan: front door, French door, patio door, garage door, sliding window, wicket gate, electric gate… For one that is already drawn, touch it, then **Edit**. A gate goes on the side of a zone, or anywhere else: to turn it, touch **Edit** and type an angle.
+
+A **garage door** that is lifted can have a **wicket door** in it, on the left or the right as you see it from outside. The dashed line shows the place that the panel takes under the ceiling once it is open: put nothing high there.
 
 For a **low wall, a wall, a fence, a railing or a hedge**, drag from one end to the other, or touch the side of a zone to go all along it. Drag an end to leave a way through, or touch **Edit** to type the exact length and height, and the thickness of a hedge or a wall. A gate goes in it: touch where it is.
 
@@ -119,7 +133,7 @@ A zone is flat to begin with. To see it raised or dug in 3D, touch it, then **Ed
 
 A **covered terrace**, closed like a room: draw it as a room, name it *Terrace*, then add a door of the kind **Opening without a door** to its wall and type its exact width.
 
-Touch a gate, a fence, a wall, a railing, a hedge, a front door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
+Touch a gate, a fence, a wall, a railing, a hedge, a front door, a garage door, a French door or a patio door, then **Look after it**: it becomes an item, with the tasks that the guide proposes.
 
 A new level shows the outline of the one below in dots, to draw over it. If a level is not at the right place over the other one, touch **Edit**, then **Levels**, then **Put this level in line with…** If it is smaller than the one below, touch **Put over** again to go to another corner, or drag it: it stops when a wall is in line.
 
@@ -144,7 +158,7 @@ was done. If a wall is too thin to touch, touch the room, then **Choose a wall**
 
 ## Journal and photos
 
-The **Journal** keeps what was done and the problems that were solved. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
+The **Journal** keeps what was done and the problems that were solved, month by month. At the end of each line are the day and who did it. Add a comment while you remember it: the reference of a filter, the name of the plumber. Something done without a task can be added too.
 
 At the top, **Agenda** shows a month instead. Swipe the month to the left for the next one, to the right for the previous one, or use the arrows. Touch a day to see what is on it:
 

@@ -65,6 +65,7 @@ classDiagram
     syncdialogs.js
     taskdialogs.js
     templatedialog.js
+    updatedialogs.js
     views.js
     weatherdialogs.js
   }
@@ -116,6 +117,8 @@ classDiagram
     people.js
     filter.js
     slots.js
+    places.js
+    updates.js
   }
   class base["Base"] {
     <<layer>>
@@ -168,6 +171,7 @@ classDiagram
 | | `filterbar.js` | The [filter](#filter) at the top of a screen, and the dialog to choose it |
 | | `itemlist.js` | The [items as a list](#list-of-the-items), beside the plan |
 | | `guideview.js` | The entries of the [maintenance guide](#entries-of-the-guide): the list, the page of each one and its form |
+| | `updatedialogs.js` | The list of the tasks to [bring up to date](#bringing-the-tasks-up-to-date) |
 | | `photodialogs.js` | The [photos](#photos) on the page of an item, a problem or something done |
 | | `planscreens.js`, `plandialogs.js` | Looking at the [plan](#plan) and drawing it; its dialogs |
 | | `modelstage.js` | Turning and touching the [model](#model) of the plan |
@@ -184,6 +188,8 @@ classDiagram
 | | `openmeteo.js`, `weather.js` | The [climate and the weather](#climate-and-weather): the exchange with Open-Meteo; the place kept, and when to ask |
 | Logic | `records.js`, `model.js` | What the app holds and how to read it; the changes a person can make |
 | | `filter.js` | What the [filter](#filter) keeps |
+| | `places.js` | The tasks [by place](#to-do) |
+| | `updates.js` | The tasks that are not [as the guide proposes them now](#bringing-the-tasks-up-to-date) |
 | | `slots.js` | What fits in a [slot of work](#slot-of-work) |
 | | `people.js` | The [people](#people), who something is for and who did it |
 | | `problems.js` | The changes made to the [problems](#problems) |
@@ -268,6 +274,20 @@ them. Every year or every few years, only the season is proposed.
 - A date that the person chooses out of these months is a firm one, as for a season. A date chosen before the months were is dropped if it is out of them.
 - For a group, what was left of the period before is forgotten, as for a season.
 
+## To do
+
+The tasks are by urgency, then by place in each group, so that what is in the same place is done at once. There is nothing to choose.
+
+- The problems are at the top, by place too, with the time since they were noticed.
+- `places.js` puts them together: the areas in their order, then a room, or else a group, as soon as it has two tasks in this group. With a single one, it stays with its area, and the line tells where it is. For the problems and what is late, the place that has the most pressing one comes first.
+- The area is left out of the titles when there is only one, or when the filter keeps a single one. A line does not say again what its title does.
+- Each place has its own card. The line of a task tells where it is and how long it takes. At its end, a mark tells how soon it is, and a label under it who it is for, in a color of its own that no priority has. The mark is how late, tomorrow, the day of the week up to six days away, then the date. `formatSoon` in `context.js` writes it, in every list of tasks, with the whole date for a screen reader. The page of a task has the whole date.
+- The problems have a square to tick, and a mark for a priority that is not the usual one.
+- At the top, the day at a glance: how many problems, late tasks and tasks to do now, and about how long these tasks take. What has no known duration is not counted.
+- What is coming and what is later are folded.
+
+The same ends of lines are in the other lists, all made by `lineEnd` in `components.js`. In the journal, the mark is the day, without its month which is the title, and the label is who did it. In a slot of work, the duration comes first, as it is what matters there.
+
 ## Agenda
 
 The agenda is another view of the journal, for a month. `agenda.js` finds what is on each day, and nothing about it is saved.
@@ -299,6 +319,16 @@ The agenda is another view of the journal, for a month. `agenda.js` finds what i
 - Once an entry is saved, or is back to the original, the person chooses which of its items follow (`stepsToFollow` and `followEntry` in `model.js`). A task of an item is found by the name it had in the entry, in any language. What is new goes to a group that has the same entry, and not to each of its items too. Only what changed in the entry changes in the task: a period that the person chose stays if the entry did not touch it, and a task that was left out is not added.
 - Nothing is saved to tell which items follow an entry: their tasks are compared with it.
 - Going back to the original deletes the record. So does deleting an entry of the person: the items that had it stay, with their tasks.
+
+### Bringing the tasks up to date
+
+A new version can change the dates that the guide proposes. The tasks that exist do not follow by themselves: `updates.js` finds those that are not as their entry tells, in the whole home, and the person chooses.
+
+- Nothing is saved for that: a task is found by its name, in any language, and compared with its entry, at the place of the home. `FORMER` in `guide.js` has the dates of the older versions, and `RENAMED` the tasks that had another name.
+- A task that still has former dates was not changed by the person: it is ticked. Any other one can be a choice, and is listed apart, unticked. So is one whose entry was changed by the person, as they then chose which items follow.
+- The usual tasks of an area are compared with `templates.js` in the same way.
+- Only the dates change, and the name of a task that was renamed. A task that an item does not have is not added: it was left out by the person.
+- The list is made again when it is saved, as another device can have changed the tasks. Undoing leaves those that were changed since.
 
 ## Rooms
 
@@ -398,6 +428,7 @@ Off until the person gives the place of the home, in the settings: the position 
 - The doors and windows on a wall follow it when it moves, or when a corner is added to it or removed. They stay within its corners, and become narrower
   if the wall is too short. One that is also on the wall of another room stays there.
 - Once something is added, the tool is *Select* again and what was added is selected. Touching a door or a window selects it, even with the tool that adds them. The handle that pushes a wall is in the middle of its longest part without any.
+- A garage door that is lifted is drawn with a dashed line: the place its panel takes under the ceiling once it is open, which must stay free. The one with a wicket door shows this door too, on the plan and in the model, on the left or the right of who looks at it from outside: `garageDoorOf` finds on which side the room is.
 - `STYLES` has the precise kinds, such as a front door, with their usual width. A door can become a window and the other way round, as a plan from a file does not tell them well. A gate stays a gate, and a fence a fence.
 - A gate goes on the side of any shape, a zone too, on a fence, or anywhere else. It is on a side that is as long as it and along it: it then follows this side, unless another shape has it too. It stays when the zone is deleted. What is on a gate is shown 1 m from it. In the model, it stands alone.
 - A fence, a low wall, a wall, a railing or a hedge is an opening of the kind `fence`: like a gate, it is a straight line with a middle, a direction and a length. Touching the side of a zone puts one all along it, and it then stays as long as this side.
@@ -442,7 +473,7 @@ The tab of the plan shows either the plan or the items as a list, in `itemlist.j
 - The tab opens the last one that was shown. Without any level, `plan` gives way to `items`, which has the button that starts the plan.
 - The items are always by area, then by room, then by group: in an area, the rooms come first, then the groups, then the rest.
 - A room is open and a group is closed at first. A search looks in both, and shows what it finds even when it is closed.
-- An item always tells its room and its group, so that a line makes sense on its own. What was opened or closed stays so until the app is closed.
+- An item tells its room and its group, so that a line makes sense on its own, except those that are just above it. At its end, marks tell how many late tasks and problems it has, and for a room or a group that is closed, those of all it contains. The task of a group is on the line of the group. What was opened or closed stays so until the app is closed.
 
 ### Search
 

@@ -1,6 +1,6 @@
 // The dialogs about a slot of work: when and how long, what the app proposes for it, and what is left of it on the day itself.
-import { group, rowText } from './components.js';
-import { areaName, attempt, durationOf, formatDay, formatDuration, formatMinutes, formatPlanned, me, shownArea, store, ui, whereabouts } from './context.js';
+import { group, lineEnd, rowText } from './components.js';
+import { areaName, attempt, durationOf, formatDay, formatDuration, formatMinutes, formatSoon, me, shownArea, store, ui, whereabouts } from './context.js';
 import { localDay } from './days.js';
 import { button, closeDialog, el, showDialog, toast } from './dom.js';
 import { AppError } from './errors.js';
@@ -48,8 +48,10 @@ function openProposal(slot) {
     total.classList.toggle('over', taken > slot.minutes);
   };
   count();
+  // No title tells here what is to do today: on another day, it would be late.
+  const when = (/** @type {PlannedTask} */ line) => formatSoon(line, localDay()) ?? (line.day && slot.day !== line.day ? { text: t('plan.today') } : null);
   const rows = (/** @type {string} */ title, /** @type {PlannedTask[]} */ some) => (some.length ? [el('h3', { className: 'section', textContent: title }), group(...some.map((line) => el('label', { className: 'row' }, boxes[lines.indexOf(line)],
-    rowText(line.task.name, [formatDuration(line.task), whereabouts(line.task), formatPlanned(line)].filter(Boolean).join(' · ')))))] : []);
+    rowText(line.task.name, whereabouts(line.task)), lineEnd([{ text: formatDuration(line.task), look: 'strong' }, when(line)]))))] : []);
   /** @type {string[]} */
   let ids = [];
   /** @type {import('./slots.js').Former[]} */

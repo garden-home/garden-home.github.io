@@ -5,6 +5,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## Unreleased
 
+## 0.17.0 - 2027-01-02
+
+### Added
+
+- **Update my tasks**, in the guide: all the tasks that are not as their entry proposes them now, updated in one go and undone as easily. Those whose dates you changed are listed apart. ([#211](https://github.com/garden-home/garden-home.github.io/issues/211))
+- Up-and-over garage doors on the plan, with or without a wicket door in them, on the left or the right seen from outside. The dashed line is the place that the panel takes under the ceiling. ([#213](https://github.com/garden-home/garden-home.github.io/issues/213))
+- An entry of the guide for a garage door, which **Look after it** proposes on the plan. ([#213](https://github.com/garden-home/garden-home.github.io/issues/213))
+
+### Changed
+
+- **To do** is easier to read: a few numbers sum up the day, the problems and the tasks are by place with a card for each, a mark tells how late or how soon each one is, and what is coming is folded. Planning some time to work is at the top, beside the filter. ([#212](https://github.com/garden-home/garden-home.github.io/issues/212))
+- The journal, the slot of work and the list of the items have the same clear lines: a mark for the date, a label for the person, and the comment apart. The list tells how many late tasks and problems each item has. ([#217](https://github.com/garden-home/garden-home.github.io/issues/217))
+
+### Fixed
+
+- An item that has all the tasks of its entry is no longer shown with other tasks when one of their names has a colon, in French, and this task is not proposed twice. ([#211](https://github.com/garden-home/garden-home.github.io/issues/211))
+
 ## 0.16.0 - 2027-01-01
 
 ### Added

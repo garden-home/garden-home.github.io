@@ -104,6 +104,33 @@ export const rowText = (title, detail = '') => el('span', { className: 'text' },
  */
 export const row = (glyph, title, onclick, detail = '') => el('button', { type: 'button', onclick, className: 'row' }, glyph && icon(glyph), rowText(title, detail), icon('next'));
 
+// What is at the end of a line: short marks one under the other, such as a date, then a person. "label" says a mark in full.
+/** @type {(marks: (Mark | null | undefined)[], person?: string) => HTMLElement | ''} */
+export function lineEnd(marks, person = '') {
+  const pills = marks.flatMap((mark) => {
+    if (!mark?.text) return [];
+    const pill = el('span', { className: `mark ${mark.look ?? ''}`.trim(), textContent: mark.text });
+    if (mark.label && mark.label !== mark.text) {
+      pill.setAttribute('role', 'img');
+      pill.ariaLabel = mark.label;
+    }
+    return [pill];
+  });
+  return pills.length || person ? el('span', { className: 'ends' }, ...pills, person && el('span', { className: 'mark who' }, icon('person'), person)) : '';
+}
+
+// A line of what is to do, which opens it: its name and where it is, then how soon it is and who it is for.
+/** @type {(title: string, onclick: () => void, detail: string, person: string, mark: Mark | null) => HTMLButtonElement} */
+export const dueRow = (title, onclick, detail, person, mark) => el('button', { type: 'button', onclick, className: 'row' }, rowText(title, detail), lineEnd([mark], person));
+
+// A line of what is over, which opens it: when, and who did it. What was noted comes under the rest.
+/** @type {(glyph: string, title: string, onclick: () => void, detail: string, person: string, mark: Mark | null, comment?: string) => HTMLButtonElement} */
+export function pastRow(glyph, title, onclick, detail, person, mark, comment = '') {
+  const text = rowText(title, detail);
+  if (comment) text.append(el('small', { className: 'comment', textContent: comment }));
+  return el('button', { type: 'button', onclick, className: 'row' }, icon(glyph), text, lineEnd([mark], person));
+}
+
 // A button with an icon above its text.
 /**
  * @param {string} name

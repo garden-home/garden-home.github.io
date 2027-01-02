@@ -1,13 +1,15 @@
 // The items as a list, beside the plan: by area, then by room, then by group.
-import { chip, group, icon, row } from './components.js';
+import { chip, group, icon, lineEnd, row } from './components.js';
 import { areaName, attempt, partName, store, ui } from './context.js';
+import { localDay } from './days.js';
 import { $, button, el } from './dom.js';
 import { GROUND, levels, mountOf, startPlan } from './drawing.js';
 import { isFiltered } from './filter.js';
 import { filterBar, filtered } from './filterbar.js';
 import { t } from './i18n.js';
 import { openItem, openItemForm } from './itemdialogs.js';
-import { areas, arranged, contentsOf, groupOf, iconOf, roomOf, searchItems } from './records.js';
+import { plan as planOf } from './planning.js';
+import { areas, arranged, contentsOf, groupOf, iconOf, openProblems, roomOf, searchItems } from './records.js';
 
 export const hasPlan = () => levels(store.state).length > 0;
 
@@ -51,14 +53,33 @@ const isOpen = (item) => narrowed || (opened.get(item.id) ?? !item.gathers); // 
 /** @type {(item: Item) => boolean} */
 const isHidden = (item) => { const parent = parentOf(item); return Boolean(parent && (!isOpen(parent) || isHidden(parent))); };
 
-// An item always tells its group and its room, that a search can leave out.
-/** @type {(item: Item, under?: boolean) => HTMLElement} "under" when its group or its room is just above */
-function itemLine(item, under) {
+/** @type {(item: Item) => Item[]} all that is in a room or a group, each one once */
+const within = (item) => [...new Set(contentsOf(store.state, item).flatMap((one) => [one, ...within(one)]))];
+
+// How many late tasks and problems each item has, by its id. The task of a group is on the line of the group.
+/** @returns {Map<string, { late: number, problems: number }>} */
+function needs() {
+  /** @type {ReturnType<typeof needs>} */
+  const all = new Map();
+  const add = (/** @type {string | null} */ id, /** @type {'late' | 'problems'} */ key) => { if (id) { const one = all.get(id) ?? { late: 0, problems: 0 }; one[key]++; all.set(id, one); } };
+  for (const { task } of planOf(store.state, localDay()).late) add(task.itemId, 'late');
+  for (const { itemId } of openProblems(store.state)) add(itemId, 'problems');
+  return all;
+}
+
+// An item tells its group and its room, that a search can leave out, unless they are just above. What is closed needs what it contains needs.
+/** @type {(item: Item, parent: Item | undefined, needing: ReturnType<typeof needs>) => HTMLElement} "parent" when its group or its room is just above */
+function itemLine(item, parent, needing) {
   const { state } = store;
   const inside = contentsOf(state, item).length;
-  const around = [groupOf(state, item), roomOf(state, item)].map((one) => one?.name);
+  const above = [parent?.id, parent && roomOf(state, parent)?.id];
+  const around = [groupOf(state, item), roomOf(state, item)].map((one) => (above.includes(one?.id) ? '' : one?.name));
   const line = row(iconOf(state, item), item.name, () => openItem(item), [(item.gathers || (inside && !isOpen(item))) && t('group.count', inside), ...around, partName(mountOf(state, item) ?? undefined)].filter(Boolean).join(' · '));
-  if (under) line.classList.add('inside');
+  if (parent) line.classList.add('inside');
+  const all = [item, ...(inside && !isOpen(item) ? within(item) : [])].flatMap(({ id }) => needing.get(id) ?? []);
+  const [late, problems] = [all.reduce((sum, one) => sum + one.late, 0), all.reduce((sum, one) => sum + one.problems, 0)];
+  const end = lineEnd([late ? { text: `${late} ${t('tasks.late')}`, look: 'pressing' } : null, problems ? { text: `${problems} ${t('tasks.problems', problems)}`, look: 'warning' } : null]);
+  if (end) line.lastElementChild?.before(end);
   if (!inside || narrowed) return line;
   const open = isOpen(item);
   const fold = el('button', { type: 'button', className: 'fold', ariaLabel: t('list.inside', item.name), ariaExpanded: String(open), onclick: () => { opened.set(item.id, !open); ui.refresh(); } }, icon('down'));
@@ -77,10 +98,11 @@ export function renderItems() {
   // Only the list is drawn again while typing, so that the search keeps the focus.
   const fill = () => {
     const { filter: { area: only, ...others }, active, keeps } = filtered();
+    const needing = needs();
     narrowed = Boolean(ui.query.trim()) || isFiltered({ ...others, area: '' });
     const found = areas(store.state).filter(({ id }) => !only || id === only).map((area) => {
       const items = searchItems(store.state, area.id, ui.query).filter((item) => keeps.item(item) && !isHidden(item)).sort((x, y) => rank(x) - rank(y));
-      return { title: areaName(area), rows: arranged(store.state, items).map(({ item, parent }) => itemLine(item, parent && items.includes(parent))) };
+      return { title: areaName(area), rows: arranged(store.state, items).map(({ item, parent }) => itemLine(item, parent && items.includes(parent) ? parent : undefined, needing)) };
     }).filter(({ rows }) => rows.length);
     list.replaceChildren(...(found.length ? found.flatMap(({ title, rows }) => [el('h2', { className: 'section', textContent: title }), group(...rows)]) : [el('p', { className: 'empty', textContent: active && !ui.query.trim() ? t('filter.none') : t('item.none') })]));
   };
